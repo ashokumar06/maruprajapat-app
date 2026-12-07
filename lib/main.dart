@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'config/env_config.dart';
 import 'config/theme_config.dart';
 import 'services/firebase_service.dart';
 import 'providers/auth_provider.dart';
@@ -22,9 +21,6 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   // Ensure Flutter engine is initialized
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Load environment variables (.env)
-  await EnvConfig.init();
 
   // Initialize Firebase, Firestore caching, RTDB persistence, and FCM permissions
   await FirebaseService().init();

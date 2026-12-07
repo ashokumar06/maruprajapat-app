@@ -38,7 +38,6 @@ dependencies:
   firebase_database: ^12.4.4
   firebase_messaging: ^16.4.1
   firebase_analytics: ^12.4.3
-  flutter_dotenv: ^6.0.1
   flutter_localizations:
     sdk: flutter
   google_sign_in: ^6.2.1
@@ -83,7 +82,6 @@ flutter:
   # Register assets folder
   assets:
     - assets/images/
-    - .env
 
   # To add assets to your application, add an assets section, like this:
   # assets:

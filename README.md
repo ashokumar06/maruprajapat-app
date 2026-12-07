@@ -7,13 +7,18 @@ A new Flutter project.
 - **App Name**: Maru Prajapat
 - **Package Name**: `com.avirastra.maruprajapat`
 
-## Environment Setup (.env)
+## Endpoint configuration
 
-This project uses the `flutter_dotenv` package to load environment variables automatically.
+The app uses its built-in endpoints by default. To override the API for local development, run:
 
-1. Create a `.env` file in the root directory (you can copy from `.env.example`).
-2. Populate the required variables (e.g., API_URL, Firebase tokens, Cloudflare R2 tokens).
-3. The app automatically loads the `.env` file at startup in `lib/config/env_config.dart`.
+```bash
+flutter run --dart-define=API_URL=http://127.0.0.1:8000/api/v1
+```
+
+Pass `FIREBASE_DATABASE_URL` the same way if you need a different Realtime Database URL.
+To override either URL in `build_app.sh`, pass it as an exported environment variable.
+Move endpoint overrides from any existing local `.env` to these settings.
+Use only public URLs in these settings. Keep credentials in the backend.
 
 ## App Signing & Keystore (JKS)
 

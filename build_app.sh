@@ -17,12 +17,13 @@ fi
 echo "=== Maru Prajapat Build Script ==="
 echo "Using Flutter SDK at: $FLUTTER_CMD"
 
-# Verify .env
-if [ ! -f ".env" ]; then
-    echo "Error: .env file not found in the root directory!"
-    exit 1
-fi
-echo "✓ .env file found."
+# Forward only public endpoint overrides.
+dart_defines=()
+for setting in API_URL FIREBASE_DATABASE_URL; do
+    if [[ -n "${!setting}" ]]; then
+        dart_defines+=("--dart-define=$setting=${!setting}")
+    fi
+done
 
 # Verify signing keys
 if [ ! -f "android/key.properties" ]; then
@@ -75,14 +76,14 @@ $FLUTTER_CMD pub get
 # Build APK
 echo "Building Release APK..."
 $FLUTTER_CMD build apk --release \
-  --dart-define-from-file=.env \
+  "${dart_defines[@]}" \
   --build-name="$NEW_NAME" \
   --build-number="$NEW_CODE"
 
 # Build AppBundle
 echo "Building Release AppBundle..."
 $FLUTTER_CMD build appbundle --release \
-  --dart-define-from-file=.env \
+  "${dart_defines[@]}" \
   --build-name="$NEW_NAME" \
   --build-number="$NEW_CODE"
 
