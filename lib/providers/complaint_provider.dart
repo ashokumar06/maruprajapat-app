@@ -7,6 +7,7 @@ class ComplaintProvider extends ChangeNotifier {
   List<ComplaintModel> _allComplaints = [];
   ComplaintModel? _selectedComplaint;
   bool _isLoading = false;
+  int _listRequestId = 0;
   String? _error;
   Map<String, int> _stats = {};
 
@@ -17,41 +18,38 @@ class ComplaintProvider extends ChangeNotifier {
   String? get error => _error;
   Map<String, int> get stats => _stats;
 
-  Future<void> fetchMyComplaints({String? status}) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-    try {
-      final dio = ApiClient().dio;
-      String url = '/api/v1/complaints/my?per_page=50';
-      if (status != null) url += '&status=$status';
-      final r = await dio.get(url);
-      if (r.statusCode == 200) {
-        final items = (r.data['items'] as List?) ?? [];
-        _myComplaints = items.map((e) => ComplaintModel.fromJson(e)).toList();
-      }
-    } catch (e) {
-      _error = e.toString();
-    }
-    _isLoading = false;
-    notifyListeners();
+  Future<void> fetchMyComplaints({String? status}) {
+    String url = '/api/v1/complaints/my?per_page=50';
+    if (status != null) url += '&status=$status';
+    return _fetchComplaints(url, all: false);
   }
 
-  Future<void> fetchAllComplaints({String? status, String? category}) async {
+  Future<void> fetchAllComplaints({String? status, String? category}) {
+    String url = '/api/v1/complaints/?per_page=50';
+    if (status != null) url += '&status=$status';
+    if (category != null) url += '&category=$category';
+    return _fetchComplaints(url, all: true);
+  }
+
+  Future<void> _fetchComplaints(String url, {required bool all}) async {
+    final requestId = ++_listRequestId;
     _isLoading = true;
     _error = null;
     notifyListeners();
     try {
-      final dio = ApiClient().dio;
-      String url = '/api/v1/complaints/?per_page=50';
-      if (status != null) url += '&status=$status';
-      if (category != null) url += '&category=$category';
-      final r = await dio.get(url);
+      final r = await ApiClient().dio.get(url);
+      if (requestId != _listRequestId) return;
       if (r.statusCode == 200) {
         final items = (r.data['items'] as List?) ?? [];
-        _allComplaints = items.map((e) => ComplaintModel.fromJson(e)).toList();
+        final complaints = items.map((e) => ComplaintModel.fromJson(e)).toList();
+        if (all) {
+          _allComplaints = complaints;
+        } else {
+          _myComplaints = complaints;
+        }
       }
     } catch (e) {
+      if (requestId != _listRequestId) return;
       _error = e.toString();
     }
     _isLoading = false;
