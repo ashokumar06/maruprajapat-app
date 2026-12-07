@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 import '../services/api_client.dart';
@@ -92,8 +92,10 @@ class AuthProvider extends ChangeNotifier {
         _currentUserModel = UserModel.fromJson(response.data, firebaseUser!.uid);
         _error = null;
       }
-    } catch (e) {
-      print('User not found on backend. Attempting registration... $e');
+    } catch (_) {
+      if (kDebugMode) {
+        debugPrint('Profile fetch failed. Attempting registration.');
+      }
       // If the backend doesn't have the user yet, register them
       try {
         final registerResponse = await ApiClient().dio.post('/api/v1/auth/register', data: {
@@ -107,9 +109,11 @@ class AuthProvider extends ChangeNotifier {
           _currentUserModel = UserModel.fromJson(registerResponse.data, firebaseUser!.uid);
           _error = null;
         }
-      } catch (regErr) {
+      } catch (_) {
         _error = 'Failed to load or register user profile.';
-        print('Error registering profile: $regErr');
+        if (kDebugMode) {
+          debugPrint('Profile registration failed.');
+        }
       }
     }
     notifyListeners();

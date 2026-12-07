@@ -11,9 +11,6 @@ import '../config/env_config.dart';
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
-  if (kDebugMode) {
-    print("Handling a background message: ${message.messageId}");
-  }
 }
 
 class FirebaseService {
@@ -79,7 +76,7 @@ class FirebaseService {
     );
 
     if (kDebugMode) {
-      print('User granted notification permission: ${settings.authorizationStatus}');
+      debugPrint('Notification permission: ${settings.authorizationStatus}');
     }
 
     // Subscribe to common notification channels/topics
@@ -87,14 +84,6 @@ class FirebaseService {
       await _messaging.subscribeToTopic('all_members');
       await _messaging.subscribeToTopic('blood_requests');
     }
-
-    // Listen for foreground notification events
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      if (kDebugMode) {
-        print('Got a message whilst in the foreground!');
-        print('Message data: ${message.data}');
-      }
-    });
   }
 
   // Optimize Firestore reads with cache-first option
