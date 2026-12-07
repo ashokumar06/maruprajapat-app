@@ -5,14 +5,40 @@ import '../../services/api_client.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 
-class MembersListScreen extends StatefulWidget {
+class MembersListScreen extends StatelessWidget {
   const MembersListScreen({super.key});
 
   @override
-  State<MembersListScreen> createState() => _MembersListScreenState();
+  Widget build(BuildContext context) {
+    final isAnonymous = context.select(
+      (AuthProvider auth) => auth.firebaseUser?.isAnonymous ?? false,
+    );
+    if (!isAnonymous) return const _MembersList();
+
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    return Scaffold(
+      backgroundColor: ThemeConfig.background,
+      appBar: AppBar(title: Text(isEnglish ? 'Members' : 'सदस्य सूची')),
+      body: Center(
+        child: Text(
+          isEnglish
+              ? 'Sign in to view the member directory.'
+              : 'सदस्य सूची देखने के लिए साइन इन करें।',
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
 }
 
-class _MembersListScreenState extends State<MembersListScreen> {
+class _MembersList extends StatefulWidget {
+  const _MembersList();
+
+  @override
+  State<_MembersList> createState() => _MembersListScreenState();
+}
+
+class _MembersListScreenState extends State<_MembersList> {
   final List<UserModel> _members = [];
   bool _isLoading = false;
   int _page = 1;
