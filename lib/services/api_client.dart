@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../config/env_config.dart';
 
@@ -53,15 +54,23 @@ class ApiClient {
       },
     ));
 
-    // Print all API requests and responses to terminal
-    dio.interceptors.add(LogInterceptor(
-      request: true,
-      requestHeader: true,
-      requestBody: true,
-      responseHeader: true,
-      responseBody: true,
-      error: true,
-      logPrint: (obj) => print(obj.toString()),
-    ));
+    // Debug builds only: log API requests and responses. Headers are never
+    // logged because they carry the Firebase ID token.
+    if (kDebugMode) {
+      dio.interceptors.add(buildApiLogInterceptor());
+    }
   }
 }
+
+/// Builds the debug-only API log interceptor. Headers are disabled so the
+/// Firebase bearer token is never printed.
+@visibleForTesting
+LogInterceptor buildApiLogInterceptor() => LogInterceptor(
+      request: true,
+      requestHeader: false,
+      requestBody: true,
+      responseHeader: false,
+      responseBody: true,
+      error: true,
+      logPrint: (obj) => debugPrint(obj.toString()),
+    );
