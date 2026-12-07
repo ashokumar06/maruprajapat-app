@@ -150,40 +150,6 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     }).toList();
   }
 
-  String _getEventTypeText(String type) {
-    switch (type.toLowerCase()) {
-      case 'meeting':
-        return 'बैठक';
-      case 'ceremony':
-        return 'समारोह';
-      case 'conference':
-        return 'सम्मेलन';
-      case 'sports':
-        return 'खेलकूद';
-      case 'festival':
-        return 'उत्सव';
-      default:
-        return 'सामान्य कार्यक्रम';
-    }
-  }
-
-  IconData _getEventTypeIcon(String type) {
-    switch (type.toLowerCase()) {
-      case 'meeting':
-        return Icons.groups;
-      case 'ceremony':
-        return Icons.military_tech;
-      case 'conference':
-        return Icons.co_present;
-      case 'sports':
-        return Icons.emoji_events;
-      case 'festival':
-        return Icons.celebration;
-      default:
-        return Icons.event;
-    }
-  }
-
   void _showFilterSheet() {
     showModalBottomSheet(
       context: context,

@@ -61,18 +61,6 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     }
   }
 
-  IconData _statusIcon(String status) {
-    switch (status) {
-      case 'open': return Icons.fiber_new;
-      case 'assigned': return Icons.assignment_ind;
-      case 'in_progress': return Icons.timelapse;
-      case 'resolved': return Icons.check_circle;
-      case 'closed': return Icons.lock;
-      case 'cancelled': return Icons.cancel;
-      default: return Icons.circle;
-    }
-  }
-
   void _showCancelDialog() {
     final reasonCtrl = TextEditingController();
     showModalBottomSheet(

@@ -1,7 +1,4 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:dio/dio.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';

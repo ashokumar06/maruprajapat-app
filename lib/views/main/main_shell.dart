@@ -5,9 +5,7 @@ import '../home/home_screen.dart';
 import '../news/news_screen.dart';
 import '../forms/forms_screen.dart';
 import '../honours/honours_screen.dart';
-import 'notifications_tab.dart';
 import '../home/community_groups_tab.dart';
-import '../explore/explore_screen.dart';
 import '../gallery/gallery_screen.dart';
 
 import 'package:url_launcher/url_launcher.dart';

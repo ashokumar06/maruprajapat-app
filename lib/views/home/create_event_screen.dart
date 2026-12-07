@@ -5,7 +5,6 @@ import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../providers/news_provider.dart';
 import 'dart:io';
-import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
 import '../../models/event_model.dart';

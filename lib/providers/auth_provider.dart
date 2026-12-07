@@ -5,7 +5,7 @@ import '../services/api_client.dart';
 import '../models/user_model.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final AuthService _authService = AuthService();
+  final AuthService _authService;
   UserModel? _currentUserModel;
   bool _isLoading = false;
   String? _error;
@@ -16,7 +16,8 @@ class AuthProvider extends ChangeNotifier {
   String? get error => _error;
   bool get isAuthenticated => firebaseUser != null;
 
-  AuthProvider() {
+  AuthProvider({AuthService? authService})
+    : _authService = authService ?? AuthService() {
     _authService.authStateChanges.listen((User? user) {
       if (user != null) {
         _fetchUserProfile();

@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
 import '../../models/event_model.dart';
-import 'package:dio/dio.dart';
 import '../../services/api_client.dart';
 import 'create_event_screen.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
@@ -16,23 +15,6 @@ class EventDetailsScreen extends StatelessWidget {
     super.key,
     required this.event,
   });
-
-  String _getEventTypeText(String type) {
-    switch (type.toLowerCase()) {
-      case 'meeting':
-        return 'बैठक';
-      case 'ceremony':
-        return 'समारोह';
-      case 'conference':
-        return 'सम्मेलन';
-      case 'sports':
-        return 'खेलकूद';
-      case 'festival':
-        return 'उत्सव';
-      default:
-        return 'सामान्य कार्यक्रम';
-    }
-  }
 
   IconData _getEventTypeIcon(String type) {
     switch (type.toLowerCase()) {
@@ -56,28 +38,6 @@ class EventDetailsScreen extends StatelessWidget {
     final eventLink = 'maruprajapat://events/${event.id}';
     final textToShare = 'इस बेहतरीन कार्यक्रम को श्री मारू प्रजापत समाज ऐप पर देखें!\\n\\nकार्यक्रम लिंक: $eventLink\\nऐप डाउनलोड करें: $appUrl';
     Share.share(textToShare);
-  }
-
-  Widget _buildShareOption({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: color.withOpacity(0.1),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(height: 8),
-          Text(label, style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary)),
-        ],
-      ),
-    );
   }
 
   void _deleteEvent(BuildContext context) async {
@@ -114,7 +74,6 @@ class EventDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typeText = _getEventTypeText(event.eventType);
     final typeIcon = _getEventTypeIcon(event.eventType);
     final dateStr = DateFormat('dd MMMM yyyy').format(event.startDate);
     final timeStr = DateFormat('hh:mm a').format(event.startDate);
@@ -293,19 +252,4 @@ class EventDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFeatureItem(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Row(
-        children: [
-          const Icon(Icons.check_circle, color: ThemeConfig.primary, size: 18),
-          const SizedBox(width: 10),
-          Text(
-            text,
-            style: const TextStyle(fontSize: 13, color: ThemeConfig.textPrimary, fontWeight: FontWeight.w500),
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../providers/news_provider.dart';
 import '../../services/api_client.dart';
 import '../news/news_screen.dart';
 import 'package:provider/provider.dart';

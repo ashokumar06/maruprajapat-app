@@ -103,18 +103,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
       'खरांटिया'
     ];
 
-    // States list
-    final List<Map<String, dynamic>> states = [
-      {'name': isEnglish ? 'Rajasthan' : 'राजस्थान', 'type': 'fort'},
-      {'name': isEnglish ? 'Gujarat' : 'गुजरात', 'type': 'fort'},
-      {'name': isEnglish ? 'Madhya Pradesh' : 'मध्य प्रदेश', 'type': 'fort'},
-      {'name': isEnglish ? 'Haryana' : 'हरियाणा', 'type': 'tower'},
-      {'name': isEnglish ? 'Delhi' : 'दिल्ली', 'type': 'arch'},
-      {'name': isEnglish ? 'Maharashtra' : 'महाराष्ट्र', 'type': 'arch'},
-      {'name': isEnglish ? 'Punjab' : 'पंजाब', 'type': 'tower'},
-      {'name': isEnglish ? 'Other States' : 'अन्य राज्य', 'type': 'fort'},
-    ];
-
     // Occupations list
     final List<Map<String, dynamic>> occupations = [
       {

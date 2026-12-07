@@ -13,7 +13,6 @@ import 'providers/news_provider.dart';
 import 'providers/honours_provider.dart';
 import 'providers/membership_provider.dart';
 import 'providers/complaint_provider.dart';
-import 'views/splash/splash_screen.dart';
 import 'views/auth/login_screen.dart';
 import 'views/main/main_shell.dart';
 import 'views/news/post_detail_screen.dart';
