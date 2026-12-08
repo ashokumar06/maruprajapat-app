@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
@@ -240,19 +241,25 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         style: const TextStyle(fontSize: 11),
       ),
       onPressed: () async {
-        final uri = Uri.parse(url);
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        } else {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(isEnglish ? 'Could not open document' : 'दस्तावेज़ खोलने में असमर्थ'),
-                backgroundColor: ThemeConfig.error,
-              ),
-            );
+        final uri = Uri.tryParse(url);
+        try {
+          if (uri != null &&
+              uri.hasScheme &&
+              await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+            return;
           }
+        } on PlatformException {
+          // Some platforms throw instead of returning false.
         }
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isEnglish
+                ? 'Could not open document'
+                : 'दस्तावेज़ खोलने में असमर्थ'),
+            backgroundColor: ThemeConfig.error,
+          ),
+        );
       },
       style: OutlinedButton.styleFrom(
         foregroundColor: ThemeConfig.primary,
