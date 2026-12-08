@@ -66,7 +66,7 @@ class EventDetailsScreen extends StatelessWidget {
       ),
     );
 
-    if (confirm != true) return;
+    if (confirm != true || !context.mounted) return;
 
     try {
       final dio = ApiClient().dio;
@@ -75,9 +75,13 @@ class EventDetailsScreen extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('इवेंट डिलीट कर दिया गया है')));
         Navigator.pop(context, true); // Pop with true to refresh list
       }
-    } catch (e) {
+    } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('डिलीट करने में त्रुटि: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('इवेंट डिलीट नहीं हो सका। फिर कोशिश करें।'),
+          ),
+        );
       }
     }
   }
