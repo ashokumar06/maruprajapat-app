@@ -127,6 +127,7 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
       return RefreshIndicator(
         onRefresh: provider.fetchRequests,
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: const [
             SizedBox(height: 160),
             Center(child: Text('कोई खुला अनुरोध नहीं है।')),
@@ -135,16 +136,27 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: provider.fetchRequests,
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
-        itemCount: provider.requests.length + 1,
-        itemBuilder: (context, index) {
-          if (index == provider.requests.length) return _buildFooter(provider);
-          return _buildCard(provider.requests[index]);
-        },
-      ),
+    return Column(
+      children: [
+        if (provider.refreshFailed)
+          _buildRetry(provider.error!, provider.fetchRequests),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: provider.fetchRequests,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+              itemCount: provider.requests.length + 1,
+              itemBuilder: (context, index) {
+                if (index == provider.requests.length) {
+                  return _buildFooter(provider);
+                }
+                return _buildCard(provider.requests[index]);
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -155,20 +167,25 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
+    if (provider.refreshFailed) return const SizedBox.shrink();
     if (provider.error != null) {
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          children: [
-            Text(provider.error!),
-            TextButton(onPressed: provider.loadMore, child: const Text('पुनः प्रयास करें')),
-          ],
-        ),
-      );
+      return _buildRetry(provider.error!, provider.loadMore);
     }
     if (!provider.hasMore) return const SizedBox.shrink();
     return Center(
       child: TextButton(onPressed: provider.loadMore, child: const Text('और देखें')),
+    );
+  }
+
+  Widget _buildRetry(String error, VoidCallback onRetry) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        children: [
+          Text(error),
+          TextButton(onPressed: onRetry, child: const Text('पुनः प्रयास करें')),
+        ],
+      ),
     );
   }
 

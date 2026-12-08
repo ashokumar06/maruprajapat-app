@@ -17,6 +17,7 @@ class BloodRequestProvider extends ChangeNotifier {
   List<BloodRequestModel> get requests => _requests;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  bool get refreshFailed => _error != null && _failedPage == 1;
   bool get hasMore => _nextPage != null;
   String? get bloodGroup => _bloodGroup;
 
