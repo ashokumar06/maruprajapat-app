@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme_config.dart';
@@ -38,18 +39,34 @@ class _PostContentViewState extends State<PostContentView> {
     _recognizers.clear();
   }
 
-  TapGestureRecognizer _linkRecognizer(String url) {
+  Future<void> _openLink(String url) async {
+    final trimmedUrl = url.trim();
     final normalizedUrl =
-        url.startsWith('http://') || url.startsWith('https://')
-        ? url.trim()
-        : 'https://${url.trim()}';
-    final recognizer = TapGestureRecognizer()
-      ..onTap = () async {
-        final uri = Uri.tryParse(normalizedUrl);
-        if (uri != null && await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
-      };
+        trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')
+        ? trimmedUrl
+        : 'https://$trimmedUrl';
+    final uri = Uri.tryParse(normalizedUrl);
+    try {
+      if (uri != null &&
+          uri.host.isNotEmpty &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } on PlatformException {
+      // Some platforms throw instead of returning false.
+    }
+
+    if (!mounted) return;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(isEnglish ? 'Could not open link' : 'लिंक नहीं खुल सका'),
+      ),
+    );
+  }
+
+  TapGestureRecognizer _linkRecognizer(String url) {
+    final recognizer = TapGestureRecognizer()..onTap = () => _openLink(url);
     _recognizers.add(recognizer);
     return recognizer;
   }
