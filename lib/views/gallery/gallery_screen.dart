@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -436,8 +438,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                             return const Center(child: CircularProgressIndicator(strokeWidth: 2));
                           },
                         )
-                      : Image.asset(
-                          item.imageUrl, // Fallback for local picked image or standard assets
+                      : Image.file(
+                          File(item.imageUrl),
                           width: double.infinity,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) => const ContainerFallback(),
@@ -548,10 +550,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       ? Image.network(
                           item.imageUrl,
                           fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const ContainerFallback(),
                         )
-                      : Image.asset(
-                          item.imageUrl,
+                      : Image.file(
+                          File(item.imageUrl),
                           fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const ContainerFallback(),
                         ),
                 ),
               ),
