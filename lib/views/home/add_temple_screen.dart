@@ -87,6 +87,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         controller: controller,
+        enabled: !_submitting,
         decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
         keyboardType: keyboardType,
         maxLines: maxLines,
@@ -98,8 +99,11 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('मन्दिर जोड़ें')),
+    final scaffold = Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: !_submitting,
+        title: const Text('मन्दिर जोड़ें'),
+      ),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -124,5 +128,6 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_submitting, child: scaffold);
   }
 }
