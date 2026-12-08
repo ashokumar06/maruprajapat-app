@@ -69,7 +69,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(title: const Text('रक्तदान अनुरोध जोड़ें')),
       body: Form(
         key: _formKey,
@@ -81,12 +81,15 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
               initialValue: _bloodGroup,
               decoration: const InputDecoration(labelText: 'रक्त समूह', border: OutlineInputBorder()),
               items: [for (final g in bloodGroups) DropdownMenuItem(value: g, child: Text(g))],
-              onChanged: (v) => setState(() => _bloodGroup = v),
+              onChanged: _submitting
+                  ? null
+                  : (v) => setState(() => _bloodGroup = v),
               validator: (v) => v == null ? 'रक्त समूह चुनें' : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _cityController,
+              enabled: !_submitting,
               decoration: const InputDecoration(labelText: 'शहर', border: OutlineInputBorder()),
               textInputAction: TextInputAction.next,
               validator: (v) => _lengthValidator(v, 2, 100),
@@ -94,6 +97,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _hospitalController,
+              enabled: !_submitting,
               decoration: const InputDecoration(labelText: 'अस्पताल', border: OutlineInputBorder()),
               textInputAction: TextInputAction.next,
               validator: (v) => _lengthValidator(v, 2, 200),
@@ -101,6 +105,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _phoneController,
+              enabled: !_submitting,
               decoration: const InputDecoration(labelText: 'संपर्क नंबर', border: OutlineInputBorder()),
               keyboardType: TextInputType.phone,
               validator: (v) => RegExp(r'^\+?[0-9]{10,15}$').hasMatch(v?.trim() ?? '')
@@ -118,9 +123,11 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
                   ? null
                   : IconButton(
                       icon: const Icon(Icons.clear),
-                      onPressed: () => setState(() => _neededBy = null),
+                      onPressed: _submitting
+                          ? null
+                          : () => setState(() => _neededBy = null),
                     ),
-              onTap: _pickDate,
+              onTap: _submitting ? null : _pickDate,
             ),
             const SizedBox(height: 20),
             ElevatedButton(
@@ -133,5 +140,6 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_submitting, child: scaffold);
   }
 }
