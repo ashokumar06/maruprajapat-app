@@ -14,6 +14,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   final List<UserModel> _people = [];
   bool _isLoading = false;
   int _page = 1;
+  int _requestId = 0;
   bool _hasMore = true;
   String _searchQuery = "";
   final ScrollController _scrollController = ScrollController();
@@ -40,15 +41,15 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   }
 
   Future<void> _fetchPeople({bool refresh = false}) async {
-    if (refresh) {
-      setState(() {
+    final requestId = ++_requestId;
+    setState(() {
+      if (refresh) {
         _page = 1;
         _people.clear();
         _hasMore = true;
-      });
-    }
-
-    setState(() => _isLoading = true);
+      }
+      _isLoading = true;
+    });
 
     try {
       final client = ApiClient().dio;
@@ -60,6 +61,8 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
           if (_searchQuery.isNotEmpty) 'search': _searchQuery,
         },
       );
+
+      if (!mounted || requestId != _requestId) return;
 
       if (response.statusCode == 200) {
         final data = response.data;
@@ -75,7 +78,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && requestId == _requestId) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('उपयोगकर्ता सूची लोड करने में विफल'),
@@ -84,7 +87,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
         );
       }
     } finally {
-      if (mounted) {
+      if (mounted && requestId == _requestId) {
         setState(() => _isLoading = false);
       }
     }
