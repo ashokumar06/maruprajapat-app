@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/membership_provider.dart';
+import '../../providers/scholarship_provider.dart';
 import '../../models/user_model.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
@@ -38,7 +39,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _handleLogout(BuildContext context) async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final scholarshipProvider = context.read<ScholarshipProvider>();
     await authProvider.signOut();
+    scholarshipProvider.reset();
     if (!context.mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (context) => const LoginScreen()),

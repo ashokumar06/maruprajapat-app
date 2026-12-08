@@ -19,6 +19,11 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   List<Map<String, dynamic>> _forms = [];
   bool _formsLoading = true;
   bool _formsError = false;
+  bool _formsLoadingMore = false;
+  int _formsPage = 1;
+  int _formsTotalPages = 1;
+  int _formsRequest = 0;
+  static const int _formsPerPage = 20;
   List<Map<String, dynamic>> _honours = [];
   bool _honoursLoading = true;
   bool _honoursError = false;
@@ -259,24 +264,54 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Future<void> _loadForms() async {
+    final request = ++_formsRequest;
     setState(() {
       _formsLoading = true;
+      _formsLoadingMore = false;
       _formsError = false;
     });
     try {
-      final r = await ApiClient().dio.get('/api/v1/forms/responses/my', queryParameters: {'per_page': 50});
+      final r = await ApiClient().dio.get('/api/v1/forms/responses/my',
+          queryParameters: {'page': 1, 'per_page': _formsPerPage});
       final items = (r.data['items'] as List? ?? []).cast<Map<String, dynamic>>();
-      if (!mounted) return;
+      if (!mounted || request != _formsRequest) return;
       setState(() {
         _forms = items;
+        _formsPage = 1;
+        _formsTotalPages = (r.data['total_pages'] as num?)?.toInt() ?? 1;
         _formsLoading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _formsRequest) return;
       setState(() {
         _formsError = true;
         _formsLoading = false;
       });
+    }
+  }
+
+  Future<void> _loadMoreForms() async {
+    if (_formsLoading || _formsLoadingMore || _formsPage >= _formsTotalPages) return;
+    final request = _formsRequest;
+    setState(() => _formsLoadingMore = true);
+    try {
+      final r = await ApiClient().dio.get('/api/v1/forms/responses/my',
+          queryParameters: {'page': _formsPage + 1, 'per_page': _formsPerPage});
+      final items = (r.data['items'] as List? ?? []).cast<Map<String, dynamic>>();
+      if (!mounted || request != _formsRequest) return;
+      final seen = _forms.map((f) => f['id']).toSet();
+      setState(() {
+        _forms = [..._forms, ...items.where((f) => !seen.contains(f['id']))];
+        _formsPage += 1;
+        _formsTotalPages = (r.data['total_pages'] as num?)?.toInt() ?? _formsTotalPages;
+        _formsLoadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted || request != _formsRequest) return;
+      setState(() => _formsLoadingMore = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('और फ़ॉर्म लोड नहीं हो सके। Could not load more.')),
+      );
     }
   }
 
@@ -387,8 +422,21 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       onRefresh: _loadForms,
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: _forms.length,
+        itemCount: _forms.length + (_formsPage < _formsTotalPages ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index >= _forms.length) {
+            return Center(
+              child: _formsLoadingMore
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: CircularProgressIndicator(),
+                    )
+                  : TextButton(
+                      onPressed: _loadMoreForms,
+                      child: const Text('और देखें / Load more'),
+                    ),
+            );
+          }
           final form = _forms[index];
           return _buildSubmissionCard(
             title: form['form_title']?.toString() ?? '-',

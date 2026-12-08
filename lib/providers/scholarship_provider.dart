@@ -97,6 +97,23 @@ class ScholarshipProvider with ChangeNotifier {
   bool get applicationsError => _applicationsError;
   bool isApplied(int id) => _appliedIds.contains(id);
 
+  /// Clears all per-user state (call on logout).
+  void reset() {
+    _listRequest++;
+    _appsRequest++;
+    _scholarships = [];
+    _isLoading = false;
+    _isLoadingMore = false;
+    _hasLoadError = false;
+    _page = 1;
+    _totalPages = 1;
+    _applications = [];
+    _applicationsLoading = false;
+    _applicationsError = false;
+    _appliedIds.clear();
+    notifyListeners();
+  }
+
   Future<void> fetchScholarships() async {
     final request = ++_listRequest;
     _isLoading = true;
