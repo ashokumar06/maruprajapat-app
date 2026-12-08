@@ -131,7 +131,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       return;
                     }
                     Navigator.pop(ctx);
+                    final refreshList = widget.onRefresh;
                     final ok = await context.read<ComplaintProvider>().cancelComplaint(_complaint!.id, reason);
+                    if (ok) refreshList?.call();
                     if (!mounted) return;
                     if (!ok) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -145,7 +147,6 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       );
                       return;
                     }
-                    widget.onRefresh?.call();
                     _load();
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('शिकायत रद्द कर दी गई', 'Complaint cancelled')), backgroundColor: ThemeConfig.success));
                   },
@@ -208,9 +209,11 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                   onPressed: () async {
                     if (selectedStatus == null) return;
                     Navigator.pop(ctx);
+                    final refreshList = widget.onRefresh;
                     final ok = await context.read<ComplaintProvider>().updateStatus(
                       _complaint!.id, selectedStatus!, note: noteCtrl.text.trim().isEmpty ? null : noteCtrl.text.trim(),
                     );
+                    if (ok) refreshList?.call();
                     if (!mounted) return;
                     if (!ok) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -224,7 +227,6 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       );
                       return;
                     }
-                    widget.onRefresh?.call();
                     _load();
                   },
                   style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),

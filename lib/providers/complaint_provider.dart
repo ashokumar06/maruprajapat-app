@@ -109,10 +109,7 @@ class ComplaintProvider extends ChangeNotifier {
     try {
       final dio = ApiClient().dio;
       final r = await dio.post('/api/v1/complaints/$id/cancel', data: {'reason': reason});
-      if (r.statusCode == 200) {
-        await fetchMyComplaints();
-        return true;
-      }
+      return r.statusCode == 200;
     } catch (e) {
       _error = e.toString();
     }
@@ -126,10 +123,7 @@ class ComplaintProvider extends ChangeNotifier {
         'status': status,
         'resolution_note': note,
       });
-      if (r.statusCode == 200) {
-        await fetchAllComplaints();
-        return true;
-      }
+      return r.statusCode == 200;
     } catch (e) {
       _error = e.toString();
     }
