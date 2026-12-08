@@ -1,0 +1,221 @@
+import 'package:flutter/material.dart';
+import '../../config/theme_config.dart';
+import '../../models/post_model.dart';
+import '../../services/api_client.dart';
+import '../news/post_detail_screen.dart';
+import '../widgets/post_content_view.dart';
+import '../widgets/post_image_fallback.dart';
+
+class MyPostsScreen extends StatefulWidget {
+  const MyPostsScreen({super.key});
+
+  @override
+  State<MyPostsScreen> createState() => _MyPostsScreenState();
+}
+
+class _MyPostsScreenState extends State<MyPostsScreen> {
+  static const int _perPage = 20;
+
+  final List<PostModel> _posts = [];
+  int _page = 0;
+  int _totalPages = 1;
+  bool _isLoading = false;
+  bool _hasError = false;
+
+  bool get _hasMore => _page < _totalPages;
+
+  @override
+  void initState() {
+    super.initState();
+    _load(reset: true);
+  }
+
+  Future<void> _load({bool reset = false}) async {
+    if (_isLoading) return;
+    final nextPage = reset ? 1 : _page + 1;
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
+    try {
+      final response = await ApiClient().dio.get(
+        '/api/v1/posts/mine',
+        queryParameters: {'page': nextPage, 'per_page': _perPage},
+      );
+      final data = response.data;
+      final List items = (data is Map ? data['items'] : null) ?? [];
+      if (!mounted) return;
+      setState(() {
+        if (reset) _posts.clear();
+        _posts.addAll(items.map((e) => PostModel.fromJson(e)));
+        _page = nextPage;
+        _totalPages = (data is Map ? data['total_pages'] as int? : null) ?? 1;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _hasError = true);
+      if (!reset && _posts.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('और पोस्ट लोड नहीं हो सकीं।'),
+            backgroundColor: ThemeConfig.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ThemeConfig.background,
+      appBar: AppBar(
+        title: const Text(
+          'मेरी पोस्ट',
+          style: TextStyle(color: ThemeConfig.textPrimary),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
+      ),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_posts.isEmpty) {
+      if (_isLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (_hasError) {
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('आपकी पोस्ट लोड नहीं हो सकीं।'),
+              TextButton(
+                onPressed: () => _load(reset: true),
+                child: const Text('फिर से कोशिश करें'),
+              ),
+            ],
+          ),
+        );
+      }
+      return const Center(
+        child: Text(
+          'आपने अभी तक कोई पोस्ट नहीं की है',
+          style: TextStyle(color: ThemeConfig.textSecondary),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: () => _load(reset: true),
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _posts.length + (_hasMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == _posts.length) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Center(
+                child: _isLoading
+                    ? const CircularProgressIndicator()
+                    : TextButton(
+                        onPressed: () => _load(),
+                        child: const Text('और देखें'),
+                      ),
+              ),
+            );
+          }
+          return _buildPostCard(_posts[index]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildPostCard(PostModel post) {
+    final text = post.textContent;
+    final hasImage = post.postType == 'image' &&
+        post.mediaUrl != null &&
+        post.mediaUrl!.isNotEmpty;
+    final created = post.createdAt?.toLocal();
+    return Card(
+      color: ThemeConfig.surface,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: ThemeConfig.divider),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PostDetailScreen(postId: post.id),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (post.communityName != null || created != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    [
+                      if (post.communityName != null) post.communityName!,
+                      if (created != null)
+                        '${created.day}/${created.month}/${created.year}',
+                    ].join(' • '),
+                    style: const TextStyle(
+                      color: ThemeConfig.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              if (text != null && text.isNotEmpty) ...[
+                PostContentView(
+                  text: text,
+                  style: const TextStyle(color: ThemeConfig.textPrimary),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (hasImage) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    post.mediaUrl!,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    errorBuilder: (_, _, _) => const PostImageFallback(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              Row(
+                children: [
+                  const Icon(Icons.favorite_border,
+                      size: 18, color: ThemeConfig.textSecondary),
+                  const SizedBox(width: 4),
+                  Text('${post.likesCount}',
+                      style: const TextStyle(color: ThemeConfig.textSecondary)),
+                  const SizedBox(width: 16),
+                  const Icon(Icons.chat_bubble_outline,
+                      size: 18, color: ThemeConfig.textSecondary),
+                  const SizedBox(width: 4),
+                  Text('${post.commentsCount}',
+                      style: const TextStyle(color: ThemeConfig.textSecondary)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

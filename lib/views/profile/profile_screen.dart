@@ -12,6 +12,7 @@ import '../auth/login_screen.dart';
 import "edit_profile_screen.dart";
 import 'apply_membership_screen.dart';
 import 'my_applications_screen.dart';
+import 'my_posts_screen.dart';
 import 'saved_posts_screen.dart';
 import 'app_info_screen.dart';
 import 'pending_businesses_screen.dart';
@@ -165,9 +166,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   if (user?.role == 'member' || user?.role == 'admin' || user?.role == 'superadmin') ...[
                     _buildMenuItem(Icons.edit_document, 'मेरी पोस्ट', () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('आपकी पोस्ट की सूची जल्द ही उपलब्ध होगी।')),
-                      );
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPostsScreen()));
                     }),
                     _buildMenuDivider(),
                   ],
