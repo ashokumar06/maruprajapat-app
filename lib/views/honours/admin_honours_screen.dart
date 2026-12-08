@@ -19,6 +19,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<HonoursProvider>().fetchAdminDashboard();
     });
   }
@@ -60,14 +61,39 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
       body: Consumer<HonoursProvider>(
         builder: (context, provider, child) {
           final dash = provider.adminDashboard;
+          final retry = provider.hasAdminDashboardError
+              ? Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('सम्मान के आँकड़े लोड नहीं हो सके।'),
+                      TextButton(
+                        onPressed: provider.fetchAdminDashboard,
+                        child: const Text('फिर से कोशिश करें'),
+                      ),
+                    ],
+                  ),
+                )
+              : null;
           if (dash == null) {
-            return const Center(child: CircularProgressIndicator(color: ThemeConfig.primary));
+            return Center(
+              child: retry ??
+                  const CircularProgressIndicator(color: ThemeConfig.primary),
+            );
           }
-          return TabBarView(
-            controller: _tabController,
+          return Column(
             children: [
-              _buildDashboard(dash['bhamashah']),
-              _buildDashboard(dash['pratibha']),
+              ?retry,
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildDashboard(dash['bhamashah']),
+                    _buildDashboard(dash['pratibha']),
+                  ],
+                ),
+              ),
             ],
           );
         },
@@ -82,8 +108,10 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
                 context,
                 MaterialPageRoute(builder: (_) => ApplyHonourScreen(isAdminOrMember: true, isBhamashah: isBhamashahTab)),
               ).then((_) {
-                context.read<HonoursProvider>().fetchAdminDashboard();
-                context.read<HonoursProvider>().fetchHonours();
+                if (!context.mounted) return;
+                final provider = context.read<HonoursProvider>();
+                provider.fetchAdminDashboard();
+                provider.fetchHonours();
               });
             },
             style: ElevatedButton.styleFrom(

@@ -114,6 +114,8 @@ class HonoursProvider with ChangeNotifier {
   List<BhamashahModel> _bhamashahs = [];
   List<PratibhaModel> _pratibhas = [];
   Map<String, dynamic>? _adminDashboard;
+  bool _hasAdminDashboardError = false;
+  int _adminDashboardRequest = 0;
   bool _isLoading = false;
   bool _hasLoadError = false;
   int _honoursRequest = 0;
@@ -121,6 +123,7 @@ class HonoursProvider with ChangeNotifier {
   List<BhamashahModel> get bhamashahs => _bhamashahs;
   List<PratibhaModel> get pratibhas => _pratibhas;
   Map<String, dynamic>? get adminDashboard => _adminDashboard;
+  bool get hasAdminDashboardError => _hasAdminDashboardError;
   bool get isLoading => _isLoading;
   bool get hasLoadError => _hasLoadError;
 
@@ -169,15 +172,22 @@ class HonoursProvider with ChangeNotifier {
   }
 
   Future<void> fetchAdminDashboard() async {
+    final request = ++_adminDashboardRequest;
+    _hasAdminDashboardError = false;
+    notifyListeners();
     try {
       final client = ApiClient().dio;
       final res = await client.get('/api/v1/honours/admin/dashboard');
+      if (request != _adminDashboardRequest) return;
       if (res.statusCode == 200 && res.data['success'] == true) {
         _adminDashboard = res.data;
-        notifyListeners();
+      } else {
+        _hasAdminDashboardError = true;
       }
-    } catch (e) {
-      debugPrint('Error fetching admin dashboard: $e');
+    } catch (_) {
+      if (request == _adminDashboardRequest) _hasAdminDashboardError = true;
+    } finally {
+      if (request == _adminDashboardRequest) notifyListeners();
     }
   }
 
