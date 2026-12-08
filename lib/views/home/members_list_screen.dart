@@ -41,6 +41,7 @@ class _MembersList extends StatefulWidget {
 class _MembersListScreenState extends State<_MembersList> {
   final List<UserModel> _members = [];
   bool _isLoading = false;
+  bool _loadFailed = false;
   int _page = 1;
   int _requestId = 0;
   bool _hasMore = true;
@@ -54,7 +55,7 @@ class _MembersListScreenState extends State<_MembersList> {
     _fetchMembers();
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
-        if (!_isLoading && _hasMore) {
+        if (!_isLoading && !_loadFailed && _hasMore) {
           _fetchMembers();
         }
       }
@@ -70,15 +71,15 @@ class _MembersListScreenState extends State<_MembersList> {
 
   Future<void> _fetchMembers({bool refresh = false}) async {
     final requestId = ++_requestId;
-    if (refresh) {
-      setState(() {
+    setState(() {
+      if (refresh) {
         _page = 1;
         _members.clear();
         _hasMore = true;
-      });
-    }
-
-    setState(() => _isLoading = true);
+      }
+      _isLoading = true;
+      _loadFailed = false;
+    });
 
     try {
       final client = ApiClient().dio;
@@ -93,27 +94,27 @@ class _MembersListScreenState extends State<_MembersList> {
 
       if (!mounted || requestId != _requestId) return;
 
-      if (response.statusCode == 200) {
-        final data = response.data;
-        if (data != null && data['success'] == true) {
-          final List items = data['items'] ?? [];
-          final int totalPages = data['total_pages'] ?? 1;
-
-          setState(() {
-            _members.addAll(items.map((e) => UserModel.fromJson(e, e['firebase_uid'] ?? e['id']?.toString() ?? '')).toList());
-            _page++;
-            _hasMore = _page <= totalPages;
-          });
-        }
+      final data = response.data;
+      if (response.statusCode != 200 || data == null || data['success'] != true) {
+        setState(() => _loadFailed = true);
+        return;
       }
-    } catch (e) {
+
+      final List items = data['items'] ?? [];
+      final int totalPages = data['total_pages'] ?? 1;
+      final members = items.map((item) {
+        final uid = item['firebase_uid'] ?? item['id']?.toString() ?? '';
+        return UserModel.fromJson(item, uid);
+      }).toList();
+
+      setState(() {
+        _members.addAll(members);
+        _page++;
+        _hasMore = _page <= totalPages;
+      });
+    } catch (_) {
       if (mounted && requestId == _requestId) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('सदस्य सूची लोड करने में विफल'),
-            backgroundColor: ThemeConfig.error,
-          ),
-        );
+        setState(() => _loadFailed = true);
       }
     } finally {
       if (mounted && requestId == _requestId) {
@@ -127,6 +128,25 @@ class _MembersListScreenState extends State<_MembersList> {
       _searchQuery = val;
     });
     _fetchMembers(refresh: true);
+  }
+
+  Widget _buildRetry(BuildContext context) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          isEnglish
+              ? 'Could not load members.'
+              : 'सदस्य सूची लोड करने में विफल।',
+          textAlign: TextAlign.center,
+        ),
+        TextButton(
+          onPressed: () => _fetchMembers(),
+          child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+        ),
+      ],
+    );
   }
 
   @override
@@ -184,13 +204,18 @@ class _MembersListScreenState extends State<_MembersList> {
           // Member List
           Expanded(
             child: _members.isEmpty && !_isLoading
-                ? const Center(child: Text('कोई सदस्य नहीं मिला।', style: TextStyle(color: ThemeConfig.textSecondary)))
+                ? Center(
+                    child: _loadFailed
+                        ? _buildRetry(context)
+                        : const Text('कोई सदस्य नहीं मिला।', style: TextStyle(color: ThemeConfig.textSecondary)),
+                  )
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     itemCount: _members.length + (_hasMore ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == _members.length) {
+                        if (_loadFailed) return _buildRetry(context);
                         return const Padding(
                           padding: EdgeInsets.all(16.0),
                           child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
