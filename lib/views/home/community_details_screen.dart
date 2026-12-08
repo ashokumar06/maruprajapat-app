@@ -389,7 +389,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                 communityId: widget.communityId,
                 canCreate: roleStr == 'admin' || roleStr == 'manager' || roleStr == 'member',
               ),
-              _buildMockTab('', true, isEnglish),
+              _buildGalleryTab(isEnglish),
               _buildMockTab('', true, isEnglish),
             ],
           ),
@@ -1064,6 +1064,107 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         ),
       ).then((_) => _fetchPosts());
     }
+  }
+
+  Widget _buildGalleryTab(bool isEnglish) {
+    if (_isLoadingPosts && _posts.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_postsLoadFailed && _posts.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(isEnglish
+                ? 'Could not load community gallery.'
+                : 'समुदाय गैलरी लोड नहीं हो सकी।'),
+            TextButton(
+              onPressed: _fetchPosts,
+              child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+            ),
+          ],
+        ),
+      );
+    }
+    final images = _posts
+        .where((p) =>
+            p.postType != 'video' &&
+            p.mediaUrl != null &&
+            p.mediaUrl!.trim().isNotEmpty)
+        .map((p) => p.mediaUrl!.trim())
+        .toList();
+    if (images.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Text(
+            isEnglish
+                ? 'No photos in this community yet.'
+                : 'इस समुदाय में अभी कोई फ़ोटो नहीं है।',
+            style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 13),
+          ),
+        ),
+      );
+    }
+    return GridView.builder(
+      padding: const EdgeInsets.all(8),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 4,
+        mainAxisSpacing: 4,
+      ),
+      itemCount: images.length,
+      itemBuilder: (context, index) {
+        final url = images[index];
+        return GestureDetector(
+          onTap: () => _openGalleryImage(url),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.network(
+              url,
+              fit: BoxFit.cover,
+              cacheWidth: 300,
+              errorBuilder: (_, _, _) => Container(
+                color: Colors.grey.shade200,
+                child: const Icon(Icons.broken_image, color: ThemeConfig.textSecondary),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _openGalleryImage(String url) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(8),
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              child: Center(
+                child: Image.network(
+                  url,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) =>
+                      const Icon(Icons.broken_image, color: Colors.white, size: 48),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.of(ctx).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildMockTab(String msg, bool isComingSoon, bool isEnglish) {
