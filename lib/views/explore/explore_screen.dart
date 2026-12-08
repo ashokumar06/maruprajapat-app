@@ -78,10 +78,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(error, textAlign: TextAlign.center),
-                    TextButton(
-                      onPressed: () => provider.fetchBusinesses(search: provider.search),
-                      child: const Text('फिर से कोशिश करें'),
-                    ),
+                     TextButton(
+                       onPressed: () => provider.fetchBusinesses(
+                         category: provider.category,
+                         search: provider.search,
+                       ),
+                       child: const Text('फिर से कोशिश करें'),
+                     ),
                   ],
                 ),
               ),

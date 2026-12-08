@@ -21,6 +21,7 @@ class ExploreProvider extends ChangeNotifier {
   bool get hasMore => _page < _totalPages;
   String? get error => _error;
   String? get search => _search;
+  String? get category => _category;
 
   /// Loads page 1. Changing [category]/[search] resets the list.
   Future<void> fetchBusinesses({String? category, String? search}) async {
