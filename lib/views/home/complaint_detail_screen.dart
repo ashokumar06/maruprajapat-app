@@ -31,6 +31,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() => _isLoading = true);
     final c = await context.read<ComplaintProvider>().fetchDetail(widget.complaintId);
     if (mounted) setState(() { _complaint = c; _isLoading = false; });
@@ -239,7 +240,21 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       return Scaffold(
         backgroundColor: ThemeConfig.background,
         appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, iconTheme: const IconThemeData(color: ThemeConfig.textPrimary)),
-        body: Center(child: Text(_t('शिकायत नहीं मिली', 'Complaint not found'))),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_t(
+                'शिकायत का विवरण लोड नहीं हो सका',
+                'Could not load complaint details',
+              )),
+              TextButton(
+                onPressed: _load,
+                child: Text(_t('फिर कोशिश करें', 'Retry')),
+              ),
+            ],
+          ),
+        ),
       );
     }
     final c = _complaint!;
