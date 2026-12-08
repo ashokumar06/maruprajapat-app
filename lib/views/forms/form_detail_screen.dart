@@ -1,0 +1,366 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import '../../config/theme_config.dart';
+import '../../services/api_client.dart';
+
+class _FormField {
+  final int id;
+  final String label;
+  final String type;
+  final bool isRequired;
+  final List<String> options;
+
+  _FormField({
+    required this.id,
+    required this.label,
+    required this.type,
+    required this.isRequired,
+    required this.options,
+  });
+
+  factory _FormField.fromJson(Map<String, dynamic> json) {
+    final rawOptions = json['options'];
+    return _FormField(
+      id: json['id'] ?? 0,
+      label: json['label']?.toString() ?? '',
+      type: (json['field_type']?.toString() ?? 'text').toLowerCase(),
+      isRequired: json['is_required'] == true,
+      options: rawOptions is List ? rawOptions.map((e) => e.toString()).toList() : const [],
+    );
+  }
+
+  bool get isUnsupported => type == 'file' || type == 'upload' || type == 'image';
+}
+
+class FormDetailScreen extends StatefulWidget {
+  final int formId;
+  final String title;
+
+  const FormDetailScreen({super.key, required this.formId, required this.title});
+
+  @override
+  State<FormDetailScreen> createState() => _FormDetailScreenState();
+}
+
+class _FormDetailScreenState extends State<FormDetailScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final Map<int, TextEditingController> _controllers = {};
+  final Map<int, dynamic> _values = {};
+
+  bool _isLoading = true;
+  bool _isSubmitting = false;
+  String? _loadError;
+  String? _submitError;
+  String? _description;
+  bool _isActive = true;
+  List<_FormField> _fields = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String _errorDetail(Object e, String fallback) {
+    if (e is DioException) {
+      final data = e.response?.data;
+      if (data is Map && data['detail'] is String) return data['detail'] as String;
+    }
+    return fallback;
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      final response = await ApiClient().dio.get('/api/v1/forms/${widget.formId}');
+      final data = response.data;
+      if (data is! Map) throw Exception('bad response');
+      final fields = (data['fields'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => _FormField.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _description = data['description']?.toString();
+        _isActive = data['is_active'] != false;
+        _fields = fields;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = _errorDetail(e, 'फॉर्म लोड नहीं हो सका।');
+        _isLoading = false;
+      });
+    }
+  }
+
+  TextEditingController _controllerFor(int id) =>
+      _controllers.putIfAbsent(id, () => TextEditingController());
+
+  bool _isMulti(_FormField f) => f.type == 'checkbox' || f.type == 'multiselect';
+
+  bool _isSingleChoice(_FormField f) =>
+      (f.type == 'select' || f.type == 'dropdown' || f.type == 'radio') && f.options.isNotEmpty;
+
+  Map<String, dynamic> _collectAnswers() {
+    final answers = <String, dynamic>{};
+    for (final f in _fields) {
+      if (f.isUnsupported) continue;
+      final key = f.id.toString();
+      if (_isMulti(f)) {
+        if (f.options.isEmpty) {
+          answers[key] = _values[f.id] == true;
+        } else {
+          answers[key] = List<String>.from(_values[f.id] as List? ?? const []);
+        }
+      } else if (_isSingleChoice(f) || f.type == 'date') {
+        final v = _values[f.id];
+        if (v != null) answers[key] = v;
+      } else {
+        final text = _controllerFor(f.id).text.trim();
+        if (text.isEmpty) continue;
+        answers[key] = f.type == 'number' ? (num.tryParse(text) ?? text) : text;
+      }
+    }
+    return answers;
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
+    setState(() => _submitError = null);
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isSubmitting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      final response = await ApiClient().dio.post(
+        '/api/v1/forms/${widget.formId}/responses',
+        data: {'answers': _collectAnswers()},
+      );
+      final data = response.data;
+      final message = data is Map && data['message'] is String
+          ? data['message'] as String
+          : 'फॉर्म सफलतापूर्वक जमा हो गया';
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+      navigator.pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _submitError = _errorDetail(e, 'फॉर्म जमा नहीं हो सका। फिर से कोशिश करें।');
+        _isSubmitting = false;
+      });
+    }
+  }
+
+  String _labelText(_FormField f) => f.isRequired ? '${f.label} *' : f.label;
+
+  Widget _buildField(_FormField f) {
+    if (f.isUnsupported) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(f.label),
+        subtitle: const Text('फ़ाइल अपलोड अभी ऐप में उपलब्ध नहीं है।'),
+      );
+    }
+
+    if (_isMulti(f)) {
+      if (f.options.isEmpty) {
+        return FormField<bool>(
+          initialValue: _values[f.id] == true,
+          validator: (v) => f.isRequired && v != true ? 'यह आवश्यक है' : null,
+          builder: (state) => CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: state.value ?? false,
+            title: Text(_labelText(f)),
+            subtitle: state.hasError
+                ? Text(state.errorText!, style: const TextStyle(color: ThemeConfig.error))
+                : null,
+            onChanged: _isSubmitting
+                ? null
+                : (v) {
+                    _values[f.id] = v ?? false;
+                    state.didChange(v ?? false);
+                  },
+          ),
+        );
+      }
+      return FormField<List<String>>(
+        initialValue: List<String>.from(_values[f.id] as List? ?? const []),
+        validator: (v) => f.isRequired && (v == null || v.isEmpty) ? 'कम से कम एक चुनें' : null,
+        builder: (state) {
+          final selected = state.value ?? const <String>[];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_labelText(f), style: const TextStyle(fontWeight: FontWeight.w600)),
+              ...f.options.map((o) => CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: selected.contains(o),
+                    title: Text(o),
+                    onChanged: _isSubmitting
+                        ? null
+                        : (v) {
+                            final next = List<String>.from(selected);
+                            if (v == true) {
+                              next.add(o);
+                            } else {
+                              next.remove(o);
+                            }
+                            _values[f.id] = next;
+                            state.didChange(next);
+                          },
+                  )),
+              if (state.hasError)
+                Text(state.errorText!, style: const TextStyle(color: ThemeConfig.error, fontSize: 12)),
+            ],
+          );
+        },
+      );
+    }
+
+    if (_isSingleChoice(f)) {
+      return DropdownButtonFormField<String>(
+        initialValue: _values[f.id] as String?,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: _labelText(f), border: const OutlineInputBorder()),
+        items: f.options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
+        validator: (v) => f.isRequired && (v == null || v.isEmpty) ? 'यह आवश्यक है' : null,
+        onChanged: _isSubmitting ? null : (v) => setState(() => _values[f.id] = v),
+      );
+    }
+
+    if (f.type == 'date') {
+      final controller = _controllerFor(f.id);
+      return TextFormField(
+        controller: controller,
+        readOnly: true,
+        decoration: InputDecoration(
+          labelText: _labelText(f),
+          border: const OutlineInputBorder(),
+          suffixIcon: const Icon(Icons.calendar_today),
+        ),
+        validator: (v) => f.isRequired && (v == null || v.isEmpty) ? 'यह आवश्यक है' : null,
+        onTap: _isSubmitting
+            ? null
+            : () async {
+                final now = DateTime.now();
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: now,
+                  firstDate: DateTime(1900),
+                  lastDate: DateTime(now.year + 10),
+                );
+                if (picked == null || !mounted) return;
+                final iso = picked.toIso8601String().substring(0, 10);
+                _values[f.id] = iso;
+                controller.text = iso;
+              },
+      );
+    }
+
+    TextInputType keyboard = TextInputType.text;
+    if (f.type == 'number') keyboard = TextInputType.number;
+    if (f.type == 'email') keyboard = TextInputType.emailAddress;
+    if (f.type == 'phone' || f.type == 'tel') keyboard = TextInputType.phone;
+    final isTextarea = f.type == 'textarea';
+
+    return TextFormField(
+      controller: _controllerFor(f.id),
+      enabled: !_isSubmitting,
+      keyboardType: isTextarea ? TextInputType.multiline : keyboard,
+      maxLines: isTextarea ? 4 : 1,
+      decoration: InputDecoration(labelText: _labelText(f), border: const OutlineInputBorder()),
+      validator: (v) {
+        final text = v?.trim() ?? '';
+        if (text.isEmpty) return f.isRequired ? 'यह आवश्यक है' : null;
+        if (f.type == 'number' && num.tryParse(text) == null) return 'मान्य संख्या दर्ज करें';
+        if (f.type == 'email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
+          return 'मान्य ईमेल दर्ज करें';
+        }
+        return null;
+      },
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) return const Center(child: CircularProgressIndicator());
+    if (_loadError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_loadError!, textAlign: TextAlign.center),
+              TextButton(onPressed: _load, child: const Text('फिर से कोशिश करें')),
+            ],
+          ),
+        ),
+      );
+    }
+    return Form(
+      key: _formKey,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (_description != null && _description!.isNotEmpty) ...[
+            Text(_description!, style: const TextStyle(color: ThemeConfig.textSecondary)),
+            const SizedBox(height: 16),
+          ],
+          if (_fields.isEmpty) const Text('इस फॉर्म में कोई प्रश्न नहीं है।'),
+          ..._fields.map((f) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _buildField(f),
+              )),
+          if (_submitError != null) ...[
+            Text(_submitError!, style: const TextStyle(color: ThemeConfig.error)),
+            const SizedBox(height: 12),
+          ],
+          if (!_isActive)
+            const Text('यह फॉर्म अब सक्रिय नहीं है।', style: TextStyle(color: ThemeConfig.error))
+          else
+            SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                onPressed: _isSubmitting || _fields.isEmpty ? null : _submit,
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('जमा करें'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ThemeConfig.background,
+      appBar: AppBar(
+        title: Text(widget.title, style: const TextStyle(color: ThemeConfig.textPrimary)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: _buildBody(),
+    );
+  }
+}

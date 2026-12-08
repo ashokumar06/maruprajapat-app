@@ -82,6 +82,7 @@ class FirebaseService {
     // Subscribe to common notification channels/topics
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
       await _messaging.subscribeToTopic('all_members');
+      await _messaging.subscribeToTopic('all_users');
       await _messaging.subscribeToTopic('blood_requests');
     }
   }

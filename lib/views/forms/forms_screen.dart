@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/forms_provider.dart';
 import '../../models/form_model.dart';
+import 'form_detail_screen.dart';
 
 class FormsScreen extends StatefulWidget {
   const FormsScreen({super.key});
@@ -168,9 +169,10 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
             );
             return;
           }
-          // Navigate to form detail (placeholder for now)
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('फॉर्म खोलें: ${form.title}')),
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => FormDetailScreen(formId: form.id, title: form.title),
+            ),
           );
         },
       ),
