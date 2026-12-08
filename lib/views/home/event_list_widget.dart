@@ -157,7 +157,11 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
   }
 
   void _showFilterSheet() {
-    showModalBottomSheet(
+    var draftFromDate = _filterFromDate;
+    var draftToDate = _filterToDate;
+    var draftType = _filterType;
+
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -167,12 +171,12 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            final fromText = _filterFromDate == null
+            final fromText = draftFromDate == null
                 ? 'dd/mm/yyyy'
-                : DateFormat('dd/MM/yyyy').format(_filterFromDate!);
-            final toText = _filterToDate == null
+                : DateFormat('dd/MM/yyyy').format(draftFromDate!);
+            final toText = draftToDate == null
                 ? 'dd/mm/yyyy'
-                : DateFormat('dd/MM/yyyy').format(_filterToDate!);
+                : DateFormat('dd/MM/yyyy').format(draftToDate!);
 
             return Padding(
               padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.of(context).viewInsets.bottom + 24),
@@ -208,8 +212,8 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                               firstDate: DateTime(2025),
                               lastDate: DateTime(2030),
                             );
-                            if (picked != null) {
-                              setSheetState(() => _filterFromDate = picked);
+                            if (context.mounted && picked != null) {
+                              setSheetState(() => draftFromDate = picked);
                             }
                           },
                           child: Container(
@@ -222,7 +226,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(fromText, style: TextStyle(color: _filterFromDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary, fontSize: 13)),
+                                Text(fromText, style: TextStyle(color: draftFromDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary, fontSize: 13)),
                                 const Icon(Icons.calendar_today, size: 14, color: ThemeConfig.textSecondary),
                               ],
                             ),
@@ -235,12 +239,12 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                           onTap: () async {
                             final picked = await showDatePicker(
                               context: context,
-                              initialDate: _filterFromDate ?? DateTime.now(),
-                              firstDate: _filterFromDate ?? DateTime(2025),
+                              initialDate: draftFromDate ?? DateTime.now(),
+                              firstDate: draftFromDate ?? DateTime(2025),
                               lastDate: DateTime(2030),
                             );
-                            if (picked != null) {
-                              setSheetState(() => _filterToDate = picked);
+                            if (context.mounted && picked != null) {
+                              setSheetState(() => draftToDate = picked);
                             }
                           },
                           child: Container(
@@ -253,7 +257,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(toText, style: TextStyle(color: _filterToDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary, fontSize: 13)),
+                                Text(toText, style: TextStyle(color: draftToDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary, fontSize: 13)),
                                 const Icon(Icons.calendar_today, size: 14, color: ThemeConfig.textSecondary),
                               ],
                             ),
@@ -267,7 +271,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   const Text('कार्यक्रम प्रकार', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
-                    value: _filterType ?? 'all',
+                    initialValue: draftType ?? 'all',
                     items: const [
                       DropdownMenuItem(value: 'all', child: Text('सभी प्रकार')),
                       DropdownMenuItem(value: 'meeting', child: Text('बैठक')),
@@ -277,7 +281,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                       DropdownMenuItem(value: 'festival', child: Text('उत्सव')),
                     ],
                     onChanged: (val) {
-                      setSheetState(() => _filterType = val);
+                      setSheetState(() => draftType = val);
                     },
                     decoration: InputDecoration(
                       filled: true,
@@ -295,9 +299,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                         child: OutlinedButton(
                           onPressed: () {
                             setSheetState(() {
-                              _filterFromDate = null;
-                              _filterToDate = null;
-                              _filterType = null;
+                              draftFromDate = null;
+                              draftToDate = null;
+                              draftType = null;
                             });
                           },
                           style: OutlinedButton.styleFrom(
@@ -312,7 +316,11 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () {
-                            setState(() {});
+                            setState(() {
+                              _filterFromDate = draftFromDate;
+                              _filterToDate = draftToDate;
+                              _filterType = draftType;
+                            });
                             Navigator.pop(context);
                           },
                           style: ElevatedButton.styleFrom(
