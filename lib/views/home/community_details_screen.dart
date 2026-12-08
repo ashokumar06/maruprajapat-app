@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'event_list_widget.dart';
 import 'dart:convert';
@@ -1362,6 +1363,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final locController = TextEditingController(text: _community['location']);
     String selectedCategory = _community['category'] ?? 'शिक्षा • सेवा';
 
+    var isSaving = false;
+    String? saveError;
+
     final categories = [
       'शिक्षा • सेवा',
       'सेवा • सहयोग',
@@ -1388,6 +1392,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                   children: [
                     TextFormField(
                       controller: nameController,
+                      readOnly: isSaving,
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Community Name' : 'समुदाय का नाम',
                         border: const OutlineInputBorder(),
@@ -1406,7 +1411,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                           child: Text(cat),
                         );
                       }).toList(),
-                      onChanged: (val) {
+                      onChanged: isSaving ? null : (val) {
                         if (val != null) {
                           setDialogState(() {
                             selectedCategory = val;
@@ -1417,6 +1422,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: descController,
+                      readOnly: isSaving,
                       maxLines: 3,
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Description' : 'विवरण',
@@ -1426,11 +1432,19 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: locController,
+                      readOnly: isSaving,
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Location' : 'स्थान (Location)',
                         border: const OutlineInputBorder(),
                       ),
                     ),
+                    if (saveError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        saveError!,
+                        style: const TextStyle(color: ThemeConfig.error),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1444,51 +1458,72 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                     backgroundColor: ThemeConfig.primary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  onPressed: () async {
-                    if (nameController.text.trim().isEmpty || descController.text.trim().isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(isEnglish ? 'Fields cannot be empty' : 'विवरण खाली नहीं हो सकते'),
-                          backgroundColor: ThemeConfig.error,
-                        ),
-                      );
+                  onPressed: isSaving ? null : () async {
+                    if (isSaving) return;
+                    final name = nameController.text.trim();
+                    final description = descController.text.trim();
+                    if (name.isEmpty || description.isEmpty) {
+                      setDialogState(() {
+                        saveError = isEnglish
+                            ? 'Enter a community name and description.'
+                            : 'समुदाय का नाम और विवरण भरें।';
+                      });
                       return;
                     }
+
+                    final messenger = ScaffoldMessenger.of(context);
+                    setDialogState(() {
+                      isSaving = true;
+                      saveError = null;
+                    });
                     try {
-                      final response = await ApiClient().dio.put(
+                      await ApiClient().dio.put(
                         '/api/v1/communities/${widget.communityId}',
                         data: {
-                          'name': nameController.text.trim(),
+                          'name': name,
                           'category': selectedCategory,
-                          'description': descController.text.trim(),
+                          'description': description,
                           'location': locController.text.trim(),
                         },
                       );
-                      if (response.statusCode == 200) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(isEnglish ? 'Community updated successfully!' : 'समुदाय विवरण सफलतापूर्वक अपडेट किया गया!'),
-                              backgroundColor: ThemeConfig.success,
-                            ),
-                          );
-                          Navigator.pop(context);
-                          _fetchDetails();
-                        }
+                      if (!mounted) return;
+                      _fetchDetails();
+                      if (!context.mounted ||
+                          ModalRoute.of(context)?.isCurrent != true) {
+                        return;
                       }
-                    } catch (e) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(e.toString()),
-                            backgroundColor: ThemeConfig.error,
-                          ),
-                        );
-                      }
+                      Navigator.pop(context);
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(isEnglish
+                              ? 'Community updated successfully!'
+                              : 'समुदाय विवरण सफलतापूर्वक अपडेट किया गया!'),
+                          backgroundColor: ThemeConfig.success,
+                        ),
+                      );
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      final response = error is DioException ? error.response : null;
+                      final data = response?.data;
+                      final duplicateName = response?.statusCode == 400 &&
+                          data is Map<String, dynamic> &&
+                          data['detail'] == 'इस नाम का समुदाय पहले से मौजूद है।';
+                      setDialogState(() {
+                        isSaving = false;
+                        saveError = duplicateName
+                            ? (isEnglish
+                                ? 'A community with this name already exists. Choose a different name.'
+                                : 'इस नाम का समुदाय पहले से मौजूद है। कोई दूसरा नाम चुनें।')
+                            : (isEnglish
+                                ? 'Could not save community changes. Please try again.'
+                                : 'समुदाय में बदलाव सहेजे नहीं जा सके। फिर से कोशिश करें।');
+                      });
                     }
                   },
                   child: Text(
-                    isEnglish ? 'Save' : 'सहेजें',
+                    isSaving
+                        ? (isEnglish ? 'Saving…' : 'सहेज रहे हैं…')
+                        : (isEnglish ? 'Save' : 'सहेजें'),
                     style: const TextStyle(color: Colors.white),
                   ),
                 ),
