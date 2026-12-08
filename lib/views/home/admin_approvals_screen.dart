@@ -17,6 +17,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   final List<dynamic> _rejectedList = [];
   final Set<int> _expandedCardIds = {};
   bool _isLoading = false;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -32,7 +33,10 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   }
 
   Future<void> _fetchRequests() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
     _pendingList.clear();
     _approvedList.clear();
     _rejectedList.clear();
@@ -40,33 +44,26 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
     try {
       final client = ApiClient().dio;
       final response = await client.get('/api/v1/memberships/', queryParameters: {'per_page': 50});
+      if (!mounted) return;
 
-      if (response.statusCode == 200) {
-        final data = response.data;
-        if (data != null && data['success'] == true) {
-          final List items = data['items'] ?? [];
-          for (var item in items) {
-            final status = item['status'];
-            if (status == 'pending') {
-              _pendingList.add(item);
-            } else if (status == 'approved') {
-              _approvedList.add(item);
-            } else {
-              _rejectedList.add(item);
-            }
-          }
+      final data = response.data;
+      if (response.statusCode != 200 || data is! Map || data['success'] != true || data['items'] is! List) {
+        _loadFailed = true;
+        return;
+      }
+
+      for (final item in data['items'] as List) {
+        final status = item['status'];
+        if (status == 'pending') {
+          _pendingList.add(item);
+        } else if (status == 'approved') {
+          _approvedList.add(item);
+        } else {
+          _rejectedList.add(item);
         }
       }
-    } catch (e) {
-      if (mounted) {
-        final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isEnglish ? 'Failed to load approval list' : 'अनुमोदन सूची लोड करने में विफल'),
-            backgroundColor: ThemeConfig.error,
-          ),
-        );
-      }
+    } catch (_) {
+      if (mounted) _loadFailed = true;
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -87,14 +84,13 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       );
 
       if (response.statusCode == 200) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(isEnglish ? 'Application updated successfully' : 'आवेदन सफलतापूर्वक अपडेट कर दिया गया'),
-              backgroundColor: ThemeConfig.success,
-            ),
-          );
-        }
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isEnglish ? 'Application updated successfully' : 'आवेदन सफलतापूर्वक अपडेट कर दिया गया'),
+            backgroundColor: ThemeConfig.success,
+          ),
+        );
         await _fetchRequests();
       }
     } catch (e) {
@@ -480,16 +476,43 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
           ],
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: ThemeConfig.primary))
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _buildList(_pendingList, isEnglish),
-                _buildList(_approvedList, isEnglish),
-                _buildList(_rejectedList, isEnglish),
-              ],
-            ),
+      body: _buildBody(isEnglish),
+    );
+  }
+
+  Widget _buildBody(bool isEnglish) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(color: ThemeConfig.primary));
+    }
+
+    if (_loadFailed) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                isEnglish ? 'Failed to load approval list' : 'अनुमोदन सूची लोड करने में विफल',
+                textAlign: TextAlign.center,
+              ),
+              TextButton(
+                onPressed: _fetchRequests,
+                child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return TabBarView(
+      controller: _tabController,
+      children: [
+        _buildList(_pendingList, isEnglish),
+        _buildList(_approvedList, isEnglish),
+        _buildList(_rejectedList, isEnglish),
+      ],
     );
   }
 }
