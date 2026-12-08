@@ -196,8 +196,8 @@ class NewsProvider extends ChangeNotifier {
 
   List<PostModel> get savedPosts => _savedPosts;
 
-  Future<void> loadSavedPosts() async {
-    await (_savedPostsLoad ??= _restoreSavedPosts());
+  Future<bool> loadSavedPosts() async {
+    return await (_savedPostsLoad ??= _restoreSavedPosts()) != null;
   }
 
   Future<SharedPreferences?> _restoreSavedPosts() async {
