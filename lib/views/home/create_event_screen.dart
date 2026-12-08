@@ -250,8 +250,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         'start_date': combinedStart.toUtc().toIso8601String(),
         'end_date': combinedStart.add(const Duration(hours: 3)).toUtc().toIso8601String(),
         'cover_image_url': coverImageUrl,
-        'registration_open': widget.existingEvent?.registrationOpen ?? false,
-        'max_registrations': null,
+        if (widget.existingEvent == null) 'registration_open': false,
         'community_id': widget.communityId,
       };
 
