@@ -1,90 +1,202 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import '../../config/theme_config.dart';
 
-class NoticesScreen extends StatelessWidget {
+import '../../config/theme_config.dart';
+import '../../models/notice_model.dart';
+import '../../services/api_client.dart';
+
+class NoticesScreen extends StatefulWidget {
   const NoticesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> notices = [
-      {
-        'title': 'छात्रावास प्रवेश हेतु आवेदन प्रारम्भ',
-        'category': 'शिक्षा',
-        'date': '28/06/2026',
-        'content': 'शैक्षणिक वर्ष 2026-27 के लिए प्रजापत छात्रवास जोधपुर एवं बाड़मेर में प्रवेश हेतु आवेदन शुरू हो गए हैं। अंतिम तिथि 20 जुलाई है। संपर्क करें: 98765xxxxx.'
-      },
-      {
-        'title': 'समाज कार्यकारिणी की मासिक बैठक',
-        'category': 'बैठक',
-        'date': '29/06/2026',
-        'content': 'समाज की मासिक बैठक आगामी रविवार को प्रजापत धर्मशाला बालोतरा में आयोजित की जाएगी। सभी कार्यकारिणी सदस्यों की उपस्थिति अनिवार्य है।'
-      },
-      {
-        'title': 'रक्तदान शिविर - बाड़मेर',
-        'category': 'रक्तदान',
-        'date': '30/06/2026',
-        'content': 'आगामी 5 सितम्बर को वीर तेजाजी मंदिर परिसर में विशाल रक्तदान शिविर का आयोजन किया जा रहा है। रक्तदाता अपना पंजीकरण करवाएं।'
-      }
-    ];
+  State<NoticesScreen> createState() => _NoticesScreenState();
+}
 
+class _NoticesScreenState extends State<NoticesScreen> {
+  final _notices = <NoticeModel>[];
+  int _nextPage = 1;
+  bool _hasMore = true;
+  bool _loading = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPage();
+  }
+
+  Future<void> _loadPage() async {
+    if (_loading || !_hasMore) return;
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final client = ApiClient().dio;
+      // Local API URLs can already include the version prefix.
+      final basePath = Uri.parse(client.options.baseUrl).path;
+      final hasVersionPrefix = RegExp(r'/api/v1/?$').hasMatch(basePath);
+      final response = await client.get<Map<String, dynamic>>(
+        hasVersionPrefix ? '/notices/' : '/api/v1/notices/',
+        queryParameters: {'page': _nextPage},
+      );
+      final data = response.data;
+      if (data == null || data['success'] != true) {
+        throw const FormatException('Invalid notices response');
+      }
+      final notices = (data['items'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(NoticeModel.fromJson)
+          .toList();
+      final totalPages = data['total_pages'] as int;
+
+      if (!mounted) return;
+      setState(() {
+        _notices.addAll(notices);
+        _hasMore = _nextPage < totalPages;
+        _nextPage++;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text('समाज सूचनाएं (Notices)', style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+        title: Text(isEnglish ? 'Notices' : 'समाज सूचनाएं'),
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: notices.length,
-        itemBuilder: (context, index) {
-          final item = notices[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 16),
-            color: ThemeConfig.surface,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: ThemeConfig.border),
+      body: _notices.isEmpty
+          ? Center(child: _buildPageStatus(isEnglish))
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: _notices.length + (_hasMore ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index == _notices.length) {
+                  return Center(child: _buildPageStatus(isEnglish));
+                }
+                return _buildNoticeCard(context, _notices[index]);
+              },
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: ThemeConfig.primaryLight.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          item['category']!,
-                          style: const TextStyle(color: ThemeConfig.primary, fontSize: 10, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      Text(item['date']!, style: const TextStyle(fontSize: 12, color: ThemeConfig.textHint)),
-                    ],
+    );
+  }
+
+  Widget _buildPageStatus(bool isEnglish) {
+    if (_loading) return const CircularProgressIndicator();
+
+    final error = _error;
+    if (error != null) {
+      final needsSignIn =
+          error is DioException && error.response?.statusCode == 401;
+      final message = needsSignIn
+          ? (isEnglish
+                ? 'Sign in to view notices.'
+                : 'सूचनाएं देखने के लिए साइन इन करें।')
+          : (isEnglish
+                ? 'Could not load notices.'
+                : 'सूचनाएं लोड नहीं हो सकीं।');
+
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          TextButton(
+            onPressed: _loadPage,
+            child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+          ),
+        ],
+      );
+    }
+
+    if (_hasMore) {
+      return TextButton(
+        onPressed: _loadPage,
+        child: Text(isEnglish ? 'Load more' : 'और लोड करें'),
+      );
+    }
+
+    return Text(isEnglish ? 'No notices yet.' : 'अभी कोई सूचना नहीं है।');
+  }
+
+  Widget _buildNoticeCard(BuildContext context, NoticeModel notice) {
+    final createdAt = notice.createdAt;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      color: ThemeConfig.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: ThemeConfig.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
                   ),
-                  const SizedBox(height: 12),
+                  decoration: BoxDecoration(
+                    color: ThemeConfig.primaryLight.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    notice.category.replaceAll('_', ' '),
+                    style: const TextStyle(
+                      color: ThemeConfig.primary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                if (createdAt != null)
                   Text(
-                    item['title']!,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                    MaterialLocalizations.of(
+                      context,
+                    ).formatCompactDate(createdAt.toLocal()),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: ThemeConfig.textHint,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    item['content']!,
-                    style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, height: 1.45),
-                  ),
-                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              notice.title,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: ThemeConfig.textPrimary,
               ),
             ),
-          );
-        },
+            const SizedBox(height: 8),
+            Text(
+              notice.content,
+              style: const TextStyle(
+                fontSize: 13,
+                color: ThemeConfig.textSecondary,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
