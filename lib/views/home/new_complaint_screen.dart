@@ -128,7 +128,8 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
       );
       if (!mounted) return;
       if (result != null) {
-        _showSuccessDialog(result.complaintNumber ?? '#${result.id}');
+        await _showSuccessDialog(result.complaintNumber ?? '#${result.id}');
+        if (mounted) Navigator.pop(context);
       }
     } on DioException catch (e) {
       if (!mounted) return;
@@ -145,8 +146,8 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
     }
   }
 
-  void _showSuccessDialog(String number) {
-    showDialog(
+  Future<void> _showSuccessDialog(String number) {
+    return showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
@@ -172,14 +173,14 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () { Navigator.pop(ctx); Navigator.pop(context); },
+                onPressed: () => Navigator.pop(ctx),
                 style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.primary, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 child: Text(_t('मेरी शिकायतें देखें', 'View My Complaints'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             ),
             const SizedBox(height: 8),
             TextButton(
-              onPressed: () { Navigator.pop(ctx); Navigator.pop(context); },
+              onPressed: () => Navigator.pop(ctx),
               child: Text(_t('होम पर जाएं', 'Go Home'), style: const TextStyle(color: ThemeConfig.textSecondary)),
             ),
           ],
