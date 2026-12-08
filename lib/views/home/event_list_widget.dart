@@ -160,6 +160,12 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     var draftFromDate = _filterFromDate;
     var draftToDate = _filterToDate;
     var draftType = _filterType;
+    final firstFilterDate = DateTime(2025);
+    final lastFilterDate = DateTime(2030);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final defaultDate = today.isBefore(firstFilterDate)
+        ? firstFilterDate
+        : (today.isAfter(lastFilterDate) ? lastFilterDate : today);
 
     showModalBottomSheet<void>(
       context: context,
@@ -208,9 +214,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                           onTap: () async {
                             final picked = await showDatePicker(
                               context: context,
-                              initialDate: DateTime.now(),
-                              firstDate: DateTime(2025),
-                              lastDate: DateTime(2030),
+                              initialDate: draftFromDate ?? draftToDate ?? defaultDate,
+                              firstDate: firstFilterDate,
+                              lastDate: draftToDate ?? lastFilterDate,
                             );
                             if (context.mounted && picked != null) {
                               setSheetState(() => draftFromDate = picked);
@@ -239,9 +245,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                           onTap: () async {
                             final picked = await showDatePicker(
                               context: context,
-                              initialDate: draftFromDate ?? DateTime.now(),
-                              firstDate: draftFromDate ?? DateTime(2025),
-                              lastDate: DateTime(2030),
+                              initialDate: draftToDate ?? draftFromDate ?? defaultDate,
+                              firstDate: draftFromDate ?? firstFilterDate,
+                              lastDate: lastFilterDate,
                             );
                             if (context.mounted && picked != null) {
                               setSheetState(() => draftToDate = picked);
