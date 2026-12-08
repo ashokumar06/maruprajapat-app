@@ -26,6 +26,9 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   List<dynamic> _members = [];
   bool _isLoadingMembers = true;
   bool _membersLoadFailed = false;
+  bool _hasMoreMembers = true;
+  int _membersPage = 0;
+  int _membersFetchId = 0;
 
   // Pending requests states
   List<dynamic> _requests = [];
@@ -77,25 +80,36 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     }
   }
 
-  Future<void> _fetchMembers() async {
+  Future<void> _fetchMembers() => _loadMembers(1);
+
+  Future<void> _loadMembers(int page) async {
     if (!mounted) return;
-    if (_members.isEmpty) {
-      setState(() => _isLoadingMembers = true);
-    }
+    final fetchId = ++_membersFetchId;
+    setState(() {
+      _isLoadingMembers = true;
+      _membersLoadFailed = false;
+      if (page == 1) {
+        _membersPage = 0;
+        _hasMoreMembers = true;
+      }
+    });
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/communities/${widget.communityId}/members',
+        queryParameters: {'page': page},
       );
-      final items = response.data['items'] as List;
-      if (!mounted) return;
+      final items = response.data['items'] as List<dynamic>;
+      final totalPages = response.data['total_pages'] as int;
+      if (!mounted || fetchId != _membersFetchId) return;
       setState(() {
-        _members = items;
-        _membersLoadFailed = false;
+        _members = page == 1 ? items : [..._members, ...items];
+        _membersPage = page;
+        _hasMoreMembers = page < totalPages;
         _isLoadingMembers = false;
       });
-      await _cacheMembers(items);
+      if (page == 1) await _cacheMembers(items);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || fetchId != _membersFetchId) return;
       setState(() {
         _membersLoadFailed = true;
         _isLoadingMembers = false;
@@ -230,19 +244,29 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Widget _buildEmptyMembers(bool isEnglish) {
-    if (!_membersLoadFailed) {
+    if (!_hasMoreMembers) {
       return Center(
         child: Text(isEnglish ? 'No members found' : 'कोई सदस्य नहीं है।'),
       );
+    }
+    return _buildMembersPageStatus(isEnglish);
+  }
+
+  Widget _buildMembersPageStatus(bool isEnglish) {
+    if (_isLoadingMembers) {
+      return const Center(child: CircularProgressIndicator());
     }
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(isEnglish ? 'Could not load members.' : 'सदस्य लोड नहीं हो सके।'),
+          if (_membersLoadFailed)
+            Text(isEnglish ? 'Could not load members.' : 'सदस्य लोड नहीं हो सके।'),
           TextButton(
-            onPressed: _fetchMembers,
-            child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+            onPressed: () => _loadMembers(_membersPage + 1),
+            child: Text(_membersLoadFailed
+                ? (isEnglish ? 'Retry' : 'फिर कोशिश करें')
+                : (isEnglish ? 'Load more' : 'और लोड करें')),
           ),
         ],
       ),
@@ -250,7 +274,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Widget _buildApprovedMembersTab(bool isEnglish) {
-    return _isLoadingMembers
+    return _isLoadingMembers && _members.isEmpty
         ? const Center(child: CircularProgressIndicator())
         : Column(
             children: [
@@ -302,8 +326,11 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                     ? _buildEmptyMembers(isEnglish)
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: _members.length,
+                        itemCount: _members.length + (_hasMoreMembers ? 1 : 0),
                         itemBuilder: (context, index) {
+                          if (index == _members.length) {
+                            return _buildMembersPageStatus(isEnglish);
+                          }
                           final m = _members[index];
                           final name = m['user_name'] ?? '';
                           // Filter by search controller
