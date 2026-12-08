@@ -211,10 +211,21 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     final ok = await context.read<ComplaintProvider>().updateStatus(
                       _complaint!.id, selectedStatus!, note: noteCtrl.text.trim().isEmpty ? null : noteCtrl.text.trim(),
                     );
-                    if (mounted && ok) {
-                      widget.onRefresh?.call();
-                      _load();
+                    if (!mounted) return;
+                    if (!ok) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(_t(
+                            'शिकायत की स्थिति अपडेट नहीं हो सकी। फिर से कोशिश करें।',
+                            'Could not update the complaint status. Try again.',
+                          )),
+                          backgroundColor: ThemeConfig.error,
+                        ),
+                      );
+                      return;
                     }
+                    widget.onRefresh?.call();
+                    _load();
                   },
                   style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   child: Text(_t('अपडेट करें', 'Update'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
