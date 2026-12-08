@@ -35,6 +35,7 @@ class GalleryScreen extends StatefulWidget {
 class _GalleryScreenState extends State<GalleryScreen> {
   String _selectedCategory = 'All';
   String _searchQuery = '';
+  bool _isPickingPhoto = false;
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
 
@@ -155,15 +156,35 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   // Pick Image & Add Local Item
   Future<void> _addPhotoFlow() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
+    if (_isPickingPhoto) return;
+    setState(() => _isPickingPhoto = true);
 
-    if (pickedFile == null) return;
+    final XFile? pickedFile;
+    try {
+      pickedFile = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 70,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_isEnglish
+                ? 'Could not select a photo. Please try again.'
+                : 'फ़ोटो नहीं चुन सके। कृपया फिर से कोशिश करें।'),
+          ),
+        );
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _isPickingPhoto = false);
+    }
+
+    final photoPath = pickedFile?.path;
+    if (!mounted || photoPath == null) return;
 
     final titleController = TextEditingController();
     String selectedCat = 'Pottery & Arts';
-
-    if (!mounted) return;
 
     // Show Dialog to enter details
     showDialog(
@@ -233,7 +254,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           titleHi: title,
                           categoryEn: selectedCat,
                           categoryHi: itemCat['hi']!,
-                          imageUrl: pickedFile.path,
+                          imageUrl: photoPath,
                           author: _isEnglish ? 'You' : 'आप',
                           date: _isEnglish ? 'Today' : 'आज',
                         ),
@@ -300,7 +321,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.add_photo_alternate_outlined),
-            onPressed: _addPhotoFlow,
+            onPressed: _isPickingPhoto ? null : _addPhotoFlow,
           ),
         ],
       ),
