@@ -24,6 +24,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<dynamic> _members = [];
   bool _isLoadingMembers = true;
+  bool _membersLoadFailed = false;
 
   // Pending requests states
   List<dynamic> _requests = [];
@@ -52,7 +53,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
       final cachedString = prefs.getString('community_members_${widget.communityId}');
       if (cachedString != null) {
         final decoded = jsonDecode(cachedString);
-        if (decoded is List) {
+        if (mounted && decoded is List) {
           setState(() {
             _members = decoded;
             _isLoadingMembers = false;
@@ -74,22 +75,28 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Future<void> _fetchMembers() async {
+    if (!mounted) return;
     if (_members.isEmpty) {
       setState(() => _isLoadingMembers = true);
     }
     try {
-      final response = await ApiClient().dio.get('/api/v1/communities/${widget.communityId}/members');
-      if (response.data != null && response.data['items'] != null) {
-        final items = response.data['items'] as List;
-        setState(() {
-          _members = items;
-        });
-        _cacheMembers(items);
-      }
-    } catch (e) {
-      debugPrint("Error fetching community members: $e");
-    } finally {
-      setState(() => _isLoadingMembers = false);
+      final response = await ApiClient().dio.get(
+        '/api/v1/communities/${widget.communityId}/members',
+      );
+      final items = response.data['items'] as List;
+      if (!mounted) return;
+      setState(() {
+        _members = items;
+        _membersLoadFailed = false;
+        _isLoadingMembers = false;
+      });
+      await _cacheMembers(items);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _membersLoadFailed = true;
+        _isLoadingMembers = false;
+      });
     }
   }
 
@@ -207,6 +214,26 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     }
   }
 
+  Widget _buildEmptyMembers(bool isEnglish) {
+    if (!_membersLoadFailed) {
+      return Center(
+        child: Text(isEnglish ? 'No members found' : 'कोई सदस्य नहीं है।'),
+      );
+    }
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(isEnglish ? 'Could not load members.' : 'सदस्य लोड नहीं हो सके।'),
+          TextButton(
+            onPressed: _fetchMembers,
+            child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildApprovedMembersTab(bool isEnglish) {
     return _isLoadingMembers
         ? const Center(child: CircularProgressIndicator())
@@ -257,7 +284,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
               // Members List
               Expanded(
                 child: _members.isEmpty
-                    ? Center(child: Text(isEnglish ? 'No members found' : 'कोई सदस्य नहीं है।'))
+                    ? _buildEmptyMembers(isEnglish)
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         itemCount: _members.length,
