@@ -711,6 +711,19 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                   post.mediaUrl!,
                   fit: BoxFit.cover,
                   width: double.infinity,
+                  errorBuilder: (_, _, _) => const SizedBox(
+                    width: double.infinity,
+                    height: 96,
+                    child: ColoredBox(
+                      color: ThemeConfig.background,
+                      child: Center(
+                        child: Icon(
+                          Icons.broken_image,
+                          color: ThemeConfig.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
