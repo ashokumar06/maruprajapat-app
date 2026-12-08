@@ -3,35 +3,108 @@ import '../services/api_client.dart';
 import '../models/business_model.dart';
 
 class ExploreProvider extends ChangeNotifier {
+  static const int _perPage = 20;
+
   List<BusinessModel> _businesses = [];
   bool _isLoading = false;
+  bool _isLoadingMore = false;
   String? _error;
+  int _page = 0;
+  int _totalPages = 1;
+  int _requestId = 0;
+  String? _category;
+  String? _search;
 
   List<BusinessModel> get businesses => _businesses;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _isLoadingMore;
+  bool get hasMore => _page < _totalPages;
   String? get error => _error;
+  String? get search => _search;
 
-  Future<void> fetchBusinesses() async {
+  /// Loads page 1. Changing [category]/[search] resets the list.
+  Future<void> fetchBusinesses({String? category, String? search}) async {
+    _category = (category?.trim().isEmpty ?? true) ? null : category!.trim();
+    _search = (search?.trim().isEmpty ?? true) ? null : search!.trim();
+    final requestId = ++_requestId;
     _isLoading = true;
+    _isLoadingMore = false;
     _error = null;
     notifyListeners();
 
     try {
-      final client = ApiClient().dio;
-      final response = await client.get('/api/v1/businesses?page=1&per_page=20');
-
-      final data = response.data;
-      if (response.statusCode != 200 || data is! Map || data['success'] != true) {
-        throw const FormatException('Invalid business list response');
-      }
-      _businesses = (data['items'] as List)
-          .map((item) => BusinessModel.fromJson(item))
-          .toList();
+      final data = await _fetchPage(1);
+      if (requestId != _requestId) return;
+      _businesses = _parseItems(data);
+      _page = 1;
+      _totalPages = (data['total_pages'] as num?)?.toInt() ?? 1;
     } catch (_) {
+      if (requestId != _requestId) return;
       _error = 'व्यवसाय लोड नहीं हो सके।';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestId == _requestId) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Loads the next page; no-op while a load is in flight or at the end.
+  Future<void> loadMore() async {
+    if (_isLoading || _isLoadingMore || !hasMore || _page == 0) return;
+    final requestId = _requestId;
+    _isLoadingMore = true;
+    notifyListeners();
+
+    try {
+      final data = await _fetchPage(_page + 1);
+      if (requestId != _requestId) return;
+      final existing = _businesses.map((b) => b.id).toSet();
+      _businesses = [
+        ..._businesses,
+        ..._parseItems(data).where((b) => existing.add(b.id)),
+      ];
+      _page += 1;
+      _totalPages = (data['total_pages'] as num?)?.toInt() ?? _totalPages;
+    } catch (_) {
+      // Keep current list; next scroll retries.
+    } finally {
+      if (requestId == _requestId) {
+        _isLoadingMore = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<Map> _fetchPage(int page) async {
+    final response = await ApiClient().dio.get(
+      '/api/v1/businesses',
+      queryParameters: {
+        'page': page,
+        'per_page': _perPage,
+        if (_category != null) 'category': _category,
+        if (_search != null) 'search': _search,
+      },
+    );
+    final data = response.data;
+    if (response.statusCode != 200 || data is! Map || data['success'] != true) {
+      throw const FormatException('Invalid business list response');
+    }
+    return data;
+  }
+
+  List<BusinessModel> _parseItems(Map data) => (data['items'] as List)
+      .map((item) => BusinessModel.fromJson(item))
+      .toList();
+
+  /// Submits a business for admin approval. Returns null on success, else an error message.
+  Future<String?> createBusiness(Map<String, dynamic> payload) async {
+    try {
+      final response = await ApiClient().dio.post('/api/v1/businesses/', data: payload);
+      if (response.statusCode == 201 || response.statusCode == 200) return null;
+      return 'व्यवसाय जमा नहीं हो सका।';
+    } catch (_) {
+      return 'व्यवसाय जमा नहीं हो सका।';
     }
   }
 }

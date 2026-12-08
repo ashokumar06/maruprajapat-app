@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/explore_provider.dart';
 import '../../models/business_model.dart';
+import 'create_business_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -12,12 +13,31 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
+  final _scrollController = ScrollController();
+  final _searchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ExploreProvider>().fetchBusinesses();
     });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 300) {
+      context.read<ExploreProvider>().loadMore();
+    }
   }
 
   @override
@@ -35,6 +55,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CreateBusinessScreen()),
+        ),
+        icon: const Icon(Icons.add_business),
+        label: const Text('अपना व्यवसाय जोड़ें'),
+      ),
       body: Consumer<ExploreProvider>(
         builder: (context, provider, child) {
           if (provider.isLoading && provider.businesses.isEmpty) {
@@ -51,7 +79,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   children: [
                     Text(error, textAlign: TextAlign.center),
                     TextButton(
-                      onPressed: provider.fetchBusinesses,
+                      onPressed: () => provider.fetchBusinesses(search: provider.search),
                       child: const Text('फिर से कोशिश करें'),
                     ),
                   ],
@@ -61,12 +89,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
           }
 
           return CustomScrollView(
+            controller: _scrollController,
             slivers: [
               // 1. Search Bar
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                   child: TextField(
+                    controller: _searchController,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (value) => provider.fetchBusinesses(search: value),
                     decoration: InputDecoration(
                       hintText: 'खोजें व्यवसाय, सदस्य, सेवाएँ...',
                       hintStyle: const TextStyle(color: ThemeConfig.textHint),
@@ -154,6 +186,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       return _buildBusinessCard(provider.businesses[index], index == provider.businesses.length - 1);
                     },
                     childCount: provider.businesses.length,
+                  ),
+                ),
+              if (provider.isLoadingMore)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: Center(child: CircularProgressIndicator()),
                   ),
                 ),
               const SliverToBoxAdapter(child: SizedBox(height: 80)),
