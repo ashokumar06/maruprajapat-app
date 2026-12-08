@@ -318,14 +318,24 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     'विवरण: (Rich Text Details)'; // Simplified for post
 
                 final newsProvider = Provider.of<NewsProvider>(this.context, listen: false);
-                await newsProvider.createPost(
+                final published = await newsProvider.createPost(
                   text: postText,
                   postType: 'text',
                   communityId: widget.communityId,
                 );
 
-                if (mounted) {
-                  Navigator.pop(this.context, true);
+                if (!mounted) return;
+                final messenger = ScaffoldMessenger.of(this.context);
+                Navigator.pop(this.context, true);
+                if (!published) {
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'कार्यक्रम सहेजा गया, लेकिन घोषणा पोस्ट नहीं हो सकी।',
+                      ),
+                      backgroundColor: ThemeConfig.error,
+                    ),
+                  );
                 }
               },
               style: ElevatedButton.styleFrom(
