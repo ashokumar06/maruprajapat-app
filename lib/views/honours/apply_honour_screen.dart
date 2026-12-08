@@ -233,6 +233,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     }
 
     if (success && mounted) {
+      var shareFeedback = '';
       if (widget.isAdminOrMember && !_isEditMode) {
         final wantToPost = await showDialog<bool>(
           context: context,
@@ -249,24 +250,28 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           final content = widget.isBhamashah 
               ? 'समाज को गर्व है! नए भामाशाह श्री ${_nameCtrl.text} जी ने ₹${_donationAmountCtrl.text} का योगदान दिया है।\nविवरण: ${_detailsCtrl.text}'
               : 'समाज को गर्व है! नई प्रतिभा ${_nameCtrl.text} ने ${_achievementCtrl.text} में सफलता प्राप्त की है।\nविवरण: ${_detailsCtrl.text}';
-          await context.read<NewsProvider>().createPost(
+          final shared = await context.read<NewsProvider>().createPost(
             text: content,
             mediaUrl: _photoUrl,
             postType: _photoUrl != null ? 'image' : 'text',
           );
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('पोस्ट शेयर कर दी गई है।')));
-          }
+          shareFeedback = shared
+              ? ' पोस्ट शेयर कर दी गई है।'
+              : ' न्यूज़ फीड में पोस्ट शेयर नहीं हो सकी।';
         }
       }
 
       if (mounted) {
+        final saveFeedback = widget.isAdminOrMember
+            ? (widget.isBhamashah
+                ? 'भामाशाह सफलतापूर्वक जोड़ दिया गया है।'
+                : 'प्रतिभा सफलतापूर्वक जोड़ दी गई है।')
+            : 'आवेदन सफलतापूर्वक जमा कर दिया गया है।';
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context, true);
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
-            content: Text(widget.isAdminOrMember 
-              ? (widget.isBhamashah ? 'भामाशाह सफलतापूर्वक जोड़ दिया गया है।' : 'प्रतिभा सफलतापूर्वक जोड़ दी गई है।') 
-              : 'आवेदन सफलतापूर्वक जमा कर दिया गया है।'),
+            content: Text('$saveFeedback$shareFeedback'),
             backgroundColor: ThemeConfig.success,
           ),
         );
