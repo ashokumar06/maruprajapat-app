@@ -1,0 +1,154 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../config/theme_config.dart';
+import '../../models/temple_model.dart';
+import '../../providers/temple_provider.dart';
+
+class TemplesScreen extends StatefulWidget {
+  const TemplesScreen({super.key});
+
+  @override
+  State<TemplesScreen> createState() => _TemplesScreenState();
+}
+
+class _TemplesScreenState extends State<TemplesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<TempleProvider>().fetchTemples();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<TempleProvider>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('मन्दिर/मठ')),
+      body: _buildBody(provider),
+    );
+  }
+
+  Widget _buildBody(TempleProvider provider) {
+    if (provider.temples.isEmpty) {
+      if (provider.isLoading) return const Center(child: CircularProgressIndicator());
+      if (provider.error != null) {
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(provider.error!),
+              const SizedBox(height: 12),
+              ElevatedButton(onPressed: provider.fetchTemples, child: const Text('पुनः प्रयास करें')),
+            ],
+          ),
+        );
+      }
+      return RefreshIndicator(
+        onRefresh: provider.fetchTemples,
+        child: ListView(
+          children: const [
+            SizedBox(height: 160),
+            Center(child: Text('अभी कोई मन्दिर सूचीबद्ध नहीं है।')),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: provider.fetchTemples,
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+        itemCount: provider.temples.length + 1,
+        itemBuilder: (context, index) {
+          if (index == provider.temples.length) return _buildFooter(provider);
+          return _buildCard(provider.temples[index]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildFooter(TempleProvider provider) {
+    if (provider.isLoading) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (provider.error != null) {
+      return Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          children: [
+            Text(provider.error!),
+            TextButton(onPressed: provider.loadMore, child: const Text('पुनः प्रयास करें')),
+          ],
+        ),
+      );
+    }
+    if (!provider.hasMore) return const SizedBox.shrink();
+    return Center(
+      child: TextButton(onPressed: provider.loadMore, child: const Text('और देखें')),
+    );
+  }
+
+  Widget _placeholder() => Container(
+        width: 64,
+        height: 64,
+        color: ThemeConfig.primary.withValues(alpha: 0.1),
+        child: const Icon(Icons.account_balance_outlined, color: ThemeConfig.primary),
+      );
+
+  Widget _buildCard(TempleModel temple) {
+    final photo = temple.photoUrl;
+    final hasPhoto = photo != null && (photo.startsWith('https://') || photo.startsWith('http://'));
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: hasPhoto
+                  ? Image.network(
+                      photo,
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => _placeholder(),
+                    )
+                  : _placeholder(),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(temple.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text(temple.address?.isNotEmpty == true ? temple.address! : temple.city),
+                  if (temple.description?.isNotEmpty == true) ...[
+                    const SizedBox(height: 6),
+                    Text(temple.description!, style: TextStyle(color: Colors.grey.shade700)),
+                  ],
+                  if (temple.contact?.isNotEmpty == true) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(Icons.phone, size: 16),
+                        const SizedBox(width: 6),
+                        Text(temple.contact!),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -14,6 +14,7 @@ import 'providers/membership_provider.dart';
 import 'providers/complaint_provider.dart';
 import 'providers/scholarship_provider.dart';
 import 'providers/blood_request_provider.dart';
+import 'providers/temple_provider.dart';
 import 'views/auth/login_screen.dart';
 import 'views/main/main_shell.dart';
 import 'views/news/post_detail_screen.dart';
@@ -40,6 +41,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => ComplaintProvider()),
         ChangeNotifierProvider(create: (_) => ScholarshipProvider()),
         ChangeNotifierProvider(create: (_) => BloodRequestProvider()),
+        ChangeNotifierProvider(create: (_) => TempleProvider()),
       ],
       child: const MyApp(),
     ),

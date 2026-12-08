@@ -26,6 +26,7 @@ import 'admin_approvals_screen.dart';
 import 'all_people_screen.dart';
 import '../main/notifications_tab.dart';
 import '../blood/blood_requests_screen.dart';
+import 'temples_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback? onNavigateToNews;
@@ -651,10 +652,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     isEnglish ? 'Temple' : 'मन्दिर/मठ',
                     () {
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(isEnglish ? 'Temple list will be available soon.' : 'मन्दिर सूची जल्द ही उपलब्ध होगी।'),
-                        ),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const TemplesScreen()),
                       );
                     },
                   ),
