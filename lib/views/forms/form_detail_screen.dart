@@ -172,7 +172,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     if (f.isUnsupported) {
       return ListTile(
         contentPadding: EdgeInsets.zero,
-        title: Text(f.label),
+        title: Text(_labelText(f)),
         subtitle: const Text('फ़ाइल अपलोड अभी ऐप में उपलब्ध नहीं है।'),
       );
     }
@@ -312,41 +312,50 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         ),
       );
     }
+    final requiresAttachment = _fields.any((f) => f.isRequired && f.isUnsupported);
     return Form(
       key: _formKey,
-      child: ListView(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          if (_description != null && _description!.isNotEmpty) ...[
-            Text(_description!, style: const TextStyle(color: ThemeConfig.textSecondary)),
-            const SizedBox(height: 16),
-          ],
-          if (_fields.isEmpty) const Text('इस फॉर्म में कोई प्रश्न नहीं है।'),
-          ..._fields.map((f) => Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: _buildField(f),
-              )),
-          if (_submitError != null) ...[
-            Text(_submitError!, style: const TextStyle(color: ThemeConfig.error)),
-            const SizedBox(height: 12),
-          ],
-          if (!_isActive)
-            const Text('यह फॉर्म अब सक्रिय नहीं है।', style: TextStyle(color: ThemeConfig.error))
-          else
-            SizedBox(
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _isSubmitting || _fields.isEmpty ? null : _submit,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('जमा करें'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_description != null && _description!.isNotEmpty) ...[
+              Text(_description!, style: const TextStyle(color: ThemeConfig.textSecondary)),
+              const SizedBox(height: 16),
+            ],
+            if (_fields.isEmpty) const Text('इस फॉर्म में कोई प्रश्न नहीं है।'),
+            ..._fields.map((f) => Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _buildField(f),
+                )),
+            if (_submitError != null) ...[
+              Text(_submitError!, style: const TextStyle(color: ThemeConfig.error)),
+              const SizedBox(height: 12),
+            ],
+            if (!_isActive)
+              const Text('यह फॉर्म अब सक्रिय नहीं है।', style: TextStyle(color: ThemeConfig.error))
+            else if (requiresAttachment)
+              const Text(
+                'इस फॉर्म में फ़ाइल लगाना ज़रूरी है। ऐप से यह फॉर्म जमा नहीं किया जा सकता।',
+                style: TextStyle(color: ThemeConfig.error),
+              )
+            else
+              SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _isSubmitting || _fields.isEmpty ? null : _submit,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('जमा करें'),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
