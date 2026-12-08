@@ -19,7 +19,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<FormsProvider>().fetchForms();
+      if (mounted) context.read<FormsProvider>().fetchForms();
     });
   }
 
@@ -61,7 +61,25 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (provider.forms.isEmpty && !provider.isLoading) {
+          if (provider.forms.isEmpty) {
+            final error = provider.error;
+            if (error != null) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(error, textAlign: TextAlign.center),
+                      TextButton(
+                        onPressed: provider.fetchForms,
+                        child: const Text('फिर से कोशिश करें'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
             return const Center(child: Text('कोई फॉर्म उपलब्ध नहीं है।'));
           }
 

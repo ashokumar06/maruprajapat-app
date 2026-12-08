@@ -28,9 +28,8 @@ class FormsProvider extends ChangeNotifier {
               .toList();
         }
       }
-    } catch (e) {
-      _error = 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।';
-      print(e);
+    } catch (_) {
+      _error = 'फॉर्म लोड नहीं हो सके।';
     } finally {
       _isLoading = false;
       notifyListeners();
