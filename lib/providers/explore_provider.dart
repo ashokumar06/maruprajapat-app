@@ -9,6 +9,7 @@ class ExploreProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool _isLoadingMore = false;
   String? _error;
+  bool _hasLoadMoreError = false;
   int _page = 0;
   int _totalPages = 1;
   int _requestId = 0;
@@ -18,6 +19,7 @@ class ExploreProvider extends ChangeNotifier {
   List<BusinessModel> get businesses => _businesses;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
+  bool get hasLoadMoreError => _hasLoadMoreError;
   bool get hasMore => _page < _totalPages;
   String? get error => _error;
   String? get search => _search;
@@ -40,6 +42,7 @@ class ExploreProvider extends ChangeNotifier {
     _isLoading = true;
     _isLoadingMore = false;
     _error = null;
+    _hasLoadMoreError = false;
     notifyListeners();
 
     try {
@@ -64,20 +67,23 @@ class ExploreProvider extends ChangeNotifier {
     if (_isLoading || _isLoadingMore || !hasMore || _page == 0) return;
     final requestId = _requestId;
     _isLoadingMore = true;
+    _hasLoadMoreError = false;
     notifyListeners();
 
     try {
       final data = await _fetchPage(_page + 1);
       if (requestId != _requestId) return;
+      final totalPages = (data['total_pages'] as num?)?.toInt() ?? _totalPages;
       final existing = _businesses.map((b) => b.id).toSet();
       _businesses = [
         ..._businesses,
         ..._parseItems(data).where((b) => existing.add(b.id)),
       ];
       _page += 1;
-      _totalPages = (data['total_pages'] as num?)?.toInt() ?? _totalPages;
+      _totalPages = totalPages;
     } catch (_) {
-      // Keep current list; next scroll retries.
+      if (requestId != _requestId) return;
+      _hasLoadMoreError = true;
     } finally {
       if (requestId == _requestId) {
         _isLoadingMore = false;

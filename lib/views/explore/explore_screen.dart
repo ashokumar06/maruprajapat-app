@@ -36,7 +36,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
     if (position.pixels >= position.maxScrollExtent - 300) {
-      context.read<ExploreProvider>().loadMore();
+      final provider = context.read<ExploreProvider>();
+      if (!provider.hasLoadMoreError) provider.loadMore();
     }
   }
 
@@ -196,6 +197,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   child: Padding(
                     padding: EdgeInsets.all(16.0),
                     child: Center(child: CircularProgressIndicator()),
+                  ),
+                ),
+              if (provider.hasLoadMoreError)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        const Text('और व्यवसाय लोड नहीं हो सके।'),
+                        TextButton(
+                          onPressed: provider.loadMore,
+                          child: const Text('फिर से कोशिश करें'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               const SliverToBoxAdapter(child: SizedBox(height: 80)),
