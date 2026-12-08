@@ -62,7 +62,9 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
   }
 
   Future<void> _submitApplication() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+
+    FocusScope.of(context).unfocus();
 
     setState(() => _isSubmitting = true);
 
@@ -119,9 +121,10 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        automaticallyImplyLeading: !_isSubmitting,
         title: const Text(
           'सदस्यता के लिए आवेदन',
           style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
@@ -236,6 +239,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_isSubmitting, child: scaffold);
   }
 
   Widget _buildTextField(
@@ -247,6 +251,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
   ]) {
     return TextFormField(
       controller: controller,
+      readOnly: _isSubmitting,
       keyboardType: type,
       decoration: InputDecoration(
         labelText: label,
