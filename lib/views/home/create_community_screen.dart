@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
@@ -121,8 +122,21 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
       }
     } catch (e) {
       if (!mounted) return;
+      final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+      final response = e is DioException ? e.response : null;
+      final data = response?.data;
+      final isDuplicateName = response?.statusCode == 400 &&
+          data is Map<String, dynamic> &&
+          data['detail'] == 'इस नाम का समुदाय पहले से मौजूद है।';
+      final message = isDuplicateName
+          ? (isEnglish
+              ? 'A community with this name already exists. Choose a different name.'
+              : 'इस नाम का समुदाय पहले से मौजूद है। कोई दूसरा नाम चुनें।')
+          : (isEnglish
+              ? 'Could not submit your community. Please try again.'
+              : 'समुदाय का अनुरोध नहीं भेजा जा सका। कृपया फिर से प्रयास करें।');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
+        SnackBar(content: Text(message)),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
