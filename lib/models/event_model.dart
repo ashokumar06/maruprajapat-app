@@ -30,7 +30,7 @@ class EventModel {
   bool isPastOn(DateTime referenceTime) {
     final localTime = referenceTime.toLocal();
     final today = DateTime(localTime.year, localTime.month, localTime.day);
-    return startDate.isBefore(today);
+    return (endDate ?? startDate).isBefore(today);
   }
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
