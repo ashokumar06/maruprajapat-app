@@ -490,9 +490,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                     ? 'खोज से मेल खाता कोई कार्यक्रम नहीं मिला।'
                     : (tabIndex == 0
                         ? 'कोई आगामी कार्यक्रम नहीं है।'
-                        : tabIndex == 1
-                            ? 'कोई चल रहा कार्यक्रम नहीं है।'
-                            : 'कोई बीते कार्यक्रम नहीं हैं।'),
+                        : 'कोई बीते कार्यक्रम नहीं हैं।'),
                 style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
             ),
