@@ -33,13 +33,14 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  void _load() {
+  Future<void> _load() async {
+    if (!mounted) return;
     final role = context.read<AuthProvider>().currentUserModel?.role;
     final provider = context.read<ComplaintProvider>();
     if (_isAdmin(role)) {
-      provider.fetchAllComplaints(status: _statusFilter);
+      await provider.fetchAllComplaints(status: _statusFilter);
     } else {
-      provider.fetchMyComplaints(status: _statusFilter);
+      await provider.fetchMyComplaints(status: _statusFilter);
     }
   }
 
@@ -148,6 +149,20 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                     if (provider.isLoading) {
                       return const Center(child: CircularProgressIndicator(color: ThemeConfig.primary));
                     }
+                    if (provider.listLoadFailed) {
+                      return Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_t('शिकायतें लोड नहीं हो सकीं।', 'Could not load complaints.')),
+                            TextButton(
+                              onPressed: _load,
+                              child: Text(_t('फिर से कोशिश करें', 'Retry')),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
                     final list = isAdmin ? provider.allComplaints : provider.myComplaints;
                     final query = _searchCtrl.text.toLowerCase();
                     final filtered = list.where((c) {
@@ -173,7 +188,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
 
                     return RefreshIndicator(
                       color: ThemeConfig.primary,
-                      onRefresh: () async => _load(),
+                      onRefresh: _load,
                       child: ListView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
                         itemCount: filtered.length,

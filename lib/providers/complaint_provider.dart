@@ -7,6 +7,7 @@ class ComplaintProvider extends ChangeNotifier {
   List<ComplaintModel> _allComplaints = [];
   ComplaintModel? _selectedComplaint;
   bool _isLoading = false;
+  bool _listLoadFailed = false;
   int _listRequestId = 0;
   String? _error;
   Map<String, int> _stats = {};
@@ -15,6 +16,7 @@ class ComplaintProvider extends ChangeNotifier {
   List<ComplaintModel> get allComplaints => _allComplaints;
   ComplaintModel? get selectedComplaint => _selectedComplaint;
   bool get isLoading => _isLoading;
+  bool get listLoadFailed => _listLoadFailed;
   String? get error => _error;
   Map<String, int> get stats => _stats;
 
@@ -34,6 +36,7 @@ class ComplaintProvider extends ChangeNotifier {
   Future<void> _fetchComplaints(String url, {required bool all}) async {
     final requestId = ++_listRequestId;
     _isLoading = true;
+    _listLoadFailed = false;
     _error = null;
     notifyListeners();
     try {
@@ -47,9 +50,12 @@ class ComplaintProvider extends ChangeNotifier {
         } else {
           _myComplaints = complaints;
         }
+      } else {
+        _listLoadFailed = true;
       }
     } catch (e) {
       if (requestId != _listRequestId) return;
+      _listLoadFailed = true;
       _error = e.toString();
     }
     _isLoading = false;
