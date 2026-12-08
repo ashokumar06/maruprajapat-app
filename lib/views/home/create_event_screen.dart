@@ -465,7 +465,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       const SizedBox(height: 6),
                       TextFormField(
                         controller: _titleController,
-                        validator: (v) => v == null || v.isEmpty ? 'कृपया कार्यक्रम का नाम लिखें' : null,
+                        validator: (v) => v == null || v.trim().isEmpty ? 'कृपया कार्यक्रम का नाम लिखें' : null,
                         decoration: InputDecoration(
                           hintText: 'कार्यक्रम का नाम लिखें',
                           hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
@@ -597,7 +597,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       const SizedBox(height: 6),
                       TextFormField(
                         controller: _locController,
-                        validator: (v) => v == null || v.isEmpty ? 'कृपया कार्यक्रम का स्थान लिखें' : null,
+                        validator: (v) => v == null || v.trim().isEmpty ? 'कृपया कार्यक्रम का स्थान लिखें' : null,
                         decoration: InputDecoration(
                           hintText: 'स्थान लिखें',
                           hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
@@ -663,7 +663,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                             ),
                             TextFormField(
                               controller: _descController,
-                              validator: (v) => v == null || v.isEmpty ? 'कृपया कार्यक्रम का विवरण लिखें' : null,
+                              validator: (v) => v == null || v.trim().isEmpty ? 'कृपया कार्यक्रम का विवरण लिखें' : null,
                               maxLines: 5,
                               decoration: const InputDecoration(
                                 hintText: 'कार्यक्रम का विवरण यहाँ लिखें... (Text select करके बोल्ड/इटैलिक बटन दबाएं)',
