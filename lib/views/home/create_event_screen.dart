@@ -210,13 +210,35 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final combinedStart = DateTime(
-        _selectedDate!.year,
-        _selectedDate!.month,
-        _selectedDate!.day,
-        _selectedTime!.hour,
-        _selectedTime!.minute,
-      );
+      final existingEvent = widget.existingEvent;
+      final selectedDate = _selectedDate!;
+      final selectedTime = _selectedTime!;
+      final scheduleUnchanged = existingEvent != null &&
+          DateUtils.isSameDay(selectedDate, existingEvent.startDate) &&
+          selectedTime == TimeOfDay.fromDateTime(existingEvent.startDate);
+      final combinedStart = scheduleUnchanged
+          ? existingEvent.startDate
+          : DateTime(
+              selectedDate.year,
+              selectedDate.month,
+              selectedDate.day,
+              selectedTime.hour,
+              selectedTime.minute,
+            );
+
+      DateTime? endDate;
+      if (existingEvent == null) {
+        endDate = combinedStart.add(const Duration(hours: 3));
+      } else {
+        final existingEndDate = existingEvent.endDate;
+        if (existingEndDate != null) {
+          endDate = scheduleUnchanged
+              ? existingEndDate
+              : combinedStart.add(
+                  existingEndDate.difference(existingEvent.startDate),
+                );
+        }
+      }
 
       final dio = ApiClient().dio;
       String? coverImageUrl;
@@ -255,7 +277,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         'event_type': _eventType,
         'location': _locController.text.trim(),
         'start_date': combinedStart.toUtc().toIso8601String(),
-        'end_date': combinedStart.add(const Duration(hours: 3)).toUtc().toIso8601String(),
+        'end_date': endDate?.toUtc().toIso8601String(),
         'cover_image_url': coverImageUrl,
         if (widget.existingEvent == null) 'registration_open': false,
         'community_id': widget.communityId,
