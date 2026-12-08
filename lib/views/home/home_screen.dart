@@ -27,6 +27,7 @@ import 'all_people_screen.dart';
 import '../main/notifications_tab.dart';
 import '../blood/blood_requests_screen.dart';
 import 'temples_screen.dart';
+import 'add_temple_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback? onNavigateToNews;
@@ -658,6 +659,24 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     },
                   ),
+                  if (isAdmin)
+                    _buildMoreServiceItem(
+                      context,
+                      Icons.add_business_outlined,
+                      isEnglish ? 'Add Temple' : 'मन्दिर जोड़ें',
+                      () async {
+                        final navigator = Navigator.of(context);
+                        navigator.pop();
+                        final added = await navigator.push<bool>(
+                          MaterialPageRoute(builder: (_) => const AddTempleScreen()),
+                        );
+                        if (added == true) {
+                          navigator.push(
+                            MaterialPageRoute(builder: (_) => const TemplesScreen()),
+                          );
+                        }
+                      },
+                    ),
                   _buildMoreServiceItem(context, Icons.work, isEnglish ? 'Jobs' : 'नौकरियाँ', () {
                     Navigator.pop(context);
                     Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen(category: 'job', titleEn: 'Jobs', titleHi: 'नौकरियाँ')));

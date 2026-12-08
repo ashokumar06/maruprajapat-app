@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../models/temple_model.dart';
@@ -64,6 +65,36 @@ class TempleProvider extends ChangeNotifier {
         _isLoading = false;
         notifyListeners();
       }
+    }
+  }
+
+  /// Admin only. Returns null on success, else an error message.
+  Future<String?> createTemple({
+    required String name,
+    required String city,
+    String? address,
+    String? description,
+    String? photoUrl,
+    String? contact,
+  }) async {
+    String? opt(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+    try {
+      final response = await ApiClient().dio.post('/api/v1/temples/', data: {
+        'name': name.trim(),
+        'city': city.trim(),
+        if (opt(address) != null) 'address': opt(address),
+        if (opt(description) != null) 'description': opt(description),
+        if (opt(photoUrl) != null) 'photo_url': opt(photoUrl),
+        if (opt(contact) != null) 'contact': opt(contact),
+      });
+      if (response.statusCode != 201) return 'मन्दिर जोड़ा नहीं जा सका।';
+      return null;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['detail'] is String) return data['detail'] as String;
+      return 'मन्दिर जोड़ा नहीं जा सका।';
+    } catch (_) {
+      return 'मन्दिर जोड़ा नहीं जा सका।';
     }
   }
 }

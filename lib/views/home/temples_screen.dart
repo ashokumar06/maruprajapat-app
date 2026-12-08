@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../models/temple_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/temple_provider.dart';
+import 'add_temple_screen.dart';
 
 class TemplesScreen extends StatefulWidget {
   const TemplesScreen({super.key});
@@ -23,10 +25,27 @@ class _TemplesScreenState extends State<TemplesScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TempleProvider>();
+    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
+    final isAdmin = role == 'admin' || role == 'superadmin';
     return Scaffold(
       appBar: AppBar(title: const Text('मन्दिर/मठ')),
       body: _buildBody(provider),
+      floatingActionButton: isAdmin
+          ? FloatingActionButton(
+              tooltip: 'मन्दिर जोड़ें',
+              onPressed: _openAddTemple,
+              child: const Icon(Icons.add),
+            )
+          : null,
     );
+  }
+
+  Future<void> _openAddTemple() async {
+    final provider = context.read<TempleProvider>();
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const AddTempleScreen()),
+    );
+    if (added == true && mounted) await provider.fetchTemples();
   }
 
   Widget _buildBody(TempleProvider provider) {
