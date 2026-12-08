@@ -222,6 +222,21 @@ class _GalleryScreenState extends State<GalleryScreen> {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
+          if (_error != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center),
+                    TextButton(
+                      onPressed: () => _load(refresh: true),
+                      child: Text(_isEnglish ? 'Retry' : 'पुनः प्रयास करें'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (items.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
