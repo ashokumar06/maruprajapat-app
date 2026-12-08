@@ -10,11 +10,14 @@ class EnvConfig {
   static String get apiUrl {
     const dartDefineUrl = String.fromEnvironment('API_URL');
     if (dartDefineUrl.isNotEmpty) {
-      return dartDefineUrl;
+      // Request paths already include /api/v1. Accept legacy versioned bases.
+      final uri = Uri.parse(dartDefineUrl);
+      final basePath = uri.path.replaceFirst(RegExp(r'/api/v1/*$|/+$'), '');
+      return uri.replace(path: basePath).toString();
     }
     if (kReleaseMode) {
       return 'https://api.maruprajapat.in';
     }
-    return 'http://127.0.0.1:8000/api/v1';
+    return 'http://127.0.0.1:8000';
   }
 }
