@@ -53,7 +53,9 @@ class EventDetailsScreen extends StatelessWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('इवेंट डिलीट करें'),
-        content: const Text('क्या आप वाकई इस इवेंट को पूरी तरह से डिलीट करना चाहते हैं? यह वापस नहीं आएगा और इसकी इमेज भी डिलीट हो जाएगी।'),
+        content: const Text(
+          'क्या आप वाकई इस इवेंट को डिलीट करना चाहते हैं? इसे वापस नहीं लाया जा सकता।',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('रद्द करें')),
           TextButton(
