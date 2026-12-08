@@ -145,10 +145,11 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
         return false;
       }
 
-      if (_filterFromDate != null && e.startDate.isBefore(_filterFromDate!)) {
+      final eventDay = DateUtils.dateOnly(e.startDate);
+      if (_filterFromDate != null && eventDay.isBefore(_filterFromDate!)) {
         return false;
       }
-      if (_filterToDate != null && e.startDate.isAfter(_filterToDate!.add(const Duration(days: 1)))) {
+      if (_filterToDate != null && eventDay.isAfter(_filterToDate!)) {
         return false;
       }
 
