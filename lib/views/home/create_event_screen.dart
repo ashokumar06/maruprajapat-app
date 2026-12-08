@@ -134,11 +134,18 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   Future<void> _pickDate() async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final lastDate = DateTime(today.year, today.month, today.day + 365);
+    final selectedDate = _selectedDate;
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now().add(const Duration(days: 1)),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: selectedDate ?? DateTime(today.year, today.month, today.day + 1),
+      firstDate: selectedDate != null && selectedDate.isBefore(today)
+          ? selectedDate
+          : today,
+      lastDate: selectedDate != null && selectedDate.isAfter(lastDate)
+          ? selectedDate
+          : lastDate,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -152,7 +159,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         );
       },
     );
-    if (picked != null) {
+    if (mounted && picked != null) {
       setState(() {
         _selectedDate = picked;
       });
@@ -162,7 +169,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.now(),
+      initialTime: _selectedTime ?? TimeOfDay.now(),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -176,7 +183,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         );
       },
     );
-    if (picked != null) {
+    if (mounted && picked != null) {
       setState(() {
         _selectedTime = picked;
       });
