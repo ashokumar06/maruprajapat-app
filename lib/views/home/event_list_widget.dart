@@ -391,6 +391,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
           ),
           const Divider(height: 1, thickness: 1, color: ThemeConfig.divider),
 
+          if (_error != null && _allEvents.isNotEmpty)
+            Center(child: _buildLoadError()),
+
           // Events List View
           Expanded(
             child: Container(
@@ -443,6 +446,20 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     );
   }
 
+  Widget _buildLoadError() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(_error!, style: const TextStyle(color: ThemeConfig.error)),
+        const SizedBox(height: 8),
+        ElevatedButton(
+          onPressed: _fetchEvents,
+          child: const Text('पुनः प्रयास करें'),
+        ),
+      ],
+    );
+  }
+
   Widget _buildEventsListView(int tabIndex) {
     final rawEvents = _getSegmentedEvents(tabIndex);
     final events = _getFilteredEvents(rawEvents);
@@ -454,19 +471,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     }
 
     if (_error != null && _allEvents.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(_error!, style: const TextStyle(color: ThemeConfig.error)),
-            const SizedBox(height: 8),
-            ElevatedButton(
-              onPressed: _fetchEvents,
-              child: const Text('पुनः प्रयास करें'),
-            ),
-          ],
-        ),
-      );
+      return Center(child: _buildLoadError());
     }
 
     if (events.isEmpty) {
@@ -494,6 +499,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     return RefreshIndicator(
       onRefresh: _fetchEvents,
       child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: 8),
         itemCount: events.length,
         itemBuilder: (context, index) {
