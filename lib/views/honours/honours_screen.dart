@@ -55,8 +55,8 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
       builder: (ctx) => AlertDialog(
         title: Text(isEnglish ? 'About Honours' : 'सम्मान के बारे में'),
         content: Text(isEnglish
-            ? 'Honours recognise community members for outstanding contribution: Bhamashah (donors), achievers, and other notable individuals.\n\nTo be listed, apply through the community admin or the application option in this section. Entries are shown after admin review.'
-            : 'सम्मान अनुभाग समाज के उत्कृष्ट योगदान देने वाले सदस्यों को मान्यता देता है: भामाशाह (दानदाता), उपलब्धि प्राप्त व्यक्ति और अन्य विशिष्ट जन।\n\nसूची में शामिल होने के लिए समाज के एडमिन या इस अनुभाग के आवेदन विकल्प से आवेदन करें। एडमिन समीक्षा के बाद प्रविष्टि दिखाई जाती है।'),
+            ? 'Honours recognise community members for outstanding contribution: Bhamashah (donors), achievers, and other notable individuals.\n\nTo be listed, apply through the community admin or the application option in this section. Applications from verified members and entries added by the admin appear directly; other applications are shown after admin review.'
+            : 'सम्मान अनुभाग समाज के उत्कृष्ट योगदान देने वाले सदस्यों को मान्यता देता है: भामाशाह (दानदाता), उपलब्धि प्राप्त व्यक्ति और अन्य विशिष्ट जन।\n\nसूची में शामिल होने के लिए समाज के एडमिन या इस अनुभाग के आवेदन विकल्प से आवेदन करें। सत्यापित सदस्यों के आवेदन और एडमिन द्वारा जोड़ी गई प्रविष्टियाँ सीधे दिखाई देती हैं; अन्य आवेदन एडमिन समीक्षा के बाद दिखाए जाते हैं।'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
