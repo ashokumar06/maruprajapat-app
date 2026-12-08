@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import 'create_community_screen.dart';
 import 'community_details_screen.dart';
 
@@ -249,6 +250,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   Future<void> _joinCommunity(int id) async {
     try {
       final response = await ApiClient().dio.post('/api/v1/communities/$id/join');
+      if (!mounted) return;
       if (response.data != null && response.data['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(Localizations.localeOf(context).languageCode == 'en' 
@@ -259,8 +261,9 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
         _fetchAllCommunities();
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
+        SnackBar(content: Text(apiErrorMessage(context, e))),
       );
     }
   }
@@ -270,6 +273,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
       final response = await ApiClient().dio.post('/api/v1/communities/$id/review', data: {
         'approve': approve
       });
+      if (!mounted) return;
       if (response.data != null && response.data['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(approve ? 'समुदाय स्वीकृत किया गया!' : 'समुदाय अस्वीकृत किया गया।')),
@@ -278,8 +282,9 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
         _fetchAllCommunities();
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
+        SnackBar(content: Text(apiErrorMessage(context, e))),
       );
     }
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 
 class CommunityMembersScreen extends StatefulWidget {
   final int communityId;
@@ -134,6 +135,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         '/api/v1/communities/${widget.communityId}/members/$userId/review',
         data: {'approve': approve},
       );
+      if (!mounted) return;
       if (response.data != null && response.data['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -147,8 +149,9 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         _fetchMembers();
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
+        SnackBar(content: Text(apiErrorMessage(context, e))),
       );
     }
   }
@@ -577,7 +580,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(content: Text(apiErrorMessage(context, e))),
         );
       }
     }

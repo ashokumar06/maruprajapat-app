@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/membership_provider.dart';
+import '../../services/api_error.dart';
 
 class ApplyMembershipScreen extends StatefulWidget {
   const ApplyMembershipScreen({super.key});
@@ -104,7 +105,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('त्रुटि: $e'),
+            content: Text(apiErrorMessage(context, e)),
             backgroundColor: ThemeConfig.error,
           ),
         );
