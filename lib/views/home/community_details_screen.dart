@@ -69,7 +69,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     setState(() => _isLoadingDetails = true);
     try {
       final response = await ApiClient().dio.get('/api/v1/communities/${widget.communityId}');
-      if (response.data != null) {
+      if (mounted && response.data != null) {
         setState(() {
           _community = response.data;
         });
@@ -77,7 +77,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     } catch (e) {
       debugPrint("Error fetching community details: $e");
     } finally {
-      setState(() => _isLoadingDetails = false);
+      if (mounted) {
+        setState(() => _isLoadingDetails = false);
+      }
     }
   }
 
@@ -147,8 +149,21 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
 
     if (_community == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Error')),
-        body: Center(child: Text(isEnglish ? 'Failed to load details' : 'विवरण लोड करने में विफल')),
+        appBar: AppBar(title: Text(isEnglish ? 'Community' : 'समुदाय')),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(isEnglish
+                  ? 'Failed to load details'
+                  : 'विवरण लोड करने में विफल'),
+              TextButton(
+                onPressed: _fetchDetails,
+                child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
