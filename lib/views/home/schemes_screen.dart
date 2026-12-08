@@ -76,26 +76,57 @@ class _SchemesScreenState extends State<SchemesScreen> {
     }
 
     final items = provider.scholarships;
+    final refreshFailed = provider.hasLoadError;
     return RefreshIndicator(
       onRefresh: provider.fetchScholarships,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
-        itemCount: items.length + (provider.hasMore ? 1 : 0),
+        itemCount: items.length +
+            (refreshFailed ? 1 : 0) +
+            (provider.hasMore ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index >= items.length) {
+          if (refreshFailed && index == 0) {
+            return _buildRetry(
+              'योजनाएं रीफ़्रेश नहीं हो सकीं।',
+              provider.fetchScholarships,
+            );
+          }
+          final itemIndex = refreshFailed ? index - 1 : index;
+          if (itemIndex >= items.length) {
+            if (provider.hasLoadMoreError) {
+              return _buildRetry(
+                'और योजनाएं लोड नहीं हो सकीं।',
+                provider.loadMore,
+              );
+            }
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Center(
                 child: provider.isLoadingMore
                     ? const CircularProgressIndicator()
-                    : TextButton(onPressed: provider.loadMore, child: const Text('और देखें')),
+                    : TextButton(
+                        onPressed: provider.isLoading ? null : provider.loadMore,
+                        child: const Text('और देखें'),
+                      ),
               ),
             );
           }
-          return _buildCard(items[index], provider);
+          return _buildCard(items[itemIndex], provider);
         },
       ),
+    );
+  }
+
+  Widget _buildRetry(String message, VoidCallback onRetry) {
+    return Column(
+      children: [
+        Text(message, textAlign: TextAlign.center),
+        TextButton(
+          onPressed: onRetry,
+          child: const Text('फिर से कोशिश करें'),
+        ),
+      ],
     );
   }
 

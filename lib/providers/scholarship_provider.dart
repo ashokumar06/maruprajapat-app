@@ -76,6 +76,7 @@ class ScholarshipProvider with ChangeNotifier {
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasLoadError = false;
+  bool _hasLoadMoreError = false;
   int _page = 1;
   int _totalPages = 1;
   int _listRequest = 0;
@@ -92,6 +93,7 @@ class ScholarshipProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasLoadError => _hasLoadError;
+  bool get hasLoadMoreError => _hasLoadMoreError;
   bool get hasMore => _page < _totalPages;
   List<ScholarshipApplicationModel> get applications => _applications;
   bool get applicationsLoading => _applicationsLoading;
@@ -107,6 +109,7 @@ class ScholarshipProvider with ChangeNotifier {
     _isLoading = false;
     _isLoadingMore = false;
     _hasLoadError = false;
+    _hasLoadMoreError = false;
     _page = 1;
     _totalPages = 1;
     _applications = [];
@@ -121,6 +124,7 @@ class ScholarshipProvider with ChangeNotifier {
     _isLoading = true;
     _isLoadingMore = false;
     _hasLoadError = false;
+    _hasLoadMoreError = false;
     notifyListeners();
     try {
       final res = await ApiClient().dio.get(
@@ -128,11 +132,12 @@ class ScholarshipProvider with ChangeNotifier {
         queryParameters: {'page': 1, 'per_page': _perPage},
       );
       if (request != _listRequest) return;
+      final totalPages = res.data['total_pages'] as int? ?? 1;
       _scholarships = (res.data['items'] as List)
           .map((item) => ScholarshipModel.fromJson(item))
           .toList();
       _page = 1;
-      _totalPages = res.data['total_pages'] ?? 1;
+      _totalPages = totalPages;
     } catch (_) {
       if (request == _listRequest) _hasLoadError = true;
     } finally {
@@ -147,6 +152,7 @@ class ScholarshipProvider with ChangeNotifier {
     if (_isLoading || _isLoadingMore || !hasMore) return;
     final request = _listRequest;
     _isLoadingMore = true;
+    _hasLoadMoreError = false;
     notifyListeners();
     try {
       final res = await ApiClient().dio.get(
@@ -154,6 +160,7 @@ class ScholarshipProvider with ChangeNotifier {
         queryParameters: {'page': _page + 1, 'per_page': _perPage},
       );
       if (request != _listRequest) return;
+      final totalPages = res.data['total_pages'] as int? ?? _totalPages;
       final known = _scholarships.map((s) => s.id).toSet();
       _scholarships = [
         ..._scholarships,
@@ -162,9 +169,9 @@ class ScholarshipProvider with ChangeNotifier {
             .where((s) => !known.contains(s.id)),
       ];
       _page += 1;
-      _totalPages = res.data['total_pages'] ?? _totalPages;
-    } catch (e) {
-      debugPrint('Error loading more scholarships: $e');
+      _totalPages = totalPages;
+    } catch (_) {
+      if (request == _listRequest) _hasLoadMoreError = true;
     } finally {
       if (request == _listRequest) {
         _isLoadingMore = false;
