@@ -385,7 +385,21 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                         onTap: () => _showFullImage(c.imageUrls![i]),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.network(c.imageUrls![i], width: 100, height: 100, fit: BoxFit.cover),
+                          child: Image.network(
+                            c.imageUrls![i],
+                            width: 100,
+                            height: 100,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => SizedBox(
+                              width: 100,
+                              height: 100,
+                              child: Icon(
+                                Icons.broken_image_outlined,
+                                color: ThemeConfig.textSecondary,
+                                semanticLabel: _t('फ़ोटो लोड नहीं हुई', 'Photo could not load'),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     );
@@ -478,7 +492,23 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
         backgroundColor: Colors.transparent,
         child: Stack(
           children: [
-            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(url, fit: BoxFit.contain)),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: Colors.black87,
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(24, 64, 24, 24),
+                  child: Text(
+                    _t('फ़ोटो लोड नहीं हुई', 'Photo could not load'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
             Positioned(top: 8, right: 8, child: IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 28), onPressed: () => Navigator.pop(ctx))),
           ],
         ),
