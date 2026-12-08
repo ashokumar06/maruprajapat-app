@@ -115,48 +115,59 @@ class HonoursProvider with ChangeNotifier {
   List<PratibhaModel> _pratibhas = [];
   Map<String, dynamic>? _adminDashboard;
   bool _isLoading = false;
+  bool _hasLoadError = false;
+  int _honoursRequest = 0;
 
   List<BhamashahModel> get bhamashahs => _bhamashahs;
   List<PratibhaModel> get pratibhas => _pratibhas;
   Map<String, dynamic>? get adminDashboard => _adminDashboard;
   bool get isLoading => _isLoading;
+  bool get hasLoadError => _hasLoadError;
 
   Future<void> fetchHonours({String? category}) async {
+    final request = ++_honoursRequest;
     _isLoading = true;
+    _hasLoadError = false;
     notifyListeners();
 
     try {
       final client = ApiClient().dio;
-
-      // Fetch Bhamashah
-      final resBhamashah = await client.get('/api/v1/honours/bhamashah');
-      if (resBhamashah.statusCode == 200) {
-        final data = resBhamashah.data;
-        if (data['success'] == true) {
-          _bhamashahs = (data['items'] as List).map((i) => BhamashahModel.fromJson(i)).toList();
-        }
+      final bhamashah = await client.get('/api/v1/honours/bhamashah');
+      if (request != _honoursRequest) return;
+      if (bhamashah.statusCode != 200 || bhamashah.data['success'] != true) {
+        throw StateError('Bhamashah list request failed');
       }
 
-      // Fetch Pratibha
-      String pratibhaUrl = '/api/v1/honours/pratibha';
-      if (category != null && category.isNotEmpty && category != 'सभी') {
-        pratibhaUrl += '?category=$category';
+      final pratibha = await client.get(
+        '/api/v1/honours/pratibha',
+        queryParameters: {
+          if (category != null && category.isNotEmpty && category != 'सभी')
+            'category': category,
+        },
+      );
+      if (request != _honoursRequest) return;
+      if (pratibha.statusCode != 200 || pratibha.data['success'] != true) {
+        throw StateError('Pratibha list request failed');
       }
-      final resPratibha = await client.get(pratibhaUrl);
-      if (resPratibha.statusCode == 200) {
-        final data = resPratibha.data;
-        if (data['success'] == true) {
-          _pratibhas = (data['items'] as List).map((i) => PratibhaModel.fromJson(i)).toList();
-        }
-      }
-    } catch (e) {
-      debugPrint('Error fetching honours: $e');
+
+      final bhamashahs = (bhamashah.data['items'] as List)
+          .map((item) => BhamashahModel.fromJson(item))
+          .toList();
+      final pratibhas = (pratibha.data['items'] as List)
+          .map((item) => PratibhaModel.fromJson(item))
+          .toList();
+      _bhamashahs = bhamashahs;
+      _pratibhas = pratibhas;
+    } catch (_) {
+      if (request == _honoursRequest) _hasLoadError = true;
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (request == _honoursRequest) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
-  
+
   Future<void> fetchAdminDashboard() async {
     try {
       final client = ApiClient().dio;

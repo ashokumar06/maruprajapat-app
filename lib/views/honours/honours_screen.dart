@@ -32,7 +32,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
       setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _fetchData();
+      if (mounted) _fetchData();
     });
   }
   
@@ -169,6 +169,22 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
               builder: (context, provider, child) {
                 if (provider.isLoading) {
                   return const Center(child: CircularProgressIndicator(color: ThemeConfig.primary));
+                }
+                if (provider.hasLoadError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(isEnglish
+                            ? 'Could not load honours.'
+                            : 'सम्मान सूची लोड नहीं हो सकी।'),
+                        TextButton(
+                          onPressed: _fetchData,
+                          child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+                        ),
+                      ],
+                    ),
+                  );
                 }
                 return TabBarView(
                   controller: _tabController,
