@@ -46,7 +46,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSaving || !_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
 
     try {
@@ -78,9 +78,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        automaticallyImplyLeading: !_isSaving,
         title: const Text('प्रोफाइल एडिट करें', style: TextStyle(color: ThemeConfig.textPrimary)),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -123,10 +124,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_isSaving, child: scaffold);
   }
 
   Widget _buildTextField(String label, TextEditingController controller, IconData icon, bool isRequired, [TextInputType type = TextInputType.text]) {
     return TextFormField(
+      enabled: !_isSaving,
       controller: controller,
       keyboardType: type,
       decoration: InputDecoration(
