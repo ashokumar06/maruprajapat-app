@@ -24,6 +24,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   List<dynamic> _comments = [];
   bool _isLoading = false;
   bool _isLoadingComments = false;
+  bool _commentsLoadFailed = false;
+  int _commentsRequestId = 0;
   final _commentController = TextEditingController();
 
   @override
@@ -43,6 +45,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     try {
       final dio = ApiClient().dio;
       final response = await dio.get('/api/v1/posts/${widget.postId}');
+      if (!mounted) return;
       if (response.statusCode == 200 && response.data != null) {
         setState(() {
           _post = PostModel.fromJson(response.data);
@@ -50,6 +53,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         _fetchComments();
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('पोस्ट विवरण लोड करने में विफल'),
@@ -57,26 +61,35 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         ),
       );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _fetchComments() async {
-    setState(() => _isLoadingComments = true);
+    final requestId = ++_commentsRequestId;
+    setState(() {
+      _isLoadingComments = true;
+      _commentsLoadFailed = false;
+    });
     try {
       final dio = ApiClient().dio;
       final response = await dio.get(
         '/api/v1/posts/${widget.postId}/comments?page=1&per_page=50',
       );
-      if (response.statusCode == 200 && response.data != null) {
-        setState(() {
-          _comments = response.data['items'] ?? [];
-        });
+      if (!mounted || requestId != _commentsRequestId) return;
+      final items = response.data?['items'] as List<dynamic>?;
+      setState(() {
+        _commentsLoadFailed = response.statusCode != 200 || items == null;
+        if (!_commentsLoadFailed) _comments = items!;
+      });
+    } catch (_) {
+      if (mounted && requestId == _commentsRequestId) {
+        setState(() => _commentsLoadFailed = true);
       }
-    } catch (e) {
-      print('Error fetching comments: $e');
     } finally {
-      setState(() => _isLoadingComments = false);
+      if (mounted && requestId == _commentsRequestId) {
+        setState(() => _isLoadingComments = false);
+      }
     }
   }
 
@@ -85,6 +98,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     try {
       final dio = ApiClient().dio;
       final response = await dio.post('/api/v1/posts/${_post!.id}/like');
+      if (!mounted) return;
       if (response.statusCode == 200 && response.data != null) {
         final newLikesCount = int.tryParse(response.data['likes_count'].toString()) ?? _post!.likesCount;
         final String action = response.data['action'] ?? '';
@@ -126,6 +140,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         '/api/v1/posts/${widget.postId}/comments',
         data: {'content': text},
       );
+      if (!mounted) return;
 
       if (response.statusCode == 201) {
         _commentController.clear();
@@ -134,6 +149,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         context.read<HomeProvider>().incrementCommentCountLocally(widget.postId);
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('टिप्पणी जोड़ने में विफल'),
@@ -403,13 +419,23 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     const SizedBox(height: 12),
 
                     // Comments List
+                    if (_commentsLoadFailed)
+                      Column(
+                        children: [
+                          const Text('टिप्पणियाँ लोड नहीं हो सकीं।'),
+                          TextButton(
+                            onPressed: _fetchComments,
+                            child: const Text('फिर से कोशिश करें'),
+                          ),
+                        ],
+                      ),
                     if (_isLoadingComments && _comments.isEmpty)
                       const Center(
                         child: CircularProgressIndicator(
                           color: ThemeConfig.primary,
                         ),
                       )
-                    else if (_comments.isEmpty)
+                    else if (_comments.isEmpty && !_commentsLoadFailed)
                       const Card(
                         elevation: 0,
                         child: Padding(
@@ -421,7 +447,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           ),
                         ),
                       )
-                    else
+                    else if (_comments.isNotEmpty)
                       ListView.builder(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
