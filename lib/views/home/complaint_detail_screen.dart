@@ -131,11 +131,22 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     }
                     Navigator.pop(ctx);
                     final ok = await context.read<ComplaintProvider>().cancelComplaint(_complaint!.id, reason);
-                    if (mounted && ok) {
-                      widget.onRefresh?.call();
-                      _load();
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('शिकायत रद्द कर दी गई', 'Complaint cancelled')), backgroundColor: ThemeConfig.success));
+                    if (!mounted) return;
+                    if (!ok) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(_t(
+                            'शिकायत रद्द नहीं हो सकी',
+                            'Could not cancel the complaint',
+                          )),
+                          backgroundColor: ThemeConfig.error,
+                        ),
+                      );
+                      return;
                     }
+                    widget.onRefresh?.call();
+                    _load();
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('शिकायत रद्द कर दी गई', 'Complaint cancelled')), backgroundColor: ThemeConfig.success));
                   },
                   style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.error, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   child: Text(_t('रद्द करें', 'Cancel'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -234,7 +245,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     final c = _complaint!;
     final sColor = _statusColor(c.status);
     final dateStr = c.createdAt != null ? DateFormat('dd MMM yyyy - hh:mm a').format(c.createdAt!.toLocal()) : '';
-    final canCancel = !widget.isAdmin && !['resolved', 'closed', 'cancelled'].contains(c.status);
+    final canCancel = !widget.isAdmin && c.status == 'open';
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -425,7 +436,6 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
 
             const SizedBox(height: 16),
 
-            // Cancel button (for non-admin, only if not resolved/closed/cancelled)
             if (canCancel)
               SizedBox(
                 width: double.infinity,
