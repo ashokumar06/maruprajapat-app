@@ -76,6 +76,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
 
   Future<void> _submit() async {
     if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() => _isSubmitting = true);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
@@ -118,6 +119,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         controller: controller,
+        enabled: !_isSubmitting,
         maxLength: maxLength,
         maxLines: maxLines,
         keyboardType: keyboardType,
@@ -138,9 +140,10 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
+        automaticallyImplyLeading: !_isSubmitting,
         title: const Text(
           'अपना व्यवसाय जोड़ें',
           style: TextStyle(
@@ -201,5 +204,6 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_isSubmitting, child: scaffold);
   }
 }
