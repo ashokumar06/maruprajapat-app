@@ -562,13 +562,14 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
         border: Border(bottom: BorderSide(color: ThemeConfig.divider, width: 1.0)),
       ),
       child: InkWell(
-        onTap: () {
-          Navigator.push(
+        onTap: () async {
+          final changed = await Navigator.push<bool>(
             context,
-            MaterialPageRoute(
+            MaterialPageRoute<bool>(
               builder: (_) => EventDetailsScreen(event: event),
             ),
           );
+          if (changed == true) await _fetchEvents();
         },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
