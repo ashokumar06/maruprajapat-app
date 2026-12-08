@@ -22,6 +22,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
 
   List<dynamic> _users = [];
   bool _isLoadingUsers = false;
+  bool _hasUsersError = false;
   int? _selectedAdminId;
 
   final List<String> _categories = [
@@ -40,12 +41,17 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
   }
 
   Future<void> _fetchUsers() async {
-    setState(() => _isLoadingUsers = true);
+    setState(() {
+      _isLoadingUsers = true;
+      _hasUsersError = false;
+    });
     try {
       final response = await ApiClient().dio.get('/api/v1/users/', queryParameters: {'per_page': 100});
-      if (response.data != null && response.data['items'] != null) {
+      if (!mounted) return;
+      final users = response.data['items'] as List<dynamic>;
+      if (users.isNotEmpty) {
         setState(() {
-          _users = response.data['items'];
+          _users = users;
           final currentUser = context.read<AuthProvider>().currentUserModel;
           if (currentUser != null) {
             final exists = _users.any((u) => u['id'] == currentUser.id);
@@ -57,10 +63,10 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
           }
         });
       }
-    } catch (e) {
-      debugPrint("Error fetching users: $e");
+    } catch (_) {
+      if (mounted) setState(() => _hasUsersError = true);
     } finally {
-      setState(() => _isLoadingUsers = false);
+      if (mounted) setState(() => _isLoadingUsers = false);
     }
   }
 
@@ -94,6 +100,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
       });
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        if (!mounted) return;
         final user = context.read<AuthProvider>().currentUserModel;
         final role = (user?.role ?? 'guest').toLowerCase();
         final isAdmin = role == 'admin' || role == 'superadmin';
@@ -113,11 +120,12 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
     } finally {
-      setState(() => _isSubmitting = false);
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -248,6 +256,19 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
               const SizedBox(height: 8),
               _isLoadingUsers
                   ? const Center(child: Padding(padding: EdgeInsets.all(8.0), child: CircularProgressIndicator()))
+                  : _hasUsersError
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(isEnglish
+                            ? 'Could not load users.'
+                            : 'उपयोगकर्ताओं की सूची लोड नहीं हो सकी।'),
+                        TextButton(
+                          onPressed: _fetchUsers,
+                          child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+                        ),
+                      ],
+                    )
                   : DropdownButtonFormField<int>(
                       value: _selectedAdminId,
                       hint: Text(
@@ -366,7 +387,9 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: _isSubmitting ? null : _submitForm,
+                      onPressed: _isSubmitting || _isLoadingUsers || _selectedAdminId == null
+                          ? null
+                          : _submitForm,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: ThemeConfig.primary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
