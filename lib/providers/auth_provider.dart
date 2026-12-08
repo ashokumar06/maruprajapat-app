@@ -124,16 +124,12 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> updateProfile(Map<String, dynamic> data) async {
-    try {
-      final response = await ApiClient().dio.patch('/api/v1/auth/me', data: data);
-      if (response.statusCode == 200) {
-        _currentUserModel = UserModel.fromJson(response.data, firebaseUser!.uid);
-        notifyListeners();
-      } else {
-        throw Exception('प्रोफाइल अपडेट करने में विफल');
-      }
-    } catch (e) {
-      throw Exception(e.toString());
+    final response = await ApiClient().dio.patch('/api/v1/auth/me', data: data);
+    if (response.statusCode == 200) {
+      _currentUserModel = UserModel.fromJson(response.data, firebaseUser!.uid);
+      notifyListeners();
+    } else {
+      throw Exception('प्रोफाइल अपडेट करने में विफल');
     }
   }
 
