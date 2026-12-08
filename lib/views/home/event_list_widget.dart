@@ -166,6 +166,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     var draftFromDate = _filterFromDate;
     var draftToDate = _filterToDate;
     var draftType = _filterType;
+    var typeResetCount = 0;
     final firstFilterDate = DateTime(2025);
     final lastFilterDate = DateTime(2030);
     final today = DateUtils.dateOnly(DateTime.now());
@@ -283,6 +284,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   const Text('कार्यक्रम प्रकार', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    key: ValueKey(typeResetCount),
                     initialValue: draftType ?? 'all',
                     items: const [
                       DropdownMenuItem(value: 'all', child: Text('सभी प्रकार')),
@@ -314,6 +316,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                               draftFromDate = null;
                               draftToDate = null;
                               draftType = null;
+                              typeResetCount++;
                             });
                           },
                           style: OutlinedButton.styleFrom(
