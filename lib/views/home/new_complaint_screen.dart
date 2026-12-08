@@ -199,7 +199,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
   @override
   Widget build(BuildContext context) {
     final isEn = Localizations.localeOf(context).languageCode == 'en';
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: Text(_t('नई शिकायत दर्ज करें', 'New Complaint'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
@@ -228,7 +228,9 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
                 items: _categories.map((cat) {
                   return DropdownMenuItem(value: cat['value'], child: Text(isEn ? cat['en']! : cat['hi']!));
                 }).toList(),
-                onChanged: (v) => setState(() => _category = v ?? 'other'),
+                onChanged: _isSubmitting
+                    ? null
+                    : (v) => setState(() => _category = v ?? 'other'),
               ),
               const SizedBox(height: 20),
 
@@ -237,6 +239,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _titleCtrl,
+                enabled: !_isSubmitting,
                 decoration: InputDecoration(
                   hintText: _t('मुख्य सड़क / पानी की समस्या...', 'Main road / water issue...'),
                   filled: true,
@@ -252,6 +255,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _descCtrl,
+                enabled: !_isSubmitting,
                 decoration: InputDecoration(
                   hintText: _t('अपनी शिकायत का विस्तृत विवरण लिखें...', 'Describe your complaint in detail...'),
                   filled: true,
@@ -268,6 +272,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _locationCtrl,
+                enabled: !_isSubmitting,
                 decoration: InputDecoration(
                   hintText: _t('मुहल्ला, वार्ड नं., शहर...', 'Locality, ward no., city...'),
                   filled: true,
@@ -355,5 +360,6 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_isSubmitting, child: scaffold);
   }
 }
