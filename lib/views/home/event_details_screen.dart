@@ -221,7 +221,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   const Icon(Icons.calendar_today_outlined, color: ThemeConfig.primary, size: 18),
                   const SizedBox(width: 10),
                   Text(
-                    '$dateStr | सुबह $timeStr से',
+                    '$dateStr | $timeStr से',
                     style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
                   ),
                 ],

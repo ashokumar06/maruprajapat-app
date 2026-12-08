@@ -616,7 +616,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            '$dateStr | सुबह $timeStr से',
+                            '$dateStr | $timeStr से',
                             style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
