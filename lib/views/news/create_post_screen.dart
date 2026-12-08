@@ -824,6 +824,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         if (success && mounted) {
           // Success: Clear local draft persistent storage!
           await _clearLocalDraft();
+          if (!mounted) return;
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -2299,18 +2300,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
 
     if (_isSubmitting || _isUploadingImage) {
-      return const Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircularProgressIndicator(color: ThemeConfig.primary),
-              SizedBox(height: 16),
-              Text(
-                'सहेजा जा रहा है, कृपया प्रतीक्षा करें...',
-                style: TextStyle(color: ThemeConfig.textSecondary),
-              ),
-            ],
+      return const PopScope(
+        canPop: false,
+        child: Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(color: ThemeConfig.primary),
+                SizedBox(height: 16),
+                Text(
+                  'सहेजा जा रहा है, कृपया प्रतीक्षा करें...',
+                  style: TextStyle(color: ThemeConfig.textSecondary),
+                ),
+              ],
+            ),
           ),
         ),
       );
