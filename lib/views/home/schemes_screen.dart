@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
@@ -240,8 +241,15 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
 
   Future<void> _openLink(String link) async {
     final uri = Uri.tryParse(link);
-    final ok = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && mounted) {
+    try {
+      if (uri != null &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } on PlatformException {
+      // Some platforms throw instead of returning false.
+    }
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('लिंक नहीं खुल सका')));
     }
   }
