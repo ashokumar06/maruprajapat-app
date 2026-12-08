@@ -6,7 +6,17 @@ import '../../models/notice_model.dart';
 import '../../services/api_client.dart';
 
 class NoticesScreen extends StatefulWidget {
-  const NoticesScreen({super.key});
+  const NoticesScreen({
+    super.key,
+    this.category,
+    this.titleEn,
+    this.titleHi,
+  });
+
+  /// Backend NoticeCategory value (e.g. 'job', 'exam'); null shows all.
+  final String? category;
+  final String? titleEn;
+  final String? titleHi;
 
   @override
   State<NoticesScreen> createState() => _NoticesScreenState();
@@ -40,7 +50,10 @@ class _NoticesScreenState extends State<NoticesScreen> {
       final hasVersionPrefix = RegExp(r'/api/v1/?$').hasMatch(basePath);
       final response = await client.get<Map<String, dynamic>>(
         hasVersionPrefix ? '/notices/' : '/api/v1/notices/',
-        queryParameters: {'page': _nextPage},
+        queryParameters: {
+          'page': _nextPage,
+          if (widget.category != null) 'category': widget.category,
+        },
       );
       final data = response.data;
       if (data == null || data['success'] != true) {
@@ -74,7 +87,11 @@ class _NoticesScreenState extends State<NoticesScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(isEnglish ? 'Notices' : 'समाज सूचनाएं'),
+        title: Text(
+          isEnglish
+              ? (widget.titleEn ?? 'Notices')
+              : (widget.titleHi ?? 'समाज सूचनाएं'),
+        ),
         backgroundColor: Colors.transparent,
       ),
       body: _notices.isEmpty

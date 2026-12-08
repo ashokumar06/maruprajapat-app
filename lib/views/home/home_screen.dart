@@ -660,11 +660,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   _buildMoreServiceItem(context, Icons.work, isEnglish ? 'Jobs' : 'नौकरियाँ', () {
                     Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(isEnglish ? 'Job notifications will be available soon.' : 'रोजगार सूचनाएं जल्द ही उपलब्ध होंगी।'),
-                      ),
-                    );
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen(category: 'job', titleEn: 'Jobs', titleHi: 'नौकरियाँ')));
                   }),
                   
                   // Overflowed items moved here
@@ -675,12 +671,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     }),
                     _buildMoreServiceItem(context, Icons.assignment_outlined, isEnglish ? 'Exam' : 'परीक्षा', () {
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(isEnglish ? 'Exam services will be available soon.' : 'परीक्षा सेवाएं जल्द ही उपलब्ध होंगी।'),
-                          backgroundColor: ThemeConfig.primary,
-                        ),
-                      );
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen(category: 'exam', titleEn: 'Exam', titleHi: 'परीक्षा')));
                     }),
                     _buildMoreServiceItem(context, Icons.emoji_events_outlined, isEnglish ? 'Result' : 'परिणाम', () {
                       Navigator.pop(context);
