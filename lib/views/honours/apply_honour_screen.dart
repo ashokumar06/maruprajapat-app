@@ -608,8 +608,20 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         const SizedBox(height: 16),
         _buildUploadBox('फोटो *', 'पासपोर्ट साइज़ फोटो', isPhoto: true),
         const SizedBox(height: 16),
-        if (_photoUrl != null) 
-           Center(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(_photoUrl!, height: 120))),
+        if (_photoUrl != null)
+          Center(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                _photoUrl!,
+                height: 120,
+                errorBuilder: (_, _, _) => const SizedBox(
+                  height: 120,
+                  child: Center(child: _PhotoPreviewUnavailable()),
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(12),
@@ -681,7 +693,20 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (_photoUrl != null)
-                  Center(child: CircleAvatar(radius: 40, backgroundImage: NetworkImage(_photoUrl!))),
+                  Center(
+                    child: ClipOval(
+                      child: Image.network(
+                        _photoUrl!,
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const CircleAvatar(
+                          radius: 40,
+                          child: _PhotoPreviewUnavailable(),
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 _buildReviewRow('नाम:', _nameCtrl.text),
                 if (!widget.isBhamashah) _buildReviewRow('श्रेणी:', _selectedCategory),
@@ -707,6 +732,19 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           Expanded(child: Text(value.isEmpty ? '-' : value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
         ],
       ),
+    );
+  }
+}
+
+class _PhotoPreviewUnavailable extends StatelessWidget {
+  const _PhotoPreviewUnavailable();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Icon(
+      Icons.broken_image_outlined,
+      color: ThemeConfig.textSecondary,
+      semanticLabel: 'फोटो का पूर्वावलोकन उपलब्ध नहीं है',
     );
   }
 }
