@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +25,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   PostModel? _post;
   List<dynamic> _comments = [];
   bool _isLoading = false;
+  bool _postLoadFailed = false;
   bool _isLoadingComments = false;
   bool _commentsLoadFailed = false;
   int _commentsRequestId = 0;
@@ -42,19 +44,28 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _fetchPostDetails() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _postLoadFailed = false;
+    });
     try {
       final dio = ApiClient().dio;
       final response = await dio.get('/api/v1/posts/${widget.postId}');
       if (!mounted) return;
-      if (response.statusCode == 200 && response.data != null) {
-        setState(() {
-          _post = PostModel.fromJson(response.data);
-        });
-        _fetchComments();
+      if (response.statusCode != 200 || response.data == null) {
+        throw const FormatException('Invalid post response');
       }
+      final post = PostModel.fromJson(response.data);
+      setState(() => _post = post);
+      _fetchComments();
     } catch (e) {
       if (!mounted) return;
+      if (_post == null) {
+        setState(() {
+          _postLoadFailed = e is! DioException || e.response?.statusCode != 404;
+        });
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('पोस्ट विवरण लोड करने में विफल'),
@@ -173,7 +184,20 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (_post == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('त्रुटि')),
-        body: const Center(child: Text('पोस्ट नहीं मिली या हटा दी गई है।')),
+        body: Center(
+          child: _postLoadFailed
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('पोस्ट विवरण लोड करने में विफल'),
+                    TextButton(
+                      onPressed: _fetchPostDetails,
+                      child: const Text('फिर कोशिश करें'),
+                    ),
+                  ],
+                )
+              : const Text('पोस्ट नहीं मिली या हटा दी गई है।'),
+        ),
       );
     }
 
