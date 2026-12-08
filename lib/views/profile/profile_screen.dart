@@ -238,6 +238,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isUploadingPhoto = false;
 
   Future<void> _pickAndUploadPhoto(BuildContext context) async {
+    if (_isUploadingPhoto) return;
+    setState(() => _isUploadingPhoto = true);
+
     try {
       final image = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -245,13 +248,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         maxHeight: 200,
         imageQuality: 50,
       );
-      if (image == null) return;
+      if (image == null || !context.mounted) return;
 
       final length = await image.length();
+      if (!context.mounted) return;
       final fileSizeInKb = length / 1024;
 
       if (fileSizeInKb > 10.0) {
-        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('फ़ाइल बहुत बड़ी है (10 KB अधिकतम, चयनित: ${fileSizeInKb.toStringAsFixed(1)} KB)'),
@@ -261,8 +264,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return;
       }
 
-      setState(() => _isUploadingPhoto = true);
-
       final dio = ApiClient().dio;
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(image.path, filename: image.name),
@@ -271,28 +272,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final response = await dio.post('/api/v1/upload/image', data: formData);
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final newUrl = response.data['url'] as String;
-        if (!context.mounted) return;
-        await context.read<AuthProvider>().updateProfile({
-          'profile_photo_url': newUrl,
-        });
-
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('प्रोफ़ाइल फ़ोटो सफलतापूर्वक अपडेट हो गई है।'),
-            backgroundColor: ThemeConfig.success,
-          ),
-        );
-      } else {
-        throw Exception('सर्वर त्रुटि code: ${response.statusCode}');
+      final data = response.data;
+      final rawUrl = data is Map ? data['url'] : null;
+      final newUrl = rawUrl is String ? rawUrl.trim() : '';
+      final uri = Uri.tryParse(newUrl);
+      if ((response.statusCode != 200 && response.statusCode != 201) ||
+          uri == null ||
+          (uri.scheme != 'http' && uri.scheme != 'https') ||
+          uri.host.isEmpty) {
+        throw const FormatException('Invalid profile photo upload response');
       }
-    } catch (e) {
+
+      if (!context.mounted) return;
+      await context.read<AuthProvider>().updateProfile({
+        'profile_photo_url': newUrl,
+      });
+
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('फ़ोटो अपलोड करने में विफल: $e'),
+        const SnackBar(
+          content: Text('प्रोफ़ाइल फ़ोटो सफलतापूर्वक अपडेट हो गई है।'),
+          backgroundColor: ThemeConfig.success,
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('प्रोफ़ाइल फ़ोटो अपडेट नहीं हो सकी। फिर से कोशिश करें।'),
           backgroundColor: ThemeConfig.error,
         ),
       );
