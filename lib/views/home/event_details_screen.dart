@@ -77,6 +77,7 @@ class EventDetailsScreen extends StatelessWidget {
     final typeIcon = _getEventTypeIcon(event.eventType);
     final dateStr = DateFormat('dd MMMM yyyy').format(event.startDate);
     final timeStr = DateFormat('hh:mm a').format(event.startDate);
+    final isPast = event.isPastOn(DateTime.now());
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -155,11 +156,11 @@ class EventDetailsScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      event.startDate.isAfter(DateTime.now()) ? 'आगामी' : 'बीता',
+                      isPast ? 'बीता' : 'आगामी',
                       style: TextStyle(
-                        color: event.startDate.isAfter(DateTime.now())
-                            ? Colors.green.shade700
-                            : ThemeConfig.textSecondary,
+                        color: isPast
+                            ? ThemeConfig.textSecondary
+                            : Colors.green.shade700,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),

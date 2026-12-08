@@ -27,6 +27,12 @@ class EventModel {
     this.communityId,
   });
 
+  bool isPastOn(DateTime referenceTime) {
+    final localTime = referenceTime.toLocal();
+    final today = DateTime(localTime.year, localTime.month, localTime.day);
+    return startDate.isBefore(today);
+  }
+
   factory EventModel.fromJson(Map<String, dynamic> json) {
     return EventModel(
       id: int.tryParse(json['id'].toString()) ?? 0,

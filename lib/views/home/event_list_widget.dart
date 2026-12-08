@@ -102,27 +102,19 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
 
   List<EventModel> _getSegmentedEvents(int tabIndex) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    
-    List<EventModel> filtered = _allEvents.where((e) {
-      final eventDate = DateTime(e.startDate.year, e.startDate.month, e.startDate.day);
-      
-      final bool isPast = eventDate.isBefore(today);
-      final bool isUpcoming = !isPast; // Includes today and future
-
-      if (tabIndex == 0) return isUpcoming;
-      return isPast;
+    final events = _allEvents.where((event) {
+      return event.isPastOn(now) == (tabIndex == 1);
     }).toList();
 
     if (tabIndex == 0) {
       // Upcoming: Nearest dates first (Ascending)
-      filtered.sort((a, b) => a.startDate.compareTo(b.startDate));
+      events.sort((a, b) => a.startDate.compareTo(b.startDate));
     } else {
       // Past: Most recent past dates first (Descending)
-      filtered.sort((a, b) => b.startDate.compareTo(a.startDate));
+      events.sort((a, b) => b.startDate.compareTo(a.startDate));
     }
 
-    return filtered;
+    return events;
   }
 
   List<EventModel> _getFilteredEvents(List<EventModel> events) {
