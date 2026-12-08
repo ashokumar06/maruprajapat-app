@@ -118,7 +118,8 @@ class BloodRequestProvider extends ChangeNotifier {
       final response = await ApiClient().dio.patch('/api/v1/blood-requests/$id/close');
       if (response.statusCode != 200) return 'अनुरोध बंद नहीं हो सका।';
       _requests = _requests.where((r) => r.id != id).toList();
-      notifyListeners();
+      // Closing a request shifts the offsets of the remaining open requests.
+      await fetchRequests();
       return null;
     } on DioException catch (e) {
       return _detail(e) ?? 'अनुरोध बंद नहीं हो सका।';
