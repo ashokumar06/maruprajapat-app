@@ -69,11 +69,14 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     if (_isLoadingMore || _page >= _totalPages) return;
     setState(() => _isLoadingMore = true);
     try {
-      final items = await _fetch(_page + 1);
+      // Approvals shrink the server-side pending list, so page numbers shift.
+      // Fetch the page holding the next unseen row (offset = loaded count).
+      final nextPage = _items.length ~/ _perPage + 1;
+      final items = await _fetch(nextPage);
       if (!mounted) return;
       final existing = _items.map((b) => b.id).toSet();
       setState(() {
-        _page += 1;
+        _page = nextPage;
         _items.addAll(items.where((b) => !existing.contains(b.id)));
       });
     } catch (e) {
