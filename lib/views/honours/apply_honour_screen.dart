@@ -294,8 +294,9 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: !_isSubmitting,
         title: Text(_isEditMode 
           ? (widget.isBhamashah ? 'भामाशाह अपडेट करें' : 'प्रतिभा अपडेट करें') 
           : widget.isAdminOrMember 
@@ -410,6 +411,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           ),
         ),
     );
+    return PopScope(canPop: !_isSubmitting, child: scaffold);
   }
 
   Widget _buildStep1Info() {
