@@ -33,10 +33,18 @@ class EventDetailsScreen extends StatelessWidget {
     }
   }
 
-  void _showShareSheet(BuildContext context) {
-    final appUrl = 'https://play.google.com/store/apps/details?id=com.maruprajapat.app';
-    final eventLink = 'maruprajapat://events/${event.id}';
-    final textToShare = 'इस बेहतरीन कार्यक्रम को श्री मारू प्रजापत समाज ऐप पर देखें!\\n\\nकार्यक्रम लिंक: $eventLink\\nऐप डाउनलोड करें: $appUrl';
+  void _showShareSheet() {
+    const appUrl =
+        'https://play.google.com/store/apps/details?id=com.maruprajapat.app';
+    final dateTime = DateFormat('dd MMMM yyyy, hh:mm a').format(event.startDate);
+    final location = event.location?.trim();
+    final textToShare = [
+      event.title,
+      'दिनांक और समय: $dateTime',
+      if (location != null && location.isNotEmpty) 'स्थान: $location',
+      '',
+      'ऐप डाउनलोड करें: $appUrl',
+    ].join('\n');
     Share.share(textToShare);
   }
 
@@ -92,7 +100,7 @@ class EventDetailsScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined, color: ThemeConfig.textPrimary),
-            onPressed: () => _showShareSheet(context),
+            onPressed: _showShareSheet,
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: ThemeConfig.textPrimary),
@@ -233,7 +241,7 @@ class EventDetailsScreen extends StatelessWidget {
             child: SizedBox(
               height: 48,
               child: OutlinedButton.icon(
-                onPressed: () => _showShareSheet(context),
+                onPressed: _showShareSheet,
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: ThemeConfig.primary, width: 1.5),
                   backgroundColor: Colors.white,
