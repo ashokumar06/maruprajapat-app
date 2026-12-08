@@ -320,36 +320,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
 
     try {
-      XFile? pickedFile = await ImagePicker().pickImage(
+      final pickedFile = await ImagePicker().pickImage(
         source: ImageSource.gallery,
         maxWidth: 400,
         maxHeight: 400,
         imageQuality: 60,
       );
 
-      if (pickedFile != null) {
-        File file = File(pickedFile.path);
-        int sizeBytes = await file.length();
+      if (pickedFile == null || !mounted) return;
 
-        if (sizeBytes > 10 * 1024) {
-          pickedFile = await ImagePicker().pickImage(
-            source: ImageSource.gallery,
-            maxWidth: 120,
-            maxHeight: 120,
-            imageQuality: 25,
-          );
-          if (pickedFile != null) {
-            file = File(pickedFile.path);
-            sizeBytes = await file.length();
-          }
-        }
-
-        setState(() {
-          _selectedImage = file;
-          _currentStep = 1; // Transition to Photo Config screen!
-        });
-        _saveLocalDraft();
-      }
+      setState(() {
+        _selectedImage = File(pickedFile.path);
+        _currentStep = 1;
+      });
+      _saveLocalDraft();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
