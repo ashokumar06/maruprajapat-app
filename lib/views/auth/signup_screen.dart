@@ -1,3 +1,4 @@
+import 'auth_error_text.dart';
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../config/theme_config.dart';
@@ -56,13 +57,16 @@ class _SignupScreenState extends State<SignupScreen> {
       // Redirect back to login
       Navigator.of(context).pop();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = authErrorText(e);
       });
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 

@@ -18,6 +18,7 @@ import '../news/create_post_screen.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_image_fallback.dart';
 import 'community_members_screen.dart';
+import 'create_event_screen.dart';
 
 class CommunityDetailsScreen extends StatefulWidget {
   final int communityId;
@@ -34,6 +35,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   
   bool _isLoadingDetails = true;
   bool _isLoadingPosts = true;
+  int _eventsReloadKey = 0;
   bool _postsLoadFailed = false;
   int _postsRequestId = 0;
   bool _isJoining = false;
@@ -361,9 +363,30 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                               Icons.calendar_today_outlined,
                               isEnglish ? 'Event' : 'कार्यक्रम बनाएं',
                               () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('कार्यक्रम बनाएं सुविधा जल्द ही उपलब्ध होगी।')),
-                                );
+                                if (!isCommunityAdmin) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        isEnglish
+                                            ? 'Only admins can create events.'
+                                            : 'केवल एडमिन कार्यक्रम बना सकते हैं।',
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => CreateEventScreen(
+                                      communityId: widget.communityId,
+                                    ),
+                                  ),
+                                ).then((_) {
+                                  if (!mounted) return;
+                                  setState(() => _eventsReloadKey++);
+                                  _fetchDetails();
+                                });
                               },
                             ),
                             _buildActionItem(
@@ -419,6 +442,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
             children: [
               _buildPostsList(isEnglish),
               EventListWidget(
+                key: ValueKey(_eventsReloadKey),
                 communityId: widget.communityId,
                 canCreate: roleStr == 'admin' || roleStr == 'manager' || roleStr == 'member',
               ),

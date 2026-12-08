@@ -1,3 +1,4 @@
+import 'auth_error_text.dart';
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../config/theme_config.dart';
@@ -45,13 +46,16 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       _navigateToHome();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = authErrorText(e);
       });
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -66,13 +70,16 @@ class _LoginScreenState extends State<LoginScreen> {
       await AuthService().signInWithGoogle();
       _navigateToHome();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString().replaceAll("Exception: ", "");
+        _errorMessage = authErrorText(e);
       });
     } finally {
-      setState(() {
-        _isGoogleLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isGoogleLoading = false;
+        });
+      }
     }
   }
 
@@ -87,13 +94,16 @@ class _LoginScreenState extends State<LoginScreen> {
       await AuthService().signInAnonymously();
       _navigateToHome();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = authErrorText(e);
       });
     } finally {
-      setState(() {
-        _isAnonLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isAnonLoading = false;
+        });
+      }
     }
   }
 
