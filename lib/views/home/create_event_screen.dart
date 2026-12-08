@@ -58,6 +58,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
   bool _isLoading = false;
+  bool _isPickingImage = false;
 
   final List<Map<String, String>> _types = [
     {'value': 'meeting', 'label': 'बैठक (Meeting)'},
@@ -94,31 +95,41 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
 
   Future<void> _pickImage() async {
+    if (_isPickingImage || _isLoading) return;
+
+    setState(() => _isPickingImage = true);
     try {
       final pickedFile = await _picker.pickImage(
         source: ImageSource.gallery,
         imageQuality: 30, // Compress heavily
       );
-      if (pickedFile != null) {
-        final File file = File(pickedFile.path);
-        final int sizeInBytes = await file.length();
-        if (sizeInBytes > 20 * 1024) { // 20 KB limit
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('इमेज 20KB से बड़ी है। कृपया छोटी इमेज चुनें या compress करें।'),
-                backgroundColor: ThemeConfig.error,
-              ),
-            );
-          }
-          return;
-        }
-        setState(() {
-          _selectedImage = file;
-        });
+      if (!mounted || pickedFile == null) return;
+
+      final file = File(pickedFile.path);
+      final sizeInBytes = await file.length();
+      if (!mounted) return;
+
+      if (sizeInBytes > 20 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('इमेज 20KB से बड़ी है। कृपया छोटी इमेज चुनें या compress करें।'),
+            backgroundColor: ThemeConfig.error,
+          ),
+        );
+        return;
       }
-    } catch (e) {
-      debugPrint('Error picking image: $e');
+
+      setState(() => _selectedImage = file);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('फ़ोटो चुनने में समस्या हुई। कृपया फिर से कोशिश करें।'),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isPickingImage = false);
     }
   }
 
@@ -173,7 +184,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isLoading || !_formKey.currentState!.validate()) return;
+    if (_isLoading || _isPickingImage || !_formKey.currentState!.validate()) {
+      return;
+    }
     if (_selectedDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('कृपया कार्यक्रम की तिथि चुनें')),
@@ -379,7 +392,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     children: [
                       // Image Upload Area
                       GestureDetector(
-                        onTap: _pickImage,
+                        onTap: _isPickingImage ? null : _pickImage,
                         child: Container(
                           height: 120,
                           width: double.infinity,
@@ -648,7 +661,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     child: SizedBox(
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: _submit,
+                        onPressed: _isPickingImage ? null : _submit,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: ThemeConfig.primary,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
