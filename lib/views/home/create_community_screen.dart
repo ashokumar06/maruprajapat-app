@@ -80,6 +80,8 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
   }
 
   Future<void> _submitForm() async {
+    if (_isSubmitting) return;
+
     if (!_formKey.currentState!.validate() || _selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(Localizations.localeOf(context).languageCode == 'en'
@@ -150,7 +152,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
     final role = (user?.role ?? 'guest').toLowerCase();
     final isAdmin = role == 'admin' || role == 'superadmin';
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(
@@ -161,7 +163,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         elevation: 0.5,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
-          onPressed: () => Navigator.pop(context),
+          onPressed: _isSubmitting ? null : () => Navigator.pop(context),
         ),
       ),
       body: SingleChildScrollView(
@@ -386,7 +388,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -426,5 +428,6 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_isSubmitting, child: scaffold);
   }
 }
