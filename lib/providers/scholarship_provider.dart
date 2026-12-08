@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../services/api_client.dart';
 
 class ScholarshipModel {
@@ -86,6 +86,7 @@ class ScholarshipProvider with ChangeNotifier {
   int _appsRequest = 0;
 
   final Set<int> _appliedIds = {};
+  int _sessionGeneration = 0;
 
   List<ScholarshipModel> get scholarships => _scholarships;
   bool get isLoading => _isLoading;
@@ -99,6 +100,7 @@ class ScholarshipProvider with ChangeNotifier {
 
   /// Clears all per-user state (call on logout).
   void reset() {
+    _sessionGeneration++;
     _listRequest++;
     _appsRequest++;
     _scholarships = [];
@@ -172,13 +174,16 @@ class ScholarshipProvider with ChangeNotifier {
   }
 
   Future<ScholarshipApplyResult> apply(int id) async {
+    final sessionGeneration = _sessionGeneration;
     try {
       final res = await ApiClient().dio.post(
         '/api/v1/scholarships/$id/apply',
         data: {'document_urls': null},
       );
-      _appliedIds.add(id);
-      notifyListeners();
+      if (sessionGeneration == _sessionGeneration) {
+        _appliedIds.add(id);
+        notifyListeners();
+      }
       return ScholarshipApplyResult(
         true,
         res.data['message']?.toString() ?? 'आवेदन सफलतापूर्वक जमा हो गया',
@@ -188,8 +193,10 @@ class ScholarshipProvider with ChangeNotifier {
       final data = e.response?.data;
       final detail = data is Map && data['detail'] is String ? data['detail'] as String : null;
       if (code == 409) {
-        _appliedIds.add(id);
-        notifyListeners();
+        if (sessionGeneration == _sessionGeneration) {
+          _appliedIds.add(id);
+          notifyListeners();
+        }
         return ScholarshipApplyResult(false, detail ?? 'आपने पहले से आवेदन किया है', alreadyApplied: true);
       }
       if (code == 400) {
