@@ -265,7 +265,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
 
       if ((response.statusCode == 200 || response.statusCode == 201) && mounted) {
-        _showPostPrompt(
+        await _showPostPrompt(
           title: _titleController.text.trim(),
           dateStr: DateFormat('dd MMMM yyyy').format(combinedStart),
           timeStr: _selectedTime!.format(context),
@@ -290,14 +290,14 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     }
   }
 
-  void _showPostPrompt({
+  Future<void> _showPostPrompt({
     required String title,
     required String dateStr,
     required String timeStr,
     required String location,
     
-  }) {
-    showDialog(
+  }) async {
+    final shouldPublish = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) {
@@ -312,45 +312,11 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.pop(context, true);
-              },
+              onPressed: () => Navigator.pop(context, false),
               child: const Text('नहीं', style: TextStyle(color: ThemeConfig.textSecondary)),
             ),
             ElevatedButton(
-              onPressed: () async {
-                Navigator.pop(context);
-                setState(() => _isLoading = true);
-                
-                final String postText = 
-                    '📢 नवीन कार्यक्रम घोषणा: $title\n'
-                    '📅 तिथि: $dateStr\n'
-                    '⏰ समय: $timeStr से\n'
-                    '📍 स्थान: $location\n\n'
-                    'विवरण: (Rich Text Details)'; // Simplified for post
-
-                final newsProvider = Provider.of<NewsProvider>(this.context, listen: false);
-                final published = await newsProvider.createPost(
-                  text: postText,
-                  postType: 'text',
-                  communityId: widget.communityId,
-                );
-
-                if (!mounted) return;
-                final messenger = ScaffoldMessenger.of(this.context);
-                Navigator.pop(this.context, true);
-                if (!published) {
-                  messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'कार्यक्रम सहेजा गया, लेकिन घोषणा पोस्ट नहीं हो सकी।',
-                      ),
-                      backgroundColor: ThemeConfig.error,
-                    ),
-                  );
-                }
-              },
+              onPressed: () => Navigator.pop(context, true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: ThemeConfig.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -361,10 +327,42 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         );
       },
     );
+    if (!mounted) return;
+    if (shouldPublish == true) {
+      final postText =
+          '📢 नवीन कार्यक्रम घोषणा: $title\n'
+          '📅 तिथि: $dateStr\n'
+          '⏰ समय: $timeStr से\n'
+          '📍 स्थान: $location\n\n'
+          'विवरण: (Rich Text Details)';
+
+      final published = await context.read<NewsProvider>().createPost(
+        text: postText,
+        postType: 'text',
+        communityId: widget.communityId,
+      );
+      if (!mounted) return;
+      if (!published) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('कार्यक्रम सहेजा गया, लेकिन घोषणा पोस्ट नहीं हो सकी।'),
+            backgroundColor: ThemeConfig.error,
+          ),
+        );
+      }
+    }
+    Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_isLoading,
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     final dateText = _selectedDate == null
         ? 'dd/mm/yyyy'
         : DateFormat('dd/MM/yyyy').format(_selectedDate!);
@@ -373,6 +371,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        automaticallyImplyLeading: !_isLoading,
         title: Text(
           widget.existingEvent != null ? 'कार्यक्रम अपडेट करें' : 'नया कार्यक्रम जोड़ें',
           style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
