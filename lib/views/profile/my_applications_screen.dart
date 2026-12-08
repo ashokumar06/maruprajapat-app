@@ -20,6 +20,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final user = context.read<AuthProvider>().currentUserModel;
       if (user != null) {
         context.read<MembershipProvider>().fetchMyRequests();
@@ -75,6 +76,21 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   Widget _buildMembershipTab(BuildContext context, dynamic user, MembershipProvider membershipProvider) {
     if (membershipProvider.isLoading) {
       return const Center(child: CircularProgressIndicator());
+    }
+
+    if (user != null && membershipProvider.hasLoadError) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('सदस्यता आवेदन लोड नहीं हो सके।'),
+            TextButton(
+              onPressed: membershipProvider.fetchMyRequests,
+              child: const Text('फिर से कोशिश करें'),
+            ),
+          ],
+        ),
+      );
     }
 
     final request = membershipProvider.latestRequest;

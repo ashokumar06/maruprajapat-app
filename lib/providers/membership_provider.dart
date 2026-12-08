@@ -6,10 +6,13 @@ class MembershipProvider extends ChangeNotifier {
   List<MembershipRequestModel> _myRequests = [];
   bool _isLoading = false;
   String? _error;
+  bool _hasLoadError = false;
+  int _loadRequestId = 0;
 
   List<MembershipRequestModel> get myRequests => _myRequests;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  bool get hasLoadError => _hasLoadError;
 
   MembershipRequestModel? get latestRequest {
     if (_myRequests.isEmpty) return null;
@@ -17,28 +20,33 @@ class MembershipProvider extends ChangeNotifier {
   }
 
   Future<void> fetchMyRequests() async {
+    final requestId = ++_loadRequestId;
     _isLoading = true;
     _error = null;
+    _hasLoadError = false;
     notifyListeners();
 
     try {
       final client = ApiClient().dio;
       final response = await client.get('/api/v1/memberships/my?page=1&per_page=5');
+      if (requestId != _loadRequestId) return;
 
-      if (response.statusCode == 200) {
-        final data = response.data;
-        if (data is Map && data['success'] == true) {
-          _myRequests = (data['items'] as List)
-              .map((e) => MembershipRequestModel.fromJson(e))
-              .toList();
-        }
+      final data = response.data;
+      if (response.statusCode != 200 || data is! Map || data['success'] != true) {
+        throw const FormatException('Invalid membership list response');
       }
-    } catch (e) {
+      _myRequests = (data['items'] as List)
+          .map((e) => MembershipRequestModel.fromJson(e))
+          .toList();
+    } catch (_) {
+      if (requestId != _loadRequestId) return;
+      _hasLoadError = true;
       _error = 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।';
-      print(e);
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestId == _loadRequestId) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
