@@ -120,23 +120,39 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   Future<void> _joinCommunity() async {
+    if (_isJoining) return;
+
     setState(() => _isJoining = true);
     try {
-      final response = await ApiClient().dio.post('/api/v1/communities/${widget.communityId}/join');
-      if (response.data != null && response.data['success'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Localizations.localeOf(context).languageCode == 'en'
-              ? 'Successfully joined community!'
-              : 'समुदाय सफलतापूर्वक जॉइन किया गया!')),
-        );
-        _fetchDetails();
+      final response = await ApiClient().dio.post(
+        '/api/v1/communities/${widget.communityId}/join',
+      );
+      if (!mounted) return;
+      if (response.data?['success'] != true) {
+        throw StateError('Community join request failed');
       }
-    } catch (e) {
+
+      final isEnglish = Localizations.localeOf(context).languageCode == 'en';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
+        SnackBar(
+          content: Text(isEnglish
+              ? 'Membership request processed.'
+              : 'सदस्यता अनुरोध पर कार्रवाई हुई।'),
+        ),
+      );
+      await _fetchDetails();
+    } catch (_) {
+      if (!mounted) return;
+      final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(isEnglish
+              ? 'Could not send the membership request. Try again.'
+              : 'सदस्यता अनुरोध नहीं भेजा जा सका। फिर से कोशिश करें।'),
+        ),
       );
     } finally {
-      setState(() => _isJoining = false);
+      if (mounted) setState(() => _isJoining = false);
     }
   }
 
