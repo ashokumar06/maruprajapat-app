@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/news_provider.dart';
 import '../news/news_screen.dart';
@@ -16,6 +15,7 @@ import '../../services/api_client.dart';
 import '../../models/post_model.dart';
 import '../news/create_post_screen.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/post_location_link.dart';
 import '../widgets/post_image_fallback.dart';
 import 'community_members_screen.dart';
 import 'create_event_screen.dart';
@@ -779,16 +779,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                     children: [
                       if (hasLocation)
                         InkWell(
-                          onTap: () async {
-                            final lat = post.latitude ?? 25.75;
-                            final lon = post.longitude ?? 71.38;
-                            final url = Uri.parse(
-                              'https://www.google.com/maps/search/?api=1&query=$lat,$lon',
-                            );
-                            if (await canLaunchUrl(url)) {
-                              await launchUrl(url, mode: LaunchMode.externalApplication);
-                            }
-                          },
+                          onTap: () => openPostLocation(context, post),
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

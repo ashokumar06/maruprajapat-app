@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../models/post_model.dart';
 import '../../providers/news_provider.dart';
@@ -11,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../services/api_client.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/post_location_link.dart';
 import '../widgets/post_image_fallback.dart';
 
 class PostDetailScreen extends StatefulWidget {
@@ -335,19 +335,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 _post!.locationName!.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               InkWell(
-                                onTap: () async {
-                                  final lat = _post!.latitude ?? 25.75;
-                                  final lon = _post!.longitude ?? 71.38;
-                                  final url = Uri.parse(
-                                    'https://www.google.com/maps/search/?api=1&query=$lat,$lon',
-                                  );
-                                  if (await canLaunchUrl(url)) {
-                                    await launchUrl(
-                                      url,
-                                      mode: LaunchMode.externalApplication,
-                                    );
-                                  }
-                                },
+                                onTap: () => openPostLocation(context, _post!),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [

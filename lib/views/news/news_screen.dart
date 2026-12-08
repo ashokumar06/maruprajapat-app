@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/news_provider.dart';
@@ -10,6 +9,7 @@ import '../../models/post_model.dart';
 import '../../services/api_client.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/post_location_link.dart';
 import '../widgets/post_image_fallback.dart';
 import '../widgets/poll_view.dart';
 import 'create_post_screen.dart';
@@ -560,16 +560,7 @@ class _NewsScreenState extends State<NewsScreen> {
                     children: [
                       if (hasLocation)
                         InkWell(
-                          onTap: () async {
-                            final lat = post.latitude ?? 25.75;
-                            final lon = post.longitude ?? 71.38;
-                            final url = Uri.parse(
-                              'https://www.google.com/maps/search/?api=1&query=$lat,$lon',
-                            );
-                            if (await canLaunchUrl(url)) {
-                              await launchUrl(url, mode: LaunchMode.externalApplication);
-                            }
-                          },
+                          onTap: () => openPostLocation(context, post),
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
