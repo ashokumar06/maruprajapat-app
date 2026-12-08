@@ -26,6 +26,12 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
   List<EventModel> _allEvents = [];
   String _searchQuery = '';
   String? _error;
+  int _page = 0;
+  int _totalPages = 0;
+  int _failedPage = 1;
+  int _requestId = 0;
+
+  bool get _hasMore => _page < _totalPages;
 
   // Inline Search State
   bool _isSearching = false;
@@ -55,8 +61,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     super.dispose();
   }
 
-  Future<void> _fetchEvents() async {
-    if (!mounted) return;
+  Future<void> _fetchEvents({int page = 1}) async {
+    if (!mounted || (page > 1 && _isLoading)) return;
+    final requestId = ++_requestId;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -65,7 +72,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     try {
       final dio = ApiClient().dio;
       final Map<String, dynamic> params = {
-        'page': 1,
+        'page': page,
         'per_page': 50,
       };
       if (widget.communityId != null) {
@@ -73,26 +80,33 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       }
 
       final response = await dio.get('/api/v1/events/', queryParameters: params);
-      
-      if (response.statusCode == 200 && response.data != null) {
-        final List items = response.data['items'] ?? [];
-        final parsedEvents = items.map((e) => EventModel.fromJson(e)).toList();
-        
-        if (mounted) {
-          setState(() {
-            _allEvents = parsedEvents;
-          });
-        }
+      if (!mounted || requestId != _requestId) return;
+
+      final data = response.data;
+      if (response.statusCode != 200 || data is! Map<String, dynamic>) {
+        throw const FormatException('Invalid events response');
       }
-    } catch (e) {
-      debugPrint('Error fetching events: $e');
-      if (mounted) {
+      final items = data['items'];
+      final totalPages = data['total_pages'];
+      if (items is! List || totalPages is! int) {
+        throw const FormatException('Invalid events page');
+      }
+      final parsedEvents = items.map((e) => EventModel.fromJson(e)).toList();
+
+      setState(() {
+        _allEvents = page == 1 ? parsedEvents : [..._allEvents, ...parsedEvents];
+        _page = page;
+        _totalPages = totalPages;
+      });
+    } catch (_) {
+      if (mounted && requestId == _requestId) {
         setState(() {
+          _failedPage = page;
           _error = 'कार्यक्रम लोड करने में विफल';
         });
       }
     } finally {
-      if (mounted) {
+      if (mounted && requestId == _requestId) {
         setState(() {
           _isLoading = false;
         });
@@ -453,7 +467,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
         Text(_error!, style: const TextStyle(color: ThemeConfig.error)),
         const SizedBox(height: 8),
         ElevatedButton(
-          onPressed: _fetchEvents,
+          onPressed: () => _fetchEvents(page: _failedPage),
           child: const Text('पुनः प्रयास करें'),
         ),
       ],
@@ -474,7 +488,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       return Center(child: _buildLoadError());
     }
 
-    if (events.isEmpty) {
+    if (events.isEmpty && !_hasMore) {
       return RefreshIndicator(
         onRefresh: _fetchEvents,
         child: ListView(
@@ -501,8 +515,20 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: events.length,
+        itemCount: events.length + (_hasMore && _error == null ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index == events.length) {
+            return Center(
+              child: OutlinedButton(
+                onPressed: _isLoading
+                    ? null
+                    : () => _fetchEvents(page: _page + 1),
+                child: Text(
+                  _isLoading ? 'लोड हो रहा है…' : 'और कार्यक्रम देखें',
+                ),
+              ),
+            );
+          }
           final event = events[index];
           return _buildEventCard(event, tabIndex);
         },
