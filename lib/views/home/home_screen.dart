@@ -10,6 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../models/post_model.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/post_image_fallback.dart';
 import '../widgets/poll_view.dart';
 import '../profile/profile_screen.dart';
 import '../profile/apply_membership_screen.dart';
@@ -871,7 +872,11 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(post.mediaUrl!, fit: BoxFit.cover),
+                child: Image.network(
+                  post.mediaUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const PostImageFallback(),
+                ),
               ),
             ],
             if (post.postType == 'poll') ...[

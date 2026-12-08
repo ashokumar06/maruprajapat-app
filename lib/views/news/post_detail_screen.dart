@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../services/api_client.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/post_image_fallback.dart';
 
 class PostDetailScreen extends StatefulWidget {
   final int postId;
@@ -301,6 +302,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   _post!.mediaUrl!,
                                   fit: BoxFit.cover,
                                   width: double.infinity,
+                                  errorBuilder: (_, _, _) => const PostImageFallback(),
                                 ),
                               ),
                               const SizedBox(height: 12),

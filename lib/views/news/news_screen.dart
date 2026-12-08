@@ -10,6 +10,7 @@ import '../../models/post_model.dart';
 import '../../services/api_client.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/post_image_fallback.dart';
 import '../widgets/poll_view.dart';
 import 'create_post_screen.dart';
 
@@ -531,6 +532,7 @@ class _NewsScreenState extends State<NewsScreen> {
                   post.mediaUrl!,
                   fit: BoxFit.cover,
                   width: double.infinity,
+                  errorBuilder: (_, _, _) => const PostImageFallback(),
                 ),
               ),
               const SizedBox(height: 12),

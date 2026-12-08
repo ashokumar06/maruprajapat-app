@@ -16,6 +16,7 @@ import '../../services/api_client.dart';
 import '../../models/post_model.dart';
 import '../news/create_post_screen.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/post_image_fallback.dart';
 import 'community_members_screen.dart';
 
 class CommunityDetailsScreen extends StatefulWidget {
@@ -712,19 +713,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                   post.mediaUrl!,
                   fit: BoxFit.cover,
                   width: double.infinity,
-                  errorBuilder: (_, _, _) => const SizedBox(
-                    width: double.infinity,
-                    height: 96,
-                    child: ColoredBox(
-                      color: ThemeConfig.background,
-                      child: Center(
-                        child: Icon(
-                          Icons.broken_image,
-                          color: ThemeConfig.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
+                  errorBuilder: (_, _, _) => const PostImageFallback(),
                 ),
               ),
               const SizedBox(height: 12),
