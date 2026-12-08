@@ -108,38 +108,55 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
 
 
   Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
-    
-    if (pickedFile != null) {
-      setState(() => _isUploading = true);
-      try {
-        final formData = FormData.fromMap({
-          'file': await MultipartFile.fromFile(pickedFile.path),
-          'folder': 'honours',
-        });
-        
-        final client = ApiClient().dio;
-        final res = await client.post('/api/v1/upload/image', data: formData);
-        
-        if (res.statusCode == 200 && res.data['success'] == true) {
-          setState(() {
-            _photoUrl = res.data['url'];
-          });
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('फोटो अपलोड हो गया!')));
-        }
-      } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('फोटो अपलोड विफल रहा')));
-      } finally {
-        setState(() => _isUploading = false);
+    if (_isUploading) return;
+    setState(() => _isUploading = true);
+    try {
+      final pickedFile = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 70,
+      );
+      if (!mounted || pickedFile == null) return;
+
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(pickedFile.path),
+        'folder': 'honours',
+      });
+      if (!mounted) return;
+
+      final response = await ApiClient().dio.post(
+        '/api/v1/upload/image',
+        data: formData,
+      );
+      if (!mounted) return;
+
+      final data = response.data;
+      final url = data is Map ? data['url'] : null;
+      if (response.statusCode != 200 ||
+          data is! Map ||
+          data['success'] != true ||
+          url is! String ||
+          url.trim().isEmpty) {
+        throw const FormatException('Invalid photo upload response');
       }
+
+      setState(() => _photoUrl = url.trim());
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('फोटो अपलोड हो गया!')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('फोटो अपलोड विफल रहा। फिर से कोशिश करें।')),
+      );
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
     }
   }
 
   void _submit() async {
 
     // Validation is done per step.
-    if (_photoUrl == null) {
+    if (_photoUrl?.trim().isNotEmpty != true) {
        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फोटो अपलोड करें')));
        return;
     }
@@ -283,13 +300,13 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         child: Stepper(
             type: StepperType.horizontal,
             currentStep: _currentStep,
-            onStepContinue: () {
+            onStepContinue: _isUploading ? null : () {
               if (_currentStep == 0) {
                 if (!_formKey0.currentState!.validate()) return;
               } else if (_currentStep == 1) {
                 if (!_formKey1.currentState!.validate()) return;
               } else if (_currentStep == 2) {
-                if (_photoUrl == null) {
+                if (_photoUrl?.trim().isNotEmpty != true) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फोटो अपलोड करें')));
                   return;
                 }
@@ -631,7 +648,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
             ),
           ),
           TextButton(
-            onPressed: isPhoto ? _pickImage : () {},
+            onPressed: isPhoto ? (_isUploading ? null : _pickImage) : () {},
             child: _isUploading && isPhoto
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                 : Text(_photoUrl != null && isPhoto ? 'बदलें' : 'अपलोड करें', style: const TextStyle(color: ThemeConfig.primary, fontWeight: FontWeight.bold)),
