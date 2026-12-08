@@ -62,7 +62,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (provider.forms.isEmpty) {
+          if (provider.forms.isEmpty && !provider.hasMore) {
             final error = provider.error;
             if (error != null) {
               return Center(
@@ -90,9 +90,9 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
           return TabBarView(
             controller: _tabController,
             children: [
-              _buildFormsList(provider.forms),
-              _buildFormsList(activeForms),
-              _buildFormsList(inactiveForms),
+              _buildFormsList(provider.forms, provider),
+              _buildFormsList(activeForms, provider),
+              _buildFormsList(inactiveForms, provider),
             ],
           );
         },
@@ -100,15 +100,32 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
     );
   }
 
-  Widget _buildFormsList(List<FormModel> formList) {
-    if (formList.isEmpty) {
+  Widget _buildFormsList(List<FormModel> formList, FormsProvider provider) {
+    final showFooter =
+        provider.isLoading || provider.error != null || provider.hasMore;
+    if (formList.isEmpty && !showFooter) {
       return const Center(child: Text('इस श्रेणी में कोई फॉर्म नहीं है।'));
     }
+
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: formList.length,
+      itemCount: formList.length + (showFooter ? 1 : 0),
       itemBuilder: (context, index) {
-        return _buildFormCard(formList[index]);
+        if (index < formList.length) return _buildFormCard(formList[index]);
+        if (provider.isLoading) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final error = provider.error;
+        return Column(
+          children: [
+            if (error != null) Text(error, textAlign: TextAlign.center),
+            TextButton(
+              onPressed: provider.loadMore,
+              child: Text(error == null ? 'और फॉर्म देखें' : 'फिर से कोशिश करें'),
+            ),
+          ],
+        );
       },
     );
   }
