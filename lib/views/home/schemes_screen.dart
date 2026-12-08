@@ -176,6 +176,8 @@ class _SchemesScreenState extends State<SchemesScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: ThemeConfig.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => _ScholarshipDetailSheet(item: item, formattedDeadline: _formatDate(item.applicationDeadline)),
@@ -216,18 +218,21 @@ class _ScholarshipDetailSheet extends StatefulWidget {
 
 class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
   bool _submitting = false;
+  ScholarshipApplyResult? _result;
 
   Future<void> _apply() async {
-    final messenger = ScaffoldMessenger.of(context);
+    if (_submitting) return;
     final provider = context.read<ScholarshipProvider>();
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _result = null;
+    });
     final result = await provider.apply(widget.item.id);
     if (!mounted) return;
-    setState(() => _submitting = false);
-    messenger.showSnackBar(SnackBar(
-      content: Text(result.message),
-      backgroundColor: result.success ? ThemeConfig.success : ThemeConfig.error,
-    ));
+    setState(() {
+      _submitting = false;
+      _result = result;
+    });
     if (result.success) {
       unawaited(provider.fetchMyApplications());
     }
@@ -245,7 +250,8 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final applied = context.watch<ScholarshipProvider>().isApplied(item.id);
-    return SafeArea(
+    final result = _result;
+    final sheet = SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         child: Column(
@@ -277,6 +283,18 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
               ),
             ],
             const SizedBox(height: 16),
+            if (result != null) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  result.message,
+                  style: TextStyle(
+                    color: result.success ? ThemeConfig.success : ThemeConfig.error,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             ElevatedButton(
               onPressed: applied || _submitting ? null : _apply,
               style: ElevatedButton.styleFrom(
@@ -287,9 +305,14 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : Text(applied ? 'आवेदन किया गया' : 'आवेदन करें', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ),
+            TextButton(
+              onPressed: _submitting ? null : () => Navigator.pop(context),
+              child: const Text('बंद करें'),
+            ),
           ],
         ),
       ),
     );
+    return PopScope(canPop: !_submitting, child: sheet);
   }
 }
