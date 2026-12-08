@@ -16,8 +16,13 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   final List<dynamic> _approvedList = [];
   final List<dynamic> _rejectedList = [];
   final Set<int> _expandedCardIds = {};
+  final Set<int> _loadedRequestIds = {};
   bool _isLoading = false;
   bool _loadFailed = false;
+  bool _isLoadingMore = false;
+  bool _loadMoreFailed = false;
+  int _page = 0;
+  int _totalPages = 0;
 
   @override
   void initState() {
@@ -32,27 +37,47 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
     super.dispose();
   }
 
-  Future<void> _fetchRequests() async {
+  Future<void> _fetchRequests({int page = 1}) async {
+    if (_isLoadingMore) return;
+
+    final isFirstPage = page == 1;
     setState(() {
-      _isLoading = true;
-      _loadFailed = false;
+      if (isFirstPage) {
+        _isLoading = true;
+        _loadFailed = false;
+        _loadMoreFailed = false;
+        _page = 0;
+        _totalPages = 0;
+        _loadedRequestIds.clear();
+        _pendingList.clear();
+        _approvedList.clear();
+        _rejectedList.clear();
+      } else {
+        _isLoadingMore = true;
+        _loadMoreFailed = false;
+      }
     });
-    _pendingList.clear();
-    _approvedList.clear();
-    _rejectedList.clear();
 
     try {
-      final client = ApiClient().dio;
-      final response = await client.get('/api/v1/memberships/', queryParameters: {'per_page': 50});
+      final response = await ApiClient().dio.get(
+        '/api/v1/memberships/',
+        queryParameters: {'page': page, 'per_page': 50},
+      );
       if (!mounted) return;
 
       final data = response.data;
-      if (response.statusCode != 200 || data is! Map || data['success'] != true || data['items'] is! List) {
-        _loadFailed = true;
-        return;
+      if (response.statusCode != 200 || data is! Map || data['success'] != true) {
+        throw const FormatException('Invalid membership response');
+      }
+      final items = data['items'];
+      final totalPages = data['total_pages'];
+      if (totalPages is! int || items is! List ||
+          items.any((item) => item is! Map || item['id'] is! int)) {
+        throw const FormatException('Invalid membership page');
       }
 
-      for (final item in data['items'] as List) {
+      for (final item in items) {
+        if (!_loadedRequestIds.add(item['id'] as int)) continue;
         final status = item['status'];
         if (status == 'pending') {
           _pendingList.add(item);
@@ -62,11 +87,18 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
           _rejectedList.add(item);
         }
       }
+      _page = page;
+      _totalPages = totalPages;
     } catch (_) {
-      if (mounted) _loadFailed = true;
+      if (!mounted) return;
+      _loadFailed = isFirstPage;
+      _loadMoreFailed = !isFirstPage;
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
       }
     }
   }
@@ -110,6 +142,8 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   }
 
   void _showReviewDialog(int id, String status, bool isEnglish) {
+    if (_isLoadingMore) return;
+
     final noteController = TextEditingController();
     showDialog(
       context: context,
@@ -228,7 +262,11 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
     if (list.isEmpty) {
       return Center(
         child: Text(
-          isEnglish ? 'No applications found.' : 'कोई आवेदन नहीं मिला।',
+          _page < _totalPages
+                ? (isEnglish
+                    ? 'No applications in the loaded pages.'
+                    : 'लोड किए गए पेजों में कोई आवेदन नहीं मिला।')
+                : (isEnglish ? 'No applications found.' : 'कोई आवेदन नहीं मिला।'),
           style: const TextStyle(color: ThemeConfig.textSecondary),
         ),
       );
@@ -373,7 +411,9 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
                           runSpacing: 8,
                           children: [
                             OutlinedButton(
-                              onPressed: () => _showReviewDialog(id, 'correction_needed', isEnglish),
+                              onPressed: _isLoadingMore
+                                  ? null
+                                  : () => _showReviewDialog(id, 'correction_needed', isEnglish),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: ThemeConfig.primary,
                                 side: const BorderSide(color: ThemeConfig.primary, width: 1.2),
@@ -386,7 +426,9 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
                               child: Text(isEnglish ? 'Correction' : 'सुधार आवश्यक'),
                             ),
                             OutlinedButton(
-                              onPressed: () => _showReviewDialog(id, 'rejected', isEnglish),
+                              onPressed: _isLoadingMore
+                                  ? null
+                                  : () => _showReviewDialog(id, 'rejected', isEnglish),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: ThemeConfig.error,
                                 side: const BorderSide(color: ThemeConfig.error, width: 1.2),
@@ -399,7 +441,9 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
                               child: Text(isEnglish ? 'Reject' : 'अस्वीकार करें'),
                             ),
                             ElevatedButton(
-                              onPressed: () => _showReviewDialog(id, 'approved', isEnglish),
+                              onPressed: _isLoadingMore
+                                  ? null
+                                  : () => _showReviewDialog(id, 'approved', isEnglish),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: ThemeConfig.success,
                                 foregroundColor: Colors.white,
@@ -506,12 +550,40 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       );
     }
 
-    return TabBarView(
-      controller: _tabController,
+    return Column(
       children: [
-        _buildList(_pendingList, isEnglish),
-        _buildList(_approvedList, isEnglish),
-        _buildList(_rejectedList, isEnglish),
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              _buildList(_pendingList, isEnglish),
+              _buildList(_approvedList, isEnglish),
+              _buildList(_rejectedList, isEnglish),
+            ],
+          ),
+        ),
+        if (_page < _totalPages)
+          SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                if (_loadMoreFailed)
+                  Text(isEnglish
+                      ? 'Failed to load more applications'
+                      : 'और आवेदन लोड करने में विफल'),
+                TextButton(
+                  onPressed: _isLoadingMore
+                      ? null
+                      : () => _fetchRequests(page: _page + 1),
+                  child: Text(_isLoadingMore
+                      ? (isEnglish ? 'Loading…' : 'लोड हो रहा है…')
+                      : _loadMoreFailed
+                          ? (isEnglish ? 'Retry' : 'फिर से कोशिश करें')
+                          : (isEnglish ? 'Load more' : 'और लोड करें')),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
