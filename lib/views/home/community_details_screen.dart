@@ -31,7 +31,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   List<PostModel> _posts = [];
   
   bool _isLoadingDetails = true;
-  bool _isLoadingPosts = false;
+  bool _isLoadingPosts = true;
+  bool _postsLoadFailed = false;
+  int _postsRequestId = 0;
   bool _isJoining = false;
 
   Future<void> _loadCachedPosts() async {
@@ -80,28 +82,36 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   Future<void> _fetchPosts() async {
-    setState(() => _isLoadingPosts = true);
+    if (!mounted) return;
+    final requestId = ++_postsRequestId;
+    setState(() {
+      _isLoadingPosts = true;
+      _postsLoadFailed = false;
+    });
     try {
       final response = await ApiClient().dio.get('/api/v1/communities/${widget.communityId}/posts');
-      if (response.data != null && response.data['items'] != null) {
-        setState(() {
-          _posts = (response.data['items'] as List)
-              .map((e) => PostModel.fromJson(e))
-              .toList();
-        });
-        
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          final jsonStr = json.encode(_posts.map((p) => p.toJson()).toList());
-          await prefs.setString('cached_community_posts_${widget.communityId}', jsonStr);
-        } catch (e) {
-          debugPrint('Error caching community posts: $e');
-        }
+      if (!mounted || requestId != _postsRequestId) return;
+      final posts = (response.data['items'] as List)
+          .map((item) => PostModel.fromJson(item))
+          .toList();
+      setState(() => _posts = posts);
+
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (!mounted || requestId != _postsRequestId) return;
+        final jsonStr = json.encode(posts.map((post) => post.toJson()).toList());
+        await prefs.setString('cached_community_posts_${widget.communityId}', jsonStr);
+      } catch (e) {
+        debugPrint('Error caching community posts: $e');
       }
-    } catch (e) {
-      debugPrint("Error fetching community posts: $e");
+    } catch (_) {
+      if (mounted && requestId == _postsRequestId) {
+        setState(() => _postsLoadFailed = true);
+      }
     } finally {
-      setState(() => _isLoadingPosts = false);
+      if (mounted && requestId == _postsRequestId) {
+        setState(() => _isLoadingPosts = false);
+      }
     }
   }
 
@@ -437,6 +447,22 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   Widget _buildPostsList(bool isEnglish) {
     if (_isLoadingPosts && _posts.isEmpty) {
       return const Center(child: CircularProgressIndicator());
+    }
+    if (_postsLoadFailed && _posts.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(isEnglish
+                ? 'Could not load community posts.'
+                : 'समुदाय की पोस्ट लोड नहीं हो सकीं।'),
+            TextButton(
+              onPressed: _fetchPosts,
+              child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+            ),
+          ],
+        ),
+      );
     }
     if (_posts.isEmpty) {
       return SingleChildScrollView(
