@@ -131,7 +131,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       } else {
         final text = _controllerFor(f.id).text.trim();
         if (text.isEmpty) continue;
-        answers[key] = f.type == 'number' ? (num.tryParse(text) ?? text) : text;
+        answers[key] = f.type == 'number' ? num.parse(text) : text;
       }
     }
     return answers;
@@ -273,7 +273,9 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     }
 
     TextInputType keyboard = TextInputType.text;
-    if (f.type == 'number') keyboard = TextInputType.number;
+    if (f.type == 'number') {
+      keyboard = const TextInputType.numberWithOptions(decimal: true, signed: true);
+    }
     if (f.type == 'email') keyboard = TextInputType.emailAddress;
     if (f.type == 'phone' || f.type == 'tel') keyboard = TextInputType.phone;
     final isTextarea = f.type == 'textarea';
@@ -287,7 +289,9 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       validator: (v) {
         final text = v?.trim() ?? '';
         if (text.isEmpty) return f.isRequired ? 'यह आवश्यक है' : null;
-        if (f.type == 'number' && num.tryParse(text) == null) return 'मान्य संख्या दर्ज करें';
+        if (f.type == 'number' && num.tryParse(text)?.isFinite != true) {
+          return 'मान्य संख्या दर्ज करें';
+        }
         if (f.type == 'email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
           return 'मान्य ईमेल दर्ज करें';
         }
