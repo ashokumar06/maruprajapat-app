@@ -14,6 +14,7 @@ import 'apply_membership_screen.dart';
 import 'my_applications_screen.dart';
 import 'saved_posts_screen.dart';
 import 'app_info_screen.dart';
+import 'pending_businesses_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -166,6 +167,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildMenuItem(Icons.edit_document, 'मेरी पोस्ट', () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('आपकी पोस्ट की सूची जल्द ही उपलब्ध होगी।')),
+                      );
+                    }),
+                    _buildMenuDivider(),
+                  ],
+                  if (user?.role == 'admin' || user?.role == 'superadmin') ...[
+                    _buildMenuItem(Icons.storefront_outlined, 'लंबित व्यवसाय', () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const PendingBusinessesScreen()),
                       );
                     }),
                     _buildMenuDivider(),
