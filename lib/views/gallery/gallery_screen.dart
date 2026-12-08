@@ -1,31 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../config/theme_config.dart';
-
-class GalleryItem {
-  final String id;
-  final String titleEn;
-  final String titleHi;
-  final String categoryEn;
-  final String categoryHi;
-  final String imageUrl;
-  final String author;
-  final String date;
-
-  GalleryItem({
-    required this.id,
-    required this.titleEn,
-    required this.titleHi,
-    required this.categoryEn,
-    required this.categoryHi,
-    required this.imageUrl,
-    required this.author,
-    required this.date,
-  });
-}
+import '../../models/post_model.dart';
+import '../../services/api_client.dart';
+import '../news/create_post_screen.dart';
 
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({super.key});
@@ -35,95 +13,27 @@ class GalleryScreen extends StatefulWidget {
 }
 
 class _GalleryScreenState extends State<GalleryScreen> {
-  String _selectedCategory = 'All';
+  static const int _perPage = 20;
+
+  final List<PostModel> _items = [];
+  int _page = 0;
+  int _totalPages = 1;
+  bool _isLoading = false;
+  bool _isLoadingMore = false;
+  String? _error;
+  int _requestId = 0;
+
   String _searchQuery = '';
-  bool _isPickingPhoto = false;
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
 
-  // Mock Gallery Data representing Prajapat/Maru Community
-  final List<GalleryItem> _galleryItems = [
-    GalleryItem(
-      id: '1',
-      titleEn: 'Shaping the Future - Clay Art',
-      titleHi: 'भविष्य को आकार - मिट्टी कला',
-      categoryEn: 'Pottery & Arts',
-      categoryHi: 'कला व हस्तशिल्प',
-      imageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=600&auto=format&fit=crop',
-      author: 'Ramesh Prajapat',
-      date: '02 Jul 2026',
-    ),
-    GalleryItem(
-      id: '2',
-      titleEn: 'Traditional Terracotta Pots',
-      titleHi: 'पारंपरिक टेराकोटा के बर्तन',
-      categoryEn: 'Pottery & Arts',
-      categoryHi: 'कला व हस्तशिल्प',
-      imageUrl: 'https://images.unsplash.com/photo-1565192647048-f997ded87ab0?w=600&auto=format&fit=crop',
-      author: 'Suresh Prajapat',
-      date: '30 Jun 2026',
-    ),
-    GalleryItem(
-      id: '3',
-      titleEn: 'Community Temple Maha Aarti',
-      titleHi: 'समाज मंदिर महा आरती',
-      categoryEn: 'Temples',
-      categoryHi: 'मंदिर व धरोहर',
-      imageUrl: 'https://images.unsplash.com/photo-1600100397608-f010e42ecde5?w=600&auto=format&fit=crop',
-      author: 'Pooja Maru',
-      date: '28 Jun 2026',
-    ),
-    GalleryItem(
-      id: '4',
-      titleEn: 'Annual Community Sports Meet',
-      titleHi: 'वार्षिक समाज खेलकूद प्रतियोगिता',
-      categoryEn: 'Events',
-      categoryHi: 'कार्यक्रम',
-      imageUrl: 'https://images.unsplash.com/photo-1606800052052-a08af7148866?w=600&auto=format&fit=crop',
-      author: 'Sunil Prajapati',
-      date: '25 Jun 2026',
-    ),
-    GalleryItem(
-      id: '5',
-      titleEn: 'Academic Excellence Award',
-      titleHi: 'शैक्षणिक गौरव सम्मान समारोह',
-      categoryEn: 'Honours',
-      categoryHi: 'गौरव',
-      imageUrl: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=600&auto=format&fit=crop',
-      author: 'Dr. Manoj Prajapat',
-      date: '20 Jun 2026',
-    ),
-    GalleryItem(
-      id: '6',
-      titleEn: 'Clay Lanterns & Diya Exhibition',
-      titleHi: 'मिट्टी के दीपक एवं लालटेन प्रदर्शनी',
-      categoryEn: 'Pottery & Arts',
-      categoryHi: 'कला व हस्तशिल्प',
-      imageUrl: 'https://images.unsplash.com/photo-1595206133361-b1fe343e5e23?w=600&auto=format&fit=crop',
-      author: 'Kavita Prajapati',
-      date: '18 Jun 2026',
-    ),
-    GalleryItem(
-      id: '7',
-      titleEn: 'Community Working Committee Meeting',
-      titleHi: 'समाज कार्यकारिणी बैठक',
-      categoryEn: 'Communities',
-      categoryHi: 'समुदाय',
-      imageUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=600&auto=format&fit=crop',
-      author: 'Ashok Kumar Maru',
-      date: '15 Jun 2026',
-    ),
-    GalleryItem(
-      id: '8',
-      titleEn: 'Main Entrance - Heritage Temple',
-      titleHi: 'मुख्य द्वार - ऐतिहासिक मंदिर',
-      categoryEn: 'Temples',
-      categoryHi: 'मंदिर व धरोहर',
-      imageUrl: 'https://images.unsplash.com/photo-1561361513-2d000a50f0db?w=600&auto=format&fit=crop',
-      author: 'Dinesh Prajapat',
-      date: '10 Jun 2026',
-    ),
-  ];
+  bool get _hasMore => _page < _totalPages;
+
+  @override
+  void initState() {
+    super.initState();
+    _load(refresh: true);
+  }
 
   @override
   void dispose() {
@@ -131,153 +41,103 @@ class _GalleryScreenState extends State<GalleryScreen> {
     super.dispose();
   }
 
-  // Get active languages
   bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
 
-  // Filter Categories English & Hindi
-  List<Map<String, String>> get _categories => [
-        {'en': 'All', 'hi': 'सभी'},
-        {'en': 'Pottery & Arts', 'hi': 'कला व हस्तशिल्प'},
-        {'en': 'Events', 'hi': 'कार्यक्रम'},
-        {'en': 'Communities', 'hi': 'समुदाय'},
-        {'en': 'Honours', 'hi': 'गौरव'},
-        {'en': 'Temples', 'hi': 'मंदिर व धरोहर'},
-      ];
-
-  List<GalleryItem> get _filteredItems {
-    return _galleryItems.where((item) {
-      final matchesCategory = _selectedCategory == 'All' || item.categoryEn == _selectedCategory;
-      final query = _searchQuery.toLowerCase();
-      final matchesSearch = query.isEmpty ||
-          item.titleEn.toLowerCase().contains(query) ||
-          item.titleHi.contains(query) ||
-          item.author.toLowerCase().contains(query);
-      return matchesCategory && matchesSearch;
-    }).toList();
-  }
-
-  // Pick Image & Add Local Item
-  Future<void> _addPhotoFlow() async {
-    if (_isPickingPhoto) return;
-    setState(() => _isPickingPhoto = true);
-
-    final XFile? pickedFile;
+  Future<void> _load({bool refresh = false}) async {
+    if (refresh) {
+      if (_isLoading) return;
+    } else {
+      if (_isLoading || _isLoadingMore || !_hasMore) return;
+    }
+    final requestId = ++_requestId;
+    final nextPage = refresh ? 1 : _page + 1;
+    setState(() {
+      if (refresh) {
+        _isLoading = true;
+        _error = null;
+      } else {
+        _isLoadingMore = true;
+      }
+    });
     try {
-      pickedFile = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 70,
+      final response = await ApiClient().dio.get(
+        '/api/v1/posts/feed',
+        queryParameters: {'page': nextPage, 'per_page': _perPage},
       );
-    } catch (_) {
-      if (mounted) {
+      if (!mounted || requestId != _requestId) return;
+      final data = response.data;
+      if (data is! Map || data['items'] is! List) {
+        throw const FormatException('Invalid feed response');
+      }
+      final photos = (data['items'] as List)
+          .whereType<Map>()
+          .map((e) => PostModel.fromJson(Map<String, dynamic>.from(e)))
+          .where((p) => (p.mediaUrl ?? '').trim().startsWith('http'))
+          .toList();
+      setState(() {
+        if (refresh) _items.clear();
+        final seen = _items.map((p) => p.id).toSet();
+        _items.addAll(photos.where((p) => seen.add(p.id)));
+        _page = nextPage;
+        _totalPages = (data['total_pages'] as num?)?.toInt() ?? nextPage;
+      });
+    } catch (e) {
+      if (!mounted || requestId != _requestId) return;
+      debugPrint('Gallery feed load failed: $e');
+      if (refresh) {
+        setState(() => _error = _isEnglish
+            ? 'Could not load photos. Please try again.'
+            : 'फ़ोटो लोड नहीं हो सकीं। कृपया फिर से कोशिश करें।');
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_isEnglish
-                ? 'Could not select a photo. Please try again.'
-                : 'फ़ोटो नहीं चुन सके। कृपया फिर से कोशिश करें।'),
+                ? 'Could not load more photos.'
+                : 'और फ़ोटो लोड नहीं हो सकीं।'),
           ),
         );
       }
-      return;
     } finally {
-      if (mounted) setState(() => _isPickingPhoto = false);
+      if (mounted && requestId == _requestId) {
+        setState(() {
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
+      }
     }
+  }
 
-    final photoPath = pickedFile?.path;
-    if (!mounted || photoPath == null) return;
+  List<PostModel> get _filteredItems {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return _items;
+    return _items.where((p) {
+      return (p.textContent ?? '').toLowerCase().contains(query) ||
+          (p.authorName ?? '').toLowerCase().contains(query) ||
+          (p.communityName ?? '').toLowerCase().contains(query);
+    }).toList();
+  }
 
-    final titleController = TextEditingController();
-    String selectedCat = 'Pottery & Arts';
-
-    // Show Dialog to enter details
-    showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              title: Text(
-                _isEnglish ? 'Add to Gallery' : 'गैलरी में फोटो जोड़ें',
-                style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: titleController,
-                      decoration: InputDecoration(
-                        labelText: _isEnglish ? 'Title / Caption' : 'शीर्षक / विवरण',
-                        hintText: _isEnglish ? 'Enter photo title' : 'फोटो का नाम दर्ज करें',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      value: selectedCat,
-                      decoration: InputDecoration(
-                        labelText: _isEnglish ? 'Category' : 'श्रेणी',
-                      ),
-                      items: _categories
-                          .where((c) => c['en'] != 'All')
-                          .map((c) => DropdownMenuItem(
-                                value: c['en'],
-                                child: Text(_isEnglish ? c['en']! : c['hi']!),
-                              ))
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setDialogState(() {
-                            selectedCat = val;
-                          });
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(_isEnglish ? 'Cancel' : 'रद्द करें', style: const TextStyle(color: ThemeConfig.textSecondary)),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final title = titleController.text.trim();
-                    if (title.isEmpty) return;
-
-                    final itemCat = _categories.firstWhere((c) => c['en'] == selectedCat);
-
-                    setState(() {
-                      _galleryItems.insert(
-                        0,
-                        GalleryItem(
-                          id: DateTime.now().toString(),
-                          titleEn: title,
-                          titleHi: title,
-                          categoryEn: selectedCat,
-                          categoryHi: itemCat['hi']!,
-                          imageUrl: photoPath,
-                          author: _isEnglish ? 'You' : 'आप',
-                          date: _isEnglish ? 'Today' : 'आज',
-                        ),
-                      );
-                    });
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(_isEnglish ? 'Photo added successfully!' : 'फोटो सफलतापूर्वक जोड़ी गई!'),
-                        backgroundColor: ThemeConfig.success,
-                      ),
-                    );
-                  },
-                  child: Text(_isEnglish ? 'Save' : 'सुरक्षित करें'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+  Future<void> _openCreatePost() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CreatePostScreen()),
     );
+    if (mounted) await _load(refresh: true);
+  }
+
+  String _caption(PostModel p) {
+    final text = (p.textContent ?? '').trim();
+    if (text.isNotEmpty) return text.split('\n').first;
+    return p.communityName ?? (_isEnglish ? 'Community photo' : 'समाज फ़ोटो');
+  }
+
+  String _author(PostModel p) =>
+      p.authorName ?? (_isEnglish ? 'Member' : 'सदस्य');
+
+  String _date(PostModel p) {
+    final d = p.createdAt?.toLocal();
+    if (d == null) return '';
+    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
   }
 
   @override
@@ -295,11 +155,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   hintStyle: const TextStyle(color: ThemeConfig.textHint),
                 ),
                 style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 16),
-                onChanged: (val) {
-                  setState(() {
-                    _searchQuery = val;
-                  });
-                },
+                onChanged: (val) => setState(() => _searchQuery = val),
               )
             : Text(
                 _isEnglish ? 'Community Gallery' : 'समाज गैलरी (Gallery)',
@@ -323,86 +179,92 @@ class _GalleryScreenState extends State<GalleryScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.add_photo_alternate_outlined),
-            onPressed: _isPickingPhoto ? null : _addPhotoFlow,
+            tooltip: _isEnglish ? 'Add photo post' : 'फ़ोटो पोस्ट जोड़ें',
+            onPressed: _openCreatePost,
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Horizontal Categories bar
-          Container(
-            height: 52,
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _categories.length,
-              itemBuilder: (context, index) {
-                final cat = _categories[index];
-                final isSelected = _selectedCategory == cat['en'];
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8.0),
-                  child: ChoiceChip(
-                    label: Text(
-                      _isEnglish ? cat['en']! : cat['hi']!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isSelected ? Colors.white : ThemeConfig.textSecondary,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      ),
-                    ),
-                    selected: isSelected,
-                    selectedColor: ThemeConfig.primary,
-                    backgroundColor: ThemeConfig.background,
-                    checkmarkColor: Colors.white,
-                    onSelected: (selected) {
-                      if (selected) {
-                        setState(() {
-                          _selectedCategory = cat['en']!;
-                        });
-                      }
-                    },
-                  ),
-                );
-              },
-            ),
-          ),
-          const Divider(height: 1, thickness: 1, color: ThemeConfig.divider),
+      body: _buildBody(),
+    );
+  }
 
-          // Gallery Grid View
-          Expanded(
-            child: _filteredItems.isEmpty
-                ? Center(
-                    child: Text(
-                      _isEnglish ? 'No photos found' : 'कोई फोटो नहीं मिली',
-                      style: const TextStyle(color: ThemeConfig.textSecondary),
-                    ),
-                  )
-                : GridView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: _filteredItems.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 0.8,
-                    ),
-                    itemBuilder: (context, index) {
-                      final item = _filteredItems[index];
-                      return _buildGalleryCard(item);
-                    },
-                  ),
+  Widget _buildBody() {
+    if (_isLoading && _items.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null && _items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off, size: 40, color: ThemeConfig.textHint),
+              const SizedBox(height: 12),
+              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: ThemeConfig.textSecondary)),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () => _load(refresh: true),
+                child: Text(_isEnglish ? 'Retry' : 'पुनः प्रयास करें'),
+              ),
+            ],
           ),
+        ),
+      );
+    }
+    final items = _filteredItems;
+    return RefreshIndicator(
+      onRefresh: () => _load(refresh: true),
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          if (items.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Text(
+                  _isEnglish ? 'No photos found' : 'कोई फोटो नहीं मिली',
+                  style: const TextStyle(color: ThemeConfig.textSecondary),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.all(12),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 0.8,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _buildGalleryCard(items[index]),
+                  childCount: items.length,
+                ),
+              ),
+            ),
+          if (_hasMore)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Center(
+                  child: _isLoadingMore
+                      ? const CircularProgressIndicator(strokeWidth: 2)
+                      : OutlinedButton(
+                          onPressed: () => _load(),
+                          child: Text(_isEnglish ? 'Load more' : 'और देखें'),
+                        ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildGalleryCard(GalleryItem item) {
-    final title = _isEnglish ? item.titleEn : item.titleHi;
-    final category = _isEnglish ? item.categoryEn : item.categoryHi;
-
+  Widget _buildGalleryCard(PostModel item) {
+    final community = item.communityName;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -421,56 +283,51 @@ class _GalleryScreenState extends State<GalleryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image Area
             Expanded(
               child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                 child: Hero(
                   tag: 'gallery_hero_${item.id}',
-                  child: item.imageUrl.startsWith('http')
-                      ? Image.network(
-                          item.imageUrl,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const ContainerFallback(),
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-                          },
-                        )
-                      : Image.file(
-                          File(item.imageUrl),
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const ContainerFallback(),
-                        ),
+                  child: Image.network(
+                    item.mediaUrl!.trim(),
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => const ContainerFallback(),
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+                    },
+                  ),
                 ),
               ),
             ),
-            // Caption Info Area
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: ThemeConfig.primary.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      category,
-                      style: const TextStyle(
-                        color: ThemeConfig.primary,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                  if (community != null && community.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: ThemeConfig.primary.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        community,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: ThemeConfig.primary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
+                    const SizedBox(height: 6),
+                  ],
                   Text(
-                    title,
+                    _caption(item),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -481,18 +338,17 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   ),
                   const SizedBox(height: 2),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
                         child: Text(
-                          'By ${item.author}',
+                          _author(item),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 10, color: ThemeConfig.textSecondary),
                         ),
                       ),
                       Text(
-                        item.date,
+                        _date(item),
                         style: const TextStyle(fontSize: 9, color: ThemeConfig.textHint),
                       ),
                     ],
@@ -506,12 +362,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
-  void _openFullScreenViewer(GalleryItem item) {
+  void _openFullScreenViewer(PostModel item) {
+    final url = item.mediaUrl!.trim();
+    final title = _caption(item);
+    final subtitle = '${_author(item)} • ${_date(item)}';
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) {
-          final title = _isEnglish ? item.titleEn : item.titleHi;
           return Scaffold(
             backgroundColor: Colors.black,
             appBar: AppBar(
@@ -522,10 +380,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 children: [
                   Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    'Uploaded by ${item.author} • ${item.date}',
+                    subtitle,
                     style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11),
                   ),
                 ],
@@ -534,7 +394,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 IconButton(
                   icon: const Icon(Icons.share, color: Colors.white),
                   onPressed: () {
-                    Share.share('Check out this photo: ${item.imageUrl}\nShared via Maru Prajapat App');
+                    Share.share('Check out this photo: $url\nShared via Maru Prajapat App');
                   },
                 ),
               ],
@@ -546,19 +406,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   panEnabled: true,
                   minScale: 0.5,
                   maxScale: 4.0,
-                  child: item.imageUrl.startsWith('http')
-                      ? Image.network(
-                          item.imageUrl,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const ContainerFallback(),
-                        )
-                      : Image.file(
-                          File(item.imageUrl),
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const ContainerFallback(),
-                        ),
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => const ContainerFallback(),
+                  ),
                 ),
               ),
             ),

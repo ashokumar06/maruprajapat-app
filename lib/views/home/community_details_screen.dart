@@ -58,7 +58,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this); // Posts, Events, Gallery, Documents
+    _tabController = TabController(length: 3, vsync: this); // Posts, Events, Gallery
     _fetchDetails();
     _loadCachedPosts().then((_) => _fetchPosts());
   }
@@ -430,7 +430,6 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                       Tab(text: isEnglish ? 'All Posts' : 'सभी पोस्ट'),
                       Tab(text: isEnglish ? 'Events' : 'कार्यक्रम'),
                       Tab(text: isEnglish ? 'Gallery' : 'गैलरी'),
-                      Tab(text: isEnglish ? 'Documents' : 'दस्तावेज'),
                     ],
                   ),
                 ),
@@ -447,7 +446,6 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                 canCreate: roleStr == 'admin' || roleStr == 'manager' || roleStr == 'member',
               ),
               _buildGalleryTab(isEnglish),
-              _buildMockTab('', true, isEnglish),
             ],
           ),
         ),
@@ -1219,41 +1217,6 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                 onPressed: () => Navigator.of(ctx).pop(),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMockTab(String msg, bool isComingSoon, bool isEnglish) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              isComingSoon ? Icons.hourglass_empty_rounded : Icons.info_outline,
-              size: 40,
-              color: ThemeConfig.primary.withOpacity(0.6),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              isComingSoon
-                  ? (isEnglish ? 'Coming Soon' : 'जल्द आ रहा है')
-                  : msg,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: ThemeConfig.textPrimary),
-            ),
-            if (isComingSoon) ...[
-              const SizedBox(height: 6),
-              Text(
-                isEnglish
-                    ? 'Contact Developer to activate this section.'
-                    : 'इस अनुभाग को सक्रिय करने के लिए डेवलपर से संपर्क करें।',
-                style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12),
-                textAlign: TextAlign.center,
-              ),
-            ],
           ],
         ),
       ),
