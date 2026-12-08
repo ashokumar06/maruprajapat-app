@@ -62,7 +62,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/posts/feed',
-        queryParameters: {'page': nextPage, 'per_page': _perPage},
+        queryParameters: {
+          'page': nextPage,
+          'per_page': _perPage,
+          'has_media': true,
+        },
       );
       if (!mounted || requestId != _requestId) return;
       final data = response.data;
