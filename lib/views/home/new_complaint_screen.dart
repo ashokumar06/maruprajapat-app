@@ -21,6 +21,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
   final _locationCtrl = TextEditingController();
   String _category = 'other';
   bool _isSubmitting = false;
+  bool _isPickingPhoto = false;
   final List<File> _images = [];
   final _picker = ImagePicker();
 
@@ -39,11 +40,18 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
   ];
 
   Future<void> _pickImages() async {
-    final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 30, maxWidth: 600);
-    if (mounted && !_isSubmitting && picked != null) {
+    if (_isPickingPhoto || _isSubmitting) return;
+    setState(() => _isPickingPhoto = true);
+    try {
+      final picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 30,
+        maxWidth: 600,
+      );
+      if (!mounted || picked == null) return;
       final file = File(picked.path);
       final size = await file.length();
-      if (!mounted || _isSubmitting) return;
+      if (!mounted) return;
       if (size > 20 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(_t('फ़ोटो 20KB से कम होनी चाहिए', 'Photo must be under 20KB')),
@@ -55,6 +63,17 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
         _images.clear();
         _images.add(file);
       });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_t(
+          'फ़ोटो नहीं चुनी जा सकी। फिर से कोशिश करें।',
+          'Could not select the photo. Try again.',
+        )),
+        backgroundColor: ThemeConfig.error,
+      ));
+    } finally {
+      if (mounted) setState(() => _isPickingPhoto = false);
     }
   }
 
@@ -79,7 +98,9 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    if (_isSubmitting || _isPickingPhoto || !_formKey.currentState!.validate()) {
+      return;
+    }
     setState(() => _isSubmitting = true);
     try {
       final List<String> imageUrls;
@@ -291,7 +312,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
                   }),
                   if (_images.isEmpty)
                     GestureDetector(
-                      onTap: _isSubmitting ? null : _pickImages,
+                      onTap: _isSubmitting || _isPickingPhoto ? null : _pickImages,
                       child: Container(
                         width: 80,
                         height: 80,
@@ -317,7 +338,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
               SizedBox(
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submit,
+                  onPressed: _isSubmitting || _isPickingPhoto ? null : _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ThemeConfig.primary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
