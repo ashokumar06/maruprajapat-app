@@ -469,36 +469,58 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
   List<dynamic> _users = [];
   bool _isLoading = false;
 
+  bool _searchFailed = false;
+  String _query = '';
+  int _searchRequest = 0;
+
   @override
   void initState() {
     super.initState();
     _search("");
   }
 
-  Future<void> _search(String val) async {
-    if (!mounted) return;
+  Future<void> _search(String query) async {
+    final request = ++_searchRequest;
     setState(() {
+      _query = query;
       _isLoading = true;
+      _searchFailed = false;
     });
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/users/',
         queryParameters: {
-          if (val.isNotEmpty) 'query': val,
+          if (query.isNotEmpty) 'query': query,
         },
       );
-      if (response.data != null && response.data['items'] != null && mounted) {
-        setState(() {
-          _users = response.data['items'];
-        });
-      }
-    } catch (e) {
-      debugPrint("Error searching users: $e");
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (!mounted || request != _searchRequest) return;
+      final users = response.data['items'] as List<dynamic>;
+      setState(() {
+        _users = users;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted || request != _searchRequest) return;
+      setState(() {
+        _searchFailed = true;
+        _isLoading = false;
+      });
     }
+  }
+
+  Widget _buildSearchError() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(widget.isEnglish
+            ? 'Could not load users.'
+            : 'उपयोगकर्ताओं को लोड नहीं किया जा सका।'),
+        TextButton(
+          onPressed: () => _search(_query),
+          child: Text(widget.isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+        ),
+      ],
+    );
   }
 
   Future<void> _addMember(int userId) async {
@@ -554,9 +576,13 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : _users.isEmpty
+                  : _searchFailed || _users.isEmpty
                       ? Center(
-                          child: Text(widget.isEnglish ? 'No users found.' : 'कोई उपयोगकर्ता नहीं मिला।'),
+                          child: _searchFailed
+                              ? _buildSearchError()
+                              : Text(widget.isEnglish
+                                  ? 'No users found.'
+                                  : 'कोई उपयोगकर्ता नहीं मिला।'),
                         )
                       : ListView.builder(
                           itemCount: _users.length,
