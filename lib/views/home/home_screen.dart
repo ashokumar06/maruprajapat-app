@@ -25,6 +25,7 @@ import 'schemes_screen.dart';
 import 'admin_approvals_screen.dart';
 import 'all_people_screen.dart';
 import '../main/notifications_tab.dart';
+import '../blood/blood_requests_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback? onNavigateToNews;
@@ -638,10 +639,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     isEnglish ? 'Blood' : 'रक्त दान',
                     () {
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(isEnglish ? 'Blood donation service will be available soon.' : 'रक्तदान सेवा जल्द ही उपलब्ध होगी।'),
-                        ),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const BloodRequestsScreen()),
                       );
                     },
                   ),
