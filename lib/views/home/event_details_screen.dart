@@ -8,13 +8,22 @@ import '../../services/api_client.dart';
 import 'create_event_screen.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 
-class EventDetailsScreen extends StatelessWidget {
+class EventDetailsScreen extends StatefulWidget {
   final EventModel event;
 
   const EventDetailsScreen({
     super.key,
     required this.event,
   });
+
+  @override
+  State<EventDetailsScreen> createState() => _EventDetailsScreenState();
+}
+
+class _EventDetailsScreenState extends State<EventDetailsScreen> {
+  bool _isDeleting = false;
+
+  EventModel get event => widget.event;
 
   IconData _getEventTypeIcon(String type) {
     switch (type.toLowerCase()) {
@@ -48,7 +57,9 @@ class EventDetailsScreen extends StatelessWidget {
     Share.share(textToShare);
   }
 
-  void _deleteEvent(BuildContext context) async {
+  Future<void> _deleteEvent() async {
+    if (_isDeleting) return;
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -66,24 +77,27 @@ class EventDetailsScreen extends StatelessWidget {
       ),
     );
 
-    if (confirm != true || !context.mounted) return;
+    if (confirm != true || !mounted || _isDeleting) return;
+    setState(() => _isDeleting = true);
 
     try {
-      final dio = ApiClient().dio;
-      await dio.delete('/api/v1/events/${event.id}');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('इवेंट डिलीट कर दिया गया है')));
-        Navigator.pop(context, true); // Pop with true to refresh list
-      }
+      await ApiClient().dio.delete('/api/v1/events/${event.id}');
     } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('इवेंट डिलीट नहीं हो सका। फिर कोशिश करें।'),
-          ),
-        );
-      }
+      if (!mounted) return;
+      setState(() => _isDeleting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('इवेंट डिलीट नहीं हो सका। फिर कोशिश करें।'),
+        ),
+      );
+      return;
     }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('इवेंट डिलीट कर दिया गया है')),
+    );
+    Navigator.pop(context, true);
   }
 
   @override
@@ -98,7 +112,7 @@ class EventDetailsScreen extends StatelessWidget {
       child: Icon(typeIcon, color: ThemeConfig.primary, size: 54),
     );
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: const Text(
@@ -111,17 +125,27 @@ class EventDetailsScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined, color: ThemeConfig.textPrimary),
-            onPressed: _showShareSheet,
+            onPressed: _isDeleting ? null : _showShareSheet,
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: ThemeConfig.textPrimary),
+            enabled: !_isDeleting,
+            icon: _isDeleting
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      semanticsLabel: 'इवेंट डिलीट हो रहा है',
+                    ),
+                  )
+                : const Icon(Icons.more_vert, color: ThemeConfig.textPrimary),
             onSelected: (val) {
+              if (_isDeleting) return;
               if (val == 'edit') {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => CreateEventScreen(existingEvent: event))).then((val) {
                   if (val == true) Navigator.pop(context, true);
                 });
               } else if (val == 'delete') {
-                _deleteEvent(context);
+                _deleteEvent();
               }
             },
             itemBuilder: (context) => [
@@ -254,7 +278,7 @@ class EventDetailsScreen extends StatelessWidget {
             child: SizedBox(
               height: 48,
               child: OutlinedButton.icon(
-                onPressed: _showShareSheet,
+                onPressed: _isDeleting ? null : _showShareSheet,
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: ThemeConfig.primary, width: 1.5),
                   backgroundColor: Colors.white,
@@ -272,6 +296,6 @@ class EventDetailsScreen extends StatelessWidget {
         ],
       ),
     );
+    return PopScope(canPop: !_isDeleting, child: scaffold);
   }
-
 }
