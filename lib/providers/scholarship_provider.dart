@@ -1,0 +1,214 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import '../services/api_client.dart';
+
+class ScholarshipModel {
+  final int id;
+  final String title;
+  final String? description;
+  final String scholarshipType;
+  final String? eligibility;
+  final String? applicationDeadline;
+  final String? externalLink;
+
+  ScholarshipModel({
+    required this.id,
+    required this.title,
+    this.description,
+    required this.scholarshipType,
+    this.eligibility,
+    this.applicationDeadline,
+    this.externalLink,
+  });
+
+  factory ScholarshipModel.fromJson(Map<String, dynamic> json) {
+    return ScholarshipModel(
+      id: json['id'],
+      title: json['title'] ?? '',
+      description: json['description'],
+      scholarshipType: json['scholarship_type']?.toString() ?? '',
+      eligibility: json['eligibility'],
+      applicationDeadline: json['application_deadline'],
+      externalLink: json['external_link'],
+    );
+  }
+}
+
+class ScholarshipApplicationModel {
+  final int id;
+  final int scholarshipId;
+  final String? scholarshipTitle;
+  final String status;
+  final String? appliedAt;
+
+  ScholarshipApplicationModel({
+    required this.id,
+    required this.scholarshipId,
+    this.scholarshipTitle,
+    required this.status,
+    this.appliedAt,
+  });
+
+  factory ScholarshipApplicationModel.fromJson(Map<String, dynamic> json) {
+    return ScholarshipApplicationModel(
+      id: json['id'],
+      scholarshipId: json['scholarship_id'],
+      scholarshipTitle: json['scholarship_title'],
+      status: json['status']?.toString() ?? 'pending',
+      appliedAt: json['applied_at'],
+    );
+  }
+}
+
+/// Result of an apply call: [success] true on 201; [message] is user-facing text.
+class ScholarshipApplyResult {
+  final bool success;
+  final bool alreadyApplied;
+  final String message;
+
+  const ScholarshipApplyResult(this.success, this.message, {this.alreadyApplied = false});
+}
+
+class ScholarshipProvider with ChangeNotifier {
+  static const int _perPage = 20;
+
+  List<ScholarshipModel> _scholarships = [];
+  bool _isLoading = false;
+  bool _isLoadingMore = false;
+  bool _hasLoadError = false;
+  int _page = 1;
+  int _totalPages = 1;
+  int _listRequest = 0;
+
+  List<ScholarshipApplicationModel> _applications = [];
+  bool _applicationsLoading = false;
+  bool _applicationsError = false;
+  int _appsRequest = 0;
+
+  final Set<int> _appliedIds = {};
+
+  List<ScholarshipModel> get scholarships => _scholarships;
+  bool get isLoading => _isLoading;
+  bool get isLoadingMore => _isLoadingMore;
+  bool get hasLoadError => _hasLoadError;
+  bool get hasMore => _page < _totalPages;
+  List<ScholarshipApplicationModel> get applications => _applications;
+  bool get applicationsLoading => _applicationsLoading;
+  bool get applicationsError => _applicationsError;
+  bool isApplied(int id) => _appliedIds.contains(id);
+
+  Future<void> fetchScholarships() async {
+    final request = ++_listRequest;
+    _isLoading = true;
+    _isLoadingMore = false;
+    _hasLoadError = false;
+    notifyListeners();
+    try {
+      final res = await ApiClient().dio.get(
+        '/api/v1/scholarships/',
+        queryParameters: {'page': 1, 'per_page': _perPage},
+      );
+      if (request != _listRequest) return;
+      _scholarships = (res.data['items'] as List)
+          .map((item) => ScholarshipModel.fromJson(item))
+          .toList();
+      _page = 1;
+      _totalPages = res.data['total_pages'] ?? 1;
+    } catch (_) {
+      if (request == _listRequest) _hasLoadError = true;
+    } finally {
+      if (request == _listRequest) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (_isLoading || _isLoadingMore || !hasMore) return;
+    final request = _listRequest;
+    _isLoadingMore = true;
+    notifyListeners();
+    try {
+      final res = await ApiClient().dio.get(
+        '/api/v1/scholarships/',
+        queryParameters: {'page': _page + 1, 'per_page': _perPage},
+      );
+      if (request != _listRequest) return;
+      final known = _scholarships.map((s) => s.id).toSet();
+      _scholarships = [
+        ..._scholarships,
+        ...(res.data['items'] as List)
+            .map((item) => ScholarshipModel.fromJson(item))
+            .where((s) => !known.contains(s.id)),
+      ];
+      _page += 1;
+      _totalPages = res.data['total_pages'] ?? _totalPages;
+    } catch (e) {
+      debugPrint('Error loading more scholarships: $e');
+    } finally {
+      if (request == _listRequest) {
+        _isLoadingMore = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<ScholarshipApplyResult> apply(int id) async {
+    try {
+      final res = await ApiClient().dio.post(
+        '/api/v1/scholarships/$id/apply',
+        data: {'document_urls': null},
+      );
+      _appliedIds.add(id);
+      notifyListeners();
+      return ScholarshipApplyResult(
+        true,
+        res.data['message']?.toString() ?? 'आवेदन सफलतापूर्वक जमा हो गया',
+      );
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      final data = e.response?.data;
+      final detail = data is Map && data['detail'] is String ? data['detail'] as String : null;
+      if (code == 409) {
+        _appliedIds.add(id);
+        notifyListeners();
+        return ScholarshipApplyResult(false, detail ?? 'आपने पहले से आवेदन किया है', alreadyApplied: true);
+      }
+      if (code == 400) {
+        return ScholarshipApplyResult(false, detail ?? 'आवेदन की अंतिम तिथि निकल चुकी है');
+      }
+      if (code == 404) {
+        return ScholarshipApplyResult(false, detail ?? 'छात्रवृत्ति उपलब्ध नहीं है');
+      }
+      return const ScholarshipApplyResult(false, 'आवेदन जमा नहीं हो सका। फिर से कोशिश करें।');
+    } catch (_) {
+      return const ScholarshipApplyResult(false, 'आवेदन जमा नहीं हो सका। फिर से कोशिश करें।');
+    }
+  }
+
+  Future<void> fetchMyApplications() async {
+    final request = ++_appsRequest;
+    _applicationsLoading = true;
+    _applicationsError = false;
+    notifyListeners();
+    try {
+      final res = await ApiClient().dio.get(
+        '/api/v1/scholarships/applications/my',
+        queryParameters: {'per_page': 50},
+      );
+      if (request != _appsRequest) return;
+      _applications = (res.data['items'] as List)
+          .map((item) => ScholarshipApplicationModel.fromJson(item))
+          .toList();
+      _appliedIds.addAll(_applications.map((a) => a.scholarshipId));
+    } catch (_) {
+      if (request == _appsRequest) _applicationsError = true;
+    } finally {
+      if (request == _appsRequest) {
+        _applicationsLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+}

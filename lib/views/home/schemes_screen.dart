@@ -1,31 +1,33 @@
-import 'package:flutter/material.dart';
-import '../../config/theme_config.dart';
+import 'dart:async';
 
-class SchemesScreen extends StatelessWidget {
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../config/theme_config.dart';
+import '../../providers/scholarship_provider.dart';
+
+class SchemesScreen extends StatefulWidget {
   const SchemesScreen({super.key});
 
   @override
+  State<SchemesScreen> createState() => _SchemesScreenState();
+}
+
+class _SchemesScreenState extends State<SchemesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final provider = context.read<ScholarshipProvider>();
+      provider.fetchScholarships();
+      provider.fetchMyApplications();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> schemes = [
-      {
-        'title': 'प्रजापत मेधावी छात्रवृत्ति योजना',
-        'benefit': '₹5,000 - ₹20,000 वार्षिक',
-        'eligibility': 'कक्षा 10वीं/12वीं में 75%+ अंक प्राप्त करने वाले छात्र-छात्राएं।',
-        'desc': 'समाज के होनहार विद्यार्थियों को उच्च शिक्षा हेतु वित्तीय सहायता प्रदान करना।'
-      },
-      {
-        'title': 'भामाशाह चिकित्सा सहायता योजना',
-        'benefit': 'इलाज में 50% तक आर्थिक सहायता',
-        'eligibility': 'आर्थिक रूप से कमजोर परिवार के बीमार सदस्य।',
-        'desc': 'गंभीर बीमारियों के इलाज के लिए समाज के भामाशाहों के सहयोग से वित्तीय मदद दी जाती है।'
-      },
-      {
-        'title': 'महिला स्वरोजगार प्रोत्साहन योजना',
-        'benefit': 'ब्याज मुक्त लघु उद्योग ऋण (up to ₹50,000)',
-        'eligibility': 'स्वयं का व्यवसाय शुरू करने की इच्छुक समाज की महिलाएं।',
-        'desc': 'सिलाई, गृह उद्योग, ब्यूटी पार्लर आदि शुरू करने के लिए आर्थिक एवं प्रशिक्षण सहयोग।'
-      }
-    ];
+    final provider = context.watch<ScholarshipProvider>();
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -35,49 +37,126 @@ class SchemesScreen extends StatelessWidget {
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: schemes.length,
-        itemBuilder: (context, index) {
-          final item = schemes[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 16),
-            color: ThemeConfig.surface,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: ThemeConfig.border),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item['title']!,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildMetaRow('सहायता/लाभ:', item['benefit']!, ThemeConfig.primary),
-                  const SizedBox(height: 6),
-                  _buildMetaRow('पात्रता:', item['eligibility']!, ThemeConfig.textSecondary),
-                  const SizedBox(height: 12),
-                  const Divider(color: ThemeConfig.divider),
-                  const SizedBox(height: 8),
-                  Text(
-                    item['desc']!,
-                    style: const TextStyle(fontSize: 13, color: ThemeConfig.textHint, height: 1.45),
-                  ),
-                ],
+      body: _buildBody(provider),
+    );
+  }
+
+  Widget _buildBody(ScholarshipProvider provider) {
+    if (provider.isLoading && provider.scholarships.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (provider.hasLoadError && provider.scholarships.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('योजनाएं लोड नहीं हो सकीं।\nCould not load schemes.', textAlign: TextAlign.center),
+            TextButton(onPressed: provider.fetchScholarships, child: const Text('फिर से कोशिश करें')),
+          ],
+        ),
+      );
+    }
+    if (provider.scholarships.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: provider.fetchScholarships,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 160),
+            Center(
+              child: Text(
+                'अभी कोई योजना उपलब्ध नहीं है।\nNo schemes available.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, color: ThemeConfig.textSecondary),
               ),
             ),
-          );
+          ],
+        ),
+      );
+    }
+
+    final items = provider.scholarships;
+    return RefreshIndicator(
+      onRefresh: provider.fetchScholarships,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: items.length + (provider.hasMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= items.length) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Center(
+                child: provider.isLoadingMore
+                    ? const CircularProgressIndicator()
+                    : TextButton(onPressed: provider.loadMore, child: const Text('और देखें')),
+              ),
+            );
+          }
+          return _buildCard(items[index], provider);
         },
       ),
     );
   }
 
-  Widget _buildMetaRow(String label, String value, Color valColor) {
+  Widget _buildCard(ScholarshipModel item, ScholarshipProvider provider) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      color: ThemeConfig.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: ThemeConfig.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _showDetail(item),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.title,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+              ),
+              const SizedBox(height: 12),
+              if (item.scholarshipType.isNotEmpty) ...[
+                _buildMetaRow('प्रकार:', item.scholarshipType, ThemeConfig.primary),
+                const SizedBox(height: 6),
+              ],
+              if (item.eligibility != null && item.eligibility!.isNotEmpty) ...[
+                _buildMetaRow('पात्रता:', item.eligibility!, ThemeConfig.textSecondary),
+                const SizedBox(height: 6),
+              ],
+              _buildMetaRow('अंतिम तिथि:', _formatDate(item.applicationDeadline), ThemeConfig.textSecondary),
+              if (provider.isApplied(item.id)) ...[
+                const SizedBox(height: 8),
+                const Text('आवेदन किया गया', style: TextStyle(fontSize: 12, color: ThemeConfig.success, fontWeight: FontWeight.bold)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showDetail(ScholarshipModel item) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: ThemeConfig.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => _ScholarshipDetailSheet(item: item, formattedDeadline: _formatDate(item.applicationDeadline)),
+    );
+  }
+
+  static String _formatDate(String? raw) {
+    final d = raw == null ? null : DateTime.tryParse(raw);
+    return d == null ? '-' : '${d.day}/${d.month}/${d.year}';
+  }
+
+  static Widget _buildMetaRow(String label, String value, Color valColor) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -90,6 +169,96 @@ class SchemesScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ScholarshipDetailSheet extends StatefulWidget {
+  final ScholarshipModel item;
+  final String formattedDeadline;
+
+  const _ScholarshipDetailSheet({required this.item, required this.formattedDeadline});
+
+  @override
+  State<_ScholarshipDetailSheet> createState() => _ScholarshipDetailSheetState();
+}
+
+class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
+  bool _submitting = false;
+
+  Future<void> _apply() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<ScholarshipProvider>();
+    setState(() => _submitting = true);
+    final result = await provider.apply(widget.item.id);
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    messenger.showSnackBar(SnackBar(
+      content: Text(result.message),
+      backgroundColor: result.success ? ThemeConfig.success : ThemeConfig.error,
+    ));
+    if (result.success) {
+      unawaited(provider.fetchMyApplications());
+    }
+  }
+
+  Future<void> _openLink(String link) async {
+    final uri = Uri.tryParse(link);
+    final ok = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('लिंक नहीं खुल सका')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final applied = context.watch<ScholarshipProvider>().isApplied(item.id);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(item.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary)),
+            const SizedBox(height: 12),
+            if (item.scholarshipType.isNotEmpty)
+              _SchemesScreenState._buildMetaRow('प्रकार:', item.scholarshipType, ThemeConfig.primary),
+            const SizedBox(height: 6),
+            _SchemesScreenState._buildMetaRow('अंतिम तिथि:', widget.formattedDeadline, ThemeConfig.textSecondary),
+            if (item.eligibility != null && item.eligibility!.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              _SchemesScreenState._buildMetaRow('पात्रता:', item.eligibility!, ThemeConfig.textSecondary),
+            ],
+            if (item.description != null && item.description!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Divider(color: ThemeConfig.divider),
+              const SizedBox(height: 8),
+              Text(item.description!, style: const TextStyle(fontSize: 13, color: ThemeConfig.textHint, height: 1.45)),
+            ],
+            if (item.externalLink != null && item.externalLink!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => _openLink(item.externalLink!),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('अधिक जानकारी'),
+              ),
+            ],
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: applied || _submitting ? null : _apply,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ThemeConfig.primary,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              child: _submitting
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Text(applied ? 'आवेदन किया गया' : 'आवेदन करें', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

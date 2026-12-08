@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/membership_provider.dart';
+import '../../providers/scholarship_provider.dart';
 import '../../services/api_client.dart';
 import 'apply_membership_screen.dart';
 
@@ -25,7 +26,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final user = context.read<AuthProvider>().currentUserModel;
@@ -33,6 +34,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         context.read<MembershipProvider>().fetchMyRequests();
         _loadForms();
         _loadHonours();
+        context.read<ScholarshipProvider>().fetchMyApplications();
       } else {
         setState(() {
           _formsLoading = false;
@@ -66,6 +68,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true,
           labelColor: ThemeConfig.primary,
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
@@ -73,6 +76,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
             Tab(text: 'सदस्यता'),
             Tab(text: 'फ़ॉर्म'),
             Tab(text: 'सम्मान'),
+            Tab(text: 'छात्रवृत्ति'),
           ],
         ),
       ),
@@ -82,6 +86,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
           _buildMembershipTab(context, user, membershipProvider),
           _buildFormsTab(),
           _buildHonoursTab(),
+          _buildScholarshipsTab(user != null),
         ],
       ),
     );
@@ -422,6 +427,41 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
             title: isBhamashah ? 'भामाशाह सम्मान आवेदन' : 'प्रतिभा सम्मान आवेदन',
             desc: honour['name']?.toString(),
             date: _formatDate(honour['created_at']),
+            status: label,
+            color: color,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildScholarshipsTab(bool loggedIn) {
+    final provider = context.watch<ScholarshipProvider>();
+    if (loggedIn && provider.applicationsLoading && provider.applications.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (loggedIn && provider.applicationsError) {
+      return _buildRetry('छात्रवृत्ति आवेदन लोड नहीं हो सके।\nCould not load scholarship applications.', provider.fetchMyApplications);
+    }
+    if (!loggedIn || provider.applications.isEmpty) {
+      return _buildEmpty('आपका कोई छात्रवृत्ति आवेदन नहीं है।\nNo scholarship applications yet.');
+    }
+    final apps = provider.applications;
+    return RefreshIndicator(
+      onRefresh: provider.fetchMyApplications,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: apps.length,
+        itemBuilder: (context, index) {
+          final app = apps[index];
+          final (label, color) = switch (app.status) {
+            'approved' => ('स्वीकृत', ThemeConfig.success),
+            'rejected' => ('अस्वीकृत', ThemeConfig.error),
+            _ => ('लंबित', ThemeConfig.warning),
+          };
+          return _buildSubmissionCard(
+            title: app.scholarshipTitle ?? 'छात्रवृत्ति #${app.scholarshipId}',
+            date: _formatDate(app.appliedAt),
             status: label,
             color: color,
           );
