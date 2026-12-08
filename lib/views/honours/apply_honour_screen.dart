@@ -33,6 +33,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
   
   String? _photoUrl;
   bool _isUploading = false;
+  bool _photoReplacementPending = false;
   bool _isSubmitting = false;
   
   bool get _isEditMode => widget.editBhamashah != null || widget.editPratibha != null;
@@ -117,6 +118,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         imageQuality: 70,
       );
       if (!mounted || pickedFile == null) return;
+      _photoReplacementPending = _photoUrl?.trim().isNotEmpty == true;
 
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(pickedFile.path),
@@ -140,7 +142,10 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         throw const FormatException('Invalid photo upload response');
       }
 
-      setState(() => _photoUrl = url.trim());
+      setState(() {
+        _photoUrl = url.trim();
+        _photoReplacementPending = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('फोटो अपलोड हो गया!')),
       );
@@ -155,7 +160,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || _isUploading) return;
+    if (_isSubmitting || _isUploading || _photoReplacementPending) return;
 
     // Validation is done per step.
     if (_photoUrl?.trim().isNotEmpty != true) {
@@ -309,24 +314,28 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         child: Stepper(
             type: StepperType.horizontal,
             currentStep: _currentStep,
-            onStepContinue: (_isUploading || _isSubmitting) ? null : () {
-              if (_currentStep == 0) {
-                if (!_formKey0.currentState!.validate()) return;
-              } else if (_currentStep == 1) {
-                if (!_formKey1.currentState!.validate()) return;
-              } else if (_currentStep == 2) {
-                if (_photoUrl?.trim().isNotEmpty != true) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फोटो अपलोड करें')));
-                  return;
-                }
-              }
-              
-              if (_currentStep < 3) {
-                setState(() => _currentStep += 1);
-              } else {
-                _submit();
-              }
-            },
+            onStepContinue: (_isUploading ||
+                    _isSubmitting ||
+                    (_currentStep == 2 && _photoReplacementPending))
+                ? null
+                : () {
+                  if (_currentStep == 0) {
+                    if (!_formKey0.currentState!.validate()) return;
+                  } else if (_currentStep == 1) {
+                    if (!_formKey1.currentState!.validate()) return;
+                  } else if (_currentStep == 2) {
+                    if (_photoUrl?.trim().isNotEmpty != true) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फोटो अपलोड करें')));
+                      return;
+                    }
+                  }
+
+                  if (_currentStep < 3) {
+                    setState(() => _currentStep += 1);
+                  } else {
+                    _submit();
+                  }
+                },
             onStepCancel: _isSubmitting ? null : () {
               if (_isSubmitting) return;
               if (_currentStep > 0) {
@@ -619,6 +628,13 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         const Text('दस्तावेज़ अपलोड करें', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 16),
         _buildUploadBox('फोटो *', 'पासपोर्ट साइज़ फोटो', isPhoto: true),
+        if (_photoReplacementPending && !_isUploading) ...[
+          const Text('नई फोटो अपलोड नहीं हुई। फिर कोशिश करें या मौजूदा फोटो रखें।'),
+          TextButton(
+            onPressed: () => setState(() => _photoReplacementPending = false),
+            child: const Text('मौजूदा फोटो रखें'),
+          ),
+        ],
         const SizedBox(height: 16),
         if (_photoUrl != null)
           Center(
