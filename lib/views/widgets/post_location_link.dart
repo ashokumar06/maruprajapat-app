@@ -3,10 +3,21 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/post_model.dart';
 
-Future<void> openPostLocation(BuildContext context, PostModel post) async {
-  final name = post.locationName?.trim();
-  final latitude = post.latitude;
-  final longitude = post.longitude;
+Future<void> openPostLocation(BuildContext context, PostModel post) {
+  return openLocation(
+    context,
+    name: post.locationName,
+    latitude: post.latitude,
+    longitude: post.longitude,
+  );
+}
+
+Future<void> openLocation(
+  BuildContext context, {
+  String? name,
+  double? latitude,
+  double? longitude,
+}) async {
   final hasCoordinates =
       latitude != null &&
       latitude >= -90 &&
@@ -14,7 +25,7 @@ Future<void> openPostLocation(BuildContext context, PostModel post) async {
       longitude != null &&
       longitude >= -180 &&
       longitude <= 180;
-  final query = hasCoordinates ? '$latitude,$longitude' : name;
+  final query = hasCoordinates ? '$latitude,$longitude' : name?.trim();
 
   if (query != null && query.isNotEmpty) {
     final url = Uri.https('www.google.com', '/maps/search/', {

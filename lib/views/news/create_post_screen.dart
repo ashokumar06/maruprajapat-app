@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:dio/dio.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../../config/theme_config.dart';
@@ -14,6 +13,7 @@ import '../../models/post_model.dart';
 import '../../services/api_client.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/post_location_link.dart';
 
 class CreatePostScreen extends StatefulWidget {
   final PostModel? postToEdit;
@@ -533,51 +533,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _latitude = 25.75;
-                          _longitude = 71.38;
-                          if (_locationController.text.isEmpty) {
-                            _locationController.text = 'बाड़मेर, राजस्थान';
-                          }
-                        });
-                        _saveLocalDraft();
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('लाइव लोकेशन सेट की गई (बाड़मेर)'),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.my_location),
-                      label: const Text('लाइव लोकेशन'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () async {
-                        final lat = _latitude ?? 25.75;
-                        final lon = _longitude ?? 71.38;
-                        final url = Uri.parse(
-                          'https://www.google.com/maps/search/?api=1&query=$lat,$lon',
-                        );
-                        if (await canLaunchUrl(url)) {
-                          await launchUrl(
-                            url,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.map),
-                      label: const Text('मैप पर देखें'),
-                    ),
-                  ),
-                ],
+              ElevatedButton.icon(
+                onPressed: () => openLocation(
+                  context,
+                  name: _locationController.text,
+                  latitude: _latitude,
+                  longitude: _longitude,
+                ),
+                icon: const Icon(Icons.map),
+                label: const Text('मैप पर देखें'),
               ),
               const SizedBox(height: 16),
               ElevatedButton(
