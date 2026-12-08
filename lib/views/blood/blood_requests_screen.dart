@@ -55,9 +55,13 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
   Future<void> _call(String phone) async {
     final messenger = ScaffoldMessenger.of(context);
     final uri = Uri(scheme: 'tel', path: phone);
-    final launched = await canLaunchUrl(uri) && await launchUrl(uri);
-    if (!launched) {
-      await Clipboard.setData(ClipboardData(text: phone));
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } on PlatformException {
+      // Some platforms throw when no app can handle the phone number.
+    }
+    await Clipboard.setData(ClipboardData(text: phone));
+    if (mounted) {
       messenger.showSnackBar(const SnackBar(content: Text('नंबर कॉपी किया गया।')));
     }
   }
