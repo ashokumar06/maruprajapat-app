@@ -75,6 +75,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
       );
     }
 
+    final refreshError = provider.refreshError;
     return RefreshIndicator(
       onRefresh: provider.fetchTemples,
       child: ListView.builder(
@@ -82,8 +83,12 @@ class _TemplesScreenState extends State<TemplesScreen> {
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         itemCount: provider.temples.length + 1,
         itemBuilder: (context, index) {
-          if (index == provider.temples.length) return _buildFooter(provider);
-          return _buildCard(provider.temples[index]);
+          if (refreshError != null && index == 0) {
+            return _buildRetry(refreshError, provider.fetchTemples);
+          }
+          final cardIndex = refreshError != null ? index - 1 : index;
+          if (cardIndex == provider.temples.length) return _buildFooter(provider);
+          return _buildCard(provider.temples[cardIndex]);
         },
       ),
     );
@@ -97,19 +102,23 @@ class _TemplesScreenState extends State<TemplesScreen> {
       );
     }
     if (provider.error != null) {
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          children: [
-            Text(provider.error!),
-            TextButton(onPressed: provider.loadMore, child: const Text('पुनः प्रयास करें')),
-          ],
-        ),
-      );
+      return _buildRetry(provider.error!, provider.loadMore);
     }
     if (!provider.hasMore) return const SizedBox.shrink();
     return Center(
       child: TextButton(onPressed: provider.loadMore, child: const Text('और देखें')),
+    );
+  }
+
+  Widget _buildRetry(String message, VoidCallback onRetry) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        children: [
+          Text(message),
+          TextButton(onPressed: onRetry, child: const Text('पुनः प्रयास करें')),
+        ],
+      ),
     );
   }
 

@@ -14,6 +14,7 @@ class TempleProvider extends ChangeNotifier {
   List<TempleModel> get temples => _temples;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  String? get refreshError => _failedPage == 1 ? _error : null;
   bool get hasMore => _nextPage != null;
 
   Future<void> fetchTemples() {
