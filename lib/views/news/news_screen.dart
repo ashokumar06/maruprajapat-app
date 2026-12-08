@@ -197,13 +197,15 @@ class _NewsScreenState extends State<NewsScreen> {
   Widget _buildPublicFeedList() {
     return Consumer<NewsProvider>(
       builder: (context, newsProvider, child) {
-        if (newsProvider.isLoading && newsProvider.trendingPosts.isEmpty) {
+        final posts = newsProvider.trendingPosts;
+        final hasError = newsProvider.error != null;
+        if (newsProvider.isLoading && posts.isEmpty) {
           return const Center(
             child: CircularProgressIndicator(color: ThemeConfig.primary),
           );
         }
 
-        if (newsProvider.trendingPosts.isEmpty) {
+        if (posts.isEmpty) {
           return RefreshIndicator(
             onRefresh: () => newsProvider.fetchNewsFeed(),
             child: ListView(
@@ -211,18 +213,9 @@ class _NewsScreenState extends State<NewsScreen> {
               padding: const EdgeInsets.all(24),
               children: [
                 const SizedBox(height: 160),
-                if (newsProvider.error != null) ...[
-                  Text(
-                    _t(context, 'पोस्ट लोड नहीं हो सकीं।', 'Could not load posts.'),
-                    textAlign: TextAlign.center,
-                  ),
-                  Center(
-                    child: TextButton(
-                      onPressed: newsProvider.fetchNewsFeed,
-                      child: Text(_t(context, 'फिर से कोशिश करें', 'Retry')),
-                    ),
-                  ),
-                ] else
+                if (hasError)
+                  _buildFeedError(context, newsProvider)
+                else
                   const Center(
                     child: Text(
                       'कोई पोस्ट नहीं मिली।',
@@ -239,14 +232,33 @@ class _NewsScreenState extends State<NewsScreen> {
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(0, 8, 0, 80),
             physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: newsProvider.trendingPosts.length,
+            itemCount: posts.length + (hasError ? 1 : 0),
             itemBuilder: (context, index) {
-              final post = newsProvider.trendingPosts[index];
+              if (hasError) {
+                if (index == 0) return _buildFeedError(context, newsProvider);
+                index -= 1;
+              }
+              final post = posts[index];
               return _buildPostCard(post, isTrending: index < 3);
             },
           ),
         );
       },
+    );
+  }
+
+  Widget _buildFeedError(BuildContext context, NewsProvider newsProvider) {
+    return Column(
+      children: [
+        Text(
+          _t(context, 'पोस्ट लोड नहीं हो सकीं।', 'Could not load posts.'),
+          textAlign: TextAlign.center,
+        ),
+        TextButton(
+          onPressed: newsProvider.fetchNewsFeed,
+          child: Text(_t(context, 'फिर से कोशिश करें', 'Retry')),
+        ),
+      ],
     );
   }
 

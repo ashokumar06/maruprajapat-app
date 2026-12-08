@@ -6,10 +6,11 @@ import '../models/post_model.dart';
 
 class NewsProvider extends ChangeNotifier {
   Future<void> loadCachedNewsFeed() async {
+    final requestId = _feedRequestId;
     try {
       final prefs = await SharedPreferences.getInstance();
       final jsonStr = prefs.getString('cached_trending_posts');
-      if (jsonStr != null) {
+      if (jsonStr != null && requestId == _feedRequestId && !_isLoading) {
         final List decoded = json.decode(jsonStr);
         _trendingPosts = decoded.map((e) => PostModel.fromJson(e)).toList();
         notifyListeners();
@@ -20,6 +21,7 @@ class NewsProvider extends ChangeNotifier {
   }
   List<PostModel> _trendingPosts = [];
   bool _isLoading = false;
+  int _feedRequestId = 0;
   String? _error;
 
   List<PostModel> get trendingPosts => _trendingPosts;
@@ -27,36 +29,46 @@ class NewsProvider extends ChangeNotifier {
   String? get error => _error;
 
   Future<void> fetchNewsFeed() async {
+    final requestId = ++_feedRequestId;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final client = ApiClient().dio;
-      final response = await client.get('/api/v1/posts/trending?page=1&per_page=20');
+      final response = await ApiClient().dio.get(
+        '/api/v1/posts/trending?page=1&per_page=20',
+      );
+      if (requestId != _feedRequestId) return;
 
-      if (response.statusCode == 200) {
-        final data = response.data;
-        if (data is Map && data['success'] == true) {
-          _trendingPosts = (data['items'] as List)
-              .map((e) => PostModel.fromJson(e))
-              .toList();
-          
-          try {
-            final prefs = await SharedPreferences.getInstance();
-            final jsonStr = json.encode(_trendingPosts.map((p) => p.toJson()).toList());
-            await prefs.setString('cached_trending_posts', jsonStr);
-          } catch (e) {
-            print('Error caching news feed: $e');
-          }
+      final data = response.data;
+      if (response.statusCode != 200 || data is! Map || data['success'] != true) {
+        throw const FormatException('Invalid trending feed response');
+      }
+      _trendingPosts = (data['items'] as List)
+          .map((item) => PostModel.fromJson(item))
+          .toList();
+
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (requestId == _feedRequestId) {
+          final jsonStr = json.encode(
+            _trendingPosts.map((post) => post.toJson()).toList(),
+          );
+          await prefs.setString('cached_trending_posts', jsonStr);
         }
+      } catch (e) {
+        debugPrint('Error caching news feed: $e');
       }
     } catch (e) {
-      _error = 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।';
-      print(e);
+      if (requestId == _feedRequestId) {
+        _error = 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।';
+        debugPrint('Error loading news feed: $e');
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestId == _feedRequestId) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
