@@ -13,6 +13,7 @@ class AllPeopleScreen extends StatefulWidget {
 class _AllPeopleScreenState extends State<AllPeopleScreen> {
   final List<UserModel> _people = [];
   bool _isLoading = false;
+  bool _loadFailed = false;
   int _page = 1;
   int _requestId = 0;
   bool _hasMore = true;
@@ -26,7 +27,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     _fetchPeople();
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
-        if (!_isLoading && _hasMore) {
+        if (!_isLoading && !_loadFailed && _hasMore) {
           _fetchPeople();
         }
       }
@@ -49,6 +50,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
         _hasMore = true;
       }
       _isLoading = true;
+      _loadFailed = false;
     });
 
     try {
@@ -64,27 +66,26 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
 
       if (!mounted || requestId != _requestId) return;
 
-      if (response.statusCode == 200) {
-        final data = response.data;
-        if (data != null && data['success'] == true) {
-          final List items = data['items'] ?? [];
-          final int totalPages = data['total_pages'] ?? 1;
-
-          setState(() {
-            _people.addAll(items.map((e) => UserModel.fromJson(e, e['firebase_uid'] ?? e['id']?.toString() ?? '')).toList());
-            _page++;
-            _hasMore = _page <= totalPages;
-          });
-        }
+      final data = response.data;
+      if (response.statusCode != 200 || data == null || data['success'] != true) {
+        setState(() => _loadFailed = true);
+        return;
       }
-    } catch (e) {
+
+      final List items = data['items'] ?? [];
+      final int totalPages = data['total_pages'] ?? 1;
+      final people = items.map((item) => UserModel.fromJson(
+        item,
+        item['firebase_uid'] ?? item['id']?.toString() ?? '',
+      )).toList();
+      setState(() {
+        _people.addAll(people);
+        _page++;
+        _hasMore = _page <= totalPages;
+      });
+    } catch (_) {
       if (mounted && requestId == _requestId) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('उपयोगकर्ता सूची लोड करने में विफल'),
-            backgroundColor: ThemeConfig.error,
-          ),
-        );
+        setState(() => _loadFailed = true);
       }
     } finally {
       if (mounted && requestId == _requestId) {
@@ -174,14 +175,25 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
 
           // People List
           Expanded(
-            child: _people.isEmpty && !_isLoading
+            child: _people.isEmpty && !_isLoading && !_loadFailed
                 ? const Center(child: Text('कोई प्रोफाइल नहीं मिली।', style: TextStyle(color: ThemeConfig.textSecondary)))
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: _people.length + (_hasMore ? 1 : 0),
+                    itemCount: _people.length + (_isLoading || _loadFailed ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == _people.length) {
+                        if (_loadFailed) {
+                          return Column(
+                            children: [
+                              const Text('उपयोगकर्ता सूची लोड करने में विफल'),
+                              TextButton(
+                                onPressed: () => _fetchPeople(),
+                                child: const Text('फिर से कोशिश करें'),
+                              ),
+                            ],
+                          );
+                        }
                         return const Padding(
                           padding: EdgeInsets.all(16.0),
                           child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
