@@ -694,12 +694,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     }),
                     _buildMoreServiceItem(context, Icons.emoji_events_outlined, isEnglish ? 'Result' : 'परिणाम', () {
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(isEnglish ? 'Exam results will be available soon.' : 'परीक्षा परिणाम जल्द ही उपलब्ध होंगे।'),
-                          backgroundColor: ThemeConfig.primary,
-                        ),
-                      );
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen(category: 'exam', titleEn: 'Exam results', titleHi: 'परीक्षा परिणाम')));
                     }),
                   ],
                 ],
