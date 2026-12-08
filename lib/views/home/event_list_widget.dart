@@ -550,6 +550,13 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       statusLabel = 'बीता';
     }
 
+    final coverUrl = event.coverImageUrl;
+    const coverFallback = Icon(
+      Icons.event,
+      color: ThemeConfig.primary,
+      size: 32,
+    );
+
     return Container(
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: ThemeConfig.divider, width: 1.0)),
@@ -574,9 +581,13 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   width: 85,
                   height: 85,
                   color: ThemeConfig.primary.withOpacity(0.06),
-                  child: event.coverImageUrl != null && event.coverImageUrl!.isNotEmpty
-                      ? Image.network(event.coverImageUrl!, fit: BoxFit.cover)
-                      : const Icon(Icons.event, color: ThemeConfig.primary, size: 32),
+                  child: coverUrl == null || coverUrl.isEmpty
+                      ? coverFallback
+                      : Image.network(
+                          coverUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => coverFallback,
+                        ),
                 ),
               ),
               const SizedBox(width: 14),

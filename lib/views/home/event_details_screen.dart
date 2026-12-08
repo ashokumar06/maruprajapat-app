@@ -89,6 +89,11 @@ class EventDetailsScreen extends StatelessWidget {
     final timeStr = DateFormat('hh:mm a').format(event.startDate);
     final isPast = event.isPastOn(DateTime.now());
 
+    final coverUrl = event.coverImageUrl;
+    final coverFallback = Center(
+      child: Icon(typeIcon, color: ThemeConfig.primary, size: 54),
+    );
+
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
@@ -134,10 +139,12 @@ class EventDetailsScreen extends StatelessWidget {
                   width: double.infinity,
                   height: 180,
                   color: ThemeConfig.primary.withOpacity(0.08),
-                  child: event.coverImageUrl != null && event.coverImageUrl!.isNotEmpty
-                      ? Image.network(event.coverImageUrl!, fit: BoxFit.cover)
-                      : Center(
-                          child: Icon(typeIcon, color: ThemeConfig.primary, size: 54),
+                  child: coverUrl == null || coverUrl.isEmpty
+                      ? coverFallback
+                      : Image.network(
+                          coverUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => coverFallback,
                         ),
                 ),
               ),
