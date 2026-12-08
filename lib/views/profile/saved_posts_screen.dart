@@ -16,7 +16,7 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<NewsProvider>().loadSavedPosts();
+      if (mounted) context.read<NewsProvider>().loadSavedPosts();
     });
   }
 
@@ -45,7 +45,15 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
                 subtitle: Text(post.authorName ?? 'अज्ञात'),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, color: ThemeConfig.error),
-                  onPressed: () => newsProvider.toggleSavePost(post),
+                  onPressed: () async {
+                    final result = await newsProvider.removeSavedPost(post);
+                    if (result != null || !context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('सेव की गई पोस्ट अपडेट नहीं हो सकी।'),
+                      ),
+                    );
+                  },
                 ),
                 onTap: () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => PostDetailScreen(postId: post.id)));

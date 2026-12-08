@@ -191,9 +191,16 @@ class NewsProvider extends ChangeNotifier {
 
   
   List<PostModel> _savedPosts = [];
+  Future<SharedPreferences?>? _savedPostsLoad;
+  Future<bool?> _savedPostsUpdate = Future.value(null);
+
   List<PostModel> get savedPosts => _savedPosts;
 
   Future<void> loadSavedPosts() async {
+    await (_savedPostsLoad ??= _restoreSavedPosts());
+  }
+
+  Future<SharedPreferences?> _restoreSavedPosts() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final jsonStr = prefs.getString('saved_posts_local');
@@ -202,26 +209,47 @@ class NewsProvider extends ChangeNotifier {
         _savedPosts = decoded.map((e) => PostModel.fromJson(e)).toList();
         notifyListeners();
       }
+      return prefs;
     } catch (e) {
-      print('Error loading saved posts: $e');
+      _savedPostsLoad = null;
+      debugPrint('Could not load saved posts');
+      return null;
     }
   }
 
-  Future<void> toggleSavePost(PostModel post) async {
-    final index = _savedPosts.indexWhere((p) => p.id == post.id);
-    if (index == -1) {
-      _savedPosts.add(post);
-    } else {
-      _savedPosts.removeAt(index);
-    }
-    notifyListeners();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final jsonStr = json.encode(_savedPosts.map((p) => p.toJson()).toList());
-      await prefs.setString('saved_posts_local', jsonStr);
-    } catch (e) {
-      print('Error saving post locally: $e');
-    }
+  Future<bool?> toggleSavePost(PostModel post) => _updateSavedPosts(post);
+
+  Future<bool?> removeSavedPost(PostModel post) =>
+      _updateSavedPosts(post, removeOnly: true);
+
+  Future<bool?> _updateSavedPosts(PostModel post, {bool removeOnly = false}) {
+    _savedPostsUpdate = _savedPostsUpdate.then((_) async {
+      final prefs = await (_savedPostsLoad ??= _restoreSavedPosts());
+      if (prefs == null) return null;
+
+      final updated = List<PostModel>.of(_savedPosts);
+      final index = updated.indexWhere((p) => p.id == post.id);
+      if (removeOnly && index == -1) return false;
+      final isSaved = index == -1;
+      if (isSaved) {
+        updated.add(post);
+      } else {
+        updated.removeAt(index);
+      }
+
+      try {
+        final jsonStr = json.encode(updated.map((p) => p.toJson()).toList());
+        if (!await prefs.setString('saved_posts_local', jsonStr)) return null;
+      } catch (e) {
+        debugPrint('Could not write saved posts');
+        return null;
+      }
+
+      _savedPosts = updated;
+      notifyListeners();
+      return isSaved;
+    });
+    return _savedPostsUpdate;
   }
 
   bool isPostSaved(int postId) {

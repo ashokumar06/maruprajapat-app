@@ -37,7 +37,9 @@ class _NewsScreenState extends State<NewsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       final newsProvider = context.read<NewsProvider>();
+      newsProvider.loadSavedPosts();
       await newsProvider.loadCachedNewsFeed();
       newsProvider.fetchNewsFeed();
     });
@@ -744,12 +746,18 @@ class _NewsScreenState extends State<NewsScreen> {
                 ),
                 // Save Button
                 TextButton.icon(
-                  onPressed: () {
-                    context.read<NewsProvider>().toggleSavePost(post);
-                    final isSaved = context.read<NewsProvider>().isPostSaved(post.id);
+                  onPressed: () async {
+                    final isSaved = await context
+                        .read<NewsProvider>()
+                        .toggleSavePost(post);
+                    if (!mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(isSaved ? 'पोस्ट सेव की गई।' : 'पोस्ट हटा दी गई।'),
+                        content: Text(switch (isSaved) {
+                          true => 'पोस्ट सेव की गई।',
+                          false => 'पोस्ट हटा दी गई।',
+                          null => 'सेव की गई पोस्ट अपडेट नहीं हो सकी।',
+                        }),
                         duration: const Duration(seconds: 1),
                       ),
                     );
