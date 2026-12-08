@@ -42,6 +42,7 @@ class _MembersListScreenState extends State<_MembersList> {
   final List<UserModel> _members = [];
   bool _isLoading = false;
   int _page = 1;
+  int _requestId = 0;
   bool _hasMore = true;
   String _searchQuery = "";
   final ScrollController _scrollController = ScrollController();
@@ -68,6 +69,7 @@ class _MembersListScreenState extends State<_MembersList> {
   }
 
   Future<void> _fetchMembers({bool refresh = false}) async {
+    final requestId = ++_requestId;
     if (refresh) {
       setState(() {
         _page = 1;
@@ -89,6 +91,8 @@ class _MembersListScreenState extends State<_MembersList> {
         },
       );
 
+      if (!mounted || requestId != _requestId) return;
+
       if (response.statusCode == 200) {
         final data = response.data;
         if (data != null && data['success'] == true) {
@@ -103,7 +107,7 @@ class _MembersListScreenState extends State<_MembersList> {
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && requestId == _requestId) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('सदस्य सूची लोड करने में विफल'),
@@ -112,7 +116,7 @@ class _MembersListScreenState extends State<_MembersList> {
         );
       }
     } finally {
-      if (mounted) {
+      if (mounted && requestId == _requestId) {
         setState(() => _isLoading = false);
       }
     }
