@@ -1372,7 +1372,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
+            final dialog = AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Text(
                 isEnglish ? 'Edit Community' : 'समुदाय संपादित करें',
@@ -1442,7 +1442,11 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: isSaving
+                      ? null
+                      : () {
+                          if (!isSaving) Navigator.pop(context);
+                        },
                   child: Text(isEnglish ? 'Cancel' : 'रद्द करें'),
                 ),
                 ElevatedButton(
@@ -1521,6 +1525,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                 ),
               ],
             );
+            return PopScope(canPop: !isSaving, child: dialog);
           },
         );
       },
