@@ -20,7 +20,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   int _page = 0;
   int _totalPages = 1;
   bool _isLoading = false;
-  bool _hasError = false;
+  bool _refreshFailed = false;
 
   bool get _hasMore => _page < _totalPages;
 
@@ -35,7 +35,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     final nextPage = reset ? 1 : _page + 1;
     setState(() {
       _isLoading = true;
-      _hasError = false;
+      if (reset) _refreshFailed = false;
     });
     try {
       final response = await ApiClient().dio.get(
@@ -44,16 +44,18 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       );
       final data = response.data;
       final List items = (data is Map ? data['items'] : null) ?? [];
+      final posts = items.map((item) => PostModel.fromJson(item)).toList();
+      final totalPages = (data is Map ? data['total_pages'] as int? : null) ?? 1;
       if (!mounted) return;
       setState(() {
         if (reset) _posts.clear();
-        _posts.addAll(items.map((e) => PostModel.fromJson(e)));
+        _posts.addAll(posts);
         _page = nextPage;
-        _totalPages = (data is Map ? data['total_pages'] as int? : null) ?? 1;
+        _totalPages = totalPages;
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _hasError = true);
+      if (reset) setState(() => _refreshFailed = true);
       if (!reset && _posts.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -89,7 +91,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       if (_isLoading) {
         return const Center(child: CircularProgressIndicator());
       }
-      if (_hasError) {
+      if (_refreshFailed) {
         return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -110,13 +112,27 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
         ),
       );
     }
+    final retryRows = _refreshFailed ? 1 : 0;
     return RefreshIndicator(
       onRefresh: () => _load(reset: true),
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: _posts.length + (_hasMore ? 1 : 0),
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: retryRows + _posts.length + (_hasMore ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index == _posts.length) {
+          if (_refreshFailed && index == 0) {
+            return Column(
+              children: [
+                const Text('पोस्ट अपडेट नहीं हो सकीं।'),
+                TextButton(
+                  onPressed: _isLoading ? null : () => _load(reset: true),
+                  child: const Text('फिर से कोशिश करें'),
+                ),
+              ],
+            );
+          }
+          final postIndex = index - retryRows;
+          if (postIndex == _posts.length) {
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Center(
@@ -129,7 +145,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
               ),
             );
           }
-          return _buildPostCard(_posts[index]);
+          return _buildPostCard(_posts[postIndex]);
         },
       ),
     );
