@@ -33,6 +33,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
   
   String? _photoUrl;
   bool _isUploading = false;
+  bool _isSubmitting = false;
   
   bool get _isEditMode => widget.editBhamashah != null || widget.editPratibha != null;
 
@@ -153,7 +154,8 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     }
   }
 
-  void _submit() async {
+  Future<void> _submit() async {
+    if (_isSubmitting || _isUploading) return;
 
     // Validation is done per step.
     if (_photoUrl?.trim().isNotEmpty != true) {
@@ -161,6 +163,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
        return;
     }
     
+    setState(() => _isSubmitting = true);
     final provider = context.read<HonoursProvider>();
     bool success = false;
     
@@ -277,6 +280,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         );
       }
     } else if (mounted) {
+      setState(() => _isSubmitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('विफल रहा। पुनः प्रयास करें।'), backgroundColor: ThemeConfig.error),
       );
@@ -305,7 +309,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         child: Stepper(
             type: StepperType.horizontal,
             currentStep: _currentStep,
-            onStepContinue: _isUploading ? null : () {
+            onStepContinue: (_isUploading || _isSubmitting) ? null : () {
               if (_currentStep == 0) {
                 if (!_formKey0.currentState!.validate()) return;
               } else if (_currentStep == 1) {
@@ -323,7 +327,8 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                 _submit();
               }
             },
-            onStepCancel: () {
+            onStepCancel: _isSubmitting ? null : () {
+              if (_isSubmitting) return;
               if (_currentStep > 0) {
                 setState(() => _currentStep -= 1);
               } else {
@@ -354,7 +359,14 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                           backgroundColor: ThemeConfig.primary,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                        child: Text(_currentStep == 3 ? (widget.isAdminOrMember ? 'प्रकाशित करें' : 'जमा करें') : 'आगे बढ़ें', style: const TextStyle(color: Colors.white)),
+                        child: Text(
+                          _isSubmitting
+                              ? 'कृपया प्रतीक्षा करें…'
+                              : _currentStep == 3
+                                  ? (widget.isAdminOrMember ? 'प्रकाशित करें' : 'जमा करें')
+                                  : 'आगे बढ़ें',
+                          style: const TextStyle(color: Colors.white),
+                        ),
                       ),
                     ),
                   ],
