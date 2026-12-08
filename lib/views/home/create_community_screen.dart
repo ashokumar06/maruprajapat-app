@@ -49,21 +49,20 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
     try {
       final response = await ApiClient().dio.get('/api/v1/users/', queryParameters: {'per_page': 100});
       if (!mounted) return;
-      final users = response.data['items'] as List<dynamic>;
-      if (users.isNotEmpty) {
-        setState(() {
-          _users = users;
-          final currentUser = context.read<AuthProvider>().currentUserModel;
-          if (currentUser != null) {
-            final exists = _users.any((u) => u['id'] == currentUser.id);
-            if (exists) {
-              _selectedAdminId = currentUser.id;
-            } else if (_users.isNotEmpty) {
-              _selectedAdminId = _users.first['id'];
-            }
-          }
+      final users = List<dynamic>.of(response.data['items'] as List);
+      final currentUser = context.read<AuthProvider>().currentUserModel;
+      if (currentUser != null &&
+          !users.any((user) => user['id'] == currentUser.id)) {
+        users.insert(0, {
+          'id': currentUser.id,
+          'full_name': currentUser.fullName,
+          'gotra': currentUser.gotra,
         });
       }
+      setState(() {
+        _users = users;
+        _selectedAdminId = currentUser?.id;
+      });
     } catch (_) {
       if (mounted) setState(() => _hasUsersError = true);
     } finally {
