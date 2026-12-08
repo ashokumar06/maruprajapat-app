@@ -209,14 +209,26 @@ class _NewsScreenState extends State<NewsScreen> {
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(24),
-              children: const [
-                SizedBox(height: 160),
-                Center(
-                  child: Text(
-                    'कोई पोस्ट नहीं मिली।',
-                    style: TextStyle(color: ThemeConfig.textSecondary),
+              children: [
+                const SizedBox(height: 160),
+                if (newsProvider.error != null) ...[
+                  Text(
+                    _t(context, 'पोस्ट लोड नहीं हो सकीं।', 'Could not load posts.'),
+                    textAlign: TextAlign.center,
                   ),
-                ),
+                  Center(
+                    child: TextButton(
+                      onPressed: newsProvider.fetchNewsFeed,
+                      child: Text(_t(context, 'फिर से कोशिश करें', 'Retry')),
+                    ),
+                  ),
+                ] else
+                  const Center(
+                    child: Text(
+                      'कोई पोस्ट नहीं मिली।',
+                      style: TextStyle(color: ThemeConfig.textSecondary),
+                    ),
+                  ),
               ],
             ),
           );
