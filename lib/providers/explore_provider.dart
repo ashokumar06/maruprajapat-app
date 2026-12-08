@@ -25,8 +25,17 @@ class ExploreProvider extends ChangeNotifier {
 
   /// Loads page 1. Changing [category]/[search] resets the list.
   Future<void> fetchBusinesses({String? category, String? search}) async {
-    _category = (category?.trim().isEmpty ?? true) ? null : category!.trim();
-    _search = (search?.trim().isEmpty ?? true) ? null : search!.trim();
+    final nextCategory = category?.trim();
+    final nextSearch = search?.trim();
+    final normalizedCategory = nextCategory == '' ? null : nextCategory;
+    final normalizedSearch = nextSearch == '' ? null : nextSearch;
+    if (_category != normalizedCategory || _search != normalizedSearch) {
+      _businesses = [];
+      _page = 0;
+      _totalPages = 1;
+    }
+    _category = normalizedCategory;
+    _search = normalizedSearch;
     final requestId = ++_requestId;
     _isLoading = true;
     _isLoadingMore = false;
