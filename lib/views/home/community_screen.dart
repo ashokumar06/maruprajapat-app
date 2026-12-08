@@ -10,38 +10,33 @@ class CommunityScreen extends StatefulWidget {
 }
 
 class _CommunityScreenState extends State<CommunityScreen> {
-  bool _isLoading = true;
-  int _totalMembers = 4200;
-  int _totalVillages = 180;
-  int _totalDistricts = 45;
-  int _totalEducated = 350;
-  int _totalBusinesses = 120;
-  int _totalSocialWorkers = 80;
+  late Future<Map<String, int>> _stats;
 
   @override
   void initState() {
     super.initState();
-    _fetchStats();
+    _stats = _fetchStats();
   }
 
-  Future<void> _fetchStats() async {
-    try {
-      final response = await ApiClient().dio.get('/api/v1/users/community-stats');
-      if (response.data != null && response.data['success'] == true) {
-        setState(() {
-          _totalMembers = response.data['total_members'] ?? 4200;
-          _totalVillages = response.data['total_villages'] ?? 180;
-          _totalDistricts = response.data['total_districts'] ?? 45;
-          _totalEducated = response.data['total_educated'] ?? 350;
-          _totalBusinesses = response.data['total_businesses'] ?? 120;
-          _totalSocialWorkers = response.data['total_social_workers'] ?? 80;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error fetching community stats: $e');
-      setState(() => _isLoading = false);
+  Future<Map<String, int>> _fetchStats() async {
+    final response = await ApiClient().dio.get<Map<String, dynamic>>(
+      '/api/v1/users/community-stats',
+    );
+    final data = response.data;
+    if (data == null || data['success'] != true) {
+      throw const FormatException('Invalid community statistics response');
     }
+    return {
+      for (final key in const [
+        'total_members',
+        'total_villages',
+        'total_districts',
+        'total_educated',
+        'total_businesses',
+        'total_social_workers',
+      ])
+        key: data[key] as int,
+    };
   }
 
   @override
@@ -205,64 +200,100 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    children: [
-                      Row(
+                  child: FutureBuilder<Map<String, int>>(
+                    future: _stats,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final stats = snapshot.data;
+                      if (stats == null) {
+                        return Column(
+                          children: [
+                            Text(
+                              isEnglish
+                                  ? 'Could not load community statistics.'
+                                  : 'समाज के आंकड़े लोड नहीं हो सके।',
+                              textAlign: TextAlign.center,
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                final retry = _fetchStats();
+                                setState(() {
+                                  _stats = retry;
+                                });
+                              },
+                              child: Text(
+                                isEnglish ? 'Retry' : 'पुनः प्रयास करें',
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return Column(
                         children: [
-                          Expanded(
-                            child: _buildStatItem(
-                              Icons.people_alt,
-                              _isLoading ? '4.2K+' : '$_totalMembers',
-                              isEnglish ? 'Total Members' : 'कुल सदस्य',
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildStatItem(
+                                  Icons.people_alt,
+                                  '${stats['total_members']}',
+                                  isEnglish ? 'Total Members' : 'कुल सदस्य',
+                                ),
+                              ),
+                              _buildVerticalDivider(),
+                              Expanded(
+                                child: _buildStatItem(
+                                  Icons.location_city,
+                                  '${stats['total_villages']}',
+                                  isEnglish ? 'Villages/Towns' : 'ग्राम / शहर',
+                                ),
+                              ),
+                              _buildVerticalDivider(),
+                              Expanded(
+                                child: _buildStatItem(
+                                  Icons.domain,
+                                  '${stats['total_districts']}',
+                                  isEnglish ? 'Districts' : 'जिले',
+                                ),
+                              ),
+                            ],
                           ),
-                          _buildVerticalDivider(),
-                          Expanded(
-                            child: _buildStatItem(
-                              Icons.location_city,
-                              _isLoading ? '180+' : '$_totalVillages',
-                              isEnglish ? 'Villages/Towns' : 'ग्राम / शहर',
-                            ),
+                          const Divider(
+                            color: ThemeConfig.border,
+                            height: 24,
+                            thickness: 1,
                           ),
-                          _buildVerticalDivider(),
-                          Expanded(
-                            child: _buildStatItem(
-                              Icons.domain,
-                              _isLoading ? '45+' : '$_totalDistricts',
-                              isEnglish ? 'Districts' : 'जिले',
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildStatItem(
+                                  Icons.school,
+                                  '${stats['total_educated']}',
+                                  isEnglish ? 'Educated' : 'शिक्षित सदस्य',
+                                ),
+                              ),
+                              _buildVerticalDivider(),
+                              Expanded(
+                                child: _buildStatItem(
+                                  Icons.business_center,
+                                  '${stats['total_businesses']}',
+                                  isEnglish ? 'Businesses' : 'व्यवसाय',
+                                ),
+                              ),
+                              _buildVerticalDivider(),
+                              Expanded(
+                                child: _buildStatItem(
+                                  Icons.volunteer_activism,
+                                  '${stats['total_social_workers']}',
+                                  isEnglish ? 'Social Workers' : 'समाज सेवक',
+                                ),
+                              ),
+                            ],
                           ),
                         ],
-                      ),
-                      const Divider(color: ThemeConfig.border, height: 24, thickness: 1),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildStatItem(
-                              Icons.school,
-                              _isLoading ? '350+' : '$_totalEducated',
-                              isEnglish ? 'Educated' : 'शिक्षित सदस्य',
-                            ),
-                          ),
-                          _buildVerticalDivider(),
-                          Expanded(
-                            child: _buildStatItem(
-                              Icons.business_center,
-                              _isLoading ? '120+' : '$_totalBusinesses',
-                              isEnglish ? 'Businesses' : 'व्यवसाय',
-                            ),
-                          ),
-                          _buildVerticalDivider(),
-                          Expanded(
-                            child: _buildStatItem(
-                              Icons.volunteer_activism,
-                              _isLoading ? '80+' : '$_totalSocialWorkers',
-                              isEnglish ? 'Social Workers' : 'समाज सेवक',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                      );
+                    },
                   ),
                 ),
               ),
