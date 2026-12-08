@@ -29,6 +29,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   // Pending requests states
   List<dynamic> _requests = [];
   bool _isLoadingRequests = false;
+  bool _requestsLoadFailed = false;
+  int _requestsFetchId = 0;
 
   @override
   void initState() {
@@ -101,18 +103,28 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Future<void> _fetchRequests() async {
-    setState(() => _isLoadingRequests = true);
+    if (!mounted) return;
+    final fetchId = ++_requestsFetchId;
+    setState(() {
+      _isLoadingRequests = true;
+      _requestsLoadFailed = false;
+    });
     try {
-      final response = await ApiClient().dio.get('/api/v1/communities/${widget.communityId}/members/requests');
-      if (response.data != null && response.data['items'] != null) {
-        setState(() {
-          _requests = response.data['items'];
-        });
-      }
-    } catch (e) {
-      debugPrint("Error fetching pending requests: $e");
-    } finally {
-      setState(() => _isLoadingRequests = false);
+      final response = await ApiClient().dio.get(
+        '/api/v1/communities/${widget.communityId}/members/requests',
+      );
+      final items = response.data['items'] as List<dynamic>;
+      if (!mounted || fetchId != _requestsFetchId) return;
+      setState(() {
+        _requests = items;
+        _isLoadingRequests = false;
+      });
+    } catch (_) {
+      if (!mounted || fetchId != _requestsFetchId) return;
+      setState(() {
+        _requestsLoadFailed = true;
+        _isLoadingRequests = false;
+      });
     }
   }
 
@@ -345,6 +357,25 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Widget _buildRequestsTab(bool isEnglish) {
+    if (_requestsLoadFailed) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              isEnglish
+                  ? 'Could not load member requests.'
+                  : 'सदस्यता अनुरोध लोड नहीं हो सके।',
+              textAlign: TextAlign.center,
+            ),
+            TextButton(
+              onPressed: _fetchRequests,
+              child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+            ),
+          ],
+        ),
+      );
+    }
     return _isLoadingRequests
         ? const Center(child: CircularProgressIndicator())
         : _requests.isEmpty
