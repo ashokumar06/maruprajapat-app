@@ -38,6 +38,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   final _pollQuestionController = TextEditingController();
 
   File? _selectedImage;
+  bool _isPickingImage = false;
   bool _isUploadingImage = false;
   bool _isSubmitting = false;
 
@@ -307,6 +308,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   // Auto quality reduction (Max 10 KB limit)
   Future<void> _pickImage() async {
+    if (_isPickingImage || _isSubmitting) return;
+
     if (_hasYoutube) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -319,6 +322,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       return;
     }
 
+    setState(() => _isPickingImage = true);
     try {
       final pickedFile = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -327,7 +331,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         imageQuality: 60,
       );
 
-      if (pickedFile == null || !mounted) return;
+      if (!mounted || pickedFile == null || _currentStep != 0 || _hasYoutube) {
+        return;
+      }
 
       setState(() {
         _selectedImage = File(pickedFile.path);
@@ -343,6 +349,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isPickingImage = false);
     }
   }
 
@@ -650,6 +658,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _submitPost({required bool isDraft}) async {
+    if (_isPickingImage || _isSubmitting) return;
+
     final content = _contentController.text.trim();
     final ytUrl = _youtubeController.text.trim();
     final title = _titleController.text.trim();
@@ -719,6 +729,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       if (authUser != null) {
         if (newsProvider.trendingPosts.isEmpty) {
           await newsProvider.fetchNewsFeed();
+          if (!mounted || _isPickingImage || _isSubmitting) return;
         }
         final todayCount = _countTodayPostsForUser(newsProvider.trendingPosts, authUser.id);
         if (todayCount >= _dailyPostLimit) {
@@ -1348,7 +1359,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => _submitPost(isDraft: true),
+                      onPressed: _isPickingImage
+                          ? null
+                          : () => _submitPost(isDraft: true),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: ThemeConfig.primary,
                         side: const BorderSide(color: ThemeConfig.primary),
@@ -2109,7 +2122,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ),
             const SizedBox(height: 24),
             ElevatedButton(
-              onPressed: _isSubmitting
+              onPressed: _isSubmitting || _isPickingImage
                   ? null
                   : () => _submitPost(isDraft: false),
               style: ElevatedButton.styleFrom(
