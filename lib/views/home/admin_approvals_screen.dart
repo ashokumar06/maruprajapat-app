@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
@@ -126,13 +127,19 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         await _fetchRequests();
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isEnglish ? 'Failed to update application' : 'आवेदन अपडेट करने में विफल'),
-            backgroundColor: ThemeConfig.error,
-          ),
-        );
+      if (!mounted) return;
+      final alreadyReviewed = e is DioException && e.response?.statusCode == 409;
+      final message = alreadyReviewed
+          ? (isEnglish ? 'This application has already been reviewed' : 'इस आवेदन की समीक्षा पहले ही हो चुकी है')
+          : (isEnglish ? 'Failed to update application' : 'आवेदन अपडेट करने में विफल');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
+      if (alreadyReviewed) {
+        await _fetchRequests();
       }
     } finally {
       if (mounted) {
