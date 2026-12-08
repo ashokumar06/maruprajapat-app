@@ -40,11 +40,11 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
 
   Future<void> _pickImages() async {
     final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 30, maxWidth: 600);
-    if (picked != null) {
+    if (mounted && !_isSubmitting && picked != null) {
       final file = File(picked.path);
       final size = await file.length();
+      if (!mounted || _isSubmitting) return;
       if (size > 20 * 1024) {
-        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(_t('फ़ोटो 20KB से कम होनी चाहिए', 'Photo must be under 20KB')),
           backgroundColor: ThemeConfig.error,
@@ -68,18 +68,35 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
         'folder': 'complaints',
       });
       final r = await dio.post('/api/v1/upload/image', data: formData);
-      if (r.statusCode == 200 && r.data['url'] != null) {
-        urls.add(r.data['url']);
+      final data = r.data;
+      final url = data is Map ? data['url'] : null;
+      if (r.statusCode != 200 || url is! String || url.trim().isEmpty) {
+        throw const FormatException('Missing complaint photo URL');
       }
+      urls.add(url);
     }
     return urls;
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
     setState(() => _isSubmitting = true);
     try {
-      List<String> imageUrls = await _uploadImages();
+      final List<String> imageUrls;
+      try {
+        imageUrls = await _uploadImages();
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(_t(
+            'फ़ोटो अपलोड नहीं हुई। फिर से कोशिश करें।',
+            'Could not upload the photo. Try again.',
+          )),
+          backgroundColor: ThemeConfig.error,
+        ));
+        return;
+      }
+      if (!mounted) return;
       final provider = context.read<ComplaintProvider>();
       final result = await provider.submitComplaint(
         title: _titleCtrl.text.trim(),
@@ -102,8 +119,9 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('शिकायत दर्ज करने में विफल', 'Failed to submit complaint')), backgroundColor: ThemeConfig.error));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
-    if (mounted) setState(() => _isSubmitting = false);
   }
 
   void _showSuccessDialog(String number) {
@@ -258,7 +276,9 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
                           top: 2,
                           right: 2,
                           child: GestureDetector(
-                            onTap: () => setState(() => _images.removeAt(entry.key)),
+                            onTap: _isSubmitting
+                                ? null
+                                : () => setState(() => _images.removeAt(entry.key)),
                             child: Container(
                               padding: const EdgeInsets.all(2),
                               decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
@@ -271,7 +291,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
                   }),
                   if (_images.isEmpty)
                     GestureDetector(
-                      onTap: _pickImages,
+                      onTap: _isSubmitting ? null : _pickImages,
                       child: Container(
                         width: 80,
                         height: 80,
