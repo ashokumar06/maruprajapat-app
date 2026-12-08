@@ -366,14 +366,16 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        automaticallyImplyLeading: !_isSubmitting,
         title: Text(widget.title, style: const TextStyle(color: ThemeConfig.textPrimary)),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
       body: _buildBody(),
     );
+    return PopScope(canPop: !_isSubmitting, child: scaffold);
   }
 }
