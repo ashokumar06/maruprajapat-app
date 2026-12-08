@@ -173,7 +173,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isLoading || !_formKey.currentState!.validate()) return;
     if (_selectedDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('कृपया कार्यक्रम की तिथि चुनें')),
@@ -201,19 +201,32 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       final dio = ApiClient().dio;
       String? coverImageUrl;
       
-      if (_selectedImage != null) {
+      final selectedImage = _selectedImage;
+      if (selectedImage != null) {
         try {
-          final fileName = _selectedImage!.path.split('/').last;
-          final formData = FormData.fromMap({
-            'file': await MultipartFile.fromFile(_selectedImage!.path, filename: fileName),
-          });
-          final uploadRes = await dio.post('/api/v1/upload/image', data: formData);
-          if (uploadRes.statusCode == 200 && uploadRes.data != null) {
-            coverImageUrl = uploadRes.data['url'];
+          final file = await MultipartFile.fromFile(selectedImage.path);
+          final uploadRes = await dio.post<Map<String, dynamic>>(
+            '/api/v1/upload/image',
+            data: FormData.fromMap({'file': file}),
+          );
+          final data = uploadRes.data;
+          final url = data?['url'];
+          if (data?['success'] != true || url is! String || url.trim().isEmpty) {
+            throw const FormatException('Invalid cover upload response');
           }
-        } catch (e) {
-          debugPrint('Error uploading cover image: $e');
+          coverImageUrl = url;
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('कवर फ़ोटो अपलोड नहीं हो सकी। फिर कोशिश करें।'),
+                backgroundColor: ThemeConfig.error,
+              ),
+            );
+          }
+          return;
         }
+        if (!mounted) return;
       }
 
       final payload = {
