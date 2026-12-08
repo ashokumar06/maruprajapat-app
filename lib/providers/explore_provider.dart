@@ -20,17 +20,15 @@ class ExploreProvider extends ChangeNotifier {
       final client = ApiClient().dio;
       final response = await client.get('/api/v1/businesses?page=1&per_page=20');
 
-      if (response.statusCode == 200) {
-        final data = response.data;
-        if (data is Map && data['success'] == true) {
-          _businesses = (data['items'] as List)
-              .map((e) => BusinessModel.fromJson(e))
-              .toList();
-        }
+      final data = response.data;
+      if (response.statusCode != 200 || data is! Map || data['success'] != true) {
+        throw const FormatException('Invalid business list response');
       }
-    } catch (e) {
-      _error = 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।';
-      print(e);
+      _businesses = (data['items'] as List)
+          .map((item) => BusinessModel.fromJson(item))
+          .toList();
+    } catch (_) {
+      _error = 'व्यवसाय लोड नहीं हो सके।';
     } finally {
       _isLoading = false;
       notifyListeners();

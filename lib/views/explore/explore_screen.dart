@@ -41,6 +41,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
             return const Center(child: CircularProgressIndicator());
           }
 
+          final error = provider.error;
+          if (provider.businesses.isEmpty && error != null) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(error, textAlign: TextAlign.center),
+                    TextButton(
+                      onPressed: provider.fetchBusinesses,
+                      child: const Text('फिर से कोशिश करें'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
           return CustomScrollView(
             slivers: [
               // 1. Search Bar
@@ -121,7 +140,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
 
               // 4. Businesses List
-              if (provider.businesses.isEmpty && !provider.isLoading)
+              if (provider.businesses.isEmpty)
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.all(32.0),
