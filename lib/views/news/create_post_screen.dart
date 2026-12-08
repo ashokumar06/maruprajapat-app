@@ -150,6 +150,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _saveLocalDraft() async {
+    if (widget.postToEdit != null) return;
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('draft_post_title', _titleController.text);
     await prefs.setString('draft_post_content', _contentController.text);
@@ -822,9 +824,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               );
 
         if (success && mounted) {
-          // Success: Clear local draft persistent storage!
-          await _clearLocalDraft();
-          if (!mounted) return;
+          if (widget.postToEdit == null) {
+            await _clearLocalDraft();
+            if (!mounted) return;
+          }
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
