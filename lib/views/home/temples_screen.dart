@@ -169,7 +169,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
                       children: [
                         const Icon(Icons.phone, size: 16),
                         const SizedBox(width: 6),
-                        Text(temple.contact!),
+                        Flexible(child: Text(temple.contact!)),
                       ],
                     ),
                   ],
