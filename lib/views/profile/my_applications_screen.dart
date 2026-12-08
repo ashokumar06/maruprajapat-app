@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/membership_provider.dart';
+import '../../services/api_client.dart';
 import 'apply_membership_screen.dart';
 
 class MyApplicationsScreen extends StatefulWidget {
@@ -14,6 +15,12 @@ class MyApplicationsScreen extends StatefulWidget {
 
 class _MyApplicationsScreenState extends State<MyApplicationsScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  List<Map<String, dynamic>> _forms = [];
+  bool _formsLoading = true;
+  bool _formsError = false;
+  List<Map<String, dynamic>> _honours = [];
+  bool _honoursLoading = true;
+  bool _honoursError = false;
 
   @override
   void initState() {
@@ -24,6 +31,13 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       final user = context.read<AuthProvider>().currentUserModel;
       if (user != null) {
         context.read<MembershipProvider>().fetchMyRequests();
+        _loadForms();
+        _loadHonours();
+      } else {
+        setState(() {
+          _formsLoading = false;
+          _honoursLoading = false;
+        });
       }
     });
   }
@@ -239,116 +253,180 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     );
   }
 
-  Widget _buildFormsTab() {
-    // Render static history list (forms applications)
-    final mockFormSubmissions = [
-      {
-        'title': 'ऋण योजना आवेदन फ़ॉर्म',
-        'desc': 'व्यवसाय ऋण सहायता के लिए आवेदन फ़ॉर्म',
-        'date': '28/06/2026',
-        'status': 'प्राप्त हुआ',
-        'color': ThemeConfig.info,
-      },
-      {
-        'title': 'प्रतिभाशाली छात्र छात्रवृत्ति योजना',
-        'desc': 'उच्च शिक्षा प्रोत्साहन हेतु छात्रवृत्ति फ़ॉर्म',
-        'date': '15/05/2026',
-        'status': 'समीक्षा जारी',
-        'color': ThemeConfig.warning,
-      }
-    ];
+  Future<void> _loadForms() async {
+    setState(() {
+      _formsLoading = true;
+      _formsError = false;
+    });
+    try {
+      final r = await ApiClient().dio.get('/api/v1/forms/responses/my', queryParameters: {'per_page': 50});
+      final items = (r.data['items'] as List? ?? []).cast<Map<String, dynamic>>();
+      if (!mounted) return;
+      setState(() {
+        _forms = items;
+        _formsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _formsError = true;
+        _formsLoading = false;
+      });
+    }
+  }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: mockFormSubmissions.length,
-      itemBuilder: (context, index) {
-        final form = mockFormSubmissions[index];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          color: ThemeConfig.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: ThemeConfig.divider),
+  Future<void> _loadHonours() async {
+    setState(() {
+      _honoursLoading = true;
+      _honoursError = false;
+    });
+    try {
+      final r = await ApiClient().dio.get('/api/v1/honours/my');
+      final items = (r.data as List? ?? []).cast<Map<String, dynamic>>();
+      if (!mounted) return;
+      setState(() {
+        _honours = items;
+        _honoursLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _honoursError = true;
+        _honoursLoading = false;
+      });
+    }
+  }
+
+  String _formatDate(dynamic raw) {
+    final d = raw is String ? DateTime.tryParse(raw)?.toLocal() : null;
+    return d == null ? '-' : '${d.day}/${d.month}/${d.year}';
+  }
+
+  Widget _buildRetry(String message, VoidCallback onRetry) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          TextButton(onPressed: onRetry, child: const Text('फिर से कोशिश करें')),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmpty(String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15, color: ThemeConfig.textSecondary),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubmissionCard({
+    required String title,
+    String? desc,
+    required String date,
+    required String status,
+    required Color color,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: ThemeConfig.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: ThemeConfig.divider),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(16),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (desc != null) ...[
+              const SizedBox(height: 4),
+              Text(desc, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12)),
+            ],
+            const SizedBox(height: 8),
+            Text('जमा तिथि: $date', style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
+          ],
+        ),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(6),
           ),
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(16),
-            title: Text(form['title'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 4),
-                Text(form['desc'] as String, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12)),
-                const SizedBox(height: 8),
-                Text('जमा तिथि: ${form['date']}', style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
-              ],
-            ),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: (form['color'] as Color).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                form['status'] as String,
-                style: TextStyle(color: form['color'] as Color, fontSize: 11, fontWeight: FontWeight.bold),
-              ),
-            ),
+          child: Text(
+            status,
+            style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold),
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFormsTab() {
+    if (_formsLoading) return const Center(child: CircularProgressIndicator());
+    if (_formsError) {
+      return _buildRetry('फ़ॉर्म आवेदन लोड नहीं हो सके।\nCould not load form submissions.', _loadForms);
+    }
+    if (_forms.isEmpty) {
+      return _buildEmpty('आपने अभी तक कोई फ़ॉर्म जमा नहीं किया है।\nNo form submissions yet.');
+    }
+    return RefreshIndicator(
+      onRefresh: _loadForms,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _forms.length,
+        itemBuilder: (context, index) {
+          final form = _forms[index];
+          return _buildSubmissionCard(
+            title: form['form_title']?.toString() ?? '-',
+            date: _formatDate(form['submitted_at']),
+            status: 'प्राप्त हुआ',
+            color: ThemeConfig.info,
+          );
+        },
+      ),
     );
   }
 
   Widget _buildHonoursTab() {
-    // Render static history list (honours applications)
-    final mockHonourSubmissions = [
-      {
-        'title': 'भामाशाह सम्मान आवेदन',
-        'desc': 'समाज कल्याण निधि में योगदान देने हेतु सम्मान श्रेणी',
-        'date': '10/06/2026',
-        'status': 'स्वीकृत',
-        'color': ThemeConfig.success,
-      }
-    ];
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: mockHonourSubmissions.length,
-      itemBuilder: (context, index) {
-        final honour = mockHonourSubmissions[index];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          color: ThemeConfig.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: ThemeConfig.divider),
-          ),
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(16),
-            title: Text(honour['title'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 4),
-                Text(honour['desc'] as String, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12)),
-                const SizedBox(height: 8),
-                Text('जमा तिथि: ${honour['date']}', style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
-              ],
-            ),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: (honour['color'] as Color).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                honour['status'] as String,
-                style: TextStyle(color: honour['color'] as Color, fontSize: 11, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-        );
-      },
+    if (_honoursLoading) return const Center(child: CircularProgressIndicator());
+    if (_honoursError) {
+      return _buildRetry('सम्मान आवेदन लोड नहीं हो सके।\nCould not load honour applications.', _loadHonours);
+    }
+    if (_honours.isEmpty) {
+      return _buildEmpty('आपका कोई सम्मान आवेदन नहीं है।\nNo honour applications yet.');
+    }
+    return RefreshIndicator(
+      onRefresh: _loadHonours,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _honours.length,
+        itemBuilder: (context, index) {
+          final honour = _honours[index];
+          final isBhamashah = honour['type'] == 'bhamashah';
+          final status = honour['status']?.toString() ?? 'pending';
+          final (label, color) = switch (status) {
+            'approved' => ('स्वीकृत', ThemeConfig.success),
+            'rejected' => ('अस्वीकृत', ThemeConfig.error),
+            _ => ('लंबित', ThemeConfig.warning),
+          };
+          return _buildSubmissionCard(
+            title: isBhamashah ? 'भामाशाह सम्मान आवेदन' : 'प्रतिभा सम्मान आवेदन',
+            desc: honour['name']?.toString(),
+            date: _formatDate(honour['created_at']),
+            status: label,
+            color: color,
+          );
+        },
+      ),
     );
   }
 
