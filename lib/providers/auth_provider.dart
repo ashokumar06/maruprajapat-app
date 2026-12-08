@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 import '../services/api_client.dart';
+import '../services/firebase_service.dart';
 import '../models/user_model.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -20,6 +22,7 @@ class AuthProvider extends ChangeNotifier {
     : _authService = authService ?? AuthService() {
     _authService.authStateChanges.listen((User? user) {
       if (user != null) {
+        unawaited(FirebaseService().resubscribeToAllTopics());
         _fetchUserProfile();
       } else {
         _currentUserModel = null;
@@ -76,6 +79,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> signOut() async {
     _setLoading(true);
     try {
+      await FirebaseService().unsubscribeFromAllTopics();
       await _authService.signOut();
     } catch (e) {
       _setError(e.toString());

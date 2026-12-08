@@ -23,6 +23,12 @@ class FirebaseService {
   late final FirebaseMessaging _messaging;
   late final FirebaseAnalytics _analytics;
 
+  static const List<String> _topics = [
+    'all_members',
+    'all_users',
+    'blood_requests',
+  ];
+
   Future<void> init() async {
     // 1. Initialize Firebase Core
     await Firebase.initializeApp();
@@ -81,10 +87,42 @@ class FirebaseService {
 
     // Subscribe to common notification channels/topics
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-      await _messaging.subscribeToTopic('all_members');
-      await _messaging.subscribeToTopic('all_users');
-      await _messaging.subscribeToTopic('blood_requests');
+      for (final topic in _topics) {
+        await _messaging.subscribeToTopic(topic);
+      }
     }
+  }
+
+  // Re-subscribe after login when permission already granted. Never throws.
+  Future<void> resubscribeToAllTopics() async {
+    try {
+      final settings = await _messaging.getNotificationSettings();
+      if (settings.authorizationStatus != AuthorizationStatus.authorized) {
+        return;
+      }
+      await Future.wait(_topics.map(_messaging.subscribeToTopic));
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('FCM resubscribe failed: $e');
+      }
+    }
+  }
+
+  // Unsubscribe from all topics on logout. Never throws.
+  Future<void> unsubscribeFromAllTopics() async {
+    Future<void> unsubscribe(String topic) async {
+      try {
+        await _messaging
+            .unsubscribeFromTopic(topic)
+            .timeout(const Duration(seconds: 5));
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('FCM unsubscribe "$topic" failed: $e');
+        }
+      }
+    }
+
+    await Future.wait(_topics.map(unsubscribe));
   }
 
   // Optimize Firestore reads with cache-first option
