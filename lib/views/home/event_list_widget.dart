@@ -42,6 +42,11 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
   DateTime? _filterToDate;
   String? _filterType;
 
+  bool get _hasActiveFilters =>
+      _filterFromDate != null ||
+      _filterToDate != null ||
+      (_filterType != null && _filterType != 'all');
+
   @override
   void initState() {
     super.initState();
@@ -512,14 +517,30 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
             SizedBox(height: MediaQuery.of(context).size.height * 0.2),
             Center(
               child: Text(
-                _searchQuery.isNotEmpty
-                    ? 'खोज से मेल खाता कोई कार्यक्रम नहीं मिला।'
-                    : (tabIndex == 0
-                        ? 'कोई आगामी कार्यक्रम नहीं है।'
-                        : 'कोई बीते कार्यक्रम नहीं हैं।'),
+                _hasActiveFilters
+                    ? 'लागू फ़िल्टर से मेल खाता कोई कार्यक्रम नहीं मिला।'
+                    : _searchQuery.isNotEmpty
+                        ? 'खोज से मेल खाता कोई कार्यक्रम नहीं मिला।'
+                        : (tabIndex == 0
+                            ? 'कोई आगामी कार्यक्रम नहीं है।'
+                            : 'कोई बीते कार्यक्रम नहीं हैं।'),
+                textAlign: TextAlign.center,
                 style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
             ),
+            if (_hasActiveFilters)
+              Center(
+                child: TextButton(
+                  onPressed: () {
+                    setState(() {
+                      _filterFromDate = null;
+                      _filterToDate = null;
+                      _filterType = null;
+                    });
+                  },
+                  child: const Text('फ़िल्टर हटाएँ'),
+                ),
+              ),
           ],
         ),
       );
