@@ -17,14 +17,10 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   
-  List<dynamic> _myCommunities = [];
-  List<dynamic> _allCommunities = [];
-  List<dynamic> _pendingRequests = [];
-  
-  bool _isLoadingMy = false;
-  bool _isLoadingAll = false;
-  bool _isLoadingRequests = false;
-  
+  final _myCommunities = _CommunityList();
+  final _allCommunities = _CommunityList();
+  final _pendingRequests = _CommunityList();
+
   String _searchQuery = "";
   String? _selectedCategory;
   
@@ -131,7 +127,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
         _searchQuery = _searchController.text;
       });
       if (_tabLength == 1 || _tabController.index == 1) {
-        _fetchAllCommunities();
+        _fetchAllCommunities(clearItems: true);
       }
     });
 
@@ -151,59 +147,72 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     super.dispose();
   }
 
-  Future<void> _fetchMyCommunities() async {
-    setState(() => _isLoadingMy = true);
-    try {
-      final response = await ApiClient().dio.get('/api/v1/communities/my');
-      if (response.data != null && response.data['items'] != null) {
-        setState(() {
-          _myCommunities = response.data['items'];
-        });
-      }
-    } catch (e) {
-      debugPrint("Error fetching my communities: $e");
-    } finally {
-      setState(() => _isLoadingMy = false);
-    }
-  }
+  Future<void> _fetchMyCommunities() =>
+      _fetchCommunities(_myCommunities, '/api/v1/communities/my');
 
-  Future<void> _fetchAllCommunities() async {
-    setState(() => _isLoadingAll = true);
-    try {
-      final categoryFilter = (_selectedCategory == null || _selectedCategory == 'सभी') ? null : _selectedCategory;
-      final response = await ApiClient().dio.get(
+  Future<void> _fetchAllCommunities({bool clearItems = false}) =>
+      _fetchCommunities(
+        _allCommunities,
         '/api/v1/communities/',
+        clearItems: clearItems,
         queryParameters: {
           if (_searchQuery.isNotEmpty) 'query': _searchQuery,
-          if (categoryFilter != null) 'category': categoryFilter,
+          if (_selectedCategory != null && _selectedCategory != 'सभी')
+            'category': _selectedCategory,
         },
       );
-      if (response.data != null && response.data['items'] != null) {
-        setState(() {
-          _allCommunities = response.data['items'];
-        });
-      }
+
+  Future<void> _fetchPendingRequests() =>
+      _fetchCommunities(_pendingRequests, '/api/v1/communities/requests');
+
+  Future<void> _fetchCommunities(
+    _CommunityList list,
+    String path, {
+    bool clearItems = false,
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final request = ++list.request;
+    setState(() {
+      list.isLoading = true;
+      list.hasError = false;
+      if (clearItems) list.items = [];
+    });
+
+    try {
+      final response = await ApiClient().dio.get(
+        path,
+        queryParameters: queryParameters,
+      );
+      final items = response.data['items'] as List<dynamic>;
+      if (!mounted || request != list.request) return;
+      setState(() {
+        list.items = items;
+        list.isLoading = false;
+      });
     } catch (e) {
-      debugPrint("Error fetching all communities: $e");
-    } finally {
-      setState(() => _isLoadingAll = false);
+      if (!mounted || request != list.request) return;
+      setState(() {
+        list.hasError = true;
+        list.isLoading = false;
+      });
     }
   }
 
-  Future<void> _fetchPendingRequests() async {
-    setState(() => _isLoadingRequests = true);
-    try {
-      final response = await ApiClient().dio.get('/api/v1/communities/requests');
-      if (response.data != null && response.data['items'] != null) {
-        setState(() {
-          _pendingRequests = response.data['items'];
-        });
-      }
-    } catch (e) {
-      debugPrint("Error fetching pending requests: $e");
-    } finally {
-      setState(() => _isLoadingRequests = false);
-    }
+  Widget _buildLoadError(bool isEnglish, VoidCallback retry) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        children: [
+          Text(isEnglish
+              ? 'Could not load this list.'
+              : 'यह सूची लोड नहीं हो सकी।'),
+          TextButton(
+            onPressed: retry,
+            child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _joinCommunity(int id) async {
@@ -301,21 +310,23 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                 _buildBannerCard(isEnglish),
                 const SizedBox(height: 20),
                 Text(
-                  isEnglish ? 'My Communities (${_myCommunities.length})' : 'मेरे समुदाय (${_myCommunities.length})',
+                  isEnglish ? 'My Communities (${_myCommunities.items.length})' : 'मेरे समुदाय (${_myCommunities.items.length})',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
                 ),
               ],
             ),
           ),
-          if (_isLoadingMy && _myCommunities.isEmpty)
+          if (_myCommunities.hasError)
+            _buildLoadError(isEnglish, _fetchMyCommunities),
+          if (_myCommunities.isLoading && _myCommunities.items.isEmpty)
             const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
-          else if (_myCommunities.isEmpty)
+          else if (_myCommunities.items.isEmpty && !_myCommunities.hasError)
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: _buildEmptyState(isEnglish ? 'You are not in any communities yet.' : 'आप अभी तक किसी समुदाय में शामिल नहीं हैं।'),
             )
           else
-            ..._myCommunities.map((c) => _buildCommunityCard(c, isEnglish, isMy: true)),
+            ..._myCommunities.items.map((c) => _buildCommunityCard(c, isEnglish, isMy: true)),
         ],
       ),
     );
@@ -365,7 +376,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                     setState(() {
                       _selectedCategory = cat;
                     });
-                    _fetchAllCommunities();
+                    _fetchAllCommunities(clearItems: true);
                   },
                   itemBuilder: (context) {
                     return _categories.map((cat) {
@@ -379,16 +390,20 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
               ],
             ),
           ),
+          if (_allCommunities.hasError)
+            _buildLoadError(isEnglish, _fetchAllCommunities),
           Expanded(
-            child: _isLoadingAll && _allCommunities.isEmpty
+            child: _allCommunities.isLoading && _allCommunities.items.isEmpty
                 ? const Center(child: CircularProgressIndicator())
-                : _allCommunities.isEmpty
-                    ? _buildEmptyState(isEnglish ? 'No communities found.' : 'कोई समुदाय नहीं मिला।')
+                : _allCommunities.items.isEmpty
+                    ? _allCommunities.hasError
+                        ? const SizedBox.shrink()
+                        : _buildEmptyState(isEnglish ? 'No communities found.' : 'कोई समुदाय नहीं मिला।')
                     : ListView.builder(
                         padding: EdgeInsets.zero,
-                        itemCount: _allCommunities.length,
+                        itemCount: _allCommunities.items.length,
                         itemBuilder: (context, index) {
-                          final c = _allCommunities[index];
+                          final c = _allCommunities.items[index];
                           return _buildCommunityCard(c, isEnglish, isMy: false);
                         },
                       ),
@@ -401,15 +416,28 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   Widget _buildRequestsTab(bool isEnglish) {
     return RefreshIndicator(
       onRefresh: _fetchPendingRequests,
-      child: _isLoadingRequests && _pendingRequests.isEmpty
+      child: Column(
+        children: [
+          if (_pendingRequests.hasError)
+            _buildLoadError(isEnglish, _fetchPendingRequests),
+          Expanded(child: _buildRequestList(isEnglish)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRequestList(bool isEnglish) {
+    return _pendingRequests.isLoading && _pendingRequests.items.isEmpty
           ? const Center(child: CircularProgressIndicator())
-          : _pendingRequests.isEmpty
-              ? _buildEmptyState(isEnglish ? 'No pending approval requests.' : 'कोई लंबित स्वीकृति अनुरोध नहीं है।')
+          : _pendingRequests.items.isEmpty
+              ? _pendingRequests.hasError
+                  ? const SizedBox.shrink()
+                  : _buildEmptyState(isEnglish ? 'No pending approval requests.' : 'कोई लंबित स्वीकृति अनुरोध नहीं है।')
               : ListView.builder(
                   padding: const EdgeInsets.all(16.0),
-                  itemCount: _pendingRequests.length,
+                  itemCount: _pendingRequests.items.length,
                   itemBuilder: (context, index) {
-                    final c = _pendingRequests[index];
+                    final c = _pendingRequests.items[index];
                     return Card(
                       color: Colors.white,
                       margin: const EdgeInsets.only(bottom: 12),
@@ -485,8 +513,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                       ),
                     );
                   },
-                ),
-    );
+                );
   }
 
   Widget _buildBannerCard(bool isEnglish) {
@@ -760,4 +787,11 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
       ),
     );
   }
+}
+
+class _CommunityList {
+  List<dynamic> items = [];
+  bool isLoading = false;
+  bool hasError = false;
+  int request = 0;
 }
