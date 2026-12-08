@@ -66,6 +66,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
       return RefreshIndicator(
         onRefresh: provider.fetchTemples,
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: const [
             SizedBox(height: 160),
             Center(child: Text('अभी कोई मन्दिर सूचीबद्ध नहीं है।')),
@@ -77,6 +78,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
     return RefreshIndicator(
       onRefresh: provider.fetchTemples,
       child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         itemCount: provider.temples.length + 1,
         itemBuilder: (context, index) {
