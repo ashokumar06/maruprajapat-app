@@ -365,13 +365,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       });
 
       final response = await dio.post('/api/v1/upload/image', data: formData);
-      if (response.statusCode == 200 && response.data != null) {
-        return response.data['url'];
+      final data = response.data;
+      if (response.statusCode == 200 && data is Map && data['success'] == true) {
+        final url = data['url'];
+        if (url is String && url.trim().isNotEmpty) {
+          return url.trim();
+        }
       }
     } catch (e) {
       print('Error uploading image: $e');
     } finally {
-      setState(() => _isUploadingImage = false);
+      if (mounted) {
+        setState(() => _isUploadingImage = false);
+      }
     }
     return null;
   }
@@ -753,12 +759,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('फोटो अपलोड करने में विफल'),
+                content: Text('फोटो अपलोड नहीं हो सका। कृपया फिर से कोशिश करें।'),
                 backgroundColor: ThemeConfig.error,
               ),
             );
           }
-          setState(() => _isSubmitting = false);
           return;
         }
       }
