@@ -173,11 +173,11 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     
     setState(() => _isSubmitting = true);
     final provider = context.read<HonoursProvider>();
-    bool success = false;
+    String? saveError;
     
     if (widget.isBhamashah) {
       if (_isEditMode) {
-        success = await provider.updateBhamashah(widget.editBhamashah!.id, {
+        saveError = await provider.updateBhamashah(widget.editBhamashah!.id, {
         'name': _nameCtrl.text,
         'father_husband_name': _fatherNameCtrl.text,
         'dob': _dobCtrl.text,
@@ -190,7 +190,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         'details': _detailsCtrl.text,
       });
       } else {
-        success = await provider.applyBhamashah({
+        saveError = await provider.applyBhamashah({
           'name': _nameCtrl.text,
           'father_husband_name': _fatherNameCtrl.text,
           'dob': _dobCtrl.text,
@@ -205,7 +205,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       }
     } else {
       if (_isEditMode) {
-        success = await provider.updatePratibha(widget.editPratibha!.id, {
+        saveError = await provider.updatePratibha(widget.editPratibha!.id, {
           'name': _nameCtrl.text,
           'father_husband_name': _fatherNameCtrl.text,
           'dob': _dobCtrl.text,
@@ -223,7 +223,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'details': _detailsCtrl.text,
         });
       } else {
-        success = await provider.applyPratibha({
+        saveError = await provider.applyPratibha({
           'name': _nameCtrl.text,
           'father_husband_name': _fatherNameCtrl.text,
           'dob': _dobCtrl.text,
@@ -243,7 +243,8 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       }
     }
 
-    if (success && mounted) {
+    if (!mounted) return;
+    if (saveError == null) {
       var shareFeedback = '';
       if (widget.isAdminOrMember && !_isEditMode) {
         final wantToPost = await showDialog<bool>(
@@ -287,10 +288,13 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           ),
         );
       }
-    } else if (mounted) {
+    } else {
       setState(() => _isSubmitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('विफल रहा। पुनः प्रयास करें।'), backgroundColor: ThemeConfig.error),
+        SnackBar(
+          content: Text(saveError),
+          backgroundColor: ThemeConfig.error,
+        ),
       );
     }
   }

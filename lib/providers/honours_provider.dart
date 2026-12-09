@@ -257,7 +257,7 @@ class HonoursProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> applyBhamashah(Map<String, dynamic> data) async {
+  Future<String?> applyBhamashah(Map<String, dynamic> data) async {
     try {
       final client = ApiClient().dio;
       final res = await client.post(
@@ -266,15 +266,15 @@ class HonoursProvider with ChangeNotifier {
       );
       if (res.statusCode == 201) {
         await refreshHonours();
-        return true;
+        return null;
       }
     } catch (e) {
-      debugPrint('Error applying bhamashah: $e');
+      return apiErrorText(e);
     }
-    return false;
+    return 'विफल रहा। पुनः प्रयास करें।';
   }
 
-  Future<bool> applyPratibha(Map<String, dynamic> data) async {
+  Future<String?> applyPratibha(Map<String, dynamic> data) async {
     try {
       final client = ApiClient().dio;
       final res = await client.post(
@@ -283,15 +283,15 @@ class HonoursProvider with ChangeNotifier {
       );
       if (res.statusCode == 201) {
         await refreshHonours();
-        return true;
+        return null;
       }
     } catch (e) {
-      debugPrint('Error applying pratibha: $e');
+      return apiErrorText(e);
     }
-    return false;
+    return 'विफल रहा। पुनः प्रयास करें।';
   }
 
-  Future<bool> updateBhamashah(int id, Map<String, dynamic> data) async {
+  Future<String?> updateBhamashah(int id, Map<String, dynamic> data) async {
     try {
       final client = ApiClient().dio;
       final res = await client.put(
@@ -300,12 +300,12 @@ class HonoursProvider with ChangeNotifier {
       );
       if (res.statusCode == 200) {
         await refreshHonours();
-        return true;
+        return null;
       }
     } catch (e) {
-      debugPrint('Error updating bhamashah: $e');
+      return apiErrorText(e);
     }
-    return false;
+    return 'विफल रहा। पुनः प्रयास करें।';
   }
 
   Future<String?> deleteBhamashah(int id) async {
@@ -322,7 +322,7 @@ class HonoursProvider with ChangeNotifier {
     return 'भामाशाह को हटा नहीं सके। फिर कोशिश करें।';
   }
 
-  Future<bool> updatePratibha(int id, Map<String, dynamic> data) async {
+  Future<String?> updatePratibha(int id, Map<String, dynamic> data) async {
     try {
       final client = ApiClient().dio;
       final res = await client.put(
@@ -331,12 +331,12 @@ class HonoursProvider with ChangeNotifier {
       );
       if (res.statusCode == 200) {
         await refreshHonours();
-        return true;
+        return null;
       }
     } catch (e) {
-      debugPrint('Error updating pratibha: $e');
+      return apiErrorText(e);
     }
-    return false;
+    return 'विफल रहा। पुनः प्रयास करें।';
   }
 
   Future<String?> deletePratibha(int id) async {
