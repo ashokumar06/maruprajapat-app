@@ -540,24 +540,32 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     if (loggedIn && provider.applicationsLoading && provider.applications.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (loggedIn && provider.applicationsError) {
-      return _buildRetry('छात्रवृत्ति आवेदन लोड नहीं हो सके।\nCould not load scholarship applications.', provider.fetchMyApplications);
-    }
+    const loadError =
+        'छात्रवृत्ति आवेदन लोड नहीं हो सके।\nCould not load scholarship applications.';
     if (!loggedIn || provider.applications.isEmpty) {
+      if (loggedIn && provider.applicationsError) {
+        return _buildRetry(loadError, provider.fetchMyApplications);
+      }
       return _buildEmpty(
         'आपका कोई छात्रवृत्ति आवेदन नहीं है।\nNo scholarship applications yet.',
         onRefresh: loggedIn ? provider.fetchMyApplications : null,
       );
     }
     final apps = provider.applications;
+    final errorRows = provider.applicationsError ? 1 : 0;
+    final showLoadMore = provider.hasMoreApplications && !provider.applicationsError;
     return RefreshIndicator(
       onRefresh: provider.fetchMyApplications,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
-        itemCount: apps.length + (provider.hasMoreApplications ? 1 : 0),
+        itemCount: errorRows + apps.length + (showLoadMore ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index == apps.length) {
+          if (index < errorRows) {
+            return _buildRetry(loadError, provider.fetchMyApplications);
+          }
+          final appIndex = index - errorRows;
+          if (appIndex == apps.length) {
             if (provider.applicationsLoadingMore) {
               return const Center(
                 child: Padding(
@@ -579,7 +587,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
               ),
             );
           }
-          final app = apps[index];
+          final app = apps[appIndex];
           final (label, color) = switch (app.status) {
             'approved' => ('स्वीकृत', ThemeConfig.success),
             'rejected' => ('अस्वीकृत', ThemeConfig.error),
