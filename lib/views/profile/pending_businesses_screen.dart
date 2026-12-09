@@ -125,6 +125,75 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     }
   }
 
+  Future<String?> _askRejectReason(BusinessModel business) async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('व्यवसाय अस्वीकृत करें?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('"${business.businessName}" लंबित सूची से हट जाएगा।'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              maxLength: 500,
+              maxLines: 3,
+              minLines: 1,
+              decoration: const InputDecoration(labelText: 'कारण (वैकल्पिक)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('रद्द करें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('अस्वीकृत करें'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return reason;
+  }
+
+  Future<void> _reject(BusinessModel business) async {
+    if (_isLoading || _isLoadingMore || _approving.contains(business.id)) return;
+    final reason = await _askRejectReason(business);
+    if (reason == null || !mounted || _approving.contains(business.id)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _approving.add(business.id));
+    try {
+      final response = await ApiClient().dio.patch(
+        '/api/v1/businesses/${business.id}/reject',
+        data: reason.isEmpty ? null : {'reason': reason},
+      );
+      if (!mounted) return;
+      if (response.statusCode == 200) {
+        setState(() => _items.removeWhere((b) => b.id == business.id));
+        messenger.showSnackBar(
+          SnackBar(content: Text('"${business.businessName}" अस्वीकृत किया गया')),
+        );
+      } else {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('अस्वीकृत नहीं हो सका। कृपया पुनः प्रयास करें।')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
+      }
+    } finally {
+      if (mounted) setState(() => _approving.remove(business.id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -251,21 +320,32 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
               Text(business.description!, style: const TextStyle(color: ThemeConfig.textPrimary)),
             ],
             const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: ElevatedButton.icon(
-                onPressed: isApproving || _isLoading || _isLoadingMore
-                    ? null
-                    : () => _approve(business),
-                icon: isApproving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.check),
-                label: const Text('अनुमोदित करें'),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: isApproving || _isLoading || _isLoadingMore
+                      ? null
+                      : () => _reject(business),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  icon: const Icon(Icons.close),
+                  label: const Text('अस्वीकृत करें'),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  onPressed: isApproving || _isLoading || _isLoadingMore
+                      ? null
+                      : () => _approve(business),
+                  icon: isApproving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check),
+                  label: const Text('अनुमोदित करें'),
+                ),
+              ],
             ),
           ],
         ),
