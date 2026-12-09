@@ -182,7 +182,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final isAdmin = _isAdmin;
-    return Scaffold(
+    final scaffold = Scaffold(
       floatingActionButton: isAdmin
           ? FloatingActionButton(
               tooltip: isEnglish ? 'Add notice' : 'सूचना जोड़ें',
@@ -192,6 +192,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
           : null,
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        automaticallyImplyLeading: !_deleting,
         title: Text(
           isEnglish
               ? (widget.titleEn ?? 'Notices')
@@ -227,6 +228,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_deleting, child: scaffold);
   }
 
   Widget _buildPageStatus(bool isEnglish) {
