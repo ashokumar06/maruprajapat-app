@@ -45,9 +45,10 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        automaticallyImplyLeading: !_isSending,
         title: const Text('सूचना भेजें', style: TextStyle(color: ThemeConfig.textPrimary)),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -84,5 +85,6 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_isSending, child: scaffold);
   }
 }
