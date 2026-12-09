@@ -35,6 +35,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   List<PostModel> _posts = [];
   
   bool _isLoadingDetails = true;
+  Object? _detailsError;
+  int _detailsRequestId = 0;
   bool _isLoadingPosts = true;
   int _eventsReloadKey = 0;
   bool _postsLoadFailed = false;
@@ -72,18 +74,27 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   Future<void> _fetchDetails() async {
-    setState(() => _isLoadingDetails = true);
+    if (!mounted) return;
+    final requestId = ++_detailsRequestId;
+    setState(() {
+      _isLoadingDetails = true;
+      _detailsError = null;
+    });
     try {
-      final response = await ApiClient().dio.get('/api/v1/communities/${widget.communityId}');
-      if (mounted && response.data != null) {
-        setState(() {
-          _community = response.data;
-        });
+      final response = await ApiClient().dio.get(
+        '/api/v1/communities/${widget.communityId}',
+      );
+      if (!mounted || requestId != _detailsRequestId) return;
+      if (response.data == null) {
+        throw StateError('Missing community details');
       }
-    } catch (e) {
-      debugPrint("Error fetching community details: $e");
+      setState(() => _community = response.data);
+    } catch (error) {
+      if (mounted && requestId == _detailsRequestId) {
+        setState(() => _detailsError = error);
+      }
     } finally {
-      if (mounted) {
+      if (mounted && requestId == _detailsRequestId) {
         setState(() => _isLoadingDetails = false);
       }
     }
@@ -155,9 +166,30 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     }
   }
 
+  String? _detailsErrorMessage(bool isEnglish) {
+    final error = _detailsError;
+    if (error == null) return null;
+    if (error is DioException) {
+      switch (error.type) {
+        case DioExceptionType.connectionError:
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          return isEnglish
+              ? 'Check your internet connection and try again.'
+              : 'अपना इंटरनेट कनेक्शन जांचें और फिर से कोशिश करें।';
+        default:
+          break;
+      }
+    }
+    return apiServerErrorText(error) ??
+        (isEnglish ? 'Failed to load details' : 'विवरण लोड करने में विफल');
+  }
+
   @override
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final detailsErrorMessage = _detailsErrorMessage(isEnglish);
     if (_isLoadingDetails && _community == null) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -171,9 +203,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(isEnglish
+              Text(detailsErrorMessage ?? (isEnglish
                   ? 'Failed to load details'
-                  : 'विवरण लोड करने में विफल'),
+                  : 'विवरण लोड करने में विफल')),
               TextButton(
                 onPressed: _fetchDetails,
                 child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
@@ -231,6 +263,16 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         child: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) {
             return [
+              if (detailsErrorMessage != null)
+                SliverToBoxAdapter(
+                  child: ListTile(
+                    title: Text(detailsErrorMessage),
+                    trailing: TextButton(
+                      onPressed: _fetchDetails,
+                      child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+                    ),
+                  ),
+                ),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
