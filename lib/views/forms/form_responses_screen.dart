@@ -1,0 +1,236 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import '../../config/theme_config.dart';
+import '../../services/api_client.dart';
+
+/// Admin-only list of submitted responses for one form.
+class FormResponsesScreen extends StatefulWidget {
+  final int formId;
+  final String title;
+
+  const FormResponsesScreen({super.key, required this.formId, required this.title});
+
+  @override
+  State<FormResponsesScreen> createState() => _FormResponsesScreenState();
+}
+
+class _FormResponsesScreenState extends State<FormResponsesScreen> {
+  static const int _perPage = 20;
+
+  List<Map<String, dynamic>> _items = [];
+  bool _isLoading = true;
+  bool _isLoadingMore = false;
+  String? _error;
+  int _page = 1;
+  int _totalPages = 1;
+  int _total = 0;
+  int _request = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  String _errorDetail(Object e, String fallback) {
+    if (e is DioException) {
+      final data = e.response?.data;
+      if (data is Map && data['detail'] is String) return data['detail'] as String;
+    }
+    return fallback;
+  }
+
+  List<Map<String, dynamic>> _parseItems(dynamic data) {
+    final raw = data is Map ? data['items'] : null;
+    return (raw is List ? raw : const [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<Response<dynamic>> _fetch(int page) => ApiClient().dio.get(
+        '/api/v1/forms/${widget.formId}/responses',
+        queryParameters: {'page': page, 'per_page': _perPage},
+      );
+
+  Future<void> _load() async {
+    final request = ++_request;
+    setState(() {
+      _isLoading = true;
+      _isLoadingMore = false;
+      _error = null;
+    });
+    try {
+      final r = await _fetch(1);
+      final data = r.data;
+      if (!mounted || request != _request) return;
+      setState(() {
+        _items = _parseItems(data);
+        _page = 1;
+        _totalPages = (data is Map ? (data['total_pages'] as num?)?.toInt() : null) ?? 1;
+        _total = (data is Map ? (data['total'] as num?)?.toInt() : null) ?? _items.length;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _error = _errorDetail(e, 'जवाब लोड नहीं हो सके।\nCould not load responses.');
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_isLoading || _isLoadingMore || _page >= _totalPages) return;
+    final request = _request;
+    setState(() => _isLoadingMore = true);
+    try {
+      final r = await _fetch(_page + 1);
+      final data = r.data;
+      if (!mounted || request != _request) return;
+      final seen = _items.map((e) => e['id']).toSet();
+      setState(() {
+        _items = [..._items, ..._parseItems(data).where((e) => !seen.contains(e['id']))];
+        _page += 1;
+        _totalPages = (data is Map ? (data['total_pages'] as num?)?.toInt() : null) ?? _totalPages;
+        _isLoadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted || request != _request) return;
+      setState(() => _isLoadingMore = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('और जवाब लोड नहीं हो सके। Could not load more.')),
+      );
+    }
+  }
+
+  String _formatDate(dynamic raw) {
+    final d = raw is String ? DateTime.tryParse(raw)?.toLocal() : null;
+    return d == null ? '-' : '${d.day}/${d.month}/${d.year}';
+  }
+
+  String _formatValue(dynamic v) {
+    if (v == null) return '-';
+    if (v is List) return v.isEmpty ? '-' : v.map((e) => e?.toString() ?? '').join(', ');
+    final s = v.toString().trim();
+    return s.isEmpty ? '-' : s;
+  }
+
+  Widget _buildCard(Map<String, dynamic> item) {
+    final name = item['user_name']?.toString();
+    final userId = item['user_id'];
+    final answers = item['answers'] is Map ? Map<String, dynamic>.from(item['answers'] as Map) : <String, dynamic>{};
+    final files = item['file_urls'] is Map ? Map<String, dynamic>.from(item['file_urls'] as Map) : <String, dynamic>{};
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: ThemeConfig.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: ThemeConfig.divider),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              (name == null || name.isEmpty) ? 'उपयोगकर्ता #$userId' : '$name (#$userId)',
+              style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+            ),
+            const SizedBox(height: 4),
+            Text('जमा तिथि: ${_formatDate(item['submitted_at'])}',
+                style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
+            const Divider(color: ThemeConfig.divider),
+            if (answers.isEmpty && files.isEmpty)
+              const Text('कोई जवाब नहीं', style: TextStyle(color: ThemeConfig.textSecondary)),
+            for (final entry in [...answers.entries, ...files.entries])
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(entry.key, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12)),
+                    SelectableText(_formatValue(entry.value),
+                        style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 14)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!, textAlign: TextAlign.center),
+              TextButton(onPressed: _load, child: const Text('फिर से कोशिश करें')),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: const CustomScrollView(
+          physics: AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Text(
+                  'अभी तक कोई जवाब नहीं आया।\nNo responses yet.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 15, color: ThemeConfig.textSecondary),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: _items.length + (_page < _totalPages ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= _items.length) {
+            return Center(
+              child: _isLoadingMore
+                  ? const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator())
+                  : TextButton(onPressed: _loadMore, child: const Text('और देखें / Load more')),
+            );
+          }
+          return _buildCard(_items[index]);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ThemeConfig.background,
+      appBar: AppBar(
+        title: Text(
+          _isLoading || _error != null ? widget.title : '${widget.title} ($_total)',
+          style: const TextStyle(color: ThemeConfig.textPrimary),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
+      ),
+      body: _buildBody(),
+    );
+  }
+}

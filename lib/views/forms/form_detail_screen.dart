@@ -1,7 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
+import 'form_responses_screen.dart';
 
 class _FormField {
   final int id;
@@ -366,6 +369,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? 'guest').toLowerCase();
+    final isAdmin = role == 'admin' || role == 'superadmin';
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
@@ -373,6 +378,21 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         title: Text(widget.title, style: const TextStyle(color: ThemeConfig.textPrimary)),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          if (isAdmin)
+            IconButton(
+              tooltip: 'जवाब / Responses',
+              icon: const Icon(Icons.list_alt, color: ThemeConfig.textPrimary),
+              onPressed: _isSubmitting
+                  ? null
+                  : () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => FormResponsesScreen(formId: widget.formId, title: widget.title),
+                        ),
+                      ),
+            ),
+        ],
       ),
       body: _buildBody(),
     );
