@@ -8,6 +8,7 @@ import '../../providers/news_provider.dart';
 import '../../providers/home_provider.dart';
 import 'package:provider/provider.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_location_link.dart';
@@ -202,8 +203,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('टिप्पणी जोड़ने में विफल'),
+        SnackBar(
+          content: Text(apiServerErrorText(e) ?? 'टिप्पणी जोड़ने में विफल'),
           backgroundColor: ThemeConfig.error,
         ),
       );

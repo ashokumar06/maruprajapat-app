@@ -7,6 +7,7 @@ import '../../providers/news_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/post_model.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_location_link.dart';
@@ -1044,8 +1045,8 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('टिप्पणी जोड़ने में त्रुटि'),
+        SnackBar(
+          content: Text(apiServerErrorText(e) ?? 'टिप्पणी जोड़ने में त्रुटि'),
           backgroundColor: ThemeConfig.error,
         ),
       );
