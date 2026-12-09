@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key});
@@ -37,6 +39,26 @@ class _CommunityScreenState extends State<CommunityScreen> {
       ])
         key: data[key] as int,
     };
+  }
+
+  String _statsErrorMessage(Object? error, bool isEnglish) {
+    if (error is DioException) {
+      switch (error.type) {
+        case DioExceptionType.connectionError:
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          return isEnglish
+              ? 'Check your internet connection and try again.'
+              : 'अपना इंटरनेट कनेक्शन जांचें और फिर से कोशिश करें।';
+        default:
+          final detail = apiServerErrorText(error);
+          if (detail != null) return detail;
+      }
+    }
+    return isEnglish
+        ? 'Could not load community statistics.'
+        : 'समाज के आंकड़े लोड नहीं हो सके।';
   }
 
   @override
@@ -211,9 +233,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         return Column(
                           children: [
                             Text(
-                              isEnglish
-                                  ? 'Could not load community statistics.'
-                                  : 'समाज के आंकड़े लोड नहीं हो सके।',
+                              _statsErrorMessage(snapshot.error, isEnglish),
                               textAlign: TextAlign.center,
                             ),
                             TextButton(
