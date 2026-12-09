@@ -1013,24 +1013,37 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     });
     try {
       final dio = ApiClient().dio;
-      final response = await dio.get(
-        '/api/v1/posts/${widget.post.id}/comments?page=1&per_page=50',
-      );
-      if (!mounted || requestId != _commentRequestId) return;
-      if (response.statusCode == 200 && response.data != null) {
-        setState(() {
-          _comments.clear();
-          _comments.addAll(response.data['items'] ?? []);
-        });
-      } else {
-        throw const FormatException('Invalid comments response');
-      }
-    } catch (e) {
+      final comments = <dynamic>[];
+      var page = 1;
+      int totalPages;
+      do {
+        final response = await dio.get(
+          '/api/v1/posts/${widget.post.id}/comments',
+          queryParameters: {'page': page, 'per_page': 50},
+        );
+        if (!mounted || requestId != _commentRequestId) return;
+        final items = response.data?['items'] as List<dynamic>?;
+        final responseTotalPages = response.data?['total_pages'] as int?;
+        if (response.statusCode != 200 ||
+            items == null ||
+            responseTotalPages == null) {
+          throw const FormatException('Invalid comments response');
+        }
+        comments.addAll(items);
+        totalPages = responseTotalPages;
+        page++;
+      } while (page <= totalPages);
+      setState(() {
+        _comments
+          ..clear()
+          ..addAll(comments);
+      });
+    } catch (error) {
       if (!mounted || requestId != _commentRequestId) return;
       setState(() {
-        _error = e.toString();
+        _error = apiServerErrorText(error) ??
+            _t(context, 'टिप्पणियाँ लोड नहीं हो सकीं।', 'Could not load comments.');
       });
-      print('Error fetching comments: $e');
     } finally {
       if (mounted && requestId == _commentRequestId) {
         setState(() => _isLoading = false);
@@ -1111,6 +1124,21 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
           ),
           const Divider(),
 
+          if (_error case final error?)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    error,
+                    style: const TextStyle(color: ThemeConfig.textSecondary),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _fetchComments,
+                  child: Text(_t(context, 'फिर से कोशिश करें', 'Retry')),
+                ),
+              ],
+            ),
           if (_isLoading && _comments.isEmpty)
             const SizedBox(
               height: 120,
@@ -1118,29 +1146,12 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                 child: CircularProgressIndicator(color: ThemeConfig.primary),
               ),
             )
-          else if (_comments.isEmpty)
-            SizedBox(
+          else if (_comments.isEmpty && _error == null)
+            const SizedBox(
               height: 120,
-              child: Center(
-                child: _error != null
-                    ? Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            _t(context, 'टिप्पणियाँ लोड नहीं हो सकीं।', 'Could not load comments.'),
-                            style: const TextStyle(color: ThemeConfig.textSecondary),
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: _fetchComments,
-                            child: Text(_t(context, 'फिर से कोशिश करें', 'Retry')),
-                          ),
-                        ],
-                      )
-                    : const Text('कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!'),
-              ),
+              child: Center(child: Text('कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!')),
             )
-          else
+          else if (_comments.isNotEmpty)
             SizedBox(
               height: 250,
               child: ListView.builder(
