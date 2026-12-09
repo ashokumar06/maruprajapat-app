@@ -15,6 +15,7 @@ class AdminApprovalsScreen extends StatefulWidget {
 class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final List<dynamic> _pendingList = [];
+  final List<dynamic> _correctionList = [];
   final List<dynamic> _approvedList = [];
   final List<dynamic> _rejectedList = [];
   final Set<int> _expandedCardIds = {};
@@ -29,7 +30,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _fetchRequests();
   }
 
@@ -52,6 +53,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         _totalPages = 0;
         _loadedRequestIds.clear();
         _pendingList.clear();
+        _correctionList.clear();
         _approvedList.clear();
         _rejectedList.clear();
       } else {
@@ -83,6 +85,8 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         final status = item['status'];
         if (status == 'pending') {
           _pendingList.add(item);
+        } else if (status == 'correction_needed') {
+          _correctionList.add(item);
         } else if (status == 'approved') {
           _approvedList.add(item);
         } else {
@@ -533,13 +537,15 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         ],
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true,
           labelColor: ThemeConfig.primary,
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
           tabs: [
             Tab(text: isEnglish ? 'Pending' : 'लंबित'),
+            Tab(text: isEnglish ? 'Needs correction' : 'सुधार आवश्यक'),
             Tab(text: isEnglish ? 'Approved' : 'स्वीकृत'),
-            Tab(text: isEnglish ? 'Rejected/Correction' : 'अस्वीकार/सुधार'),
+            Tab(text: isEnglish ? 'Rejected' : 'अस्वीकृत'),
           ],
         ),
       ),
@@ -580,6 +586,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
             controller: _tabController,
             children: [
               _buildList(_pendingList, isEnglish),
+              _buildList(_correctionList, isEnglish),
               _buildList(_approvedList, isEnglish),
               _buildList(_rejectedList, isEnglish),
             ],
