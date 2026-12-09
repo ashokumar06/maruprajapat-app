@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
 import '../../models/event_model.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import 'create_event_screen.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 
@@ -92,12 +93,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
 
     try {
       await ApiClient().dio.delete('/api/v1/events/${event.id}');
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       setState(() => _isDeleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('इवेंट डिलीट नहीं हो सका। फिर कोशिश करें।'),
+        SnackBar(
+          content: Text(apiErrorText(error)),
         ),
       );
       return;
