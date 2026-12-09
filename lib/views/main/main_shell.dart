@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../config/theme_config.dart';
 
 import '../home/home_screen.dart';
@@ -110,10 +111,21 @@ class _MainShellState extends State<MainShell> {
                 onTap: () async {
                   final url = Uri.parse('https://avirastra.com');
                   try {
-                    await launchUrl(url, mode: LaunchMode.externalApplication);
-                  } catch (e) {
-                    debugPrint('Could not launch URL: $e');
+                    if (await launchUrl(url,
+                        mode: LaunchMode.externalApplication)) {
+                      return;
+                    }
+                  } on PlatformException {
+                    // Some platforms throw when no browser can open the link.
                   }
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(isEnglish
+                          ? 'Could not open the sponsor website.'
+                          : 'प्रायोजक की वेबसाइट नहीं खुल सकी।'),
+                    ),
+                  );
                 },
                 child: AnimatedPadding(
                   duration: const Duration(milliseconds: 200),
