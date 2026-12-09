@@ -263,6 +263,13 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_isCancelling && !_isUpdatingStatus,
+      child: _buildScaffold(),
+    );
+  }
+
+  Widget _buildScaffold() {
     if (_isLoading) {
       return Scaffold(
         backgroundColor: ThemeConfig.background,
