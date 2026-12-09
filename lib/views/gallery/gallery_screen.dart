@@ -192,6 +192,33 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
+  String _emptyMessage() {
+    if (_hasMore) {
+      return _isEnglish
+          ? 'No photos to show yet. Load more to continue.'
+          : 'अभी दिखाने के लिए कोई फ़ोटो नहीं है। आगे देखने के लिए और फ़ोटो लोड करें।';
+    }
+    if (_searchQuery.trim().isNotEmpty) {
+      return _isEnglish
+          ? 'No photos match your search.'
+          : 'आपकी खोज से मेल खाने वाली कोई फ़ोटो नहीं मिली।';
+    }
+    return _isEnglish ? 'No photos found' : 'कोई फोटो नहीं मिली';
+  }
+
+  Widget _buildEmptyMessage() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          _emptyMessage(),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: ThemeConfig.textSecondary),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody() {
     if (_isLoading && _items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
@@ -238,15 +265,13 @@ class _GalleryScreenState extends State<GalleryScreen> {
               ),
             ),
           if (items.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Text(
-                  _isEnglish ? 'No photos found' : 'कोई फोटो नहीं मिली',
-                  style: const TextStyle(color: ThemeConfig.textSecondary),
-                ),
-              ),
-            )
+            if (_hasMore)
+              SliverToBoxAdapter(child: _buildEmptyMessage())
+            else
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _buildEmptyMessage(),
+              )
           else
             SliverPadding(
               padding: const EdgeInsets.all(12),
