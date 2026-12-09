@@ -168,12 +168,22 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     var draftToDate = _filterToDate;
     var draftType = _filterType;
     var typeResetCount = 0;
-    final firstFilterDate = DateTime(2025);
-    final lastFilterDate = DateTime(2030);
     final today = DateUtils.dateOnly(DateTime.now());
-    final defaultDate = today.isBefore(firstFilterDate)
-        ? firstFilterDate
-        : (today.isAfter(lastFilterDate) ? lastFilterDate : today);
+    var firstFilterDate = DateTime(2025);
+    var lastFilterDate = DateTime(2030);
+    for (final date in [
+      today,
+      ?draftFromDate,
+      ?draftToDate,
+      for (final event in _allEvents) ...[
+        event.startDate,
+        event.endDate ?? event.startDate,
+      ],
+    ]) {
+      final day = DateUtils.dateOnly(date);
+      if (day.isBefore(firstFilterDate)) firstFilterDate = day;
+      if (day.isAfter(lastFilterDate)) lastFilterDate = day;
+    }
 
     showModalBottomSheet<void>(
       context: context,
@@ -222,7 +232,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                           onTap: () async {
                             final picked = await showDatePicker(
                               context: context,
-                              initialDate: draftFromDate ?? draftToDate ?? defaultDate,
+                              initialDate: draftFromDate ?? draftToDate ?? today,
                               firstDate: firstFilterDate,
                               lastDate: draftToDate ?? lastFilterDate,
                             );
@@ -253,7 +263,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                           onTap: () async {
                             final picked = await showDatePicker(
                               context: context,
-                              initialDate: draftToDate ?? draftFromDate ?? defaultDate,
+                              initialDate: draftToDate ?? draftFromDate ?? today,
                               firstDate: draftFromDate ?? firstFilterDate,
                               lastDate: lastFilterDate,
                             );
