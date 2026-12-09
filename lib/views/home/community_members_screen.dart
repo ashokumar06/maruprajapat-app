@@ -320,72 +320,88 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                 ),
               ),
 
-              // Members List
+              if (_members.isNotEmpty &&
+                  _membersPage == 0 &&
+                  _membersLoadFailed)
+                _buildMembersPageStatus(isEnglish),
               Expanded(
-                child: _members.isEmpty
-                    ? _buildEmptyMembers(isEnglish)
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: _members.length + (_hasMoreMembers ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == _members.length) {
-                            return _buildMembersPageStatus(isEnglish);
-                          }
-                          final m = _members[index];
-                          final name = m['user_name'] ?? '';
-                          // Filter by search controller
-                          if (_searchController.text.isNotEmpty &&
-                              !name.toLowerCase().contains(_searchController.text.toLowerCase())) {
-                            return const SizedBox.shrink();
-                          }
-
-                          final role = m['role'] as String;
-
-                          return Card(
-                            color: Colors.white,
-                            margin: const EdgeInsets.only(bottom: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              side: const BorderSide(color: ThemeConfig.border),
+                child: RefreshIndicator(
+                  onRefresh: _fetchMembers,
+                  child: _members.isEmpty
+                      ? CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(child: _buildEmptyMembers(isEnglish)),
                             ),
-                            elevation: 0,
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                              leading: CircleAvatar(
-                                radius: 20,
-                                backgroundImage: (m['user_photo'] != null &&
-                                        m['user_photo'].toString().isNotEmpty)
-                                    ? NetworkImage(m['user_photo'])
-                                    : null,
-                                child: (m['user_photo'] == null ||
-                                        m['user_photo'].toString().isEmpty)
-                                    ? const Icon(Icons.person)
-                                    : null,
+                          ],
+                        )
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: _members.length +
+                              (_hasMoreMembers && _membersPage > 0 ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index == _members.length) {
+                              return _buildMembersPageStatus(isEnglish);
+                            }
+                            final m = _members[index];
+                            final name = m['user_name'] ?? '';
+                            // Filter by search controller
+                            if (_searchController.text.isNotEmpty &&
+                                !name.toLowerCase().contains(_searchController.text.toLowerCase())) {
+                              return const SizedBox.shrink();
+                            }
+
+                            final role = m['role'] as String;
+
+                            return Card(
+                              color: Colors.white,
+                              margin: const EdgeInsets.only(bottom: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: const BorderSide(color: ThemeConfig.border),
                               ),
-                              title: Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
+                              elevation: 0,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                                leading: CircleAvatar(
+                                  radius: 20,
+                                  backgroundImage: (m['user_photo'] != null &&
+                                          m['user_photo'].toString().isNotEmpty)
+                                      ? NetworkImage(m['user_photo'])
+                                      : null,
+                                  child: (m['user_photo'] == null ||
+                                          m['user_photo'].toString().isEmpty)
+                                      ? const Icon(Icons.person)
+                                      : null,
+                                ),
+                                title: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
                                     ),
-                                  ),
-                                  _buildRoleBadge(role, isEnglish),
-                                ],
+                                    _buildRoleBadge(role, isEnglish),
+                                  ],
+                                ),
+                                subtitle: Text(
+                                  m['user_district']?.toString() ?? (isEnglish ? 'Rajasthan' : 'राजस्थान'),
+                                  style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 11),
+                                ),
+                                trailing: null,
                               ),
-                              subtitle: Text(
-                                m['user_district']?.toString() ?? (isEnglish ? 'Rajasthan' : 'राजस्थान'),
-                                style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 11),
-                              ),
-                              trailing: null,
-                            ),
-                          );
-                        },
-                      ),
+                            );
+                          },
+                        ),
+                ),
               ),
             ],
           );
