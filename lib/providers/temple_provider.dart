@@ -1,6 +1,6 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../services/api_client.dart';
+import '../services/api_error.dart';
 import '../models/temple_model.dart';
 
 class TempleProvider extends ChangeNotifier {
@@ -90,12 +90,8 @@ class TempleProvider extends ChangeNotifier {
       });
       if (response.statusCode != 201) return 'मन्दिर जोड़ा नहीं जा सका।';
       return null;
-    } on DioException catch (e) {
-      final data = e.response?.data;
-      if (data is Map && data['detail'] is String) return data['detail'] as String;
-      return 'मन्दिर जोड़ा नहीं जा सका।';
-    } catch (_) {
-      return 'मन्दिर जोड़ा नहीं जा सका।';
+    } catch (error) {
+      return apiErrorText(error);
     }
   }
 }
