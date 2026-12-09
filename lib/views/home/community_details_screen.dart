@@ -42,6 +42,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   bool _postsLoadFailed = false;
   int _postsRequestId = 0;
   bool _isJoining = false;
+  bool _isLeaving = false;
   final Set<int> _pendingPostMenuUpdates = {};
 
   Future<void> _loadCachedPosts() async {
@@ -166,6 +167,67 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     }
   }
 
+  Future<void> _leaveCommunity(bool isPending) async {
+    if (_isLeaving) return;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isPending
+            ? (isEnglish ? 'Cancel request?' : 'अनुरोध रद्द करें?')
+            : (isEnglish ? 'Leave community?' : 'समुदाय छोड़ें?')),
+        content: Text(isPending
+            ? (isEnglish
+                ? 'Your membership request will be cancelled.'
+                : 'आपका सदस्यता अनुरोध रद्द हो जाएगा।')
+            : (isEnglish
+                ? 'You will no longer be a member of this community.'
+                : 'आप इस समुदाय के सदस्य नहीं रहेंगे।')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(isEnglish ? 'No' : 'नहीं'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              isEnglish ? 'Yes' : 'हाँ',
+              style: const TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _isLeaving) return;
+
+    setState(() => _isLeaving = true);
+    try {
+      final response = await ApiClient().dio.post(
+        '/api/v1/communities/${widget.communityId}/leave',
+      );
+      if (!mounted) return;
+      if (response.data?['success'] != true) {
+        throw StateError('Community leave request failed');
+      }
+      final message = response.data?['message'];
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message is String && message.isNotEmpty
+              ? message
+              : (isEnglish ? 'You left the community.' : 'आपने समुदाय छोड़ दिया है।')),
+        ),
+      );
+      await _fetchDetails();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(context, error))),
+      );
+    } finally {
+      if (mounted) setState(() => _isLeaving = false);
+    }
+  }
+
   String? _detailsErrorMessage(bool isEnglish) {
     final error = _detailsError;
     if (error == null) return null;
@@ -252,6 +314,31 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         actions: [
           if (roleInCommunity != null)
             _buildRoleBadge(roleInCommunity, isEnglish),
+          if (roleInCommunity != null)
+            PopupMenuButton<String>(
+              enabled: !_isLeaving,
+              icon: _isLeaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.more_vert, color: ThemeConfig.textPrimary),
+              onSelected: (value) {
+                if (value == 'leave') _leaveCommunity(isPending);
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'leave',
+                  child: Text(
+                    isPending
+                        ? (isEnglish ? 'Cancel Request' : 'अनुरोध रद्द करें')
+                        : (isEnglish ? 'Leave Community' : 'समुदाय छोड़ें'),
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+              ],
+            ),
           const SizedBox(width: 12),
         ],
       ),
