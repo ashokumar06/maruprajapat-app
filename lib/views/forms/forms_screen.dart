@@ -86,9 +86,9 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
           return TabBarView(
             controller: _tabController,
             children: [
-              _buildFormsList(provider.forms, provider),
-              _buildFormsList(activeForms, provider),
-              _buildFormsList(inactiveForms, provider),
+              _buildFormsList(provider.forms, provider, isAdmin: isAdmin),
+              _buildFormsList(activeForms, provider, isAdmin: isAdmin),
+              _buildFormsList(inactiveForms, provider, isAdmin: isAdmin),
             ],
           );
         },
@@ -96,7 +96,11 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
     );
   }
 
-  Widget _buildFormsList(List<FormModel> formList, FormsProvider provider) {
+  Widget _buildFormsList(
+    List<FormModel> formList,
+    FormsProvider provider, {
+    required bool isAdmin,
+  }) {
     final showFooter =
         provider.isLoading || provider.error != null || provider.hasMore;
     final showEmpty = formList.isEmpty && !showFooter;
@@ -108,7 +112,9 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
         padding: const EdgeInsets.all(16),
         itemCount: formList.length + (showFooter || showEmpty ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index < formList.length) return _buildFormCard(formList[index]);
+          if (index < formList.length) {
+            return _buildFormCard(formList[index], isAdmin: isAdmin);
+          }
           if (showEmpty) {
             return Text(
               provider.forms.isEmpty
@@ -136,7 +142,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
     );
   }
 
-  Widget _buildFormCard(FormModel form) {
+  Widget _buildFormCard(FormModel form, {required bool isAdmin}) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
@@ -186,7 +192,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
           ],
         ),
         onTap: () {
-          if (!form.isActive) {
+          if (!form.isActive && !isAdmin) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('यह फॉर्म अब सक्रिय नहीं है।')),
             );
