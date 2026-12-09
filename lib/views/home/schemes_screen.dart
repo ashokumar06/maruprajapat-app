@@ -23,9 +23,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final provider = context.read<ScholarshipProvider>();
-      provider.fetchScholarships();
-      provider.fetchMyApplications();
+      unawaited(_refreshSchemes());
     });
   }
 
@@ -54,6 +52,14 @@ class _SchemesScreenState extends State<SchemesScreen> {
     );
   }
 
+  Future<void> _refreshSchemes() async {
+    final provider = context.read<ScholarshipProvider>();
+    await Future.wait([
+      provider.fetchScholarships(),
+      provider.fetchMyApplications(),
+    ]);
+  }
+
   Future<void> _openAddScholarship() async {
     final provider = context.read<ScholarshipProvider>();
     final added = await Navigator.of(context).push<bool>(
@@ -72,14 +78,14 @@ class _SchemesScreenState extends State<SchemesScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('योजनाएं लोड नहीं हो सकीं।\nCould not load schemes.', textAlign: TextAlign.center),
-            TextButton(onPressed: provider.fetchScholarships, child: const Text('फिर से कोशिश करें')),
+            TextButton(onPressed: _refreshSchemes, child: const Text('फिर से कोशिश करें')),
           ],
         ),
       );
     }
     if (provider.scholarships.isEmpty) {
       return RefreshIndicator(
-        onRefresh: provider.fetchScholarships,
+        onRefresh: _refreshSchemes,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: const [
@@ -99,7 +105,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
     final items = provider.scholarships;
     final refreshFailed = provider.hasLoadError;
     return RefreshIndicator(
-      onRefresh: provider.fetchScholarships,
+      onRefresh: _refreshSchemes,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
@@ -110,7 +116,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
           if (refreshFailed && index == 0) {
             return _buildRetry(
               'योजनाएं रीफ़्रेश नहीं हो सकीं।',
-              provider.fetchScholarships,
+              _refreshSchemes,
             );
           }
           final itemIndex = refreshFailed ? index - 1 : index;
