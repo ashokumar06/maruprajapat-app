@@ -71,13 +71,11 @@ class _MembersListScreenState extends State<_MembersList> {
   }
 
   Future<void> _fetchMembers({bool refresh = false}) async {
+    if (_isLoading && !refresh) return;
     final requestId = ++_requestId;
+    final page = refresh ? 1 : _page;
+    final previouslyFailed = _loadFailed;
     setState(() {
-      if (refresh) {
-        _page = 1;
-        _members.clear();
-        _hasMore = true;
-      }
       _isLoading = true;
       _loadFailed = false;
     });
@@ -87,7 +85,7 @@ class _MembersListScreenState extends State<_MembersList> {
       final response = await client.get(
         '/api/v1/users/public',
         queryParameters: {
-          'page': _page,
+          'page': page,
           'per_page': 20,
           if (_searchQuery.isNotEmpty) 'search': _searchQuery,
         },
@@ -97,8 +95,7 @@ class _MembersListScreenState extends State<_MembersList> {
 
       final data = response.data;
       if (response.statusCode != 200 || data == null || data['success'] != true) {
-        setState(() => _loadFailed = true);
-        return;
+        throw StateError('Directory request failed');
       }
 
       final List items = data['items'] ?? [];
@@ -109,13 +106,28 @@ class _MembersListScreenState extends State<_MembersList> {
       }).toList();
 
       setState(() {
+        if (refresh) _members.clear();
         _members.addAll(members);
-        _page++;
+        _page = page + 1;
         _hasMore = _page <= totalPages;
       });
     } catch (_) {
-      if (mounted && requestId == _requestId) {
-        setState(() => _loadFailed = true);
+      if (!mounted || requestId != _requestId) return;
+      if (refresh && _members.isNotEmpty) {
+        setState(() => _loadFailed = previouslyFailed);
+        final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isEnglish
+                ? 'Could not refresh members.'
+                : 'सदस्य सूची रीफ़्रेश नहीं हो सकी।'),
+          ),
+        );
+      } else {
+        setState(() {
+          _page = page;
+          _loadFailed = true;
+        });
       }
     } finally {
       if (mounted && requestId == _requestId) {
@@ -127,6 +139,9 @@ class _MembersListScreenState extends State<_MembersList> {
   void _onSearch(String val) {
     setState(() {
       _searchQuery = val;
+      _members.clear();
+      _page = 1;
+      _hasMore = true;
     });
     _fetchMembers(refresh: true);
   }
@@ -204,112 +219,122 @@ class _MembersListScreenState extends State<_MembersList> {
 
           // Member List
           Expanded(
-            child: _members.isEmpty && !_isLoading
-                ? Center(
-                    child: _loadFailed
-                        ? _buildRetry(context)
-                        : const Text('कोई सदस्य नहीं मिला।', style: TextStyle(color: ThemeConfig.textSecondary)),
-                  )
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: _members.length + (_hasMore ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == _members.length) {
-                        if (_loadFailed) return _buildRetry(context);
-                        return const Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
-                        );
-                      }
-
-                      final member = _members[index];
-                      return Container(
-                        decoration: const BoxDecoration(
-                          border: Border(bottom: BorderSide(color: ThemeConfig.divider, width: 1.0)),
+            child: RefreshIndicator(
+              onRefresh: () => _fetchMembers(refresh: true),
+              child: _members.isEmpty && !_isLoading
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Center(
+                          child: _loadFailed
+                              ? _buildRetry(context)
+                              : const Text('कोई सदस्य नहीं मिला।', style: TextStyle(color: ThemeConfig.textSecondary)),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-                          child: Row(
-                            children: [
-                              // Avatar
-                              CircleAvatar(
-                                radius: 30,
-                                backgroundColor: ThemeConfig.border,
-                                backgroundImage: member.profilePhotoUrl.isNotEmpty
-                                    ? NetworkImage(member.profilePhotoUrl)
-                                    : null,
-                                child: member.profilePhotoUrl.isEmpty
-                                    ? const Icon(Icons.person, size: 30, color: Colors.white)
-                                    : null,
-                              ),
-                              const SizedBox(width: 12),
+                      ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      controller: _scrollController,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: _members.length + (_hasMore || _isLoading ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index == _members.length) {
+                          if (_loadFailed) return _buildRetry(context);
+                          return const Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
+                          );
+                        }
 
-                              // Details
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      member.fullName.isNotEmpty ? member.fullName : 'अनाम',
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: ThemeConfig.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'गोत्र: ${member.gotra.isNotEmpty ? member.gotra : 'अप्राप्य'}',
-                                      style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'स्थान: ${member.village.isNotEmpty ? member.village : 'अप्राप्य'}, ${member.district.isNotEmpty ? member.district : 'अप्राप्य'}',
-                                      style: const TextStyle(fontSize: 12, color: ThemeConfig.textHint),
-                                    ),
-                                  ],
+                        final member = _members[index];
+                        return Container(
+                          decoration: const BoxDecoration(
+                            border: Border(bottom: BorderSide(color: ThemeConfig.divider, width: 1.0)),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+                            child: Row(
+                              children: [
+                                // Avatar
+                                CircleAvatar(
+                                  radius: 30,
+                                  backgroundColor: ThemeConfig.border,
+                                  backgroundImage: member.profilePhotoUrl.isNotEmpty
+                                      ? NetworkImage(member.profilePhotoUrl)
+                                      : null,
+                                  child: member.profilePhotoUrl.isEmpty
+                                      ? const Icon(Icons.person, size: 30, color: Colors.white)
+                                      : null,
                                 ),
-                              ),
+                                const SizedBox(width: 12),
 
-                              // Action Call / Info (Only show if current user is a verified member)
-                              if (isVerifiedMember && member.contactNumber.isNotEmpty)
-                                IconButton(
-                                  icon: const Icon(Icons.phone, color: ThemeConfig.success),
-                                  onPressed: () {
-                                    final messenger = ScaffoldMessenger.of(context);
-                                    messenger.showSnackBar(
-                                      SnackBar(
-                                        content: Text('संपर्क नंबर: ${member.contactNumber}'),
-                                        action: SnackBarAction(
-                                          label: 'कॉपी करें',
-                                          textColor: Colors.white,
-                                          onPressed: () async {
-                                            var message = 'नंबर कॉपी किया गया।';
-                                            try {
-                                              await Clipboard.setData(
-                                                ClipboardData(text: member.contactNumber),
-                                              );
-                                            } on PlatformException {
-                                              message = 'नंबर कॉपी नहीं हो सका।';
-                                            }
-                                            if (messenger.mounted) {
-                                              messenger.showSnackBar(
-                                                SnackBar(content: Text(message)),
-                                              );
-                                            }
-                                          },
+                                // Details
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        member.fullName.isNotEmpty ? member.fullName : 'अनाम',
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: ThemeConfig.textPrimary,
                                         ),
                                       ),
-                                    );
-                                  },
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'गोत्र: ${member.gotra.isNotEmpty ? member.gotra : 'अप्राप्य'}',
+                                        style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'स्थान: ${member.village.isNotEmpty ? member.village : 'अप्राप्य'}, ${member.district.isNotEmpty ? member.district : 'अप्राप्य'}',
+                                        style: const TextStyle(fontSize: 12, color: ThemeConfig.textHint),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                            ],
+
+                                // Action Call / Info (Only show if current user is a verified member)
+                                if (isVerifiedMember && member.contactNumber.isNotEmpty)
+                                  IconButton(
+                                    icon: const Icon(Icons.phone, color: ThemeConfig.success),
+                                    onPressed: () {
+                                      final messenger = ScaffoldMessenger.of(context);
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text('संपर्क नंबर: ${member.contactNumber}'),
+                                          action: SnackBarAction(
+                                            label: 'कॉपी करें',
+                                            textColor: Colors.white,
+                                            onPressed: () async {
+                                              var message = 'नंबर कॉपी किया गया।';
+                                              try {
+                                                await Clipboard.setData(
+                                                  ClipboardData(text: member.contactNumber),
+                                                );
+                                              } on PlatformException {
+                                                message = 'नंबर कॉपी नहीं हो सका।';
+                                              }
+                                              if (messenger.mounted) {
+                                                messenger.showSnackBar(
+                                                  SnackBar(content: Text(message)),
+                                                );
+                                              }
+                                            },
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
+            ),
           ),
         ],
       ),

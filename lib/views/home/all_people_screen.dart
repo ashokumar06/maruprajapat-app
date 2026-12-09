@@ -43,13 +43,11 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   }
 
   Future<void> _fetchPeople({bool refresh = false}) async {
+    if (_isLoading && !refresh) return;
     final requestId = ++_requestId;
+    final page = refresh ? 1 : _page;
+    final previouslyFailed = _loadFailed;
     setState(() {
-      if (refresh) {
-        _page = 1;
-        _people.clear();
-        _hasMore = true;
-      }
       _isLoading = true;
       _loadFailed = false;
     });
@@ -59,7 +57,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       final response = await client.get(
         '/api/v1/users/',
         queryParameters: {
-          'page': _page,
+          'page': page,
           'per_page': 20,
           if (_searchQuery.isNotEmpty) 'search': _searchQuery,
         },
@@ -69,8 +67,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
 
       final data = response.data;
       if (response.statusCode != 200 || data == null || data['success'] != true) {
-        setState(() => _loadFailed = true);
-        return;
+        throw StateError('Directory request failed');
       }
 
       final List items = data['items'] ?? [];
@@ -80,13 +77,23 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
         item['firebase_uid'] ?? item['id']?.toString() ?? '',
       )).toList();
       setState(() {
+        if (refresh) _people.clear();
         _people.addAll(people);
-        _page++;
+        _page = page + 1;
         _hasMore = _page <= totalPages;
       });
     } catch (_) {
-      if (mounted && requestId == _requestId) {
-        setState(() => _loadFailed = true);
+      if (!mounted || requestId != _requestId) return;
+      if (refresh && _people.isNotEmpty) {
+        setState(() => _loadFailed = previouslyFailed);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('उपयोगकर्ता सूची लोड करने में विफल')),
+        );
+      } else {
+        setState(() {
+          _page = page;
+          _loadFailed = true;
+        });
       }
     } finally {
       if (mounted && requestId == _requestId) {
@@ -98,6 +105,9 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   void _onSearch(String val) {
     setState(() {
       _searchQuery = val;
+      _people.clear();
+      _page = 1;
+      _hasMore = true;
     });
     _fetchPeople(refresh: true);
   }
@@ -176,134 +186,144 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
 
           // People List
           Expanded(
-            child: _people.isEmpty && !_isLoading && !_loadFailed
-                ? const Center(child: Text('कोई प्रोफाइल नहीं मिली।', style: TextStyle(color: ThemeConfig.textSecondary)))
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: _people.length + (_isLoading || _loadFailed ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == _people.length) {
-                        if (_loadFailed) {
-                          return Column(
-                            children: [
-                              const Text('उपयोगकर्ता सूची लोड करने में विफल'),
-                              TextButton(
-                                onPressed: () => _fetchPeople(),
-                                child: const Text('फिर से कोशिश करें'),
-                              ),
-                            ],
+            child: RefreshIndicator(
+              onRefresh: () => _fetchPeople(refresh: true),
+              child: _people.isEmpty && !_isLoading && !_loadFailed
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        const Center(child: Text('कोई प्रोफाइल नहीं मिली।', style: TextStyle(color: ThemeConfig.textSecondary))),
+                      ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      controller: _scrollController,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: _people.length + (_isLoading || _loadFailed ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index == _people.length) {
+                          if (_loadFailed) {
+                            return Column(
+                              children: [
+                                const Text('उपयोगकर्ता सूची लोड करने में विफल'),
+                                TextButton(
+                                  onPressed: () => _fetchPeople(),
+                                  child: const Text('फिर से कोशिश करें'),
+                                ),
+                              ],
+                            );
+                          }
+                          return const Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
                           );
                         }
-                        return const Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
-                        );
-                      }
 
-                      final person = _people[index];
-                      return Container(
-                        decoration: const BoxDecoration(
-                          border: Border(bottom: BorderSide(color: ThemeConfig.divider, width: 1.0)),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-                          child: Row(
-                            children: [
-                              // Avatar
-                              CircleAvatar(
-                                radius: 30,
-                                backgroundColor: ThemeConfig.border,
-                                backgroundImage: person.profilePhotoUrl.isNotEmpty
-                                    ? NetworkImage(person.profilePhotoUrl)
-                                    : null,
-                                child: person.profilePhotoUrl.isEmpty
-                                    ? const Icon(Icons.person, size: 30, color: Colors.white)
-                                    : null,
-                              ),
-                              const SizedBox(width: 12),
-
-                              // Details
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Text(
-                                          person.fullName.isNotEmpty ? person.fullName : 'अनाम',
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: ThemeConfig.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: _getRoleColor(person.role).withOpacity(0.1),
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
-                                          child: Text(
-                                            _getRoleLabel(person.role),
-                                            style: TextStyle(color: _getRoleColor(person.role), fontSize: 10, fontWeight: FontWeight.bold),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'गोत्र: ${person.gotra.isNotEmpty ? person.gotra : 'अप्राप्य'}',
-                                      style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'स्थान: ${person.village.isNotEmpty ? person.village : 'अप्राप्य'}, ${person.district.isNotEmpty ? person.district : 'अप्राप्य'}',
-                                      style: const TextStyle(fontSize: 12, color: ThemeConfig.textHint),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // Phone Action
-                              if (person.contactNumber.isNotEmpty)
-                                IconButton(
-                                  icon: const Icon(Icons.phone, color: ThemeConfig.success),
-                                  onPressed: () {
-                                    final messenger = ScaffoldMessenger.of(context);
-                                    messenger.showSnackBar(
-                                      SnackBar(
-                                        content: Text('संपर्क नंबर: ${person.contactNumber}'),
-                                        action: SnackBarAction(
-                                          label: 'कॉपी करें',
-                                          textColor: Colors.white,
-                                          onPressed: () async {
-                                            var message = 'नंबर कॉपी किया गया।';
-                                            try {
-                                              await Clipboard.setData(
-                                                ClipboardData(text: person.contactNumber),
-                                              );
-                                            } on PlatformException {
-                                              message = 'नंबर कॉपी नहीं हो सका।';
-                                            }
-                                            if (messenger.mounted) {
-                                              messenger.showSnackBar(
-                                                SnackBar(content: Text(message)),
-                                              );
-                                            }
-                                          },
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                            ],
+                        final person = _people[index];
+                        return Container(
+                          decoration: const BoxDecoration(
+                            border: Border(bottom: BorderSide(color: ThemeConfig.divider, width: 1.0)),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+                            child: Row(
+                              children: [
+                                // Avatar
+                                CircleAvatar(
+                                  radius: 30,
+                                  backgroundColor: ThemeConfig.border,
+                                  backgroundImage: person.profilePhotoUrl.isNotEmpty
+                                      ? NetworkImage(person.profilePhotoUrl)
+                                      : null,
+                                  child: person.profilePhotoUrl.isEmpty
+                                      ? const Icon(Icons.person, size: 30, color: Colors.white)
+                                      : null,
+                                ),
+                                const SizedBox(width: 12),
+
+                                // Details
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Text(
+                                            person.fullName.isNotEmpty ? person.fullName : 'अनाम',
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: ThemeConfig.textPrimary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: _getRoleColor(person.role).withOpacity(0.1),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              _getRoleLabel(person.role),
+                                              style: TextStyle(color: _getRoleColor(person.role), fontSize: 10, fontWeight: FontWeight.bold),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'गोत्र: ${person.gotra.isNotEmpty ? person.gotra : 'अप्राप्य'}',
+                                        style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'स्थान: ${person.village.isNotEmpty ? person.village : 'अप्राप्य'}, ${person.district.isNotEmpty ? person.district : 'अप्राप्य'}',
+                                        style: const TextStyle(fontSize: 12, color: ThemeConfig.textHint),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                // Phone Action
+                                if (person.contactNumber.isNotEmpty)
+                                  IconButton(
+                                    icon: const Icon(Icons.phone, color: ThemeConfig.success),
+                                    onPressed: () {
+                                      final messenger = ScaffoldMessenger.of(context);
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text('संपर्क नंबर: ${person.contactNumber}'),
+                                          action: SnackBarAction(
+                                            label: 'कॉपी करें',
+                                            textColor: Colors.white,
+                                            onPressed: () async {
+                                              var message = 'नंबर कॉपी किया गया।';
+                                              try {
+                                                await Clipboard.setData(
+                                                  ClipboardData(text: person.contactNumber),
+                                                );
+                                              } on PlatformException {
+                                                message = 'नंबर कॉपी नहीं हो सका।';
+                                              }
+                                              if (messenger.mounted) {
+                                                messenger.showSnackBar(
+                                                  SnackBar(content: Text(message)),
+                                                );
+                                              }
+                                            },
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
           ),
         ],
       ),
