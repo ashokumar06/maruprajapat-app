@@ -154,7 +154,8 @@ class _ScholarshipApplicationsScreenState
     } catch (_) {
       message = 'स्थिति अपडेट नहीं हो सकी। फिर से कोशिश करें।';
     }
-    if (mounted) setState(() => _updating.remove(item.id));
+    if (!mounted) return;
+    setState(() => _updating.remove(item.id));
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
@@ -188,9 +189,16 @@ class _ScholarshipApplicationsScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('आवेदन — ${widget.title}')),
-      body: _buildBody(),
+    final canLeave = _updating.isEmpty;
+    return PopScope(
+      canPop: canLeave,
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: canLeave,
+          title: Text('आवेदन — ${widget.title}'),
+        ),
+        body: _buildBody(),
+      ),
     );
   }
 
