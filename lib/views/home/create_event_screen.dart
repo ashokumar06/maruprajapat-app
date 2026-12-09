@@ -25,6 +25,7 @@ class CreateEventScreen extends StatefulWidget {
 }
 
 class _CreateEventScreenState extends State<CreateEventScreen> {
+  static const _maxCoverSizeMb = 5;
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
@@ -101,7 +102,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     try {
       final pickedFile = await _picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 30, // Compress heavily
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 85,
       );
       if (!mounted || pickedFile == null) return;
 
@@ -109,10 +112,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       final sizeInBytes = await file.length();
       if (!mounted) return;
 
-      if (sizeInBytes > 20 * 1024) {
+      if (sizeInBytes > _maxCoverSizeMb * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('इमेज 20KB से बड़ी है। कृपया छोटी इमेज चुनें या compress करें।'),
+            content: Text('फ़ोटो $_maxCoverSizeMb MB से बड़ी है। कृपया छोटी फ़ोटो चुनें।'),
             backgroundColor: ThemeConfig.error,
           ),
         );
@@ -390,6 +393,52 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     );
   }
 
+  Widget _buildCoverPreview() {
+    const pickerPrompt = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.add_photo_alternate_outlined,
+            color: ThemeConfig.textHint, size: 36),
+        SizedBox(height: 8),
+        Text(
+          'फ़ोटो चुनें',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: ThemeConfig.textSecondary,
+          ),
+        ),
+        SizedBox(height: 2),
+        Text(
+          'अधिकतम $_maxCoverSizeMb MB',
+          style: TextStyle(fontSize: 11, color: ThemeConfig.textHint),
+        ),
+      ],
+    );
+
+    final selectedImage = _selectedImage;
+    final savedCoverUrl = widget.existingEvent?.coverImageUrl?.trim();
+    if (selectedImage == null &&
+        (savedCoverUrl == null || savedCoverUrl.isEmpty)) {
+      return pickerPrompt;
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(15),
+      child: selectedImage != null
+          ? Image.file(
+              selectedImage,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => pickerPrompt,
+            )
+          : Image.network(
+              savedCoverUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => pickerPrompt,
+            ),
+    );
+  }
+
   Widget _buildScaffold(BuildContext context) {
     final dateText = _selectedDate == null
         ? 'dd/mm/yyyy'
@@ -432,27 +481,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                               width: 1.5,
                             ),
                           ),
-                          child: _selectedImage != null
-                              ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(15),
-                                  child: Image.file(_selectedImage!, fit: BoxFit.cover, width: double.infinity),
-                                )
-                              : Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.add_photo_alternate_outlined, color: ThemeConfig.textHint, size: 36),
-                                    const SizedBox(height: 8),
-                                    const Text(
-                                      'इमेज अपलोड करें',
-                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ThemeConfig.textSecondary),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    const Text(
-                                      'JPG, PNG (Max 20KB)',
-                                      style: TextStyle(fontSize: 11, color: ThemeConfig.textHint),
-                                    ),
-                                  ],
-                                ),
+                          child: _buildCoverPreview(),
                         ),
                       ),
                       const SizedBox(height: 20),
