@@ -38,13 +38,15 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     if (response.statusCode != 200 || data is! Map || data['success'] != true) {
       throw const FormatException('Invalid pending business response');
     }
-    _totalPages = (data['total_pages'] as num?)?.toInt() ?? 1;
-    return (data['items'] as List)
+    final items = (data['items'] as List)
         .map((item) => BusinessModel.fromJson(Map<String, dynamic>.from(item as Map)))
         .toList();
+    _totalPages = (data['total_pages'] as num?)?.toInt() ?? 1;
+    return items;
   }
 
   Future<void> _load() async {
+    if (_isLoading || _isLoadingMore || _approving.isNotEmpty) return;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -59,14 +61,21 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
           ..addAll(items);
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (!mounted) return;
+      if (_items.isEmpty) {
+        setState(() => _error = e);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(apiErrorMessage(context, e))),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _loadMore() async {
-    if (_isLoadingMore || _page >= _totalPages) return;
+    if (_isLoading || _isLoadingMore || _page >= _totalPages) return;
     setState(() => _isLoadingMore = true);
     try {
       // Approvals shrink the server-side pending list, so page numbers shift.
@@ -159,6 +168,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
       return RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: const [
             SizedBox(height: 160),
             Center(
@@ -175,6 +185,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: _items.length + (hasMore ? 1 : 0),
         itemBuilder: (context, index) {
@@ -237,7 +248,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: ElevatedButton.icon(
-                onPressed: isApproving ? null : () => _approve(business),
+                onPressed: isApproving || _isLoading ? null : () => _approve(business),
                 icon: isApproving
                     ? const SizedBox(
                         width: 16,
