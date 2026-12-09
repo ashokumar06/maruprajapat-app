@@ -21,6 +21,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   final _myCommunities = _CommunityList();
   final _allCommunities = _CommunityList();
   final _pendingRequests = _CommunityList();
+  final _reviewingCommunityIds = <int>{};
 
   String _searchQuery = "";
   String? _selectedCategory;
@@ -269,6 +270,8 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   }
 
   Future<void> _reviewRequest(int id, bool approve) async {
+    if (_reviewingCommunityIds.contains(id)) return;
+    setState(() => _reviewingCommunityIds.add(id));
     try {
       final response = await ApiClient().dio.post('/api/v1/communities/$id/review', data: {
         'approve': approve
@@ -278,14 +281,20 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(approve ? 'समुदाय स्वीकृत किया गया!' : 'समुदाय अस्वीकृत किया गया।')),
         );
-        _fetchPendingRequests();
-        _fetchAllCommunities();
+        setState(() {
+          _pendingRequests.items = _pendingRequests.items
+              .where((request) => request['id'] != id)
+              .toList();
+        });
+        await Future.wait([_fetchPendingRequests(), _fetchAllCommunities()]);
       }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, e))),
       );
+    } finally {
+      if (mounted) setState(() => _reviewingCommunityIds.remove(id));
     }
   }
 
@@ -507,6 +516,8 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                       return _buildNextPage(_pendingRequests, isEnglish, _fetchPendingRequests);
                     }
                     final c = _pendingRequests.items[index];
+                    final id = c['id'] as int;
+                    final isReviewing = _reviewingCommunityIds.contains(id);
                     return Card(
                       color: Colors.white,
                       margin: const EdgeInsets.only(bottom: 12),
@@ -558,7 +569,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
                                 OutlinedButton(
-                                  onPressed: () => _reviewRequest(c['id'], false),
+                                  onPressed: isReviewing ? null : () => _reviewRequest(id, false),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: ThemeConfig.error,
                                     side: const BorderSide(color: ThemeConfig.error),
@@ -568,7 +579,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                                 ),
                                 const SizedBox(width: 12),
                                 ElevatedButton(
-                                  onPressed: () => _reviewRequest(c['id'], true),
+                                  onPressed: isReviewing ? null : () => _reviewRequest(id, true),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.green,
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
