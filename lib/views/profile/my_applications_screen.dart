@@ -89,8 +89,8 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         controller: _tabController,
         children: [
           _buildMembershipTab(context, user, membershipProvider),
-          _buildFormsTab(),
-          _buildHonoursTab(),
+          _buildFormsTab(user != null),
+          _buildHonoursTab(user != null),
           _buildScholarshipsTab(user != null),
         ],
       ),
@@ -354,8 +354,8 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     );
   }
 
-  Widget _buildEmpty(String message) {
-    return Center(
+  Widget _buildEmpty(String message, {Future<void> Function()? onRefresh}) {
+    final empty = Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
@@ -363,6 +363,14 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 15, color: ThemeConfig.textSecondary),
         ),
+      ),
+    );
+    if (onRefresh == null) return empty;
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [SliverFillRemaining(hasScrollBody: false, child: empty)],
       ),
     );
   }
@@ -410,13 +418,16 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     );
   }
 
-  Widget _buildFormsTab() {
+  Widget _buildFormsTab(bool loggedIn) {
     if (_formsLoading) return const Center(child: CircularProgressIndicator());
     if (_formsError) {
       return _buildRetry('फ़ॉर्म आवेदन लोड नहीं हो सके।\nCould not load form submissions.', _loadForms);
     }
     if (_forms.isEmpty) {
-      return _buildEmpty('आपने अभी तक कोई फ़ॉर्म जमा नहीं किया है।\nNo form submissions yet.');
+      return _buildEmpty(
+        'आपने अभी तक कोई फ़ॉर्म जमा नहीं किया है।\nNo form submissions yet.',
+        onRefresh: loggedIn ? _loadForms : null,
+      );
     }
     return RefreshIndicator(
       onRefresh: _loadForms,
@@ -450,13 +461,16 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     );
   }
 
-  Widget _buildHonoursTab() {
+  Widget _buildHonoursTab(bool loggedIn) {
     if (_honoursLoading) return const Center(child: CircularProgressIndicator());
     if (_honoursError) {
       return _buildRetry('सम्मान आवेदन लोड नहीं हो सके।\nCould not load honour applications.', _loadHonours);
     }
     if (_honours.isEmpty) {
-      return _buildEmpty('आपका कोई सम्मान आवेदन नहीं है।\nNo honour applications yet.');
+      return _buildEmpty(
+        'आपका कोई सम्मान आवेदन नहीं है।\nNo honour applications yet.',
+        onRefresh: loggedIn ? _loadHonours : null,
+      );
     }
     return RefreshIndicator(
       onRefresh: _loadHonours,
@@ -494,7 +508,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       return _buildRetry('छात्रवृत्ति आवेदन लोड नहीं हो सके।\nCould not load scholarship applications.', provider.fetchMyApplications);
     }
     if (!loggedIn || provider.applications.isEmpty) {
-      return _buildEmpty('आपका कोई छात्रवृत्ति आवेदन नहीं है।\nNo scholarship applications yet.');
+      return _buildEmpty(
+        'आपका कोई छात्रवृत्ति आवेदन नहीं है।\nNo scholarship applications yet.',
+        onRefresh: loggedIn ? provider.fetchMyApplications : null,
+      );
     }
     final apps = provider.applications;
     return RefreshIndicator(
