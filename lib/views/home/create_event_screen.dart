@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../../providers/news_provider.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
@@ -260,11 +261,14 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
             throw const FormatException('Invalid cover upload response');
           }
           coverImageUrl = url;
-        } catch (_) {
+        } catch (error) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('कवर फ़ोटो अपलोड नहीं हो सकी। फिर कोशिश करें।'),
+              SnackBar(
+                content: Text(
+                  apiServerErrorText(error) ??
+                      'कवर फ़ोटो अपलोड नहीं हो सकी। फिर कोशिश करें।',
+                ),
                 backgroundColor: ThemeConfig.error,
               ),
             );
@@ -305,12 +309,11 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           description: description,
         );
       }
-    } catch (e) {
-      debugPrint('Error creating event: $e');
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('कार्यक्रम बनाने में विफल'),
+          SnackBar(
+            content: Text(apiErrorText(error)),
             backgroundColor: ThemeConfig.error,
           ),
         );
