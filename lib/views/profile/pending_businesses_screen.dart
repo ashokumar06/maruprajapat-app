@@ -75,7 +75,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
   }
 
   Future<void> _loadMore() async {
-    if (_isLoading || _isLoadingMore || _page >= _totalPages) return;
+    if (_isLoading || _isLoadingMore || _approving.isNotEmpty || _page >= _totalPages) return;
     setState(() => _isLoadingMore = true);
     try {
       // Approvals shrink the server-side pending list, so page numbers shift.
@@ -100,6 +100,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
   }
 
   Future<void> _approve(BusinessModel business) async {
+    if (_isLoading || _isLoadingMore || _approving.contains(business.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _approving.add(business.id));
     try {
@@ -196,7 +197,12 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
                       padding: EdgeInsets.all(12),
                       child: CircularProgressIndicator(),
                     )
-                  : TextButton(onPressed: _loadMore, child: const Text('और देखें')),
+                  : TextButton(
+                      onPressed: _isLoading || _approving.isNotEmpty
+                          ? null
+                          : _loadMore,
+                      child: const Text('और देखें'),
+                    ),
             );
           }
           return _buildCard(_items[index]);
@@ -248,7 +254,9 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: ElevatedButton.icon(
-                onPressed: isApproving || _isLoading ? null : () => _approve(business),
+                onPressed: isApproving || _isLoading || _isLoadingMore
+                    ? null
+                    : () => _approve(business),
                 icon: isApproving
                     ? const SizedBox(
                         width: 16,
