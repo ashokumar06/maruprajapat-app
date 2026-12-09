@@ -131,7 +131,14 @@ class _TemplesScreenState extends State<TemplesScreen> {
 
   Widget _buildCard(TempleModel temple) {
     final photo = temple.photoUrl;
-    final hasPhoto = photo != null && (photo.startsWith('https://') || photo.startsWith('http://'));
+    final photoScheme = photo == null ? null : Uri.tryParse(photo)?.scheme;
+    final hasPhoto =
+        photo != null && (photoScheme == 'https' || photoScheme == 'http');
+    final address = temple.address?.trim();
+    final location =
+        address != null && address.isNotEmpty && address != temple.city
+        ? '$address, ${temple.city}'
+        : temple.city;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -158,7 +165,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
                 children: [
                   Text(temple.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                   const SizedBox(height: 2),
-                  Text(temple.address?.isNotEmpty == true ? temple.address! : temple.city),
+                  Text(location),
                   if (temple.description?.isNotEmpty == true) ...[
                     const SizedBox(height: 6),
                     Text(temple.description!, style: TextStyle(color: Colors.grey.shade700)),
