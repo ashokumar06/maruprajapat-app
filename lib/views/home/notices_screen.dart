@@ -127,7 +127,9 @@ class _NoticesScreenState extends State<NoticesScreen> {
         builder: (_) => AddNoticeScreen(initialCategory: widget.category),
       ),
     );
-    if (added == true && mounted) await _loadPage(refresh: true);
+    if (added != true || !mounted) return;
+    setState(() => _needsRefresh = true);
+    await _loadPage();
   }
 
   Future<void> _deleteNotice(NoticeModel notice) async {
