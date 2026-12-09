@@ -23,6 +23,8 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
 
   List<dynamic> _users = [];
   bool _isLoadingUsers = false;
+  int _usersPage = 0;
+  int _usersTotalPages = 0;
   bool _hasUsersError = false;
   int? _selectedAdminId;
 
@@ -42,26 +44,38 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
   }
 
   Future<void> _fetchUsers() async {
+    if (_isLoadingUsers || _isSubmitting) return;
+
+    final page = _usersPage + 1;
     setState(() {
       _isLoadingUsers = true;
       _hasUsersError = false;
     });
     try {
-      final response = await ApiClient().dio.get('/api/v1/users/', queryParameters: {'per_page': 100});
+      final response = await ApiClient().dio.get(
+        '/api/v1/users/',
+        queryParameters: {'page': page, 'per_page': 100},
+      );
       if (!mounted) return;
-      final users = List<dynamic>.of(response.data['items'] as List);
+      final usersById = <int, dynamic>{
+        for (final user in _users) user['id'] as int: user,
+        for (final user in response.data['items'] as List)
+          user['id'] as int: user,
+      };
       final currentUser = context.read<AuthProvider>().currentUserModel;
-      if (currentUser != null &&
-          !users.any((user) => user['id'] == currentUser.id)) {
-        users.insert(0, {
-          'id': currentUser.id,
-          'full_name': currentUser.fullName,
-          'gotra': currentUser.gotra,
-        });
+      if (page == 1 && currentUser != null) {
+        usersById.putIfAbsent(currentUser.id, () => {
+              'id': currentUser.id,
+              'full_name': currentUser.fullName,
+              'gotra': currentUser.gotra,
+            });
       }
+      final totalPages = response.data['total_pages'] as int;
       setState(() {
-        _users = users;
-        _selectedAdminId = currentUser?.id;
+        _users = usersById.values.toList();
+        if (page == 1) _selectedAdminId = currentUser?.id;
+        _usersPage = page;
+        _usersTotalPages = totalPages;
       });
     } catch (_) {
       if (mounted) setState(() => _hasUsersError = true);
@@ -269,9 +283,9 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
               ),
               const SizedBox(height: 8),
-              _isLoadingUsers
+              _usersPage == 0 && _isLoadingUsers
                   ? const Center(child: Padding(padding: EdgeInsets.all(8.0), child: CircularProgressIndicator()))
-                  : _hasUsersError
+                  : _usersPage == 0 && _hasUsersError
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -321,6 +335,20 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                         return null;
                       },
                     ),
+              if (_usersPage > 0 && _usersPage < _usersTotalPages) ...[
+                if (_hasUsersError)
+                  Text(isEnglish
+                      ? 'Could not load more users.'
+                      : 'और उपयोगकर्ताओं को लोड नहीं किया जा सका।'),
+                TextButton(
+                  onPressed: _isLoadingUsers || _isSubmitting ? null : _fetchUsers,
+                  child: Text(_isLoadingUsers
+                      ? (isEnglish ? 'Loading users…' : 'उपयोगकर्ता लोड हो रहे हैं…')
+                      : _hasUsersError
+                          ? (isEnglish ? 'Retry' : 'फिर कोशिश करें')
+                          : (isEnglish ? 'Load more users' : 'और उपयोगकर्ता लोड करें')),
+                ),
+              ],
               const SizedBox(height: 16),
 
               // Description
@@ -402,7 +430,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: _isSubmitting || _isLoadingUsers || _selectedAdminId == null
+                      onPressed: _isSubmitting || _selectedAdminId == null
                           ? null
                           : _submitForm,
                       style: ElevatedButton.styleFrom(
