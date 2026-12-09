@@ -217,8 +217,8 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                 return TabBarView(
                   controller: _tabController,
                   children: [
-                    _buildBhamashahTab(provider.bhamashahs, isAdmin, isEnglish),
-                    _buildPratibhaTab(provider.pratibhas, isAdmin, isEnglish),
+                    _buildBhamashahTab(provider, isAdmin, isEnglish),
+                    _buildPratibhaTab(provider, isAdmin, isEnglish),
                   ],
                 );
               },
@@ -242,9 +242,37 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
     );
   }
 
-  Widget _buildBhamashahTab(List<BhamashahModel> list, bool isAdmin, bool isEnglish) {
+  Widget _buildLoadMore<T>(
+    HonourPages<T> pages,
+    VoidCallback loadMore,
+    bool isEnglish,
+  ) {
+    if (pages.loadingMore) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return Center(
+      child: Column(
+        children: [
+          if (pages.hasMoreError)
+            Text(isEnglish
+                ? 'Could not load more honours.'
+                : 'अगले सम्मान लोड नहीं हो सके।'),
+          TextButton(
+            onPressed: loadMore,
+            child: Text(pages.hasMoreError
+                ? (isEnglish ? 'Retry' : 'फिर से कोशिश करें')
+                : (isEnglish ? 'Load more' : 'और देखें')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBhamashahTab(HonoursProvider provider, bool isAdmin, bool isEnglish) {
+    final pages = provider.bhamashahPages;
     final query = _searchCtrl.text.toLowerCase();
-    final filtered = list.where((i) => i.name.toLowerCase().contains(query)).toList();
+    final filtered = pages.items.where((i) => i.name.toLowerCase().contains(query)).toList();
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 80),
@@ -332,13 +360,16 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
               ),
             ),
           )).toList(),
+        if (pages.hasMore)
+          _buildLoadMore(pages, provider.loadMoreBhamashahs, isEnglish),
       ],
     );
   }
 
-  Widget _buildPratibhaTab(List<PratibhaModel> list, bool isAdmin, bool isEnglish) {
+  Widget _buildPratibhaTab(HonoursProvider provider, bool isAdmin, bool isEnglish) {
+    final pages = provider.pratibhaPages;
     final query = _searchCtrl.text.toLowerCase();
-    final filtered = list.where((i) => i.name.toLowerCase().contains(query)).toList();
+    final filtered = pages.items.where((i) => i.name.toLowerCase().contains(query)).toList();
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 80),
@@ -422,6 +453,8 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
               ),
             ),
           )).toList(),
+        if (pages.hasMore)
+          _buildLoadMore(pages, provider.loadMorePratibhas, isEnglish),
       ],
     );
   }

@@ -111,7 +111,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
                 if (!context.mounted) return;
                 final provider = context.read<HonoursProvider>();
                 provider.fetchAdminDashboard();
-                provider.fetchHonours();
+                provider.refreshHonours();
               });
             },
             style: ElevatedButton.styleFrom(

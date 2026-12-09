@@ -110,62 +110,127 @@ class PratibhaModel {
   }
 }
 
+class HonourPages<T> {
+  final String _path;
+  final T Function(Map<String, dynamic>) _fromJson;
+  List<T> _items = [];
+  int _page = 0;
+  int _totalPages = 0;
+  bool _loadingMore = false;
+  bool _hasMoreError = false;
+
+  HonourPages(this._path, this._fromJson);
+
+  List<T> get items => _items;
+  bool get hasMore => _page < _totalPages;
+  bool get loadingMore => _loadingMore;
+  bool get hasMoreError => _hasMoreError;
+
+  Future<({List<T> items, int totalPages})> _fetch(
+    int page, {
+    String? category,
+  }) async {
+    final response = await ApiClient().dio.get(
+      '/api/v1/honours/$_path',
+      queryParameters: {
+        'page': page,
+        if (category != null && category.isNotEmpty && category != 'सभी')
+          'category': category,
+      },
+    );
+    if (response.statusCode != 200 || response.data['success'] != true) {
+      throw StateError('Honours list request failed');
+    }
+    return (
+      items: (response.data['items'] as List)
+          .map((item) => _fromJson(item))
+          .toList(),
+      totalPages: response.data['total_pages'] as int,
+    );
+  }
+}
+
 class HonoursProvider with ChangeNotifier {
-  List<BhamashahModel> _bhamashahs = [];
-  List<PratibhaModel> _pratibhas = [];
+  final bhamashahPages = HonourPages('bhamashah', BhamashahModel.fromJson);
+  final pratibhaPages = HonourPages('pratibha', PratibhaModel.fromJson);
   Map<String, dynamic>? _adminDashboard;
   bool _hasAdminDashboardError = false;
   int _adminDashboardRequest = 0;
   bool _isLoading = false;
   bool _hasLoadError = false;
   int _honoursRequest = 0;
+  String? _category;
 
-  List<BhamashahModel> get bhamashahs => _bhamashahs;
-  List<PratibhaModel> get pratibhas => _pratibhas;
+  List<BhamashahModel> get bhamashahs => bhamashahPages.items;
+  List<PratibhaModel> get pratibhas => pratibhaPages.items;
   Map<String, dynamic>? get adminDashboard => _adminDashboard;
   bool get hasAdminDashboardError => _hasAdminDashboardError;
   bool get isLoading => _isLoading;
   bool get hasLoadError => _hasLoadError;
 
+  Future<void> refreshHonours() => fetchHonours(category: _category);
+
   Future<void> fetchHonours({String? category}) async {
     final request = ++_honoursRequest;
+    _category = category;
     _isLoading = true;
     _hasLoadError = false;
+    for (final pages in [bhamashahPages, pratibhaPages]) {
+      pages._loadingMore = false;
+      pages._hasMoreError = false;
+    }
     notifyListeners();
 
     try {
-      final client = ApiClient().dio;
-      final bhamashah = await client.get('/api/v1/honours/bhamashah');
+      final bhamashah = await bhamashahPages._fetch(1);
       if (request != _honoursRequest) return;
-      if (bhamashah.statusCode != 200 || bhamashah.data['success'] != true) {
-        throw StateError('Bhamashah list request failed');
-      }
-
-      final pratibha = await client.get(
-        '/api/v1/honours/pratibha',
-        queryParameters: {
-          if (category != null && category.isNotEmpty && category != 'सभी')
-            'category': category,
-        },
-      );
+      final pratibha = await pratibhaPages._fetch(1, category: category);
       if (request != _honoursRequest) return;
-      if (pratibha.statusCode != 200 || pratibha.data['success'] != true) {
-        throw StateError('Pratibha list request failed');
-      }
-
-      final bhamashahs = (bhamashah.data['items'] as List)
-          .map((item) => BhamashahModel.fromJson(item))
-          .toList();
-      final pratibhas = (pratibha.data['items'] as List)
-          .map((item) => PratibhaModel.fromJson(item))
-          .toList();
-      _bhamashahs = bhamashahs;
-      _pratibhas = pratibhas;
+      bhamashahPages
+        .._items = bhamashah.items
+        .._page = 1
+        .._totalPages = bhamashah.totalPages;
+      pratibhaPages
+        .._items = pratibha.items
+        .._page = 1
+        .._totalPages = pratibha.totalPages;
     } catch (_) {
       if (request == _honoursRequest) _hasLoadError = true;
     } finally {
       if (request == _honoursRequest) {
         _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> loadMoreBhamashahs() => _loadMore(bhamashahPages);
+
+  Future<void> loadMorePratibhas() => _loadMore(pratibhaPages, category: _category);
+
+  Future<void> _loadMore<T>(HonourPages<T> pages, {String? category}) async {
+    if (_isLoading || _hasLoadError || pages.loadingMore || !pages.hasMore) {
+      return;
+    }
+
+    final request = _honoursRequest;
+    final nextPage = pages._page + 1;
+    pages._loadingMore = true;
+    pages._hasMoreError = false;
+    notifyListeners();
+
+    try {
+      final result = await pages._fetch(nextPage, category: category);
+      if (request != _honoursRequest) return;
+      pages
+        .._items = [...pages.items, ...result.items]
+        .._page = nextPage
+        .._totalPages = result.totalPages;
+    } catch (_) {
+      if (request == _honoursRequest) pages._hasMoreError = true;
+    } finally {
+      if (request == _honoursRequest) {
+        pages._loadingMore = false;
         notifyListeners();
       }
     }
@@ -199,7 +264,7 @@ class HonoursProvider with ChangeNotifier {
         data: data,
       );
       if (res.statusCode == 201) {
-        await fetchHonours();
+        await refreshHonours();
         return true;
       }
     } catch (e) {
@@ -216,7 +281,7 @@ class HonoursProvider with ChangeNotifier {
         data: data,
       );
       if (res.statusCode == 201) {
-        await fetchHonours();
+        await refreshHonours();
         return true;
       }
     } catch (e) {
@@ -233,7 +298,7 @@ class HonoursProvider with ChangeNotifier {
         data: data,
       );
       if (res.statusCode == 200) {
-        await fetchHonours();
+        await refreshHonours();
         return true;
       }
     } catch (e) {
@@ -247,7 +312,7 @@ class HonoursProvider with ChangeNotifier {
       final client = ApiClient().dio;
       final res = await client.delete('/api/v1/honours/bhamashah/$id');
       if (res.statusCode == 200) {
-        await fetchHonours();
+        await refreshHonours();
         return true;
       }
     } catch (e) {
@@ -264,7 +329,7 @@ class HonoursProvider with ChangeNotifier {
         data: data,
       );
       if (res.statusCode == 200) {
-        await fetchHonours();
+        await refreshHonours();
         return true;
       }
     } catch (e) {
@@ -278,7 +343,7 @@ class HonoursProvider with ChangeNotifier {
       final client = ApiClient().dio;
       final res = await client.delete('/api/v1/honours/pratibha/$id');
       if (res.statusCode == 200) {
-        await fetchHonours();
+        await refreshHonours();
         return true;
       }
     } catch (e) {
