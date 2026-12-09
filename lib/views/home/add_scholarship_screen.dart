@@ -1,0 +1,199 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/scholarship_provider.dart';
+
+/// Admin form to add a scholarship (POST /scholarships/). Pops `true` on success.
+class AddScholarshipScreen extends StatefulWidget {
+  const AddScholarshipScreen({super.key});
+
+  @override
+  State<AddScholarshipScreen> createState() => _AddScholarshipScreenState();
+}
+
+class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
+  static const _types = <String, String>{
+    'community': 'समाज',
+    'government': 'सरकारी',
+  };
+
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _eligibilityController = TextEditingController();
+  final _linkController = TextEditingController();
+  String _type = 'community';
+  DateTime? _deadline;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    _eligibilityController.dispose();
+    _linkController.dispose();
+    super.dispose();
+  }
+
+  String? get _deadlineIso {
+    final d = _deadline;
+    if (d == null) return null;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${d.year}-${two(d.month)}-${two(d.day)}';
+  }
+
+  Future<void> _pickDeadline() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _deadline ?? now,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (picked != null && mounted) setState(() => _deadline = picked);
+  }
+
+  Future<void> _submit() async {
+    if (_submitting || !_formKey.currentState!.validate()) return;
+    setState(() => _submitting = true);
+    final provider = context.read<ScholarshipProvider>();
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await provider.createScholarship(
+      title: _titleController.text,
+      scholarshipType: _type,
+      description: _descriptionController.text,
+      eligibility: _eligibilityController.text,
+      applicationDeadline: _deadlineIso,
+      externalLink: _linkController.text,
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    messenger.showSnackBar(const SnackBar(content: Text('योजना जोड़ी गई।')));
+    navigator.pop(true);
+  }
+
+  String? _title(String? v) {
+    final t = v?.trim() ?? '';
+    if (t.isEmpty) return 'यह फ़ील्ड आवश्यक है';
+    if (t.length > 500) return 'अधिकतम 500 अक्षर';
+    return null;
+  }
+
+  String? _link(String? v) {
+    final t = v?.trim() ?? '';
+    if (t.isEmpty) return null;
+    if (t.length > 500) return 'अधिकतम 500 अक्षर';
+    final lower = t.toLowerCase();
+    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+      return 'http:// या https:// से शुरू होने वाला लिंक लिखें';
+    }
+    return null;
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    String? Function(String?)? validator,
+    TextInputType? keyboardType,
+    int maxLines = 1,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controller,
+        enabled: !_submitting,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        keyboardType: keyboardType,
+        maxLines: maxLines,
+        textInputAction:
+            maxLines == 1 ? TextInputAction.next : TextInputAction.newline,
+        validator: validator,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final deadline = _deadline;
+    final scaffold = Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: !_submitting,
+        title: const Text('योजना जोड़ें'),
+      ),
+      body: Form(
+        key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _field(_titleController, 'योजना का नाम', validator: _title),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: DropdownButtonFormField<String>(
+                initialValue: _type,
+                decoration: const InputDecoration(
+                  labelText: 'प्रकार',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final entry in _types.entries)
+                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                ],
+                onChanged: _submitting
+                    ? null
+                    : (value) => setState(() => _type = value ?? 'community'),
+              ),
+            ),
+            _field(_descriptionController, 'विवरण (वैकल्पिक)', maxLines: 4),
+            _field(_eligibilityController, 'पात्रता (वैकल्पिक)', maxLines: 3),
+            _field(
+              _linkController,
+              'आवेदन लिंक (वैकल्पिक)',
+              validator: _link,
+              keyboardType: TextInputType.url,
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.event),
+              title: Text(
+                deadline == null
+                    ? 'अंतिम तिथि (वैकल्पिक)'
+                    : 'अंतिम तिथि: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+              ),
+              trailing: deadline == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'तिथि हटाएं',
+                      icon: const Icon(Icons.clear),
+                      onPressed: _submitting
+                          ? null
+                          : () => setState(() => _deadline = null),
+                    ),
+              onTap: _submitting ? null : _pickDeadline,
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton(
+              onPressed: _submitting ? null : _submit,
+              child: _submitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('सहेजें'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return PopScope(canPop: !_submitting, child: scaffold);
+  }
+}

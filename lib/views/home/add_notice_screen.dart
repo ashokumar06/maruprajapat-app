@@ -1,0 +1,162 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+
+import '../../services/api_client.dart';
+import 'notices_screen.dart';
+
+/// Admin form to post a notice (POST /notices/). Pops `true` on success.
+class AddNoticeScreen extends StatefulWidget {
+  const AddNoticeScreen({super.key, this.initialCategory});
+
+  /// Backend NoticeCategory value to preselect; null means 'general'.
+  final String? initialCategory;
+
+  @override
+  State<AddNoticeScreen> createState() => _AddNoticeScreenState();
+}
+
+class _AddNoticeScreenState extends State<AddNoticeScreen> {
+  /// Backend NoticeCategory values with Hindi labels.
+  static const _categories = <String, String>{
+    'general': 'सामान्य',
+    'exam': 'परीक्षा',
+    'scholarship': 'छात्रवृत्ति',
+    'admission': 'प्रवेश',
+    'job': 'नौकरी',
+    'meeting': 'बैठक',
+    'achievement': 'उपलब्धि',
+    'condolence': 'शोक संदेश',
+    'blood_request': 'रक्त अनुरोध',
+    'emergency': 'आपातकाल',
+    'lost_found': 'खोया-पाया',
+  };
+
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _contentController = TextEditingController();
+  late String _category = _categories.containsKey(widget.initialCategory)
+      ? widget.initialCategory!
+      : 'general';
+  bool _isPinned = false;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _contentController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_submitting || !_formKey.currentState!.validate()) return;
+    setState(() => _submitting = true);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    String? error;
+    try {
+      final client = ApiClient().dio;
+      final response = await client.post<dynamic>(
+        noticesApiPath(client),
+        data: {
+          'title': _titleController.text.trim(),
+          'content': _contentController.text.trim(),
+          'category': _category,
+          'is_pinned': _isPinned,
+        },
+      );
+      if (response.statusCode != 201) error = 'सूचना जोड़ी नहीं जा सकी।';
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      error = data is Map && data['detail'] is String
+          ? data['detail'] as String
+          : 'सूचना जोड़ी नहीं जा सकी।';
+    } catch (_) {
+      error = 'सूचना जोड़ी नहीं जा सकी।';
+    }
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    messenger.showSnackBar(const SnackBar(content: Text('सूचना जोड़ी गई।')));
+    navigator.pop(true);
+  }
+
+  String? _required(String? v) =>
+      (v?.trim().isEmpty ?? true) ? 'यह फ़ील्ड आवश्यक है' : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaffold = Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: !_submitting,
+        title: const Text('सूचना जोड़ें'),
+      ),
+      body: Form(
+        key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _titleController,
+              enabled: !_submitting,
+              decoration: const InputDecoration(
+                labelText: 'शीर्षक',
+                border: OutlineInputBorder(),
+              ),
+              textInputAction: TextInputAction.next,
+              validator: _required,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _contentController,
+              enabled: !_submitting,
+              decoration: const InputDecoration(
+                labelText: 'विवरण',
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 6,
+              validator: _required,
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _category,
+              decoration: const InputDecoration(
+                labelText: 'श्रेणी',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (final entry in _categories.entries)
+                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+              ],
+              onChanged: _submitting
+                  ? null
+                  : (value) => setState(() => _category = value ?? 'general'),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('महत्वपूर्ण (ऊपर पिन करें)'),
+              value: _isPinned,
+              onChanged:
+                  _submitting ? null : (v) => setState(() => _isPinned = v),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton(
+              onPressed: _submitting ? null : _submit,
+              child: _submitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('सहेजें'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return PopScope(canPop: !_submitting, child: scaffold);
+  }
+}

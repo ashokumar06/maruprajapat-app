@@ -1,9 +1,20 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+
 import '../../config/theme_config.dart';
 import '../../models/notice_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
+import 'add_notice_screen.dart';
+
+/// Notices collection path; local API URLs can already include the version prefix.
+String noticesApiPath(Dio client) {
+  final basePath = Uri.parse(client.options.baseUrl).path;
+  final hasVersionPrefix = RegExp(r'/api/v1/?$').hasMatch(basePath);
+  return hasVersionPrefix ? '/notices/' : '/api/v1/notices/';
+}
 
 class NoticesScreen extends StatefulWidget {
   const NoticesScreen({
@@ -28,6 +39,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
   bool _hasMore = true;
   bool _loading = false;
   Object? _error;
+  final _deletingIds = <int>{};
 
   @override
   void initState() {
@@ -47,11 +59,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
 
     try {
       final client = ApiClient().dio;
-      // Local API URLs can already include the version prefix.
-      final basePath = Uri.parse(client.options.baseUrl).path;
-      final hasVersionPrefix = RegExp(r'/api/v1/?$').hasMatch(basePath);
       final response = await client.get<Map<String, dynamic>>(
-        hasVersionPrefix ? '/notices/' : '/api/v1/notices/',
+        noticesApiPath(client),
         queryParameters: {
           'page': page,
           if (widget.category != null) 'category': widget.category,
@@ -100,10 +109,77 @@ class _NoticesScreenState extends State<NoticesScreen> {
     }
   }
 
+  bool get _isAdmin {
+    final role =
+        (context.watch<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
+    return role == 'admin' || role == 'superadmin';
+  }
+
+  Future<void> _openAddNotice() async {
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AddNoticeScreen(initialCategory: widget.category),
+      ),
+    );
+    if (added == true && mounted) await _loadPage(refresh: true);
+  }
+
+  Future<void> _deleteNotice(NoticeModel notice) async {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isEnglish ? 'Delete notice?' : 'सूचना हटाएं?'),
+        content: Text(notice.title),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(isEnglish ? 'Cancel' : 'रद्द करें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(isEnglish ? 'Delete' : 'हटाएं'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    if (!_deletingIds.add(notice.id)) return;
+    setState(() {});
+    try {
+      final client = ApiClient().dio;
+      await client.delete<dynamic>('${noticesApiPath(client)}${notice.id}');
+      if (!mounted) return;
+      setState(() => _notices.removeWhere((n) => n.id == notice.id));
+      messenger.showSnackBar(
+        SnackBar(content: Text(isEnglish ? 'Notice deleted.' : 'सूचना हटा दी गई।')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      final data = error is DioException ? error.response?.data : null;
+      final detail = data is Map && data['detail'] is String
+          ? data['detail'] as String
+          : (isEnglish ? 'Could not delete notice.' : 'सूचना हटाई नहीं जा सकी।');
+      messenger.showSnackBar(SnackBar(content: Text(detail)));
+    } finally {
+      _deletingIds.remove(notice.id);
+      if (mounted) setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final isAdmin = _isAdmin;
     return Scaffold(
+      floatingActionButton: isAdmin
+          ? FloatingActionButton(
+              tooltip: isEnglish ? 'Add notice' : 'सूचना जोड़ें',
+              onPressed: _openAddNotice,
+              child: const Icon(Icons.add),
+            )
+          : null,
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: Text(
@@ -132,7 +208,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                     if (index == _notices.length) {
                       return Center(child: _buildPageStatus(isEnglish));
                     }
-                    return _buildNoticeCard(context, _notices[index]);
+                    return _buildNoticeCard(context, _notices[index], isAdmin);
                   },
                 ),
               ),
@@ -179,7 +255,11 @@ class _NoticesScreenState extends State<NoticesScreen> {
     return Text(isEnglish ? 'No notices yet.' : 'अभी कोई सूचना नहीं है।');
   }
 
-  Widget _buildNoticeCard(BuildContext context, NoticeModel notice) {
+  Widget _buildNoticeCard(
+    BuildContext context,
+    NoticeModel notice,
+    bool isAdmin,
+  ) {
     final createdAt = notice.createdAt;
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -224,6 +304,14 @@ class _NoticesScreenState extends State<NoticesScreen> {
                       fontSize: 12,
                       color: ThemeConfig.textHint,
                     ),
+                  ),
+                if (isAdmin)
+                  IconButton(
+                    tooltip: 'हटाएं / Delete',
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    onPressed: _deletingIds.contains(notice.id)
+                        ? null
+                        : () => _deleteNotice(notice),
                   ),
               ],
             ),

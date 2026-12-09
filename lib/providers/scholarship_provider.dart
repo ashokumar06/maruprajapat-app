@@ -229,6 +229,37 @@ class ScholarshipProvider with ChangeNotifier {
     }
   }
 
+  /// Admin only (POST /scholarships/). Returns null on success, else an error message.
+  Future<String?> createScholarship({
+    required String title,
+    required String scholarshipType,
+    String? description,
+    String? eligibility,
+    String? applicationDeadline,
+    String? externalLink,
+  }) async {
+    String? opt(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+    const failed = 'योजना जोड़ी नहीं जा सकी।';
+    try {
+      final res = await ApiClient().dio.post('/api/v1/scholarships/', data: {
+        'title': title.trim(),
+        'scholarship_type': scholarshipType,
+        if (opt(description) != null) 'description': opt(description),
+        if (opt(eligibility) != null) 'eligibility': opt(eligibility),
+        if (opt(applicationDeadline) != null)
+          'application_deadline': opt(applicationDeadline),
+        if (opt(externalLink) != null) 'external_link': opt(externalLink),
+      });
+      return res.statusCode == 201 ? null : failed;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['detail'] is String) return data['detail'] as String;
+      return failed;
+    } catch (_) {
+      return failed;
+    }
+  }
+
   Future<void> fetchMyApplications() => _fetchApplicationsPage(1);
 
   Future<void> loadMoreApplications() async {

@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/scholarship_provider.dart';
+import 'add_scholarship_screen.dart';
 
 class SchemesScreen extends StatefulWidget {
   const SchemesScreen({super.key});
@@ -29,6 +31,8 @@ class _SchemesScreenState extends State<SchemesScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ScholarshipProvider>();
+    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
+    final isAdmin = role == 'admin' || role == 'superadmin';
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -39,7 +43,22 @@ class _SchemesScreenState extends State<SchemesScreen> {
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
       body: _buildBody(provider),
+      floatingActionButton: isAdmin
+          ? FloatingActionButton(
+              tooltip: 'योजना जोड़ें',
+              onPressed: _openAddScholarship,
+              child: const Icon(Icons.add),
+            )
+          : null,
     );
+  }
+
+  Future<void> _openAddScholarship() async {
+    final provider = context.read<ScholarshipProvider>();
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const AddScholarshipScreen()),
+    );
+    if (added == true && mounted) await provider.fetchScholarships();
   }
 
   Widget _buildBody(ScholarshipProvider provider) {
