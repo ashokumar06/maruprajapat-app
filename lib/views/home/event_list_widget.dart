@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
 import '../../models/event_model.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import 'create_event_screen.dart';
 import 'event_details_screen.dart';
 
@@ -105,11 +106,11 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
         _page = page;
         _totalPages = totalPages;
       });
-    } catch (_) {
+    } catch (error) {
       if (mounted && requestId == _requestId) {
         setState(() {
           _failedPage = page;
-          _error = 'कार्यक्रम लोड करने में विफल';
+          _error = apiErrorText(error);
         });
       }
     } finally {
@@ -503,7 +504,14 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(_error!, style: const TextStyle(color: ThemeConfig.error)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            _error!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: ThemeConfig.error),
+          ),
+        ),
         const SizedBox(height: 8),
         ElevatedButton(
           onPressed: () => _fetchEvents(page: _failedPage),
