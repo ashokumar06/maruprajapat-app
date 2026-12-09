@@ -329,6 +329,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     required String location,
     required String description,
   }) async {
+    final communityId = widget.existingEvent?.communityId ?? widget.communityId;
+    final destination = communityId == null
+        ? 'समाज के मुख्य फीड (होम पेज)'
+        : 'इस समुदाय के फीड';
     final shouldPublish = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -339,8 +343,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
             'पोस्ट साझा करें?',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          content: const Text(
-            'क्या आप इस कार्यक्रम को समाज के मुख्य फीड (होम पेज) पर एक पोस्ट के रूप में भी साझा करना चाहते हैं?',
+          content: Text(
+            'क्या आप इस कार्यक्रम को $destination पर एक पोस्ट के रूप में भी साझा करना चाहते हैं?',
           ),
           actions: [
             TextButton(
@@ -372,7 +376,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       final published = await context.read<NewsProvider>().createPost(
         text: postText,
         postType: 'text',
-        communityId: widget.communityId,
+        communityId: communityId,
       );
       if (!mounted) return;
       if (!published) {
