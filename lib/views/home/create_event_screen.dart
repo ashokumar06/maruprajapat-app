@@ -274,9 +274,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         if (!mounted) return;
       }
 
+      final description = _descController.text.trim();
       final payload = {
         'title': _titleController.text.trim(),
-        'description': _descController.text.trim().replaceAll('\n', '<br>'),
+        'description': description.replaceAll('\n', '<br>'),
         'event_type': _eventType,
         'location': _locController.text.trim(),
         'start_date': combinedStart.toUtc().toIso8601String(),
@@ -301,7 +302,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           dateStr: DateFormat('dd MMMM yyyy').format(combinedStart),
           timeStr: _selectedTime!.format(context),
           location: _locController.text.trim(),
-          
+          description: description,
         );
       }
     } catch (e) {
@@ -326,7 +327,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     required String dateStr,
     required String timeStr,
     required String location,
-    
+    required String description,
   }) async {
     final shouldPublish = await showDialog<bool>(
       context: context,
@@ -360,12 +361,13 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     );
     if (!mounted) return;
     if (shouldPublish == true) {
-      final postText =
-          '📢 नवीन कार्यक्रम घोषणा: $title\n'
-          '📅 तिथि: $dateStr\n'
-          '⏰ समय: $timeStr से\n'
-          '📍 स्थान: $location\n\n'
-          'विवरण: (Rich Text Details)';
+      final postText = [
+        '📢 नवीन कार्यक्रम घोषणा: $title',
+        '📅 तिथि: $dateStr',
+        '⏰ समय: $timeStr से',
+        '📍 स्थान: $location',
+        if (description.isNotEmpty) '\nविवरण: $description',
+      ].join('\n');
 
       final published = await context.read<NewsProvider>().createPost(
         text: postText,
