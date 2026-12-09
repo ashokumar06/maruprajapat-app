@@ -9,6 +9,11 @@ class ComplaintProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool _listLoadFailed = false;
   int _listRequestId = 0;
+  String? _loadedListUrl;
+  int _page = 0;
+  int _totalPages = 0;
+  bool _isLoadingMore = false;
+  bool _loadMoreFailed = false;
   String? _error;
   Map<String, int> _stats = {};
 
@@ -20,45 +25,78 @@ class ComplaintProvider extends ChangeNotifier {
   String? get error => _error;
   Map<String, int> get stats => _stats;
 
-  Future<void> fetchMyComplaints({String? status}) {
+  bool get hasMore => _loadedListUrl != null && _page < _totalPages;
+  bool get isLoadingMore => _isLoadingMore;
+  bool get loadMoreFailed => _loadMoreFailed;
+
+  Future<void> fetchMyComplaints({String? status, bool loadMore = false}) {
     String url = '/api/v1/complaints/my?per_page=50';
     if (status != null) url += '&status=$status';
-    return _fetchComplaints(url, all: false);
+    return _fetchComplaints(url, all: false, loadMore: loadMore);
   }
 
-  Future<void> fetchAllComplaints({String? status, String? category}) {
+  Future<void> fetchAllComplaints({
+    String? status,
+    String? category,
+    bool loadMore = false,
+  }) {
     String url = '/api/v1/complaints/?per_page=50';
     if (status != null) url += '&status=$status';
     if (category != null) url += '&category=$category';
-    return _fetchComplaints(url, all: true);
+    return _fetchComplaints(url, all: true, loadMore: loadMore);
   }
 
-  Future<void> _fetchComplaints(String url, {required bool all}) async {
+  Future<void> _fetchComplaints(
+    String url, {
+    required bool all,
+    required bool loadMore,
+  }) async {
+    if (loadMore &&
+        (_isLoading || _isLoadingMore || !hasMore || _loadedListUrl != url)) {
+      return;
+    }
+
     final requestId = ++_listRequestId;
-    _isLoading = true;
+    final page = loadMore ? _page + 1 : 1;
+    _isLoading = !loadMore;
+    _isLoadingMore = loadMore;
     _listLoadFailed = false;
+    _loadMoreFailed = false;
     _error = null;
+    if (!loadMore) _loadedListUrl = null;
     notifyListeners();
     try {
-      final r = await ApiClient().dio.get(url);
+      final r = await ApiClient().dio.get('$url&page=$page');
       if (requestId != _listRequestId) return;
-      if (r.statusCode == 200) {
-        final items = (r.data['items'] as List?) ?? [];
-        final complaints = items.map((e) => ComplaintModel.fromJson(e)).toList();
-        if (all) {
-          _allComplaints = complaints;
-        } else {
-          _myComplaints = complaints;
-        }
-      } else {
-        _listLoadFailed = true;
+      if (r.statusCode != 200) {
+        throw StateError('Unexpected complaint list status: ${r.statusCode}');
       }
+
+      final items = (r.data['items'] as List?) ?? [];
+      final totalPages = r.data['total_pages'] as int;
+      final complaints = items.map((e) => ComplaintModel.fromJson(e)).toList();
+      var updated = complaints;
+      if (loadMore) {
+        final existing = all ? _allComplaints : _myComplaints;
+        final seen = existing.map((complaint) => complaint.id).toSet();
+        updated = [...existing, ...complaints.where((item) => seen.add(item.id))];
+      }
+      if (all) {
+        _allComplaints = updated;
+      } else {
+        _myComplaints = updated;
+      }
+      _loadedListUrl = url;
+      _page = page;
+      _totalPages = totalPages;
     } catch (e) {
       if (requestId != _listRequestId) return;
-      _listLoadFailed = true;
+      _listLoadFailed = !loadMore;
+      _loadMoreFailed = loadMore;
       _error = e.toString();
     }
     _isLoading = false;
+    _isLoadingMore = false;
     notifyListeners();
   }
 

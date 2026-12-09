@@ -33,14 +33,20 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool loadMore = false}) async {
     if (!mounted) return;
     final role = context.read<AuthProvider>().currentUserModel?.role;
     final provider = context.read<ComplaintProvider>();
     if (_isAdmin(role)) {
-      await provider.fetchAllComplaints(status: _statusFilter);
+      await provider.fetchAllComplaints(
+        status: _statusFilter,
+        loadMore: loadMore,
+      );
     } else {
-      await provider.fetchMyComplaints(status: _statusFilter);
+      await provider.fetchMyComplaints(
+        status: _statusFilter,
+        loadMore: loadMore,
+      );
     }
   }
 
@@ -180,38 +186,45 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
                           if (filtered.isEmpty)
-                            SliverFillRemaining(
-                              hasScrollBody: false,
-                              child: Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.inbox_outlined,
-                                      size: 64,
-                                      color: ThemeConfig.textHint
-                                          .withValues(alpha: 0.5),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      _t('कोई शिकायत नहीं मिली',
-                                          'No complaints found'),
-                                      style: const TextStyle(
-                                          color: ThemeConfig.textSecondary),
-                                    ),
-                                  ],
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 40),
+                                child: Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.inbox_outlined,
+                                        size: 64,
+                                        color: ThemeConfig.textHint
+                                            .withValues(alpha: 0.5),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        _t('कोई शिकायत नहीं मिली',
+                                            'No complaints found'),
+                                        style: const TextStyle(
+                                            color: ThemeConfig.textSecondary),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             )
                           else
                             SliverPadding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList.builder(
                                 itemCount: filtered.length,
                                 itemBuilder: (context, index) =>
                                     _buildComplaintCard(filtered[index], isAdmin),
                               ),
                             ),
+                          if (provider.hasMore)
+                            SliverToBoxAdapter(
+                              child: _buildPagination(provider),
+                            ),
+                          const SliverToBoxAdapter(child: SizedBox(height: 100)),
                         ],
                       ),
                     );
@@ -232,6 +245,34 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPagination(ComplaintProvider provider) {
+    if (provider.isLoadingMore) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(12),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        if (provider.loadMoreFailed)
+          Text(
+            _t('और शिकायतें लोड नहीं हो सकीं।', 'Could not load more complaints.'),
+            textAlign: TextAlign.center,
+          ),
+        TextButton(
+          onPressed: () => _load(loadMore: true),
+          child: Text(
+            provider.loadMoreFailed
+                ? _t('फिर से कोशिश करें', 'Retry')
+                : _t('और देखें', 'Load more'),
+          ),
+        ),
+      ],
     );
   }
 
