@@ -1027,9 +1027,26 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     }
   }
 
-  void _sharePost(int postId) {
+  Future<void> _sharePost(int postId) async {
     final link = 'maruprajapat://posts/$postId';
-    Clipboard.setData(ClipboardData(text: link));
+    try {
+      await Clipboard.setData(ClipboardData(text: link));
+    } on PlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            Localizations.localeOf(context).languageCode == 'en'
+                ? 'Could not copy the share link.'
+                : 'शेयर लिंक कॉपी नहीं हो सका।',
+          ),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(Localizations.localeOf(context).languageCode == 'en'

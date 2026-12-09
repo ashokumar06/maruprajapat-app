@@ -1136,9 +1136,22 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _sharePost(int postId) {
+  Future<void> _sharePost(int postId) async {
     final link = 'maruprajapat://posts/$postId';
-    Clipboard.setData(ClipboardData(text: link));
+    try {
+      await Clipboard.setData(ClipboardData(text: link));
+    } on PlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('शेयर लिंक कॉपी नहीं हो सका।'),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
+      return;
+    }
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('शेयर लिंक कॉपी कर लिया गया है! इसे शेयर करें।'),
