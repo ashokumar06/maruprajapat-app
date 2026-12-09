@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -18,6 +21,7 @@ import 'providers/temple_provider.dart';
 import 'views/auth/login_screen.dart';
 import 'views/main/main_shell.dart';
 import 'views/news/post_detail_screen.dart';
+import 'views/profile/my_applications_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -63,6 +67,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   static const _channel = MethodChannel('com.avirastra.maruprajapat/deeplink');
   Locale _locale = const Locale('hi', '');
+  StreamSubscription<RemoteMessage>? _pushOpenSub;
 
   void changeLocale(Locale locale) {
     setState(() {
@@ -74,6 +79,34 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
     _initDeepLinks();
+    _initPushTaps();
+  }
+
+  @override
+  void dispose() {
+    _pushOpenSub?.cancel();
+    super.dispose();
+  }
+
+  void _initPushTaps() async {
+    _pushOpenSub = FirebaseMessaging.onMessageOpenedApp.listen(_handlePushTap);
+    try {
+      final initial = await FirebaseMessaging.instance.getInitialMessage();
+      if (initial != null) _handlePushTap(initial);
+    } catch (e) {
+      debugPrint('Failed to get initial push message: $e');
+    }
+  }
+
+  void _handlePushTap(RemoteMessage message) {
+    if (message.data['type'] == 'scholarship_status') {
+      // Delay so MaterialApp and Navigator are mounted on cold start
+      Future.delayed(const Duration(milliseconds: 1000), () {
+        navigatorKey.currentState?.push(
+          MaterialPageRoute(builder: (_) => const MyApplicationsScreen()),
+        );
+      });
+    }
   }
 
   void _initDeepLinks() async {
