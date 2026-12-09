@@ -4,6 +4,8 @@ import '../../config/theme_config.dart';
 import '../../providers/forms_provider.dart';
 import '../../models/form_model.dart';
 import 'form_detail_screen.dart';
+import 'create_form_screen.dart';
+import '../../providers/auth_provider.dart';
 
 class FormsScreen extends StatefulWidget {
   const FormsScreen({super.key});
@@ -32,8 +34,24 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? 'guest').toLowerCase();
+    final isAdmin = role == 'admin' || role == 'superadmin';
     return Scaffold(
       backgroundColor: ThemeConfig.background,
+      floatingActionButton: isAdmin
+          ? FloatingActionButton(
+              tooltip: 'नया फॉर्म',
+              onPressed: () async {
+                final forms = context.read<FormsProvider>();
+                final created = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CreateFormScreen()),
+                );
+                if (created == true && mounted) await forms.fetchForms();
+              },
+              child: const Icon(Icons.add),
+            )
+          : null,
       appBar: AppBar(
         title: const Text(
           'फॉर्म',

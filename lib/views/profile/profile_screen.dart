@@ -17,6 +17,7 @@ import 'my_posts_screen.dart';
 import 'saved_posts_screen.dart';
 import 'app_info_screen.dart';
 import 'pending_businesses_screen.dart';
+import 'send_notification_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -178,6 +179,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const PendingBusinessesScreen()),
+                      );
+                    }),
+                    _buildMenuDivider(),
+                    _buildMenuItem(Icons.campaign_outlined, 'सूचना भेजें', () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SendNotificationScreen()),
                       );
                     }),
                     _buildMenuDivider(),
