@@ -14,6 +14,8 @@ class BloodRequestsScreen extends StatefulWidget {
 }
 
 class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
+  final Set<int> _closingRequestIds = {};
+
   @override
   void initState() {
     super.initState();
@@ -34,22 +36,29 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
   }
 
   Future<void> _close(BloodRequestModel req) async {
+    if (_closingRequestIds.contains(req.id)) return;
     final provider = context.read<BloodRequestProvider>();
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('अनुरोध बंद करें?'),
-        content: const Text('यह अनुरोध सूची से हट जाएगा।'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द करें')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('बंद करें')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    final error = await provider.closeRequest(req.id);
-    messenger.showSnackBar(SnackBar(content: Text(error ?? 'अनुरोध बंद किया गया।')));
+    setState(() => _closingRequestIds.add(req.id));
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('अनुरोध बंद करें?'),
+          content: const Text('यह अनुरोध सूची से हट जाएगा।'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द करें')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('बंद करें')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      final error = await provider.closeRequest(req.id);
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(error ?? 'अनुरोध बंद किया गया।')));
+    } finally {
+      if (mounted) setState(() => _closingRequestIds.remove(req.id));
+    }
   }
 
   Future<void> _call(String phone) async {
@@ -221,7 +230,12 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
                   ),
                 ),
                 if (req.isOwner)
-                  TextButton(onPressed: () => _close(req), child: const Text('बंद करें')),
+                  TextButton(
+                    onPressed: _closingRequestIds.contains(req.id)
+                        ? null
+                        : () => _close(req),
+                    child: const Text('बंद करें'),
+                  ),
               ],
             ),
             const SizedBox(height: 8),
