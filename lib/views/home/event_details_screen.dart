@@ -103,8 +103,16 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final typeIcon = _getEventTypeIcon(event.eventType);
-    final dateStr = DateFormat('dd MMMM yyyy').format(event.startDate);
-    final timeStr = DateFormat('hh:mm a').format(event.startDate);
+    final dateFormat = DateFormat('dd MMMM yyyy');
+    final timeFormat = DateFormat('hh:mm a');
+    final start = event.startDate;
+    final end = event.endDate;
+    final startLabel = '${dateFormat.format(start)} | ${timeFormat.format(start)}';
+    final endLabel = end == null
+        ? null
+        : DateUtils.isSameDay(start, end)
+            ? timeFormat.format(end)
+            : '${dateFormat.format(end)} | ${timeFormat.format(end)}';
     final isPast = event.isPastOn(DateTime.now());
 
     final coverUrl = event.coverImageUrl;
@@ -220,9 +228,17 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 children: [
                   const Icon(Icons.calendar_today_outlined, color: ThemeConfig.primary, size: 18),
                   const SizedBox(width: 10),
-                  Text(
-                    '$dateStr | $timeStr से',
-                    style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
+                  Expanded(
+                    child: Text(
+                      endLabel == null
+                          ? '$startLabel से'
+                          : '$startLabel से $endLabel तक',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: ThemeConfig.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
                 ],
               ),
