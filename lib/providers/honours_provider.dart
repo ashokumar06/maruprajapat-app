@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import '../services/api_error.dart';
 
 class BhamashahModel {
   final int id;
@@ -307,18 +308,18 @@ class HonoursProvider with ChangeNotifier {
     return false;
   }
 
-  Future<bool> deleteBhamashah(int id) async {
+  Future<String?> deleteBhamashah(int id) async {
     try {
       final client = ApiClient().dio;
       final res = await client.delete('/api/v1/honours/bhamashah/$id');
       if (res.statusCode == 200) {
         await refreshHonours();
-        return true;
+        return null;
       }
     } catch (e) {
-      debugPrint('Error deleting bhamashah: $e');
+      return apiErrorText(e);
     }
-    return false;
+    return 'भामाशाह को हटा नहीं सके। फिर कोशिश करें।';
   }
 
   Future<bool> updatePratibha(int id, Map<String, dynamic> data) async {
@@ -338,17 +339,17 @@ class HonoursProvider with ChangeNotifier {
     return false;
   }
 
-  Future<bool> deletePratibha(int id) async {
+  Future<String?> deletePratibha(int id) async {
     try {
       final client = ApiClient().dio;
       final res = await client.delete('/api/v1/honours/pratibha/$id');
       if (res.statusCode == 200) {
         await refreshHonours();
-        return true;
+        return null;
       }
     } catch (e) {
-      debugPrint('Error deleting pratibha: $e');
+      return apiErrorText(e);
     }
-    return false;
+    return 'प्रतिभा को हटा नहीं सके। फिर कोशिश करें।';
   }
 }

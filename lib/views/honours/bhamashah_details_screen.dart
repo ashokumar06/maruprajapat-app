@@ -63,14 +63,14 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
     if (confirm != true || !mounted || _isDeleting) return;
     setState(() => _isDeleting = true);
 
-    final success = await context.read<HonoursProvider>()
+    final error = await context.read<HonoursProvider>()
         .deleteBhamashah(widget.bhamashah.id);
     if (!mounted) return;
 
-    if (!success) {
+    if (error != null) {
       setState(() => _isDeleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('भामाशाह को हटा नहीं सके। फिर कोशिश करें।')),
+        SnackBar(content: Text(error)),
       );
       return;
     }
