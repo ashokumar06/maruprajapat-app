@@ -1,7 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 
 /// One application as seen by an admin (no applicant contact details).
 class AdminScholarshipApplication {
@@ -53,8 +53,8 @@ class _ScholarshipApplicationsScreenState
   List<AdminScholarshipApplication> _items = [];
   bool _loading = true;
   bool _loadingMore = false;
-  bool _loadError = false;
-  bool _loadMoreError = false;
+  String? _loadError;
+  String? _loadMoreError;
   int _page = 1;
   int _totalPages = 1;
   int _request = 0;
@@ -86,8 +86,8 @@ class _ScholarshipApplicationsScreenState
     final request = ++_request;
     setState(() {
       _loading = true;
-      _loadError = false;
-      _loadMoreError = false;
+      _loadError = null;
+      _loadMoreError = null;
       _loadingMore = false;
     });
     try {
@@ -98,8 +98,10 @@ class _ScholarshipApplicationsScreenState
         _page = 1;
         _totalPages = data['total_pages'] as int? ?? 1;
       });
-    } catch (_) {
-      if (mounted && request == _request) setState(() => _loadError = true);
+    } catch (error) {
+      if (mounted && request == _request) {
+        setState(() => _loadError = apiErrorText(error));
+      }
     } finally {
       if (mounted && request == _request) setState(() => _loading = false);
     }
@@ -110,7 +112,7 @@ class _ScholarshipApplicationsScreenState
     final request = _request;
     setState(() {
       _loadingMore = true;
-      _loadMoreError = false;
+      _loadMoreError = null;
     });
     try {
       final data = await _fetch(_page + 1);
@@ -121,8 +123,10 @@ class _ScholarshipApplicationsScreenState
         _page += 1;
         _totalPages = data['total_pages'] as int? ?? _totalPages;
       });
-    } catch (_) {
-      if (mounted && request == _request) setState(() => _loadMoreError = true);
+    } catch (error) {
+      if (mounted && request == _request) {
+        setState(() => _loadMoreError = apiErrorText(error));
+      }
     } finally {
       if (mounted && request == _request) setState(() => _loadingMore = false);
     }
@@ -146,13 +150,8 @@ class _ScholarshipApplicationsScreenState
         });
       }
       message = status == 'approved' ? 'आवेदन स्वीकृत किया गया' : 'आवेदन अस्वीकृत किया गया';
-    } on DioException catch (e) {
-      final data = e.response?.data;
-      message = data is Map && data['detail'] is String
-          ? data['detail'] as String
-          : 'स्थिति अपडेट नहीं हो सकी। फिर से कोशिश करें।';
-    } catch (_) {
-      message = 'स्थिति अपडेट नहीं हो सकी। फिर से कोशिश करें।';
+    } catch (error) {
+      message = apiErrorText(error);
     }
     if (!mounted) return;
     setState(() => _updating.remove(item.id));
@@ -206,12 +205,13 @@ class _ScholarshipApplicationsScreenState
     if (_loading && _items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_loadError && _items.isEmpty) {
+    final loadError = _loadError;
+    if (loadError != null && _items.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('आवेदन लोड नहीं हो सके'),
+            Text(loadError, textAlign: TextAlign.center),
             TextButton(onPressed: _refresh, child: const Text('फिर से कोशिश करें')),
           ],
         ),
@@ -229,18 +229,18 @@ class _ScholarshipApplicationsScreenState
         ),
       );
     }
-    final headerCount = _loadError ? 1 : 0;
+    final headerCount = loadError != null ? 1 : 0;
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         itemCount:
-            headerCount + _items.length + (_hasMore || _loadMoreError ? 1 : 0),
+            headerCount + _items.length + (_hasMore || _loadMoreError != null ? 1 : 0),
         itemBuilder: (context, index) {
-          if (_loadError && index == 0) {
+          if (loadError != null && index == 0) {
             return ListTile(
-              title: const Text('आवेदन रीफ़्रेश नहीं हो सके'),
+              title: Text(loadError),
               subtitle: TextButton(
                 onPressed: _updating.isEmpty ? _refresh : null,
                 child: const Text('फिर से कोशिश करें'),
@@ -262,10 +262,20 @@ class _ScholarshipApplicationsScreenState
         child: Center(child: CircularProgressIndicator()),
       );
     }
+    final loadMoreError = _loadMoreError;
+    if (loadMoreError != null) {
+      return ListTile(
+        title: Text(loadMoreError),
+        subtitle: TextButton(
+          onPressed: _loadMore,
+          child: const Text('फिर से कोशिश करें'),
+        ),
+      );
+    }
     return Center(
       child: TextButton(
         onPressed: _loadMore,
-        child: Text(_loadMoreError ? 'फिर से कोशिश करें' : 'और देखें'),
+        child: const Text('और देखें'),
       ),
     );
   }
