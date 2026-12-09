@@ -279,6 +279,14 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Widget _buildApprovedMembersTab(bool isEnglish) {
+    final query = _searchController.text.toLowerCase();
+    final visibleMembers = query.isEmpty
+        ? _members
+        : _members.where((member) {
+            final name = member['user_name'] as String? ?? '';
+            return name.toLowerCase().contains(query);
+          }).toList();
+    final hasMorePages = _hasMoreMembers && _membersPage > 0;
     return _isLoadingMembers && _members.isEmpty
         ? const Center(child: CircularProgressIndicator())
         : Column(
@@ -345,19 +353,32 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                       : ListView.builder(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: _members.length +
-                              (_hasMoreMembers && _membersPage > 0 ? 1 : 0),
+                          itemCount: visibleMembers.length +
+                              (visibleMembers.isEmpty || hasMorePages ? 1 : 0),
                           itemBuilder: (context, index) {
-                            if (index == _members.length) {
+                            if (visibleMembers.isEmpty) {
+                              return Column(
+                                children: [
+                                  Text(
+                                    _hasMoreMembers
+                                        ? (isEnglish
+                                            ? 'No matches among loaded members.'
+                                            : 'लोड किए गए सदस्यों में कोई मिलान नहीं मिला।')
+                                        : (isEnglish
+                                            ? 'No matching members.'
+                                            : 'कोई मेल खाता सदस्य नहीं मिला।'),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  if (hasMorePages)
+                                    _buildMembersPageStatus(isEnglish),
+                                ],
+                              );
+                            }
+                            if (index == visibleMembers.length) {
                               return _buildMembersPageStatus(isEnglish);
                             }
-                            final m = _members[index];
+                            final m = visibleMembers[index];
                             final name = m['user_name'] ?? '';
-                            // Filter by search controller
-                            if (_searchController.text.isNotEmpty &&
-                                !name.toLowerCase().contains(_searchController.text.toLowerCase())) {
-                              return const SizedBox.shrink();
-                            }
 
                             final role = m['role'] as String;
 
