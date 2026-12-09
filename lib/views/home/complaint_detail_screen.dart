@@ -1,9 +1,11 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
 import '../../models/complaint_model.dart';
 import '../../providers/complaint_provider.dart';
+import '../../services/api_error.dart';
 
 class ComplaintDetailScreen extends StatefulWidget {
   final int complaintId;
@@ -18,6 +20,7 @@ class ComplaintDetailScreen extends StatefulWidget {
 
 class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   ComplaintModel? _complaint;
+  Object? _loadFailure;
   bool _isLoading = true;
   bool _isCancelling = false;
   bool _isUpdatingStatus = false;
@@ -35,8 +38,42 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   Future<void> _load() async {
     if (!mounted) return;
     setState(() => _isLoading = true);
-    final c = await context.read<ComplaintProvider>().fetchDetail(widget.complaintId);
-    if (mounted) setState(() { _complaint = c; _isLoading = false; });
+    ComplaintModel? complaint;
+    Object? failure;
+    try {
+      complaint = await context.read<ComplaintProvider>().fetchDetail(widget.complaintId);
+    } catch (error) {
+      failure = error;
+    }
+    if (!mounted) return;
+    setState(() {
+      _complaint = complaint;
+      _loadFailure = failure;
+      _isLoading = false;
+    });
+  }
+
+  String _loadFailureMessage() {
+    final failure = _loadFailure;
+    if (failure is DioException) {
+      switch (failure.type) {
+        case DioExceptionType.connectionError:
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          return _t(
+            'इंटरनेट कनेक्शन जांचें और फिर कोशिश करें।',
+            'Check your internet connection and try again.',
+          );
+        default:
+          final detail = apiServerErrorText(failure);
+          if (detail != null) return detail;
+      }
+    }
+    return _t(
+      'शिकायत का विवरण लोड नहीं हो सका',
+      'Could not load complaint details',
+    );
   }
 
   Color _statusColor(String status) {
@@ -285,10 +322,10 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_t(
-                'शिकायत का विवरण लोड नहीं हो सका',
-                'Could not load complaint details',
-              )),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(_loadFailureMessage(), textAlign: TextAlign.center),
+              ),
               TextButton(
                 onPressed: _load,
                 child: Text(_t('फिर कोशिश करें', 'Retry')),

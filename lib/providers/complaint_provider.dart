@@ -111,18 +111,14 @@ class ComplaintProvider extends ChangeNotifier {
   }
 
   Future<ComplaintModel?> fetchDetail(int id) async {
-    try {
-      final dio = ApiClient().dio;
-      final r = await dio.get('/api/v1/complaints/$id');
-      if (r.statusCode == 200) {
-        _selectedComplaint = ComplaintModel.fromJson(r.data);
-        notifyListeners();
-        return _selectedComplaint;
-      }
-    } catch (e) {
-      _error = e.toString();
-    }
-    return null;
+    final dio = ApiClient().dio;
+    final response = await dio.get('/api/v1/complaints/$id');
+    if (response.statusCode != 200) return null;
+
+    final complaint = ComplaintModel.fromJson(response.data);
+    _selectedComplaint = complaint;
+    notifyListeners();
+    return complaint;
   }
 
   Future<ComplaintModel?> submitComplaint({
