@@ -12,6 +12,7 @@ import '../widgets/inline_youtube_player.dart';
 import '../widgets/poll_view.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../../models/post_model.dart';
 import '../news/create_post_screen.dart';
 import '../widgets/post_content_view.dart';
@@ -144,15 +145,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         ),
       );
       await _fetchDetails();
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      final isEnglish = Localizations.localeOf(context).languageCode == 'en';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(isEnglish
-              ? 'Could not send the membership request. Try again.'
-              : 'सदस्यता अनुरोध नहीं भेजा जा सका। फिर से कोशिश करें।'),
-        ),
+        SnackBar(content: Text(apiErrorMessage(context, error))),
       );
     } finally {
       if (mounted) setState(() => _isJoining = false);
