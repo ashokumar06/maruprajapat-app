@@ -376,17 +376,18 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                                   );
                                   return;
                                 }
-                                Navigator.push(
+                                Navigator.push<bool>(
                                   context,
                                   MaterialPageRoute(
                                     builder: (context) => CreateEventScreen(
                                       communityId: widget.communityId,
                                     ),
                                   ),
-                                ).then((_) {
-                                  if (!mounted) return;
+                                ).then((created) {
+                                  if (!mounted || created != true) return;
                                   setState(() => _eventsReloadKey++);
                                   _fetchDetails();
+                                  _fetchPosts();
                                 });
                               },
                             ),
@@ -443,6 +444,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
               _buildPostsList(isEnglish),
               EventListWidget(
                 key: ValueKey(_eventsReloadKey),
+                onEventCreated: _fetchPosts,
                 communityId: widget.communityId,
                 canCreate: roleStr == 'admin' || roleStr == 'manager' || roleStr == 'member',
               ),

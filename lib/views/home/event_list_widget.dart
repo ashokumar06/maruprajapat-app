@@ -9,11 +9,13 @@ import 'event_details_screen.dart';
 class EventListWidget extends StatefulWidget {
   final int? communityId;
   final bool canCreate;
+  final VoidCallback? onEventCreated;
 
   const EventListWidget({
     super.key,
     this.communityId,
     required this.canCreate,
+    this.onEventCreated,
   });
 
   @override
@@ -468,13 +470,15 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
               ),
               child: ElevatedButton.icon(
                 onPressed: () {
-                  Navigator.push(
+                  Navigator.push<bool>(
                     context,
                     MaterialPageRoute(
                       builder: (_) => CreateEventScreen(communityId: widget.communityId),
                     ),
-                  ).then((value) {
+                  ).then((created) {
+                    if (!mounted || created != true) return;
                     _fetchEvents();
+                    widget.onEventCreated?.call();
                   });
                 },
                 style: ElevatedButton.styleFrom(
