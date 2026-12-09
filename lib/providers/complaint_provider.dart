@@ -1,7 +1,7 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../models/complaint_model.dart';
 import '../services/api_client.dart';
+import '../services/api_error.dart';
 
 class ComplaintProvider extends ChangeNotifier {
   List<ComplaintModel> _myComplaints = [];
@@ -25,17 +25,10 @@ class ComplaintProvider extends ChangeNotifier {
   bool get listLoadFailed => _listLoadFailed;
   String? get error => _error;
 
-  /// Server `detail` from the last failed cancel/status update, or null.
+  /// Server error message from the last failed cancel/status update, or null.
   String? _actionError;
   String? get actionError => _actionError;
 
-  static String? _serverDetail(Object e) {
-    if (e is DioException && e.response?.data is Map) {
-      final d = (e.response!.data as Map)['detail'];
-      if (d is String && d.trim().isNotEmpty) return d;
-    }
-    return null;
-  }
   Map<String, int> get stats => _stats;
 
   bool get hasMore => _loadedListUrl != null && _page < _totalPages;
@@ -164,7 +157,7 @@ class ComplaintProvider extends ChangeNotifier {
       return r.statusCode == 200;
     } catch (e) {
       _error = e.toString();
-      _actionError = _serverDetail(e);
+      _actionError = apiServerErrorText(e);
     }
     return false;
   }
@@ -180,7 +173,7 @@ class ComplaintProvider extends ChangeNotifier {
       return r.statusCode == 200;
     } catch (e) {
       _error = e.toString();
-      _actionError = _serverDetail(e);
+      _actionError = apiServerErrorText(e);
     }
     return false;
   }

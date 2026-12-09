@@ -4,6 +4,14 @@ import 'package:flutter/widgets.dart';
 /// Returns a user-facing message for [error]: the server `detail`/`message`
 /// when the API sent one, otherwise a generic localized retry text.
 String apiErrorMessage(BuildContext context, Object error) {
+  return apiServerErrorText(error) ??
+      (Localizations.localeOf(context).languageCode == 'en'
+          ? 'Something went wrong. Please try again.'
+          : 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।');
+}
+
+/// Returns the first nonblank server error string, if present.
+String? apiServerErrorText(Object error) {
   if (error is DioException) {
     final data = error.response?.data;
     if (data is Map) {
@@ -13,9 +21,7 @@ String apiErrorMessage(BuildContext context, Object error) {
       }
     }
   }
-  return Localizations.localeOf(context).languageCode == 'en'
-      ? 'Something went wrong. Please try again.'
-      : 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।';
+  return null;
 }
 
 /// Context-free Hindi message for providers: no-internet text for
@@ -32,13 +38,6 @@ String apiErrorText(Object error) {
       default:
         break;
     }
-    final data = error.response?.data;
-    if (data is Map) {
-      for (final key in const ['detail', 'message']) {
-        final value = data[key];
-        if (value is String && value.trim().isNotEmpty) return value;
-      }
-    }
   }
-  return 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।';
+  return apiServerErrorText(error) ?? 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।';
 }
