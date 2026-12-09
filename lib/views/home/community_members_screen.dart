@@ -34,7 +34,11 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   List<dynamic> _requests = [];
   bool _isLoadingRequests = false;
   bool _requestsLoadFailed = false;
+  bool _isLoadingMoreRequests = false;
+  bool _requestsLoadMoreFailed = false;
   int _requestsFetchId = 0;
+  int _requestsPage = 0;
+  int _requestsTotalPages = 0;
   final Set<int> _reviewingUserIds = {};
 
   @override
@@ -118,28 +122,51 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     }
   }
 
-  Future<void> _fetchRequests() async {
+  Future<void> _fetchRequests([int page = 1]) async {
     if (!mounted) return;
+    final isFirstPage = page == 1;
+    if (!isFirstPage &&
+        (_isLoadingRequests ||
+            _isLoadingMoreRequests ||
+            _reviewingUserIds.isNotEmpty)) {
+      return;
+    }
     final fetchId = ++_requestsFetchId;
     setState(() {
-      _isLoadingRequests = true;
+      _isLoadingRequests = isFirstPage;
+      _isLoadingMoreRequests = !isFirstPage;
       _requestsLoadFailed = false;
+      _requestsLoadMoreFailed = false;
     });
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/communities/${widget.communityId}/members/requests',
+        queryParameters: {'page': page},
       );
       final items = response.data['items'] as List<dynamic>;
+      final totalPages = response.data['total_pages'] as int;
       if (!mounted || fetchId != _requestsFetchId) return;
+      final knownUserIds = {
+        if (!isFirstPage)
+          for (final request in _requests) request['user_id'],
+      };
       setState(() {
-        _requests = items;
+        _requests = [
+          if (!isFirstPage) ..._requests,
+          ...items.where((request) => knownUserIds.add(request['user_id'])),
+        ];
+        _requestsPage = page;
+        _requestsTotalPages = totalPages;
         _isLoadingRequests = false;
+        _isLoadingMoreRequests = false;
       });
     } catch (_) {
       if (!mounted || fetchId != _requestsFetchId) return;
       setState(() {
-        _requestsLoadFailed = true;
+        _requestsLoadFailed = isFirstPage;
+        _requestsLoadMoreFailed = !isFirstPage;
         _isLoadingRequests = false;
+        _isLoadingMoreRequests = false;
       });
     }
   }
@@ -434,6 +461,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Widget _buildRequestsTab(bool isEnglish) {
+    final hasMore = _requestsPage < _requestsTotalPages;
     if (_requestsLoadFailed) {
       return Center(
         child: Column(
@@ -455,7 +483,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     }
     return _isLoadingRequests
         ? const Center(child: CircularProgressIndicator())
-        : _requests.isEmpty
+        : _requests.isEmpty && !hasMore
             ? RefreshIndicator(
                 onRefresh: _fetchRequests,
                 child: CustomScrollView(
@@ -478,11 +506,29 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                 child: ListView.builder(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
-                  itemCount: _requests.length,
+                  itemCount: _requests.length + (hasMore ? 1 : 0),
                   itemBuilder: (context, index) {
+                    if (index == _requests.length) {
+                      if (_isLoadingMoreRequests) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      return TextButton(
+                        onPressed: _reviewingUserIds.isEmpty
+                            ? () => _fetchRequests(_requestsPage + 1)
+                            : null,
+                        child: Text(
+                          _requestsLoadMoreFailed
+                              ? (isEnglish
+                                  ? 'Retry loading more'
+                                  : 'और अनुरोध लोड करने की फिर कोशिश करें')
+                              : (isEnglish ? 'Load more' : 'और देखें'),
+                        ),
+                      );
+                    }
                     final req = _requests[index];
                     final userId = req['user_id'] as int;
-                    final isReviewing = _reviewingUserIds.contains(userId);
+                    final reviewDisabled =
+                        _isLoadingMoreRequests || _reviewingUserIds.contains(userId);
                     final name = req['user_name'] ?? '';
                     final photo = req['user_photo'];
 
@@ -526,12 +572,12 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.check_circle, color: Colors.green),
-                              onPressed: isReviewing ? null : () => _reviewMemberRequest(userId, true),
+                              onPressed: reviewDisabled ? null : () => _reviewMemberRequest(userId, true),
                               tooltip: isEnglish ? 'Approve' : 'स्वीकार करें',
                             ),
                             IconButton(
                               icon: const Icon(Icons.cancel, color: ThemeConfig.error),
-                              onPressed: isReviewing ? null : () => _reviewMemberRequest(userId, false),
+                              onPressed: reviewDisabled ? null : () => _reviewMemberRequest(userId, false),
                               tooltip: isEnglish ? 'Reject' : 'अस्वीकार करें',
                             ),
                           ],
