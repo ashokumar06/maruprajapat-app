@@ -1017,7 +1017,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 Text(
-                  '${post.commentsCount} टिप्पणियाँ  •   121 शेयर',
+                  '${post.commentsCount} टिप्पणियाँ',
                   style: const TextStyle(
                     color: ThemeConfig.textSecondary,
                     fontSize: 12,
@@ -1195,7 +1195,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           child: CommentsSheetContent(
             post: post,
-            onCommentAdded: () {},
+            onCommentAdded: () {
+              this.context.read<HomeProvider>().incrementCommentCountLocally(post.id);
+            },
           ),
         );
       },

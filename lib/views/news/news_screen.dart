@@ -702,7 +702,7 @@ class _NewsScreenState extends State<NewsScreen> {
                   ],
                 ),
                 Text(
-                  '${post.commentsCount} टिप्पणियाँ  •  12 शेयर',
+                  '${post.commentsCount} टिप्पणियाँ',
                   style: const TextStyle(
                     color: ThemeConfig.textSecondary,
                     fontSize: 12,

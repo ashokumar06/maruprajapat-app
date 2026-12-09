@@ -632,7 +632,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       children: [
         const Text('फोटो अपलोड करें', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 16),
-        _buildUploadBox('फोटो *', 'पासपोर्ट साइज़ फोटो', isPhoto: true),
+        _buildUploadBox('फोटो *', 'पासपोर्ट साइज़ फोटो'),
         if (_photoReplacementPending && !_isUploading) ...[
           const Text('नई फोटो अपलोड नहीं हुई। फिर कोशिश करें या मौजूदा फोटो रखें।'),
           TextButton(
@@ -659,7 +659,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     );
   }
 
-  Widget _buildUploadBox(String title, String subtitle, {bool isPhoto = false}) {
+  Widget _buildUploadBox(String title, String subtitle) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
@@ -686,10 +686,10 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
             ),
           ),
           TextButton(
-            onPressed: isPhoto ? (_isUploading ? null : _pickImage) : () {},
-            child: _isUploading && isPhoto
+            onPressed: _isUploading ? null : _pickImage,
+            child: _isUploading
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(_photoUrl != null && isPhoto ? 'बदलें' : 'अपलोड करें', style: const TextStyle(color: ThemeConfig.primary, fontWeight: FontWeight.bold)),
+                : Text(_photoUrl != null ? 'बदलें' : 'अपलोड करें', style: const TextStyle(color: ThemeConfig.primary, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
