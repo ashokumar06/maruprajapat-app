@@ -19,6 +19,7 @@ class ComplaintDetailScreen extends StatefulWidget {
 class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   ComplaintModel? _complaint;
   bool _isLoading = true;
+  bool _isCancelling = false;
 
   String _t(String hi, String en) {
     return Localizations.localeOf(context).languageCode == 'en' ? en : hi;
@@ -63,6 +64,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   }
 
   void _showCancelDialog() {
+    if (_isCancelling) return;
     final reasonCtrl = TextEditingController();
     showModalBottomSheet(
       context: context,
@@ -125,30 +127,36 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 height: 48,
                 child: ElevatedButton(
                   onPressed: () async {
+                    if (_isCancelling) return;
                     final reason = reasonCtrl.text.trim();
                     if (reason.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('कृपया कारण चुनें', 'Please select a reason')), backgroundColor: ThemeConfig.error));
                       return;
                     }
+                    setState(() => _isCancelling = true);
                     Navigator.pop(ctx);
                     final refreshList = widget.onRefresh;
-                    final ok = await context.read<ComplaintProvider>().cancelComplaint(_complaint!.id, reason);
-                    if (ok) refreshList?.call();
-                    if (!mounted) return;
-                    if (!ok) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(_t(
-                            'शिकायत रद्द नहीं हो सकी',
-                            'Could not cancel the complaint',
-                          )),
-                          backgroundColor: ThemeConfig.error,
-                        ),
-                      );
-                      return;
+                    try {
+                      final ok = await context.read<ComplaintProvider>().cancelComplaint(_complaint!.id, reason);
+                      if (ok) refreshList?.call();
+                      if (!mounted) return;
+                      if (!ok) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(_t(
+                              'शिकायत रद्द नहीं हो सकी',
+                              'Could not cancel the complaint',
+                            )),
+                            backgroundColor: ThemeConfig.error,
+                          ),
+                        );
+                        return;
+                      }
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('शिकायत रद्द कर दी गई', 'Complaint cancelled')), backgroundColor: ThemeConfig.success));
+                      await _load();
+                    } finally {
+                      if (mounted) setState(() => _isCancelling = false);
                     }
-                    _load();
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('शिकायत रद्द कर दी गई', 'Complaint cancelled')), backgroundColor: ThemeConfig.success));
                   },
                   style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.error, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   child: Text(_t('रद्द करें', 'Cancel'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -483,12 +491,18 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 width: double.infinity,
                 height: 48,
                 child: OutlinedButton(
-                  onPressed: _showCancelDialog,
+                  onPressed: _isCancelling ? null : _showCancelDialog,
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: ThemeConfig.error,
                     side: const BorderSide(color: ThemeConfig.error),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: Text(_t('शिकायत रद्द करें', 'Cancel Complaint'), style: const TextStyle(color: ThemeConfig.error, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    _isCancelling
+                        ? _t('शिकायत रद्द की जा रही है…', 'Cancelling complaint…')
+                        : _t('शिकायत रद्द करें', 'Cancel Complaint'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
             const SizedBox(height: 40),
