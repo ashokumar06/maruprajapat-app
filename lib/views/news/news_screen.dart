@@ -930,7 +930,13 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   final List<dynamic> _comments = [];
   bool _isLoading = false;
   bool _commentPending = false;
+  int _commentRequestId = 0;
+  String? _error;
   final _commentController = TextEditingController();
+
+  String _t(BuildContext context, String hi, String en) {
+    return Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+  }
 
   @override
   void initState() {
@@ -945,23 +951,35 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   }
 
   Future<void> _fetchComments() async {
-    setState(() => _isLoading = true);
+    final requestId = ++_commentRequestId;
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final dio = ApiClient().dio;
       final response = await dio.get(
         '/api/v1/posts/${widget.post.id}/comments?page=1&per_page=50',
       );
-      if (!mounted) return;
+      if (!mounted || requestId != _commentRequestId) return;
       if (response.statusCode == 200 && response.data != null) {
         setState(() {
           _comments.clear();
           _comments.addAll(response.data['items'] ?? []);
         });
+      } else {
+        throw const FormatException('Invalid comments response');
       }
     } catch (e) {
+      if (!mounted || requestId != _commentRequestId) return;
+      setState(() {
+        _error = e.toString();
+      });
       print('Error fetching comments: $e');
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted && requestId == _commentRequestId) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -1038,7 +1056,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
           ),
           const Divider(),
 
-          if (_isLoading)
+          if (_isLoading && _comments.isEmpty)
             const SizedBox(
               height: 120,
               child: Center(
@@ -1046,10 +1064,25 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               ),
             )
           else if (_comments.isEmpty)
-            const SizedBox(
-              height: 100,
+            SizedBox(
+              height: 120,
               child: Center(
-                child: Text('कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!'),
+                child: _error != null
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            _t(context, 'टिप्पणियाँ लोड नहीं हो सकीं।', 'Could not load comments.'),
+                            style: const TextStyle(color: ThemeConfig.textSecondary),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: _fetchComments,
+                            child: Text(_t(context, 'फिर से कोशिश करें', 'Retry')),
+                          ),
+                        ],
+                      )
+                    : const Text('कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!'),
               ),
             )
           else
