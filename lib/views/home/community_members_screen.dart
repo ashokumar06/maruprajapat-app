@@ -25,7 +25,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<dynamic> _members = [];
   bool _isLoadingMembers = true;
-  bool _membersLoadFailed = false;
+  String? _membersLoadError;
   bool _hasMoreMembers = true;
   int _membersPage = 0;
   int _membersFetchId = 0;
@@ -33,9 +33,9 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   // Pending requests states
   List<dynamic> _requests = [];
   bool _isLoadingRequests = false;
-  bool _requestsLoadFailed = false;
+  String? _requestsLoadError;
   bool _isLoadingMoreRequests = false;
-  bool _requestsLoadMoreFailed = false;
+  String? _requestsLoadMoreError;
   int _requestsFetchId = 0;
   int _requestsPage = 0;
   int _requestsTotalPages = 0;
@@ -92,7 +92,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     final fetchId = ++_membersFetchId;
     setState(() {
       _isLoadingMembers = true;
-      _membersLoadFailed = false;
+      _membersLoadError = null;
       if (page == 1) {
         _membersPage = 0;
         _hasMoreMembers = true;
@@ -113,10 +113,10 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         _isLoadingMembers = false;
       });
       if (page == 1) await _cacheMembers(items);
-    } catch (_) {
+    } catch (error) {
       if (!mounted || fetchId != _membersFetchId) return;
       setState(() {
-        _membersLoadFailed = true;
+        _membersLoadError = apiErrorMessage(context, error);
         _isLoadingMembers = false;
       });
     }
@@ -135,8 +135,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     setState(() {
       _isLoadingRequests = isFirstPage;
       _isLoadingMoreRequests = !isFirstPage;
-      _requestsLoadFailed = false;
-      _requestsLoadMoreFailed = false;
+      _requestsLoadError = null;
+      _requestsLoadMoreError = null;
     });
     try {
       final response = await ApiClient().dio.get(
@@ -160,11 +160,12 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         _isLoadingRequests = false;
         _isLoadingMoreRequests = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted || fetchId != _requestsFetchId) return;
+      final message = apiErrorMessage(context, error);
       setState(() {
-        _requestsLoadFailed = isFirstPage;
-        _requestsLoadMoreFailed = !isFirstPage;
+        _requestsLoadError = isFirstPage ? message : null;
+        _requestsLoadMoreError = isFirstPage ? null : message;
         _isLoadingRequests = false;
         _isLoadingMoreRequests = false;
       });
@@ -292,11 +293,11 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_membersLoadFailed)
-            Text(isEnglish ? 'Could not load members.' : 'सदस्य लोड नहीं हो सके।'),
+          if (_membersLoadError case final message?)
+            Text(message, textAlign: TextAlign.center),
           TextButton(
             onPressed: () => _loadMembers(_membersPage + 1),
-            child: Text(_membersLoadFailed
+            child: Text(_membersLoadError != null
                 ? (isEnglish ? 'Retry' : 'फिर कोशिश करें')
                 : (isEnglish ? 'Load more' : 'और लोड करें')),
           ),
@@ -362,7 +363,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
 
               if (_members.isNotEmpty &&
                   _membersPage == 0 &&
-                  _membersLoadFailed)
+                  _membersLoadError != null)
                 _buildMembersPageStatus(isEnglish),
               Expanded(
                 child: RefreshIndicator(
@@ -462,17 +463,12 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
 
   Widget _buildRequestsTab(bool isEnglish) {
     final hasMore = _requestsPage < _requestsTotalPages;
-    if (_requestsLoadFailed) {
+    if (_requestsLoadError case final message?) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              isEnglish
-                  ? 'Could not load member requests.'
-                  : 'सदस्यता अनुरोध लोड नहीं हो सके।',
-              textAlign: TextAlign.center,
-            ),
+            Text(message, textAlign: TextAlign.center),
             TextButton(
               onPressed: _fetchRequests,
               child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
@@ -512,17 +508,24 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                       if (_isLoadingMoreRequests) {
                         return const Center(child: CircularProgressIndicator());
                       }
-                      return TextButton(
-                        onPressed: _reviewingUserIds.isEmpty
-                            ? () => _fetchRequests(_requestsPage + 1)
-                            : null,
-                        child: Text(
-                          _requestsLoadMoreFailed
-                              ? (isEnglish
-                                  ? 'Retry loading more'
-                                  : 'और अनुरोध लोड करने की फिर कोशिश करें')
-                              : (isEnglish ? 'Load more' : 'और देखें'),
-                        ),
+                      final error = _requestsLoadMoreError;
+                      return Column(
+                        children: [
+                          if (error != null)
+                            Text(error, textAlign: TextAlign.center),
+                          TextButton(
+                            onPressed: _reviewingUserIds.isEmpty
+                                ? () => _fetchRequests(_requestsPage + 1)
+                                : null,
+                            child: Text(
+                              error != null
+                                  ? (isEnglish
+                                      ? 'Retry loading more'
+                                      : 'और अनुरोध लोड करने की फिर कोशिश करें')
+                                  : (isEnglish ? 'Load more' : 'और देखें'),
+                            ),
+                          ),
+                        ],
                       );
                     }
                     final req = _requests[index];
