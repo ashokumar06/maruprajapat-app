@@ -82,6 +82,7 @@ class _ScholarshipApplicationsScreenState
           .toList();
 
   Future<void> _refresh() async {
+    if (_updating.isNotEmpty) return;
     final request = ++_request;
     setState(() {
       _loading = true;
@@ -128,7 +129,7 @@ class _ScholarshipApplicationsScreenState
   }
 
   Future<void> _setStatus(AdminScholarshipApplication item, String status) async {
-    if (_updating.contains(item.id)) return;
+    if (_loading || _updating.contains(item.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _updating.add(item.id));
     String message;
@@ -283,14 +284,14 @@ class _ScholarshipApplicationsScreenState
                   ),
                 const SizedBox(width: 8),
                 TextButton(
-                  onPressed: busy || item.status == 'rejected'
+                  onPressed: _loading || busy || item.status == 'rejected'
                       ? null
                       : () => _setStatus(item, 'rejected'),
                   child: const Text('अस्वीकार'),
                 ),
                 const SizedBox(width: 4),
                 ElevatedButton(
-                  onPressed: busy || item.status == 'approved'
+                  onPressed: _loading || busy || item.status == 'approved'
                       ? null
                       : () => _setStatus(item, 'approved'),
                   child: const Text('स्वीकार'),
