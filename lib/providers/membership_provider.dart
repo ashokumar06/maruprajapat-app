@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../models/membership_model.dart';
+import '../services/api_error.dart';
 
 class MembershipProvider extends ChangeNotifier {
   List<MembershipRequestModel> _myRequests = [];
@@ -38,10 +39,10 @@ class MembershipProvider extends ChangeNotifier {
       _myRequests = (data['items'] as List)
           .map((e) => MembershipRequestModel.fromJson(e))
           .toList();
-    } catch (_) {
+    } catch (e) {
       if (requestId != _loadRequestId) return;
       _hasLoadError = true;
-      _error = 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।';
+      _error = apiErrorText(e);
     } finally {
       if (requestId == _loadRequestId) {
         _isLoading = false;
@@ -64,7 +65,7 @@ class MembershipProvider extends ChangeNotifier {
         return true;
       }
     } catch (e) {
-      _error = 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।';
+      _error = apiErrorText(e);
       print(e);
     } finally {
       _isLoading = false;

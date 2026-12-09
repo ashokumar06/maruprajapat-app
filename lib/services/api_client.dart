@@ -43,14 +43,7 @@ class ApiClient {
         return handler.next(response);
       },
       onError: (DioException e, handler) {
-        final maintenanceException = DioException(
-          requestOptions: e.requestOptions,
-          response: e.response,
-          type: e.type,
-          error: 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।',
-          message: 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।',
-        );
-        return handler.next(maintenanceException);
+        return handler.next(e);
       },
     ));
 

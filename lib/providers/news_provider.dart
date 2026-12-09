@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 import '../models/post_model.dart';
+import '../services/api_error.dart';
 
 class NewsProvider extends ChangeNotifier {
   Future<void> loadCachedNewsFeed() async {
@@ -61,7 +62,7 @@ class NewsProvider extends ChangeNotifier {
       }
     } catch (e) {
       if (requestId == _feedRequestId) {
-        _error = 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।';
+        _error = apiErrorText(e);
         debugPrint('Error loading news feed: $e');
       }
     } finally {

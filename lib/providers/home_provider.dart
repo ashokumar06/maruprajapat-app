@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../models/notice_model.dart';
 import '../models/post_model.dart';
+import '../services/api_error.dart';
 
 class HomeProvider extends ChangeNotifier {
   List<NoticeModel> _notices = [];
@@ -46,7 +47,7 @@ class HomeProvider extends ChangeNotifier {
         }
       }
     } catch (e) {
-      _error = 'सर्वर रखरखाव के अधीन है, इसे जल्द ही अपडेट किया जाएगा।';
+      _error = apiErrorText(e);
       print(e);
     } finally {
       _isLoading = false;
