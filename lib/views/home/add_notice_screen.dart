@@ -66,7 +66,9 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
           'is_pinned': _isPinned,
         },
       );
-      if (response.statusCode != 201) error = 'सूचना जोड़ी नहीं जा सकी।';
+      if (response.statusCode != 201) {
+        error = apiServerErrorText(response.data) ?? 'सूचना जोड़ी नहीं जा सकी।';
+      }
     } catch (e) {
       error = apiErrorText(e);
     }
