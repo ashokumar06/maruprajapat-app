@@ -960,6 +960,7 @@ class _NewsScreenState extends State<NewsScreen> {
           child: CommentsSheetContent(
             post: post,
             onCommentAdded: () { context.read<NewsProvider>().incrementCommentCountLocally(post.id); },
+            onCommentDeleted: () { context.read<NewsProvider>().decrementCommentCountLocally(post.id); },
           ),
         );
       },
@@ -971,10 +972,12 @@ class _NewsScreenState extends State<NewsScreen> {
 class CommentsSheetContent extends StatefulWidget {
   final PostModel post;
   final VoidCallback onCommentAdded;
+  final VoidCallback? onCommentDeleted;
   const CommentsSheetContent({
     super.key,
     required this.post,
     required this.onCommentAdded,
+    this.onCommentDeleted,
   });
 
   @override
@@ -986,6 +989,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   bool _isLoading = false;
   bool _commentPending = false;
   int _commentRequestId = 0;
+  int? _deletingCommentId;
   String? _error;
   final _commentController = TextEditingController();
 
@@ -1096,9 +1100,66 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     }
   }
 
+  Future<void> _confirmDeleteComment(dynamic item) async {
+    final commentId = item['id'] as int?;
+    if (commentId == null || _deletingCommentId != null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t(dialogContext, 'टिप्पणी हटाएँ?', 'Delete comment?')),
+        content: Text(_t(
+          dialogContext,
+          'यह टिप्पणी हटा दी जाएगी।',
+          'This comment will be removed.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_t(dialogContext, 'रद्द करें', 'Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              _t(dialogContext, 'हटाएँ', 'Delete'),
+              style: const TextStyle(color: ThemeConfig.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final failText = _t(context, 'टिप्पणी हटाने में त्रुटि', 'Could not delete comment');
+    setState(() => _deletingCommentId = commentId);
+    try {
+      await ApiClient().dio.delete(
+        '/api/v1/posts/${widget.post.id}/comments/$commentId',
+      );
+      if (!mounted) return;
+      setState(() {
+        _comments.removeWhere((c) => c['id'] == commentId);
+      });
+      widget.onCommentDeleted?.call();
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(apiServerErrorText(e) ?? failText),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _deletingCommentId = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasHitLimit = _comments.length >= 100;
+    final currentUser = context.read<AuthProvider>().currentUserModel;
+    final canModerate =
+        currentUser?.role == 'admin' || currentUser?.role == 'superadmin';
 
     return Padding(
       padding: const EdgeInsets.all(20.0),
@@ -1158,8 +1219,23 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                 itemCount: _comments.length,
                 itemBuilder: (context, index) {
                   final item = _comments[index];
+                  final canDelete = canModerate ||
+                      (currentUser != null &&
+                          item['author_id'] == currentUser.id);
+                  final isDeleting = _deletingCommentId == item['id'];
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
+                    enabled: !isDeleting,
+                    onLongPress: canDelete && _deletingCommentId == null
+                        ? () => _confirmDeleteComment(item)
+                        : null,
+                    trailing: isDeleting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : null,
                     title: Text(
                       item['author_name'] ?? 'अज्ञात',
                       style: const TextStyle(

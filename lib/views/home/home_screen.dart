@@ -1198,6 +1198,9 @@ class _HomeScreenState extends State<HomeScreen> {
             onCommentAdded: () {
               this.context.read<HomeProvider>().incrementCommentCountLocally(post.id);
             },
+            onCommentDeleted: () {
+              this.context.read<HomeProvider>().decrementCommentCountLocally(post.id);
+            },
           ),
         );
       },

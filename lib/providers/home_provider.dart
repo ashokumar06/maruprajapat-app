@@ -83,4 +83,15 @@ class HomeProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void decrementCommentCountLocally(int postId) {
+    final index = _posts.indexWhere((p) => p.id == postId);
+    if (index != -1) {
+      final jsonMap = _posts[index].toJson();
+      final current = (jsonMap['comments_count'] as int?) ?? 0;
+      jsonMap['comments_count'] = current > 0 ? current - 1 : 0;
+      _posts[index] = PostModel.fromJson(jsonMap);
+      notifyListeners();
+    }
+  }
 }

@@ -308,6 +308,17 @@ class NewsProvider extends ChangeNotifier {
     return _savedPosts.any((p) => p.id == postId);
   }
 
+  void decrementCommentCountLocally(int postId) {
+    final index = _trendingPosts.indexWhere((p) => p.id == postId);
+    if (index != -1) {
+      final jsonMap = _trendingPosts[index].toJson();
+      final current = (jsonMap['comments_count'] as int?) ?? 0;
+      jsonMap['comments_count'] = current > 0 ? current - 1 : 0;
+      _trendingPosts[index] = PostModel.fromJson(jsonMap);
+      notifyListeners();
+    }
+  }
+
   void incrementCommentCountLocally(int postId) {
     final index = _trendingPosts.indexWhere((p) => p.id == postId);
     if (index != -1) {
