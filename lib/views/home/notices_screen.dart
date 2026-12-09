@@ -35,8 +35,10 @@ class _NoticesScreenState extends State<NoticesScreen> {
     _loadPage();
   }
 
-  Future<void> _loadPage() async {
-    if (_loading || !_hasMore) return;
+  Future<void> _loadPage({bool refresh = false}) async {
+    if (_loading || (!refresh && !_hasMore)) return;
+
+    final page = refresh ? 1 : _nextPage;
 
     setState(() {
       _loading = true;
@@ -51,7 +53,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
       final response = await client.get<Map<String, dynamic>>(
         hasVersionPrefix ? '/notices/' : '/api/v1/notices/',
         queryParameters: {
-          'page': _nextPage,
+          'page': page,
           if (widget.category != null) 'category': widget.category,
         },
       );
@@ -67,17 +69,34 @@ class _NoticesScreenState extends State<NoticesScreen> {
 
       if (!mounted) return;
       setState(() {
+        if (refresh) _notices.clear();
         _notices.addAll(notices);
-        _hasMore = _nextPage < totalPages;
-        _nextPage++;
+        _hasMore = page < totalPages;
+        _nextPage = page + 1;
         _loading = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = error;
         _loading = false;
+        if (!refresh || _notices.isEmpty) _error = error;
+        if (refresh && _notices.isEmpty) {
+          _nextPage = 1;
+          _hasMore = true;
+        }
       });
+      if (refresh && _notices.isNotEmpty) {
+        final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isEnglish
+                  ? 'Could not refresh notices.'
+                  : 'सूचनाएं रीफ़्रेश नहीं हो सकीं।',
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -94,18 +113,32 @@ class _NoticesScreenState extends State<NoticesScreen> {
         ),
         backgroundColor: Colors.transparent,
       ),
-      body: _notices.isEmpty
-          ? Center(child: _buildPageStatus(isEnglish))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _notices.length + (_hasMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == _notices.length) {
-                  return Center(child: _buildPageStatus(isEnglish));
-                }
-                return _buildNoticeCard(context, _notices[index]);
-              },
-            ),
+      body: RefreshIndicator(
+        onRefresh: () => _loadPage(refresh: true),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (_notices.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: _buildPageStatus(isEnglish)),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverList.builder(
+                  itemCount: _notices.length + (_hasMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == _notices.length) {
+                      return Center(child: _buildPageStatus(isEnglish));
+                    }
+                    return _buildNoticeCard(context, _notices[index]);
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
