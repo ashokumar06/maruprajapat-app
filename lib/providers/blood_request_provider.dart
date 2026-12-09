@@ -1,7 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import '../services/api_client.dart';
 import '../models/blood_request_model.dart';
+import '../services/api_client.dart';
+import '../services/api_error.dart';
 
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -73,9 +74,11 @@ class BloodRequestProvider extends ChangeNotifier {
       }
       _nextPage = page < totalPages ? page + 1 : null;
       _failedPage = null;
-    } catch (_) {
+    } catch (error) {
       if (token != _requestToken) return;
-      _error = 'रक्तदान अनुरोध लोड नहीं हो सके।';
+      _error = error is DioException
+          ? apiErrorText(error)
+          : 'रक्तदान अनुरोध लोड नहीं हो सके।';
       _failedPage = page;
     } finally {
       if (token == _requestToken) {
@@ -106,8 +109,8 @@ class BloodRequestProvider extends ChangeNotifier {
       if (response.statusCode != 201) return 'अनुरोध सहेजा नहीं जा सका।';
       await setBloodGroup(_bloodGroup);
       return null;
-    } on DioException catch (e) {
-      return _detail(e) ?? 'अनुरोध सहेजा नहीं जा सका।';
+    } on DioException catch (error) {
+      return apiErrorText(error);
     } catch (_) {
       return 'अनुरोध सहेजा नहीं जा सका।';
     }
@@ -122,16 +125,10 @@ class BloodRequestProvider extends ChangeNotifier {
       // Closing a request shifts the offsets of the remaining open requests.
       await fetchRequests();
       return null;
-    } on DioException catch (e) {
-      return _detail(e) ?? 'अनुरोध बंद नहीं हो सका।';
+    } on DioException catch (error) {
+      return apiErrorText(error);
     } catch (_) {
       return 'अनुरोध बंद नहीं हो सका।';
     }
-  }
-
-  String? _detail(DioException e) {
-    final data = e.response?.data;
-    if (data is Map && data['detail'] is String) return data['detail'] as String;
-    return null;
   }
 }
