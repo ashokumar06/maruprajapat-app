@@ -19,8 +19,18 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
   late TabController _tabController;
   final TextEditingController _searchCtrl = TextEditingController();
   
-  final List<String> _filters = ['सभी', 'शिक्षा', 'सेवा', 'सरकारी सेवा', 'प्रतियोगी परीक्षा', 'खेल', 'कला', 'व्यवसाय', 'अन्य'];
-  String _selectedFilter = 'सभी';
+  static const _filters = [
+    (id: null, label: 'सभी'),
+    (id: 'Shiksha', label: 'शिक्षा'),
+    (id: 'Seva', label: 'सेवा'),
+    (id: 'Sarkari Seva', label: 'सरकारी सेवा'),
+    (id: 'Pratiyogi Pariksha', label: 'प्रतियोगी परीक्षा'),
+    (id: 'Khel', label: 'खेल'),
+    (id: 'Kala', label: 'कला'),
+    (id: 'Vyavsay', label: 'व्यवसाय'),
+    (id: 'Anya', label: 'अन्य'),
+  ];
+  String? _selectedCategory;
 
   bool _isSearching = false;
 
@@ -38,7 +48,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
   
   void _fetchData() {
     context.read<HonoursProvider>().fetchHonours(
-      category: _selectedFilter == 'सभी' ? null : _selectedFilter
+      category: _selectedCategory,
     );
   }
 
@@ -148,11 +158,11 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                       itemCount: _filters.length,
                       itemBuilder: (context, index) {
                         final filter = _filters[index];
-                        final isSelected = _selectedFilter == filter;
+                        final isSelected = _selectedCategory == filter.id;
                         return GestureDetector(
                           onTap: () {
                             setState(() {
-                              _selectedFilter = filter;
+                              _selectedCategory = filter.id;
                             });
                             _fetchData();
                           },
@@ -165,7 +175,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                               border: Border.all(color: isSelected ? ThemeConfig.primary : ThemeConfig.border),
                             ),
                             child: Text(
-                              filter,
+                              filter.label,
                               style: TextStyle(
                                 color: isSelected ? Colors.white : ThemeConfig.textPrimary,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
