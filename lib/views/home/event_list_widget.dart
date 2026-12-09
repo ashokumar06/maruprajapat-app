@@ -511,7 +511,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       return Center(child: _buildLoadError());
     }
 
-    if (events.isEmpty && !_hasMore) {
+    if (events.isEmpty) {
       return RefreshIndicator(
         onRefresh: _fetchEvents,
         child: ListView(
@@ -520,13 +520,15 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
             SizedBox(height: MediaQuery.of(context).size.height * 0.2),
             Center(
               child: Text(
-                _hasActiveFilters
-                    ? 'लागू फ़िल्टर से मेल खाता कोई कार्यक्रम नहीं मिला।'
-                    : _searchQuery.isNotEmpty
-                        ? 'खोज से मेल खाता कोई कार्यक्रम नहीं मिला।'
-                        : (tabIndex == 0
-                            ? 'कोई आगामी कार्यक्रम नहीं है।'
-                            : 'कोई बीते कार्यक्रम नहीं हैं।'),
+                _hasMore
+                    ? 'अब तक लोड किए गए कार्यक्रमों में कोई मेल नहीं मिला।'
+                    : _hasActiveFilters
+                        ? 'लागू फ़िल्टर से मेल खाता कोई कार्यक्रम नहीं मिला।'
+                        : _searchQuery.isNotEmpty
+                            ? 'खोज से मेल खाता कोई कार्यक्रम नहीं मिला।'
+                            : (tabIndex == 0
+                                ? 'कोई आगामी कार्यक्रम नहीं है।'
+                                : 'कोई बीते कार्यक्रम नहीं हैं।'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
@@ -544,6 +546,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   child: const Text('फ़िल्टर हटाएँ'),
                 ),
               ),
+            if (_hasMore && _error == null) _buildLoadMoreButton(),
           ],
         ),
       );
@@ -557,20 +560,20 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
         itemCount: events.length + (_hasMore && _error == null ? 1 : 0),
         itemBuilder: (context, index) {
           if (index == events.length) {
-            return Center(
-              child: OutlinedButton(
-                onPressed: _isLoading
-                    ? null
-                    : () => _fetchEvents(page: _page + 1),
-                child: Text(
-                  _isLoading ? 'लोड हो रहा है…' : 'और कार्यक्रम देखें',
-                ),
-              ),
-            );
+            return _buildLoadMoreButton();
           }
           final event = events[index];
           return _buildEventCard(event, tabIndex);
         },
+      ),
+    );
+  }
+
+  Widget _buildLoadMoreButton() {
+    return Center(
+      child: OutlinedButton(
+        onPressed: _isLoading ? null : () => _fetchEvents(page: _page + 1),
+        child: Text(_isLoading ? 'लोड हो रहा है…' : 'और कार्यक्रम देखें'),
       ),
     );
   }
