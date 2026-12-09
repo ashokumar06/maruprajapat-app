@@ -144,7 +144,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       if (!ok) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(_t(
+                            content: Text(context.read<ComplaintProvider>().actionError ?? _t(
                               'शिकायत रद्द नहीं हो सकी',
                               'Could not cancel the complaint',
                             )),
@@ -236,7 +236,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       if (!ok) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(_t(
+                            content: Text(provider.actionError ?? _t(
                               'शिकायत की स्थिति अपडेट नहीं हो सकी। फिर से कोशिश करें।',
                               'Could not update the complaint status. Try again.',
                             )),

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../models/complaint_model.dart';
 import '../services/api_client.dart';
@@ -23,6 +24,18 @@ class ComplaintProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get listLoadFailed => _listLoadFailed;
   String? get error => _error;
+
+  /// Server `detail` from the last failed cancel/status update, or null.
+  String? _actionError;
+  String? get actionError => _actionError;
+
+  static String? _serverDetail(Object e) {
+    if (e is DioException && e.response?.data is Map) {
+      final d = (e.response!.data as Map)['detail'];
+      if (d is String && d.trim().isNotEmpty) return d;
+    }
+    return null;
+  }
   Map<String, int> get stats => _stats;
 
   bool get hasMore => _loadedListUrl != null && _page < _totalPages;
@@ -144,17 +157,20 @@ class ComplaintProvider extends ChangeNotifier {
   }
 
   Future<bool> cancelComplaint(int id, String reason) async {
+    _actionError = null;
     try {
       final dio = ApiClient().dio;
       final r = await dio.post('/api/v1/complaints/$id/cancel', data: {'reason': reason});
       return r.statusCode == 200;
     } catch (e) {
       _error = e.toString();
+      _actionError = _serverDetail(e);
     }
     return false;
   }
 
   Future<bool> updateStatus(int id, String status, {String? note}) async {
+    _actionError = null;
     try {
       final dio = ApiClient().dio;
       final r = await dio.patch('/api/v1/complaints/$id/status', data: {
@@ -164,6 +180,7 @@ class ComplaintProvider extends ChangeNotifier {
       return r.statusCode == 200;
     } catch (e) {
       _error = e.toString();
+      _actionError = _serverDetail(e);
     }
     return false;
   }
