@@ -57,9 +57,9 @@ class TempleProvider extends ChangeNotifier {
       }
       _nextPage = page < totalPages ? page + 1 : null;
       _failedPage = null;
-    } catch (_) {
+    } catch (error) {
       if (token != _requestToken) return;
-      _error = 'मन्दिर सूची लोड नहीं हो सकी।';
+      _error = apiErrorText(error);
       _failedPage = page;
     } finally {
       if (token == _requestToken) {

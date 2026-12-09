@@ -95,6 +95,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
   }
 
   Widget _buildFooter(TempleProvider provider) {
+    if (provider.refreshError != null) return const SizedBox.shrink();
     if (provider.isLoading) {
       return const Padding(
         padding: EdgeInsets.all(16),
