@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../models/notice_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import 'notices_screen.dart';
 
-/// Admin form to post a notice (POST /notices/). Pops `true` on success.
+/// Admin form to post a notice (POST /notices/) or edit one (PUT /notices/{id}).
+/// Pops `true` on success.
 class AddNoticeScreen extends StatefulWidget {
-  const AddNoticeScreen({super.key, this.initialCategory});
+  const AddNoticeScreen({super.key, this.initialCategory, this.initial});
 
   /// Backend NoticeCategory value to preselect; null means 'general'.
   final String? initialCategory;
+
+  /// Notice to edit; null means create a new one.
+  final NoticeModel? initial;
 
   @override
   State<AddNoticeScreen> createState() => _AddNoticeScreenState();
@@ -34,12 +39,18 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
   };
 
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _contentController = TextEditingController();
-  late String _category = _categories.containsKey(widget.initialCategory)
-      ? widget.initialCategory!
+  late final _titleController =
+      TextEditingController(text: widget.initial?.title ?? '');
+  late final _contentController =
+      TextEditingController(text: widget.initial?.content ?? '');
+  late String _category = _categories.containsKey(
+    widget.initial?.category ?? widget.initialCategory,
+  )
+      ? (widget.initial?.category ?? widget.initialCategory)!
       : 'general';
-  bool _isPinned = false;
+  late bool _isPinned = widget.initial?.isPinned ?? false;
+
+  bool get _isEdit => widget.initial != null;
   bool _submitting = false;
 
   @override
@@ -57,17 +68,23 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
     String? error;
     try {
       final client = ApiClient().dio;
-      final response = await client.post<dynamic>(
-        noticesApiPath(client),
-        data: {
-          'title': _titleController.text.trim(),
-          'content': _contentController.text.trim(),
-          'category': _category,
-          'is_pinned': _isPinned,
-        },
-      );
-      if (response.statusCode != 201) {
-        error = apiServerErrorText(response.data) ?? 'सूचना जोड़ी नहीं जा सकी।';
+      final data = {
+        'title': _titleController.text.trim(),
+        'content': _contentController.text.trim(),
+        'category': _category,
+        'media_url': widget.initial?.mediaUrl,
+        'is_pinned': _isPinned,
+      };
+      final initial = widget.initial;
+      final response = initial != null
+          ? await client.put<dynamic>(
+              '${noticesApiPath(client)}${initial.id}',
+              data: data,
+            )
+          : await client.post<dynamic>(noticesApiPath(client), data: data);
+      if (response.statusCode != (_isEdit ? 200 : 201)) {
+        error = apiServerErrorText(response.data) ??
+            (_isEdit ? 'सूचना अपडेट नहीं हो सकी।' : 'सूचना जोड़ी नहीं जा सकी।');
       }
     } catch (e) {
       error = apiErrorText(e);
@@ -78,7 +95,9 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    messenger.showSnackBar(const SnackBar(content: Text('सूचना जोड़ी गई।')));
+    messenger.showSnackBar(SnackBar(
+      content: Text(_isEdit ? 'सूचना अपडेट की गई।' : 'सूचना जोड़ी गई।'),
+    ));
     navigator.pop(true);
   }
 
@@ -99,7 +118,7 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
     final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !_submitting,
-        title: const Text('सूचना जोड़ें'),
+        title: Text(_isEdit ? 'सूचना संपादित करें' : 'सूचना जोड़ें'),
       ),
       body: Form(
         key: _formKey,

@@ -137,6 +137,16 @@ class _NoticesScreenState extends State<NoticesScreen> {
     await _loadPage();
   }
 
+  Future<void> _editNotice(NoticeModel notice) async {
+    if (_busy) return;
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AddNoticeScreen(initial: notice)),
+    );
+    if (saved != true || !mounted) return;
+    setState(() => _needsRefresh = true);
+    await _loadPage();
+  }
+
   Future<void> _deleteNotice(NoticeModel notice) async {
     if (_busy) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
@@ -359,6 +369,12 @@ class _NoticesScreenState extends State<NoticesScreen> {
                       fontSize: 12,
                       color: ThemeConfig.textHint,
                     ),
+                  ),
+                if (isAdmin)
+                  IconButton(
+                    tooltip: 'संपादित करें / Edit',
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                    onPressed: _busy ? null : () => _editNotice(notice),
                   ),
                 if (isAdmin)
                   IconButton(
