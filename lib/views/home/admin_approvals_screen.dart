@@ -21,6 +21,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   final Set<int> _expandedCardIds = {};
   final Set<int> _loadedRequestIds = {};
   bool _isLoading = false;
+  bool _isReviewing = false;
   bool _loadFailed = false;
   bool _isLoadingMore = false;
   bool _loadMoreFailed = false;
@@ -110,7 +111,12 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   }
 
   Future<void> _reviewApplication(int id, String status, String? note, bool isEnglish) async {
-    setState(() => _isLoading = true);
+    if (_isLoading || _isLoadingMore || _isReviewing) return;
+
+    setState(() {
+      _isLoading = true;
+      _isReviewing = true;
+    });
     try {
       final client = ApiClient().dio;
       final response = await client.patch(
@@ -148,7 +154,10 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       }
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _isReviewing = false;
+        });
       }
     }
   }
@@ -518,7 +527,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: Text(
@@ -551,6 +560,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       ),
       body: _buildBody(isEnglish),
     );
+    return PopScope(canPop: !_isReviewing, child: scaffold);
   }
 
   Widget _buildBody(bool isEnglish) {
