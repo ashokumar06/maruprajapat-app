@@ -39,7 +39,10 @@ class _NoticesScreenState extends State<NoticesScreen> {
   bool _hasMore = true;
   bool _loading = false;
   Object? _error;
-  final _deletingIds = <int>{};
+  bool _deleting = false;
+  bool _needsRefresh = false;
+
+  bool get _busy => _loading || _deleting;
 
   @override
   void initState() {
@@ -48,9 +51,10 @@ class _NoticesScreenState extends State<NoticesScreen> {
   }
 
   Future<void> _loadPage({bool refresh = false}) async {
-    if (_loading || (!refresh && !_hasMore)) return;
+    final reload = refresh || _needsRefresh;
+    if (_busy || (!reload && !_hasMore)) return;
 
-    final page = refresh ? 1 : _nextPage;
+    final page = reload ? 1 : _nextPage;
 
     setState(() {
       _loading = true;
@@ -78,23 +82,24 @@ class _NoticesScreenState extends State<NoticesScreen> {
 
       if (!mounted) return;
       setState(() {
-        if (refresh) _notices.clear();
+        if (reload) _notices.clear();
         _notices.addAll(notices);
         _hasMore = page < totalPages;
         _nextPage = page + 1;
+        _needsRefresh = false;
         _loading = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        if (!refresh || _notices.isEmpty) _error = error;
-        if (refresh && _notices.isEmpty) {
+        if (!reload || _needsRefresh || _notices.isEmpty) _error = error;
+        if (reload && _notices.isEmpty) {
           _nextPage = 1;
           _hasMore = true;
         }
       });
-      if (refresh && _notices.isNotEmpty) {
+      if (reload && !_needsRefresh && _notices.isNotEmpty) {
         final isEnglish = Localizations.localeOf(context).languageCode == 'en';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -116,6 +121,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
   }
 
   Future<void> _openAddNotice() async {
+    if (_busy) return;
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => AddNoticeScreen(initialCategory: widget.category),
@@ -125,6 +131,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
   }
 
   Future<void> _deleteNotice(NoticeModel notice) async {
+    if (_busy) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
@@ -144,14 +151,16 @@ class _NoticesScreenState extends State<NoticesScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
-    if (!_deletingIds.add(notice.id)) return;
-    setState(() {});
+    if (confirmed != true || !mounted || _busy) return;
+    setState(() => _deleting = true);
     try {
       final client = ApiClient().dio;
       await client.delete<dynamic>('${noticesApiPath(client)}${notice.id}');
       if (!mounted) return;
-      setState(() => _notices.removeWhere((n) => n.id == notice.id));
+      setState(() {
+        _notices.removeWhere((n) => n.id == notice.id);
+        _needsRefresh = true;
+      });
       messenger.showSnackBar(
         SnackBar(content: Text(isEnglish ? 'Notice deleted.' : 'सूचना हटा दी गई।')),
       );
@@ -162,10 +171,11 @@ class _NoticesScreenState extends State<NoticesScreen> {
           ? data['detail'] as String
           : (isEnglish ? 'Could not delete notice.' : 'सूचना हटाई नहीं जा सकी।');
       messenger.showSnackBar(SnackBar(content: Text(detail)));
+      return;
     } finally {
-      _deletingIds.remove(notice.id);
-      if (mounted) setState(() {});
+      if (mounted) setState(() => _deleting = false);
     }
+    if (mounted) await _loadPage();
   }
 
   @override
@@ -176,7 +186,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
       floatingActionButton: isAdmin
           ? FloatingActionButton(
               tooltip: isEnglish ? 'Add notice' : 'सूचना जोड़ें',
-              onPressed: _openAddNotice,
+              onPressed: _busy ? null : _openAddNotice,
               child: const Icon(Icons.add),
             )
           : null,
@@ -203,7 +213,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
               SliverPadding(
                 padding: const EdgeInsets.all(16),
                 sliver: SliverList.builder(
-                  itemCount: _notices.length + (_hasMore ? 1 : 0),
+                  itemCount:
+                      _notices.length + (_hasMore || _needsRefresh ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (index == _notices.length) {
                       return Center(child: _buildPageStatus(isEnglish));
@@ -238,7 +249,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
         children: [
           Text(message, textAlign: TextAlign.center),
           TextButton(
-            onPressed: _loadPage,
+            onPressed: _busy ? null : _loadPage,
             child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
           ),
         ],
@@ -247,7 +258,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
 
     if (_hasMore) {
       return TextButton(
-        onPressed: _loadPage,
+        onPressed: _busy ? null : _loadPage,
         child: Text(isEnglish ? 'Load more' : 'और लोड करें'),
       );
     }
@@ -309,7 +320,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                   IconButton(
                     tooltip: 'हटाएं / Delete',
                     icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: _deletingIds.contains(notice.id)
+                    onPressed: _busy
                         ? null
                         : () => _deleteNotice(notice),
                   ),
