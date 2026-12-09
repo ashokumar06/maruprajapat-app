@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
+import '../services/api_error.dart';
 import '../models/business_model.dart';
 
 class ExploreProvider extends ChangeNotifier {
@@ -119,8 +120,8 @@ class ExploreProvider extends ChangeNotifier {
       final response = await ApiClient().dio.post('/api/v1/businesses/', data: payload);
       if (response.statusCode == 201 || response.statusCode == 200) return null;
       return 'व्यवसाय जमा नहीं हो सका।';
-    } catch (_) {
-      return 'व्यवसाय जमा नहीं हो सका।';
+    } catch (error) {
+      return apiErrorText(error);
     }
   }
 }
