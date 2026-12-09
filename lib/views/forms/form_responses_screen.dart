@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 
 /// Admin-only list of submitted responses for one form.
 class FormResponsesScreen extends StatefulWidget {
@@ -21,6 +22,7 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
   bool _isLoading = false;
   bool _isLoadingMore = false;
   String? _error;
+  String? _loadMoreError;
   int _page = 1;
   int _totalPages = 1;
   int _total = 0;
@@ -30,14 +32,6 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
   void initState() {
     super.initState();
     _load();
-  }
-
-  String _errorDetail(Object e, String fallback) {
-    if (e is DioException) {
-      final data = e.response?.data;
-      if (data is Map && data['detail'] is String) return data['detail'] as String;
-    }
-    return fallback;
   }
 
   List<Map<String, dynamic>> _parseItems(dynamic data) {
@@ -60,6 +54,7 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
       _isLoading = true;
       _isLoadingMore = false;
       _error = null;
+      _loadMoreError = null;
     });
     try {
       final r = await _fetch(1);
@@ -75,7 +70,7 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
     } catch (e) {
       if (!mounted || request != _request) return;
       setState(() {
-        _error = _errorDetail(e, 'जवाब लोड नहीं हो सके।\nCould not load responses.');
+        _error = apiErrorText(e);
         _isLoading = false;
       });
     }
@@ -84,7 +79,10 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
   Future<void> _loadMore() async {
     if (_isLoading || _isLoadingMore || _error != null || _page >= _totalPages) return;
     final request = _request;
-    setState(() => _isLoadingMore = true);
+    setState(() {
+      _isLoadingMore = true;
+      _loadMoreError = null;
+    });
     try {
       final r = await _fetch(_page + 1);
       final data = r.data;
@@ -96,12 +94,12 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
         _totalPages = (data is Map ? (data['total_pages'] as num?)?.toInt() : null) ?? _totalPages;
         _isLoadingMore = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted || request != _request) return;
-      setState(() => _isLoadingMore = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('और जवाब लोड नहीं हो सके। Could not load more.')),
-      );
+      setState(() {
+        _isLoadingMore = false;
+        _loadMoreError = apiErrorText(e);
+      });
     }
   }
 
@@ -221,10 +219,26 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
             return _buildCard(_items[index - 1]);
           }
           if (index >= _items.length) {
-            return Center(
-              child: _isLoadingMore
-                  ? const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator())
-                  : TextButton(onPressed: _loadMore, child: const Text('और देखें / Load more')),
+            final loadMoreError = _loadMoreError;
+            if (_isLoadingMore) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+            return Column(
+              children: [
+                if (loadMoreError != null)
+                  Text(loadMoreError, textAlign: TextAlign.center),
+                TextButton(
+                  onPressed: _loadMore,
+                  child: Text(loadMoreError == null
+                      ? 'और देखें / Load more'
+                      : 'फिर से कोशिश करें / Retry'),
+                ),
+              ],
             );
           }
           return _buildCard(_items[index]);
