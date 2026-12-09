@@ -66,31 +66,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ),
       body: Consumer<ExploreProvider>(
         builder: (context, provider, child) {
-          if (provider.isLoading && provider.businesses.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
           final error = provider.error;
-          if (provider.businesses.isEmpty && error != null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(error, textAlign: TextAlign.center),
-                     TextButton(
-                       onPressed: () => provider.fetchBusinesses(
-                         category: provider.category,
-                         search: provider.search,
-                       ),
-                       child: const Text('फिर से कोशिश करें'),
-                     ),
-                  ],
-                ),
-              ),
-            );
-          }
 
           return CustomScrollView(
             controller: _scrollController,
@@ -176,14 +152,39 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
 
               // 4. Businesses List
-              if (provider.businesses.isEmpty)
+              if (error != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Text(error, textAlign: TextAlign.center),
+                        TextButton(
+                          onPressed: () => provider.fetchBusinesses(
+                            category: provider.category,
+                            search: provider.search,
+                          ),
+                          child: const Text('फिर से कोशिश करें'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (provider.businesses.isEmpty && provider.isLoading)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                )
+              else if (provider.businesses.isEmpty && error == null)
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.all(32.0),
                     child: Center(child: Text('कोई व्यवसाय नहीं मिला।')),
                   ),
                 )
-              else
+              else if (provider.businesses.isNotEmpty)
                 SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
