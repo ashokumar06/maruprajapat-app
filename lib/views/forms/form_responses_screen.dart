@@ -18,7 +18,7 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
   static const int _perPage = 20;
 
   List<Map<String, dynamic>> _items = [];
-  bool _isLoading = true;
+  bool _isLoading = false;
   bool _isLoadingMore = false;
   String? _error;
   int _page = 1;
@@ -54,6 +54,7 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
       );
 
   Future<void> _load() async {
+    if (_isLoading) return;
     final request = ++_request;
     setState(() {
       _isLoading = true;
@@ -81,7 +82,7 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
   }
 
   Future<void> _loadMore() async {
-    if (_isLoading || _isLoadingMore || _page >= _totalPages) return;
+    if (_isLoading || _isLoadingMore || _error != null || _page >= _totalPages) return;
     final request = _request;
     setState(() => _isLoadingMore = true);
     try {
@@ -162,8 +163,10 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
   }
 
   Widget _buildBody() {
-    if (_isLoading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) {
+    if (_isLoading && _items.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null && _items.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -197,13 +200,26 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
         ),
       );
     }
+    final error = _error;
+    final showLoadMore = !_isLoading && error == null && _page < _totalPages;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
-        itemCount: _items.length + (_page < _totalPages ? 1 : 0),
+        itemCount: _items.length + (error != null || showLoadMore ? 1 : 0),
         itemBuilder: (context, index) {
+          if (error != null) {
+            if (index == 0) {
+              return Column(
+                children: [
+                  Text(error, textAlign: TextAlign.center),
+                  TextButton(onPressed: _load, child: const Text('फिर से कोशिश करें')),
+                ],
+              );
+            }
+            return _buildCard(_items[index - 1]);
+          }
           if (index >= _items.length) {
             return Center(
               child: _isLoadingMore
@@ -223,7 +239,9 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: Text(
-          _isLoading || _error != null ? widget.title : '${widget.title} ($_total)',
+          _items.isEmpty && (_isLoading || _error != null)
+              ? widget.title
+              : '${widget.title} ($_total)',
           style: const TextStyle(color: ThemeConfig.textPrimary),
         ),
         backgroundColor: Colors.transparent,
