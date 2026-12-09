@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../models/user_model.dart';
+import '../../providers/auth_provider.dart';
 
 class AllPeopleScreen extends StatefulWidget {
   const AllPeopleScreen({super.key});
@@ -138,8 +141,127 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     }
   }
 
+  static const _roles = ['guest', 'member', 'admin', 'superadmin'];
+  final Set<int> _busyIds = {};
+
+  void _replacePerson(UserModel old, dynamic json) {
+    if (json is! Map) throw StateError('Bad response');
+    final updated = UserModel.fromJson(Map<String, dynamic>.from(json), old.uid);
+    final i = _people.indexWhere((p) => p.id == old.id);
+    if (i >= 0) setState(() => _people[i] = updated);
+  }
+
+  String _errorDetail(Object e, String fallback) {
+    if (e is DioException) {
+      final data = e.response?.data;
+      if (data is Map && data['detail'] is String) return data['detail'] as String;
+    }
+    return fallback;
+  }
+
+  Future<void> _changeRole(UserModel person, String role) async {
+    if (role == person.role || _busyIds.contains(person.id)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busyIds.add(person.id));
+    try {
+      final res = await ApiClient().dio.patch(
+        '/api/v1/users/${person.id}/role',
+        data: {'role': role},
+      );
+      if (!mounted) return;
+      _replacePerson(person, res.data);
+      messenger.showSnackBar(
+        SnackBar(content: Text('भूमिका बदली गई: ${_getRoleLabel(role)}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(_errorDetail(e, 'भूमिका बदलने में विफल'))),
+      );
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(person.id));
+    }
+  }
+
+  Future<void> _toggleBan(UserModel person) async {
+    if (_busyIds.contains(person.id)) return;
+    final ban = !person.isBanned;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ban ? 'उपयोगकर्ता को प्रतिबंधित करें?' : 'प्रतिबंध हटाएं?'),
+        content: Text(person.fullName.isNotEmpty ? person.fullName : 'अनाम'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('रद्द करें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(ban ? 'प्रतिबंधित करें' : 'प्रतिबंध हटाएं'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busyIds.add(person.id));
+    try {
+      final res = await ApiClient().dio.patch(
+        '/api/v1/users/${person.id}/ban',
+        data: {'is_banned': ban},
+      );
+      if (!mounted) return;
+      _replacePerson(person, res.data);
+      messenger.showSnackBar(
+        SnackBar(content: Text(ban ? 'उपयोगकर्ता प्रतिबंधित किया गया' : 'प्रतिबंध हटाया गया')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(_errorDetail(e, 'प्रतिबंध बदलने में विफल'))),
+      );
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(person.id));
+    }
+  }
+
+  Widget _adminMenu(UserModel person) {
+    if (_busyIds.contains(person.id)) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+      );
+    }
+    return PopupMenuButton<String>(
+      tooltip: 'प्रबंधन',
+      onSelected: (value) {
+        if (value == 'ban') {
+          _toggleBan(person);
+        } else {
+          _changeRole(person, value);
+        }
+      },
+      itemBuilder: (_) => [
+        for (final r in _roles)
+          CheckedPopupMenuItem<String>(
+            value: r,
+            checked: person.role == r,
+            child: Text(r == 'superadmin' ? 'सुपर व्यवस्थापक' : _getRoleLabel(r)),
+          ),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: 'ban',
+          child: Text(person.isBanned ? 'प्रतिबंध हटाएं' : 'प्रतिबंधित करें'),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currentUser = context.watch<AuthProvider>().currentUserModel;
+    final isSuperadmin = currentUser?.role == 'superadmin';
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
@@ -271,6 +393,11 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                                           ),
                                         ],
                                       ),
+                                      if (person.isBanned)
+                                        const Text(
+                                          'प्रतिबंधित',
+                                          style: TextStyle(fontSize: 11, color: ThemeConfig.error, fontWeight: FontWeight.bold),
+                                        ),
                                       const SizedBox(height: 4),
                                       Text(
                                         'गोत्र: ${person.gotra.isNotEmpty ? person.gotra : 'अप्राप्य'}',
@@ -317,6 +444,8 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                                       );
                                     },
                                   ),
+                                if (isSuperadmin && currentUser != null && person.id != currentUser.id)
+                                  _adminMenu(person),
                               ],
                             ),
                           ),
