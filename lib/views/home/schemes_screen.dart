@@ -30,7 +30,8 @@ class _SchemesScreenState extends State<SchemesScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ScholarshipProvider>();
-    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
+    final auth = context.watch<AuthProvider>();
+    final role = (auth.currentUserModel?.role ?? '').toLowerCase();
     final isAdmin = role == 'admin' || role == 'superadmin';
 
     return Scaffold(
@@ -41,7 +42,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
-      body: _buildBody(provider),
+      body: _buildBody(provider, auth.isAuthenticated),
       floatingActionButton: isAdmin
           ? FloatingActionButton(
               tooltip: 'योजना जोड़ें',
@@ -56,7 +57,8 @@ class _SchemesScreenState extends State<SchemesScreen> {
     final provider = context.read<ScholarshipProvider>();
     await Future.wait([
       provider.fetchScholarships(),
-      provider.fetchMyApplications(),
+      if (context.read<AuthProvider>().isAuthenticated)
+        provider.fetchMyApplications(),
     ]);
   }
 
@@ -68,7 +70,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
     if (added == true && mounted) await provider.fetchScholarships();
   }
 
-  Widget _buildBody(ScholarshipProvider provider) {
+  Widget _buildBody(ScholarshipProvider provider, bool isAuthenticated) {
     if (provider.isLoading && provider.scholarships.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -104,14 +106,14 @@ class _SchemesScreenState extends State<SchemesScreen> {
 
     final items = provider.scholarships;
     final refreshFailed = provider.hasLoadError;
+    final applicationsFailed = isAuthenticated && provider.applicationsError;
+    final headerCount = (refreshFailed ? 1 : 0) + (applicationsFailed ? 1 : 0);
     return RefreshIndicator(
       onRefresh: _refreshSchemes,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
-        itemCount: items.length +
-            (refreshFailed ? 1 : 0) +
-            (provider.hasMore ? 1 : 0),
+        itemCount: headerCount + items.length + (provider.hasMore ? 1 : 0),
         itemBuilder: (context, index) {
           if (refreshFailed && index == 0) {
             return _buildRetry(
@@ -119,7 +121,13 @@ class _SchemesScreenState extends State<SchemesScreen> {
               _refreshSchemes,
             );
           }
-          final itemIndex = refreshFailed ? index - 1 : index;
+          if (applicationsFailed && index < headerCount) {
+            return _buildRetry(
+              'आवेदन की स्थिति लोड नहीं हो सकी।',
+              provider.fetchMyApplications,
+            );
+          }
+          final itemIndex = index - headerCount;
           if (itemIndex >= items.length) {
             if (provider.hasLoadMoreError) {
               return _buildRetry(
