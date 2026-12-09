@@ -229,15 +229,27 @@ class _ScholarshipApplicationsScreenState
         ),
       );
     }
+    final headerCount = _loadError ? 1 : 0;
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
-        itemCount: _items.length + (_hasMore || _loadMoreError ? 1 : 0),
+        itemCount:
+            headerCount + _items.length + (_hasMore || _loadMoreError ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index >= _items.length) return _buildFooter();
-          return _buildCard(_items[index]);
+          if (_loadError && index == 0) {
+            return ListTile(
+              title: const Text('आवेदन रीफ़्रेश नहीं हो सके'),
+              subtitle: TextButton(
+                onPressed: _updating.isEmpty ? _refresh : null,
+                child: const Text('फिर से कोशिश करें'),
+              ),
+            );
+          }
+          final itemIndex = index - headerCount;
+          if (itemIndex >= _items.length) return _buildFooter();
+          return _buildCard(_items[itemIndex]);
         },
       ),
     );
