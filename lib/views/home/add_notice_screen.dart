@@ -1,7 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import 'notices_screen.dart';
 
 /// Admin form to post a notice (POST /notices/). Pops `true` on success.
@@ -67,13 +67,8 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
         },
       );
       if (response.statusCode != 201) error = 'सूचना जोड़ी नहीं जा सकी।';
-    } on DioException catch (e) {
-      final data = e.response?.data;
-      error = data is Map && data['detail'] is String
-          ? data['detail'] as String
-          : 'सूचना जोड़ी नहीं जा सकी।';
-    } catch (_) {
-      error = 'सूचना जोड़ी नहीं जा सकी।';
+    } catch (e) {
+      error = apiErrorText(e);
     }
     if (!mounted) return;
     setState(() => _submitting = false);
