@@ -569,6 +569,7 @@ class AddMemberDialog extends StatefulWidget {
 class _AddMemberDialogState extends State<AddMemberDialog> {
   List<dynamic> _users = [];
   bool _isLoading = false;
+  bool _isAdding = false;
 
   bool _searchFailed = false;
   String _query = '';
@@ -625,37 +626,39 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
   }
 
   Future<void> _addMember(int userId) async {
+    if (_isAdding) return;
+    setState(() => _isAdding = true);
     try {
       final response = await ApiClient().dio.post(
         '/api/v1/communities/${widget.communityId}/members',
         data: {'user_id': userId, 'role': 'member'},
       );
-      if (response.data != null && response.data['success'] == true) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: Colors.green,
-              content: Text(widget.isEnglish
-                  ? 'Member added successfully!'
-                  : 'सदस्य को सफलतापूर्वक जोड़ा गया!'),
-            ),
-          );
-          Navigator.pop(context);
-          widget.onMemberAdded();
-        }
+      if (!mounted) return;
+      if (response.data?['success'] != true) {
+        throw StateError('Add member did not succeed');
       }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.green,
+          content: Text(widget.isEnglish
+              ? 'Member added successfully!'
+              : 'सदस्य को सफलतापूर्वक जोड़ा गया!'),
+        ),
+      );
+      Navigator.pop(context);
+      widget.onMemberAdded();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorMessage(context, e))),
-        );
-      }
+      if (!mounted) return;
+      setState(() => _isAdding = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(context, e))),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    final dialog = AlertDialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(widget.isEnglish ? 'Add Community Member' : 'सदस्य जोड़ें'),
@@ -671,6 +674,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
               ),
+              enabled: !_isAdding,
               onChanged: _search,
             ),
             const SizedBox(height: 12),
@@ -711,7 +715,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
                                       style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12),
                                     )
                                   : ElevatedButton(
-                                      onPressed: () => _addMember(u['id']),
+                                      onPressed: _isAdding ? null : () => _addMember(u['id']),
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: ThemeConfig.primary,
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -731,11 +735,22 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
         ),
       ),
       actions: [
+        if (_isAdding)
+          SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              semanticsLabel: widget.isEnglish
+                  ? 'Adding member'
+                  : 'सदस्य जोड़ा जा रहा है',
+            ),
+          ),
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _isAdding ? null : () => Navigator.pop(context),
           child: Text(widget.isEnglish ? 'Cancel' : 'रद्द करें'),
         ),
       ],
     );
+    return PopScope(canPop: !_isAdding, child: dialog);
   }
 }
