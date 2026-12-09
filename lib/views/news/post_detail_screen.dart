@@ -130,11 +130,23 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }
-      final newLikesCount = int.tryParse(response.data['likes_count'].toString()) ?? _post!.likesCount;
-      final String action = response.data['action'] ?? '';
-      context.read<NewsProvider>().toggleLikeLocally(_post!.id, isLiked: (action == 'liked'), likesCount: newLikesCount);
-      context.read<HomeProvider>().toggleLikeLocally(_post!.id, isLiked: (action == 'liked'), likesCount: newLikesCount);
-      await _fetchPostDetails();
+      final likesCount = int.tryParse(response.data['likes_count'].toString());
+      final action = response.data['action'];
+      if (likesCount == null || (action != 'liked' && action != 'unliked')) {
+        throw const FormatException('Invalid like response');
+      }
+      final post = _post!;
+      final isLiked = action == 'liked';
+      setState(() {
+        post.isLiked = isLiked;
+        post.likesCount = likesCount;
+      });
+      context.read<NewsProvider>().toggleLikeLocally(
+        post.id, isLiked: isLiked, likesCount: likesCount,
+      );
+      context.read<HomeProvider>().toggleLikeLocally(
+        post.id, isLiked: isLiked, likesCount: likesCount,
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -414,9 +426,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               children: [
                                 TextButton.icon(
                                   onPressed: _likePending ? null : _toggleLike,
-                                  icon: const Icon(
-                                    Icons.thumb_up_outlined,
-                                    color: ThemeConfig.textSecondary,
+                                  icon: Icon(
+                                    _post!.isLiked
+                                        ? Icons.thumb_up
+                                        : Icons.thumb_up_outlined,
+                                    color: _post!.isLiked
+                                        ? ThemeConfig.primary
+                                        : ThemeConfig.textSecondary,
                                     size: 18,
                                   ),
                                   label: const Text(
