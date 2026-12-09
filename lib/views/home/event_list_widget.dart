@@ -294,6 +294,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                       DropdownMenuItem(value: 'conference', child: Text('सम्मेलन')),
                       DropdownMenuItem(value: 'sports', child: Text('खेलकूद')),
                       DropdownMenuItem(value: 'festival', child: Text('उत्सव')),
+                      DropdownMenuItem(value: 'general', child: Text('सामान्य')),
                     ],
                     onChanged: (val) {
                       setSheetState(() => draftType = val);
