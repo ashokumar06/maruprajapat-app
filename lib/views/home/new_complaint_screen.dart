@@ -15,6 +15,8 @@ class NewComplaintScreen extends StatefulWidget {
 }
 
 class _NewComplaintScreenState extends State<NewComplaintScreen> {
+  static const _maxPhotoSizeMb = 5;
+
   final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
@@ -52,9 +54,12 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
       final file = File(picked.path);
       final size = await file.length();
       if (!mounted) return;
-      if (size > 20 * 1024) {
+      if (size > _maxPhotoSizeMb * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(_t('फ़ोटो 20KB से कम होनी चाहिए', 'Photo must be under 20KB')),
+          content: Text(_t(
+            'फ़ोटो $_maxPhotoSizeMb MB से बड़ी है। कृपया छोटी फ़ोटो चुनें।',
+            'Photo exceeds $_maxPhotoSizeMb MB. Choose a smaller photo.',
+          )),
           backgroundColor: ThemeConfig.error,
         ));
         return;
@@ -286,7 +291,13 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
               // Photos
               Text(_t('फ़ोटो सबूत (ऐच्छिक)', 'Photo Evidence (Optional)'), style: const TextStyle(fontWeight: FontWeight.w600, color: ThemeConfig.textPrimary)),
               const SizedBox(height: 4),
-              Text(_t('JPG, PNG (केवल 1 फ़ोटो, अधिकतम 20KB)', 'JPG, PNG (only 1 photo, max 20KB)'), style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12)),
+              Text(
+                _t(
+                  'JPG, PNG (केवल 1 फ़ोटो, अधिकतम $_maxPhotoSizeMb MB)',
+                  'JPG, PNG (only 1 photo, max $_maxPhotoSizeMb MB)',
+                ),
+                style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12),
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
