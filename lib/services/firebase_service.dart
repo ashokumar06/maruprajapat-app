@@ -6,6 +6,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import '../config/env_config.dart';
+import 'api_client.dart';
 
 // Background message handler for Firebase Messaging
 @pragma('vm:entry-point')
@@ -22,6 +23,7 @@ class FirebaseService {
   late final FirebaseDatabase _realtimeDb;
   late final FirebaseMessaging _messaging;
   late final FirebaseAnalytics _analytics;
+  StreamSubscription<String>? _tokenRefreshSub;
 
   static const List<String> _topics = [
     'all_members',
@@ -123,6 +125,67 @@ class FirebaseService {
     }
 
     await Future.wait(_topics.map(unsubscribe));
+  }
+
+  Future<void> _sendToken(String token) async {
+    try {
+      await ApiClient().dio.post(
+        '/api/v1/auth/fcm-token',
+        data: {'token': token},
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('FCM token upload failed: $e');
+      }
+    }
+  }
+
+  // Bind this device's FCM token to the signed-in user and follow rotations.
+  // Call after the backend profile exists. Never throws.
+  Future<void> bindTokenToUser() async {
+    try {
+      final token = await _messaging.getToken();
+      if (token != null && token.isNotEmpty) {
+        await _sendToken(token);
+      }
+      await _tokenRefreshSub?.cancel();
+      _tokenRefreshSub = _messaging.onTokenRefresh.listen(
+        (token) => unawaited(_sendToken(token)),
+        onError: (Object e) {
+          if (kDebugMode) {
+            debugPrint('FCM token refresh failed: $e');
+          }
+        },
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('FCM token bind failed: $e');
+      }
+    }
+  }
+
+  // Unbind on sign-out: stop rotation uploads, clear server copy, drop device
+  // token. Must run before Firebase signOut (needs the ID token). Never throws.
+  Future<void> unbindToken() async {
+    await _tokenRefreshSub?.cancel();
+    _tokenRefreshSub = null;
+    try {
+      await ApiClient()
+          .dio
+          .delete('/api/v1/auth/fcm-token')
+          .timeout(const Duration(seconds: 5));
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('FCM token clear failed: $e');
+      }
+    }
+    try {
+      await _messaging.deleteToken().timeout(const Duration(seconds: 5));
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('FCM deleteToken failed: $e');
+      }
+    }
   }
 
   // Optimize Firestore reads with cache-first option

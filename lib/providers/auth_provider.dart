@@ -80,6 +80,7 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     try {
       await FirebaseService().unsubscribeFromAllTopics();
+      await FirebaseService().unbindToken();
       await _authService.signOut();
     } catch (e) {
       _setError(e.toString());
@@ -95,6 +96,7 @@ class AuthProvider extends ChangeNotifier {
       if (response.statusCode == 200) {
         _currentUserModel = UserModel.fromJson(response.data, firebaseUser!.uid);
         _error = null;
+        unawaited(FirebaseService().bindTokenToUser());
       }
     } catch (_) {
       if (kDebugMode) {
@@ -112,6 +114,7 @@ class AuthProvider extends ChangeNotifier {
         if (registerResponse.statusCode == 201 || registerResponse.statusCode == 200) {
           _currentUserModel = UserModel.fromJson(registerResponse.data, firebaseUser!.uid);
           _error = null;
+          unawaited(FirebaseService().bindTokenToUser());
         }
       } catch (_) {
         _error = 'Failed to load or register user profile.';
