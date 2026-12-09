@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 
@@ -17,7 +18,8 @@ class AllPeopleScreen extends StatefulWidget {
 class _AllPeopleScreenState extends State<AllPeopleScreen> {
   final List<UserModel> _people = [];
   bool _isLoading = false;
-  bool _loadFailed = false;
+  String? _loadError;
+  bool _retryRefresh = false;
   int _page = 1;
   int _requestId = 0;
   bool _hasMore = true;
@@ -31,7 +33,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     _fetchPeople();
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
-        if (!_isLoading && !_loadFailed && _hasMore) {
+        if (!_isLoading && _loadError == null && _hasMore) {
           _fetchPeople();
         }
       }
@@ -49,10 +51,9 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     if (_isLoading && !refresh) return;
     final requestId = ++_requestId;
     final page = refresh ? 1 : _page;
-    final previouslyFailed = _loadFailed;
     setState(() {
       _isLoading = true;
-      _loadFailed = false;
+      _loadError = null;
     });
 
     try {
@@ -85,19 +86,12 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
         _page = page + 1;
         _hasMore = _page <= totalPages;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted || requestId != _requestId) return;
-      if (refresh && _people.isNotEmpty) {
-        setState(() => _loadFailed = previouslyFailed);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('उपयोगकर्ता सूची लोड करने में विफल')),
-        );
-      } else {
-        setState(() {
-          _page = page;
-          _loadFailed = true;
-        });
-      }
+      setState(() {
+        _loadError = apiErrorText(error);
+        _retryRefresh = refresh;
+      });
     } finally {
       if (mounted && requestId == _requestId) {
         setState(() => _isLoading = false);
@@ -310,7 +304,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => _fetchPeople(refresh: true),
-              child: _people.isEmpty && !_isLoading && !_loadFailed
+              child: _people.isEmpty && !_isLoading && _loadError == null
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(16),
@@ -322,27 +316,30 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       controller: _scrollController,
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: _people.length + (_isLoading || _loadFailed ? 1 : 0),
+                      itemCount: _people.length + (_isLoading || _loadError != null ? 1 : 0),
                       itemBuilder: (context, index) {
-                        if (index == _people.length) {
-                          if (_loadFailed) {
-                            return Column(
-                              children: [
-                                const Text('उपयोगकर्ता सूची लोड करने में विफल'),
-                                TextButton(
-                                  onPressed: () => _fetchPeople(),
-                                  child: const Text('फिर से कोशिश करें'),
-                                ),
-                              ],
-                            );
-                          }
+                        final error = _loadError;
+                        final showErrorFirst = error != null && _retryRefresh;
+                        if (error != null &&
+                            index == (showErrorFirst ? 0 : _people.length)) {
+                          return Column(
+                            children: [
+                              Text(error, textAlign: TextAlign.center),
+                              TextButton(
+                                onPressed: () => _fetchPeople(refresh: _retryRefresh),
+                                child: const Text('फिर से कोशिश करें'),
+                              ),
+                            ],
+                          );
+                        }
+                        if (index == _people.length && !showErrorFirst) {
                           return const Padding(
                             padding: EdgeInsets.all(16.0),
                             child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
                           );
                         }
 
-                        final person = _people[index];
+                        final person = _people[showErrorFirst ? index - 1 : index];
                         return Container(
                           decoration: const BoxDecoration(
                             border: Border(bottom: BorderSide(color: ThemeConfig.divider, width: 1.0)),
