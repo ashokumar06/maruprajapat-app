@@ -580,8 +580,16 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
   }
 
   Widget _buildEventCard(EventModel event, int tabIndex) {
-    final dateStr = DateFormat('dd MMMM yyyy').format(event.startDate);
-    final timeStr = DateFormat('hh:mm a').format(event.startDate);
+    final dateFormat = DateFormat('dd MMMM yyyy');
+    final timeFormat = DateFormat('hh:mm a');
+    final start = event.startDate;
+    final end = event.endDate;
+    final startLabel = '${dateFormat.format(start)} | ${timeFormat.format(start)} से';
+    final endLabel = end == null
+        ? null
+        : DateUtils.isSameDay(start, end)
+            ? '${timeFormat.format(end)} तक'
+            : '${dateFormat.format(end)} | ${timeFormat.format(end)} तक';
 
     Color statusBgColor = Colors.green.shade50;
     Color statusTextColor = Colors.green.shade700;
@@ -659,9 +667,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            '$dateStr | $timeStr से',
+                            endLabel == null ? startLabel : '$startLabel\n$endLabel',
                             style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
-                            maxLines: 1,
+                            maxLines: endLabel == null ? 1 : null,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
