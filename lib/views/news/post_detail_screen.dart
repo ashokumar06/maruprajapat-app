@@ -115,15 +115,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       final dio = ApiClient().dio;
       final response = await dio.post('/api/v1/posts/${_post!.id}/like');
       if (!mounted) return;
-      if (response.statusCode == 200 && response.data != null) {
-        final newLikesCount = int.tryParse(response.data['likes_count'].toString()) ?? _post!.likesCount;
-        final String action = response.data['action'] ?? '';
-        context.read<NewsProvider>().toggleLikeLocally(_post!.id, isLiked: (action == 'liked'), likesCount: newLikesCount);
-        context.read<HomeProvider>().toggleLikeLocally(_post!.id, isLiked: (action == 'liked'), likesCount: newLikesCount);
-        await _fetchPostDetails();
+      if (response.statusCode != 200 || response.data == null) {
+        throw const FormatException('Invalid like response');
       }
-    } catch (e) {
-      print('Error liking post: $e');
+      final newLikesCount = int.tryParse(response.data['likes_count'].toString()) ?? _post!.likesCount;
+      final String action = response.data['action'] ?? '';
+      context.read<NewsProvider>().toggleLikeLocally(_post!.id, isLiked: (action == 'liked'), likesCount: newLikesCount);
+      context.read<HomeProvider>().toggleLikeLocally(_post!.id, isLiked: (action == 'liked'), likesCount: newLikesCount);
+      await _fetchPostDetails();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _likePending = false);
     }

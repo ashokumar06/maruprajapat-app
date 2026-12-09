@@ -880,18 +880,30 @@ class _NewsScreenState extends State<NewsScreen> {
     try {
       final dio = ApiClient().dio;
       final response = await dio.post('/api/v1/posts/$postId/like');
-      if (response.statusCode == 200 && response.data != null) {
-        final newLikesCount = int.tryParse(response.data['likes_count'].toString()) ?? updatedLikesCount;
-        final String action = response.data['action'] ?? '';
-        newsProvider.toggleLikeLocally(postId, isLiked: (action == 'liked'), likesCount: newLikesCount);
-      } else {
-        // Rollback
-        newsProvider.toggleLikeLocally(postId, isLiked: originalIsLiked, likesCount: originalLikesCount);
+      if (response.statusCode != 200 || response.data == null) {
+        throw const FormatException('Invalid like response');
       }
-    } catch (e) {
-      print('Error liking post: $e');
-      // Rollback
-      newsProvider.toggleLikeLocally(postId, isLiked: originalIsLiked, likesCount: originalLikesCount);
+      final newLikesCount =
+          int.tryParse(response.data['likes_count'].toString()) ?? updatedLikesCount;
+      final String action = response.data['action'] ?? '';
+      newsProvider.toggleLikeLocally(
+        postId,
+        isLiked: action == 'liked',
+        likesCount: newLikesCount,
+      );
+    } catch (_) {
+      newsProvider.toggleLikeLocally(
+        postId,
+        isLiked: originalIsLiked,
+        likesCount: originalLikesCount,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _pendingLikes.remove(postId));
     }

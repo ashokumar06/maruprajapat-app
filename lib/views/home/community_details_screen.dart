@@ -981,59 +981,42 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
-    final post = _posts[index];
-    final originalIsLiked = post.isLiked;
-    final originalLikesCount = post.likesCount;
-
-    // Optimistically update the UI state immediately
-    setState(() {
-      _pendingLikes.add(postId);
-      post.isLiked = !post.isLiked;
-      post.likesCount += post.isLiked ? 1 : -1;
-    });
-
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final jsonStr = json.encode(_posts.map((p) => p.toJson()).toList());
-      await prefs.setString('cached_community_posts_${widget.communityId}', jsonStr);
-    } catch (e) {
-      debugPrint('Error updating cached community posts: $e');
-    }
-
+    setState(() => _pendingLikes.add(postId));
     try {
       final dio = ApiClient().dio;
       final response = await dio.post('/api/v1/posts/$postId/like');
       if (!mounted) return;
-      if (response.statusCode == 200 && response.data != null) {
-        final newLikesCount = int.tryParse(response.data['likes_count'].toString()) ?? post.likesCount;
-        final String action = response.data['action'] ?? '';
-        setState(() {
-          post.likesCount = newLikesCount;
-          post.isLiked = (action == 'liked');
-        });
-        
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          final jsonStr = json.encode(_posts.map((p) => p.toJson()).toList());
-          await prefs.setString('cached_community_posts_${widget.communityId}', jsonStr);
-        } catch (e) {
-          debugPrint('Error updating cached community posts: $e');
-        }
-      } else {
-        // Rollback
-        setState(() {
-          post.isLiked = originalIsLiked;
-          post.likesCount = originalLikesCount;
-        });
+      if (response.statusCode != 200 || response.data == null) {
+        throw const FormatException('Invalid like response');
       }
-    } catch (e) {
-      if (!mounted) return;
-      debugPrint('Error liking post: $e');
-      // Rollback
+      final currentIndex = _posts.indexWhere((post) => post.id == postId);
+      if (currentIndex == -1) return;
+
+      final post = _posts[currentIndex];
+      final newLikesCount =
+          int.tryParse(response.data['likes_count'].toString()) ?? post.likesCount;
+      final String action = response.data['action'] ?? '';
       setState(() {
-        post.isLiked = originalIsLiked;
-        post.likesCount = originalLikesCount;
+        post.likesCount = newLikesCount;
+        post.isLiked = action == 'liked';
       });
+
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (!mounted) return;
+        final jsonStr = json.encode(_posts.map((post) => post.toJson()).toList());
+        await prefs.setString('cached_community_posts_${widget.communityId}', jsonStr);
+      } catch (e) {
+        debugPrint('Error updating cached community posts: $e');
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _pendingLikes.remove(postId));
     }
