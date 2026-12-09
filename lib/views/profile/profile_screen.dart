@@ -255,6 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  static const _maxPhotoSizeMb = 5;
   bool _isUploadingPhoto = false;
 
   Future<void> _pickAndUploadPhoto(BuildContext context) async {
@@ -272,12 +273,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final length = await image.length();
       if (!context.mounted) return;
-      final fileSizeInKb = length / 1024;
 
-      if (fileSizeInKb > 10.0) {
+      if (length > _maxPhotoSizeMb * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('फ़ाइल बहुत बड़ी है (10 KB अधिकतम, चयनित: ${fileSizeInKb.toStringAsFixed(1)} KB)'),
+          const SnackBar(
+            content: Text(
+              'फ़ोटो $_maxPhotoSizeMb MB से बड़ी है। कृपया छोटी फ़ोटो चुनें।',
+            ),
             backgroundColor: ThemeConfig.error,
           ),
         );
