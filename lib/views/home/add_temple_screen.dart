@@ -69,9 +69,11 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return null;
     if (t.length > 500) return 'अधिकतम 500 अक्षर';
-    final lower = t.toLowerCase();
-    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
-      return 'http:// या https:// से शुरू होने वाला लिंक लिखें';
+    final uri = Uri.tryParse(t);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      return 'http:// या https:// वाला पूरा फोटो लिंक लिखें';
     }
     return null;
   }
