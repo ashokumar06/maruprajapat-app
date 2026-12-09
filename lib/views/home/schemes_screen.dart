@@ -8,6 +8,7 @@ import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/scholarship_provider.dart';
 import 'add_scholarship_screen.dart';
+import 'scholarship_applications_screen.dart';
 
 class SchemesScreen extends StatefulWidget {
   const SchemesScreen({super.key});
@@ -277,6 +278,8 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final applied = context.watch<ScholarshipProvider>().isApplied(item.id);
+    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
+    final isAdmin = role == 'admin' || role == 'superadmin';
     final result = _result;
     final sheet = SafeArea(
       child: SingleChildScrollView(
@@ -332,6 +335,21 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : Text(applied ? 'आवेदन किया गया' : 'आवेदन करें', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ),
+            if (isAdmin) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _submitting
+                    ? null
+                    : () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => ScholarshipApplicationsScreen(
+                            scholarshipId: item.id,
+                            title: item.title,
+                          ),
+                        )),
+                icon: const Icon(Icons.assignment_outlined),
+                label: const Text('आवेदन देखें'),
+              ),
+            ],
             TextButton(
               onPressed: _submitting ? null : () => Navigator.pop(context),
               child: const Text('बंद करें'),

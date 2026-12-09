@@ -1,0 +1,305 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import '../../config/theme_config.dart';
+import '../../services/api_client.dart';
+
+/// One application as seen by an admin (no applicant contact details).
+class AdminScholarshipApplication {
+  final int id;
+  final String? applicantName;
+  final String status;
+  final String? appliedAt;
+  final String? adminNote;
+
+  const AdminScholarshipApplication({
+    required this.id,
+    this.applicantName,
+    required this.status,
+    this.appliedAt,
+    this.adminNote,
+  });
+
+  factory AdminScholarshipApplication.fromJson(Map<String, dynamic> json) {
+    return AdminScholarshipApplication(
+      id: json['id'] as int,
+      applicantName: json['applicant_name'] as String?,
+      status: json['status']?.toString() ?? 'pending',
+      appliedAt: json['applied_at'] as String?,
+      adminNote: json['admin_note'] as String?,
+    );
+  }
+}
+
+/// Admin-only list of applications for one scholarship with approve/reject.
+class ScholarshipApplicationsScreen extends StatefulWidget {
+  final int scholarshipId;
+  final String title;
+
+  const ScholarshipApplicationsScreen({
+    super.key,
+    required this.scholarshipId,
+    required this.title,
+  });
+
+  @override
+  State<ScholarshipApplicationsScreen> createState() =>
+      _ScholarshipApplicationsScreenState();
+}
+
+class _ScholarshipApplicationsScreenState
+    extends State<ScholarshipApplicationsScreen> {
+  static const int _perPage = 20;
+
+  List<AdminScholarshipApplication> _items = [];
+  bool _loading = true;
+  bool _loadingMore = false;
+  bool _loadError = false;
+  bool _loadMoreError = false;
+  int _page = 1;
+  int _totalPages = 1;
+  int _request = 0;
+  final Set<int> _updating = {};
+
+  bool get _hasMore => _page < _totalPages;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<Map<String, dynamic>> _fetch(int page) async {
+    final res = await ApiClient().dio.get(
+      '/api/v1/scholarships/${widget.scholarshipId}/applications',
+      queryParameters: {'page': page, 'per_page': _perPage},
+    );
+    return res.data as Map<String, dynamic>;
+  }
+
+  List<AdminScholarshipApplication> _parse(Map<String, dynamic> data) =>
+      (data['items'] as List)
+          .map((e) => AdminScholarshipApplication.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+  Future<void> _refresh() async {
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _loadError = false;
+      _loadMoreError = false;
+      _loadingMore = false;
+    });
+    try {
+      final data = await _fetch(1);
+      if (!mounted || request != _request) return;
+      setState(() {
+        _items = _parse(data);
+        _page = 1;
+        _totalPages = data['total_pages'] as int? ?? 1;
+      });
+    } catch (_) {
+      if (mounted && request == _request) setState(() => _loadError = true);
+    } finally {
+      if (mounted && request == _request) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loading || _loadingMore || !_hasMore) return;
+    final request = _request;
+    setState(() {
+      _loadingMore = true;
+      _loadMoreError = false;
+    });
+    try {
+      final data = await _fetch(_page + 1);
+      if (!mounted || request != _request) return;
+      final known = _items.map((e) => e.id).toSet();
+      setState(() {
+        _items = [..._items, ..._parse(data).where((e) => known.add(e.id))];
+        _page += 1;
+        _totalPages = data['total_pages'] as int? ?? _totalPages;
+      });
+    } catch (_) {
+      if (mounted && request == _request) setState(() => _loadMoreError = true);
+    } finally {
+      if (mounted && request == _request) setState(() => _loadingMore = false);
+    }
+  }
+
+  Future<void> _setStatus(AdminScholarshipApplication item, String status) async {
+    if (_updating.contains(item.id)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _updating.add(item.id));
+    String message;
+    try {
+      final res = await ApiClient().dio.patch(
+        '/api/v1/scholarships/applications/${item.id}/status',
+        data: {'status': status},
+      );
+      final updated =
+          AdminScholarshipApplication.fromJson(res.data as Map<String, dynamic>);
+      if (mounted) {
+        setState(() {
+          _items = [for (final e in _items) e.id == updated.id ? updated : e];
+        });
+      }
+      message = status == 'approved' ? 'आवेदन स्वीकृत किया गया' : 'आवेदन अस्वीकृत किया गया';
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      message = data is Map && data['detail'] is String
+          ? data['detail'] as String
+          : 'स्थिति अपडेट नहीं हो सकी। फिर से कोशिश करें।';
+    } catch (_) {
+      message = 'स्थिति अपडेट नहीं हो सकी। फिर से कोशिश करें।';
+    }
+    if (mounted) setState(() => _updating.remove(item.id));
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  static String _statusLabel(String status) {
+    switch (status) {
+      case 'approved':
+        return 'स्वीकृत';
+      case 'rejected':
+        return 'अस्वीकृत';
+      default:
+        return 'लंबित';
+    }
+  }
+
+  static Color _statusColor(String status) {
+    switch (status) {
+      case 'approved':
+        return ThemeConfig.success;
+      case 'rejected':
+        return ThemeConfig.error;
+      default:
+        return ThemeConfig.textSecondary;
+    }
+  }
+
+  static String _formatDate(String? iso) {
+    final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
+    if (d == null) return '';
+    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('आवेदन — ${widget.title}')),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_loading && _items.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_loadError && _items.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('आवेदन लोड नहीं हो सके'),
+            TextButton(onPressed: _refresh, child: const Text('फिर से कोशिश करें')),
+          ],
+        ),
+      );
+    }
+    if (_items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 120),
+            Center(child: Text('अभी कोई आवेदन नहीं')),
+          ],
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        itemCount: _items.length + (_hasMore || _loadMoreError ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= _items.length) return _buildFooter();
+          return _buildCard(_items[index]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildFooter() {
+    if (_loadingMore) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return Center(
+      child: TextButton(
+        onPressed: _loadMore,
+        child: Text(_loadMoreError ? 'फिर से कोशिश करें' : 'और देखें'),
+      ),
+    );
+  }
+
+  Widget _buildCard(AdminScholarshipApplication item) {
+    final busy = _updating.contains(item.id);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              item.applicantName ?? 'सदस्य #${item.id}',
+              style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${_statusLabel(item.status)}  •  ${_formatDate(item.appliedAt)}',
+              style: TextStyle(color: _statusColor(item.status)),
+            ),
+            if (item.adminNote != null && item.adminNote!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(item.adminNote!, style: const TextStyle(color: ThemeConfig.textSecondary)),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (busy)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: busy || item.status == 'rejected'
+                      ? null
+                      : () => _setStatus(item, 'rejected'),
+                  child: const Text('अस्वीकार'),
+                ),
+                const SizedBox(width: 4),
+                ElevatedButton(
+                  onPressed: busy || item.status == 'approved'
+                      ? null
+                      : () => _setStatus(item, 'approved'),
+                  child: const Text('स्वीकार'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
