@@ -1,9 +1,9 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import 'form_responses_screen.dart';
 
 class _FormField {
@@ -72,14 +72,6 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     super.dispose();
   }
 
-  String _errorDetail(Object e, String fallback) {
-    if (e is DioException) {
-      final data = e.response?.data;
-      if (data is Map && data['detail'] is String) return data['detail'] as String;
-    }
-    return fallback;
-  }
-
   Future<void> _load() async {
     setState(() {
       _isLoading = true;
@@ -103,7 +95,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _loadError = _errorDetail(e, 'फॉर्म लोड नहीं हो सका।');
+        _loadError = apiErrorText(e);
         _isLoading = false;
       });
     }
@@ -163,7 +155,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _submitError = _errorDetail(e, 'फॉर्म जमा नहीं हो सका। फिर से कोशिश करें।');
+        _submitError = apiErrorText(e);
         _isSubmitting = false;
       });
     }
