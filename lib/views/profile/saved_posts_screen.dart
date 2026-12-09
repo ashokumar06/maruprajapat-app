@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/post_model.dart';
 import '../../providers/news_provider.dart';
 import '../../config/theme_config.dart';
 import '../news/post_detail_screen.dart';
@@ -13,6 +14,7 @@ class SavedPostsScreen extends StatefulWidget {
 
 class _SavedPostsScreenState extends State<SavedPostsScreen> {
   late Future<bool> _restore;
+  final Set<int> _removingPostIds = {};
 
   @override
   void initState() {
@@ -65,6 +67,21 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
     );
   }
 
+  Future<void> _removeSavedPost(NewsProvider provider, PostModel post) async {
+    if (_removingPostIds.contains(post.id)) return;
+    setState(() => _removingPostIds.add(post.id));
+
+    final result = await provider.removeSavedPost(post);
+    if (!mounted) return;
+    setState(() => _removingPostIds.remove(post.id));
+
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('सेव की गई पोस्ट अपडेट नहीं हो सकी।')),
+      );
+    }
+  }
+
   Widget _buildSavedPosts() {
     return Consumer<NewsProvider>(
       builder: (context, newsProvider, child) {
@@ -81,23 +98,24 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
           itemCount: posts.length,
           itemBuilder: (context, index) {
             final post = posts[index];
+            final removing = _removingPostIds.contains(post.id);
             return ListTile(
               title: Text(post.textContent ?? 'पोस्ट'),
               subtitle: Text(post.authorName ?? 'अज्ञात'),
               trailing: IconButton(
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: ThemeConfig.error,
-                ),
-                onPressed: () async {
-                  final result = await newsProvider.removeSavedPost(post);
-                  if (result != null || !context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('सेव की गई पोस्ट अपडेट नहीं हो सकी।'),
-                    ),
-                  );
-                },
+                tooltip: removing ? null : 'सेव की गई पोस्ट हटाएँ',
+                icon: removing
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: 'पोस्ट हटाई जा रही है',
+                        ),
+                      )
+                    : const Icon(Icons.delete_outline, color: ThemeConfig.error),
+                onPressed: removing
+                    ? null
+                    : () => _removeSavedPost(newsProvider, post),
               ),
               onTap: () {
                 Navigator.push(
