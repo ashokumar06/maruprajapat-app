@@ -413,7 +413,8 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
                         ),
                       ],
 
-                      if (req['status'] == 'pending') ...[
+                      if (req['status'] == 'pending' ||
+                          req['status'] == 'correction_needed') ...[
                         const SizedBox(height: 16),
                         const Divider(height: 1, color: ThemeConfig.divider),
                         const SizedBox(height: 12),
@@ -424,21 +425,22 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            OutlinedButton(
-                              onPressed: _isLoadingMore
-                                  ? null
-                                  : () => _showReviewDialog(id, 'correction_needed', isEnglish),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: ThemeConfig.primary,
-                                side: const BorderSide(color: ThemeConfig.primary, width: 1.2),
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                minimumSize: const Size(80, 32),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            if (req['status'] == 'pending')
+                              OutlinedButton(
+                                onPressed: _isLoadingMore
+                                    ? null
+                                    : () => _showReviewDialog(id, 'correction_needed', isEnglish),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: ThemeConfig.primary,
+                                  side: const BorderSide(color: ThemeConfig.primary, width: 1.2),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  minimumSize: const Size(80, 32),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                child: Text(isEnglish ? 'Correction' : 'सुधार आवश्यक'),
                               ),
-                              child: Text(isEnglish ? 'Correction' : 'सुधार आवश्यक'),
-                            ),
                             OutlinedButton(
                               onPressed: _isLoadingMore
                                   ? null
