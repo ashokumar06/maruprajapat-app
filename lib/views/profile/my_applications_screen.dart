@@ -451,24 +451,26 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Widget _buildFormsTab(bool loggedIn) {
-    if (_formsLoading) return const Center(child: CircularProgressIndicator());
-    if (_formsError) {
-      return _buildRetry('फ़ॉर्म आवेदन लोड नहीं हो सके।\nCould not load form submissions.', _loadForms);
-    }
+    const loadError = 'फ़ॉर्म आवेदन लोड नहीं हो सके।\nCould not load form submissions.';
     if (_forms.isEmpty) {
+      if (_formsLoading) return const Center(child: CircularProgressIndicator());
+      if (_formsError) return _buildRetry(loadError, _loadForms);
       return _buildEmpty(
         'आपने अभी तक कोई फ़ॉर्म जमा नहीं किया है।\nNo form submissions yet.',
         onRefresh: loggedIn ? _loadForms : null,
       );
     }
+    final errorRows = _formsError ? 1 : 0;
     return RefreshIndicator(
       onRefresh: _loadForms,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
-        itemCount: _forms.length + (_formsPage < _formsTotalPages ? 1 : 0),
+        itemCount: errorRows + _forms.length + (_formsPage < _formsTotalPages ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index >= _forms.length) {
+          if (index < errorRows) return _buildRetry(loadError, _loadForms);
+          final itemIndex = index - errorRows;
+          if (itemIndex == _forms.length) {
             return Center(
               child: _formsLoadingMore
                   ? const Padding(
@@ -476,12 +478,12 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                       child: CircularProgressIndicator(),
                     )
                   : TextButton(
-                      onPressed: _loadMoreForms,
+                      onPressed: _formsLoading ? null : _loadMoreForms,
                       child: const Text('और देखें / Load more'),
                     ),
             );
           }
-          final form = _forms[index];
+          final form = _forms[itemIndex];
           return _buildSubmissionCard(
             title: form['form_title']?.toString() ?? '-',
             date: _formatDate(form['submitted_at']),
@@ -494,24 +496,26 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Widget _buildHonoursTab(bool loggedIn) {
-    if (_honoursLoading) return const Center(child: CircularProgressIndicator());
-    if (_honoursError) {
-      return _buildRetry('सम्मान आवेदन लोड नहीं हो सके।\nCould not load honour applications.', _loadHonours);
-    }
+    const loadError = 'सम्मान आवेदन लोड नहीं हो सके।\nCould not load honour applications.';
     if (_honours.isEmpty) {
+      if (_honoursLoading) return const Center(child: CircularProgressIndicator());
+      if (_honoursError) return _buildRetry(loadError, _loadHonours);
       return _buildEmpty(
         'आपका कोई सम्मान आवेदन नहीं है।\nNo honour applications yet.',
         onRefresh: loggedIn ? _loadHonours : null,
       );
     }
+    final errorRows = _honoursError ? 1 : 0;
     return RefreshIndicator(
       onRefresh: _loadHonours,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
-        itemCount: _honours.length,
+        itemCount: errorRows + _honours.length,
         itemBuilder: (context, index) {
-          final honour = _honours[index];
+          if (index < errorRows) return _buildRetry(loadError, _loadHonours);
+          final itemIndex = index - errorRows;
+          final honour = _honours[itemIndex];
           final isBhamashah = honour['type'] == 'bhamashah';
           final status = honour['status']?.toString() ?? 'pending';
           final (label, color) = switch (status) {
