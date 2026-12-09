@@ -2055,37 +2055,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         TextButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(
-                            Icons.thumb_up_outlined,
-                            color: Colors.grey,
-                          ),
-                          label: const Text(
-                            'लाइक',
-                            style: TextStyle(color: Colors.grey),
-                          ),
+                          onPressed: null,
+                          icon: const Icon(Icons.thumb_up_outlined),
+                          label: const Text('लाइक'),
                         ),
                         TextButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(
-                            Icons.chat_bubble_outline,
-                            color: Colors.grey,
-                          ),
-                          label: const Text(
-                            'टिप्पणी',
-                            style: TextStyle(color: Colors.grey),
-                          ),
+                          onPressed: null,
+                          icon: const Icon(Icons.chat_bubble_outline),
+                          label: const Text('टिप्पणी'),
                         ),
                         TextButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(
-                            Icons.share_outlined,
-                            color: Colors.grey,
-                          ),
-                          label: const Text(
-                            'शेयर',
-                            style: TextStyle(color: Colors.grey),
-                          ),
+                          onPressed: null,
+                          icon: const Icon(Icons.share_outlined),
+                          label: const Text('शेयर'),
                         ),
                       ],
                     ),
