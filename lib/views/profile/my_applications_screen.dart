@@ -421,6 +421,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     return RefreshIndicator(
       onRefresh: _loadForms,
       child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: _forms.length + (_formsPage < _formsTotalPages ? 1 : 0),
         itemBuilder: (context, index) {
@@ -460,6 +461,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     return RefreshIndicator(
       onRefresh: _loadHonours,
       child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: _honours.length,
         itemBuilder: (context, index) {
@@ -498,6 +500,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     return RefreshIndicator(
       onRefresh: provider.fetchMyApplications,
       child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: apps.length,
         itemBuilder: (context, index) {
