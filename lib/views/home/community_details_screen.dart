@@ -1143,25 +1143,6 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   Widget _buildGalleryTab(bool isEnglish) {
-    if (_isLoadingPosts && _posts.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_postsLoadFailed && _posts.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(isEnglish
-                ? 'Could not load community gallery.'
-                : 'समुदाय गैलरी लोड नहीं हो सकी।'),
-            TextButton(
-              onPressed: _fetchPosts,
-              child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
-            ),
-          ],
-        ),
-      );
-    }
     final images = _posts
         .where((p) =>
             p.postType != 'video' &&
@@ -1170,6 +1151,12 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         .map((p) => p.mediaUrl!.trim())
         .toList();
     if (images.isEmpty) {
+      if (_isLoadingPosts) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (_postsLoadFailed) {
+        return Center(child: _buildGalleryRetry(isEnglish));
+      }
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(20.0),
@@ -1182,7 +1169,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         ),
       );
     }
-    return GridView.builder(
+    final grid = GridView.builder(
       padding: const EdgeInsets.all(8),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
@@ -1208,6 +1195,27 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           ),
         );
       },
+    );
+    return Column(
+      children: [
+        if (_postsLoadFailed) _buildGalleryRetry(isEnglish),
+        Expanded(child: grid),
+      ],
+    );
+  }
+
+  Widget _buildGalleryRetry(bool isEnglish) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(isEnglish
+            ? 'Could not load community gallery.'
+            : 'समुदाय गैलरी लोड नहीं हो सकी।'),
+        TextButton(
+          onPressed: _fetchPosts,
+          child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+        ),
+      ],
     );
   }
 
