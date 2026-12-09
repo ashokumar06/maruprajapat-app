@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../models/user_model.dart';
@@ -270,14 +271,27 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                                 IconButton(
                                   icon: const Icon(Icons.phone, color: ThemeConfig.success),
                                   onPressed: () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
+                                    final messenger = ScaffoldMessenger.of(context);
+                                    messenger.showSnackBar(
                                       SnackBar(
                                         content: Text('संपर्क नंबर: ${person.contactNumber}'),
                                         action: SnackBarAction(
                                           label: 'कॉपी करें',
                                           textColor: Colors.white,
-                                          onPressed: () {
-                                            // Copy to clipboard
+                                          onPressed: () async {
+                                            var message = 'नंबर कॉपी किया गया।';
+                                            try {
+                                              await Clipboard.setData(
+                                                ClipboardData(text: person.contactNumber),
+                                              );
+                                            } on PlatformException {
+                                              message = 'नंबर कॉपी नहीं हो सका।';
+                                            }
+                                            if (messenger.mounted) {
+                                              messenger.showSnackBar(
+                                                SnackBar(content: Text(message)),
+                                              );
+                                            }
                                           },
                                         ),
                                       ),
