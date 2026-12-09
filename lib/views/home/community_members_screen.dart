@@ -362,13 +362,18 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                                     ? const Icon(Icons.person)
                                     : null,
                               ),
-                              title: Row(
+                              title: Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
                                     name,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
                                   ),
-                                  const SizedBox(width: 8),
                                   _buildRoleBadge(role, isEnglish),
                                 ],
                               ),
