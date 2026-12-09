@@ -1,0 +1,308 @@
+import 'package:flutter/material.dart';
+import '../../config/theme_config.dart';
+import '../../models/business_model.dart';
+import '../../services/api_client.dart';
+import '../../services/api_error.dart';
+import '../explore/create_business_screen.dart';
+
+/// Owner view of own business submissions: status, reject reason, edit, hide.
+class MyBusinessesScreen extends StatefulWidget {
+  const MyBusinessesScreen({super.key});
+
+  @override
+  State<MyBusinessesScreen> createState() => _MyBusinessesScreenState();
+}
+
+class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
+  static const int _perPage = 20;
+
+  final List<BusinessModel> _items = [];
+  final Set<int> _busy = {};
+  int _page = 1;
+  int _totalPages = 1;
+  bool _isLoading = false;
+  bool _isLoadingMore = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<List<BusinessModel>> _fetch(int page) async {
+    final response = await ApiClient().dio.get(
+      '/api/v1/businesses/mine',
+      queryParameters: {'page': page, 'per_page': _perPage},
+    );
+    final data = response.data;
+    if (response.statusCode != 200 || data is! Map || data['success'] != true) {
+      throw const FormatException('Invalid my businesses response');
+    }
+    _totalPages = (data['total_pages'] as num?)?.toInt() ?? 1;
+    return (data['items'] as List)
+        .map((item) => BusinessModel.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList();
+  }
+
+  Future<void> _load() async {
+    if (_isLoading || _isLoadingMore) return;
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final items = await _fetch(1);
+      if (!mounted) return;
+      setState(() {
+        _page = 1;
+        _items
+          ..clear()
+          ..addAll(items);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      if (_items.isEmpty) {
+        setState(() => _error = e);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(apiErrorMessage(context, e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_isLoading || _isLoadingMore || _page >= _totalPages) return;
+    setState(() => _isLoadingMore = true);
+    try {
+      final items = await _fetch(_page + 1);
+      if (!mounted) return;
+      final existing = _items.map((b) => b.id).toSet();
+      setState(() {
+        _page += 1;
+        _items.addAll(items.where((b) => !existing.contains(b.id)));
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(apiErrorMessage(context, e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingMore = false);
+    }
+  }
+
+  Future<void> _setHidden(BusinessModel business, bool hidden) async {
+    if (_busy.contains(business.id)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy.add(business.id));
+    try {
+      final response = await ApiClient().dio.patch(
+        '/api/v1/businesses/${business.id}/visibility',
+        data: {'hidden': hidden},
+      );
+      if (!mounted) return;
+      final data = response.data;
+      if (response.statusCode == 200 && data is Map) {
+        final updated = BusinessModel.fromJson(Map<String, dynamic>.from(data));
+        setState(() {
+          final i = _items.indexWhere((b) => b.id == business.id);
+          if (i != -1) _items[i] = updated;
+        });
+      } else {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('बदलाव नहीं हो सका। कृपया पुनः प्रयास करें।')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
+      }
+    } finally {
+      if (mounted) setState(() => _busy.remove(business.id));
+    }
+  }
+
+  Future<void> _edit(BusinessModel business) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => CreateBusinessScreen(existing: business)),
+    );
+    if (changed == true && mounted) await _load();
+  }
+
+  ({String label, Color color}) _status(BusinessModel b) {
+    if (b.isRejected) return (label: 'अस्वीकृत', color: Colors.red);
+    if (b.isApproved) return (label: 'स्वीकृत', color: Colors.green);
+    return (label: 'लंबित', color: Colors.orange);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ThemeConfig.background,
+      appBar: AppBar(
+        title: const Text(
+          'मेरे व्यवसाय',
+          style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
+      ),
+      body: _buildBody(context),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    if (_isLoading && _items.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null && _items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                apiErrorMessage(context, _error!),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: ThemeConfig.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(onPressed: _load, child: const Text('पुनः प्रयास करें')),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 160),
+            Center(
+              child: Text(
+                'आपने अभी कोई व्यवसाय नहीं जोड़ा है।',
+                style: TextStyle(color: ThemeConfig.textSecondary),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final hasMore = _page < _totalPages;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: _items.length + (hasMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= _items.length) {
+            return Center(
+              child: _isLoadingMore
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: CircularProgressIndicator(),
+                    )
+                  : TextButton(
+                      onPressed: _isLoading ? null : _loadMore,
+                      child: const Text('और देखें'),
+                    ),
+            );
+          }
+          return _buildCard(_items[index]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildCard(BusinessModel business) {
+    final status = _status(business);
+    final isBusy = _busy.contains(business.id);
+    final reason = business.rejectionReason;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: ThemeConfig.divider),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    business.businessName,
+                    style: const TextStyle(
+                      color: ThemeConfig.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Chip(
+                  label: Text(status.label),
+                  labelStyle: TextStyle(color: status.color, fontWeight: FontWeight.w600),
+                  side: BorderSide(color: status.color),
+                  backgroundColor: Colors.white,
+                  visualDensity: VisualDensity.compact,
+                ),
+                if (business.isHidden) ...[
+                  const SizedBox(width: 4),
+                  const Chip(
+                    avatar: Icon(Icons.visibility_off, size: 16),
+                    label: Text('छिपा'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${business.ownerName} • ${business.category}',
+              style: const TextStyle(color: ThemeConfig.textSecondary),
+            ),
+            if (business.isRejected) ...[
+              const SizedBox(height: 8),
+              Text(
+                reason != null && reason.isNotEmpty ? 'कारण: $reason' : 'कोई कारण नहीं बताया गया',
+                style: const TextStyle(color: Colors.red),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: const Text('सूची में छिपाएं'),
+                    value: business.isHidden,
+                    onChanged: isBusy ? null : (v) => _setHidden(business, v),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: isBusy ? null : () => _edit(business),
+                  icon: const Icon(Icons.edit),
+                  label: const Text('संपादित करें'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

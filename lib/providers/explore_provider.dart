@@ -124,4 +124,14 @@ class ExploreProvider extends ChangeNotifier {
       return apiErrorText(error);
     }
   }
+
+  Future<String?> updateBusiness(int id, Map<String, dynamic> payload) async {
+    try {
+      final response = await ApiClient().dio.put('/api/v1/businesses/$id', data: payload);
+      if (response.statusCode == 200) return null;
+      return 'व्यवसाय अपडेट नहीं हो सका।';
+    } catch (error) {
+      return apiErrorText(error);
+    }
+  }
 }

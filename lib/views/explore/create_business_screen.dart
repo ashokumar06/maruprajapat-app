@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
+import '../../models/business_model.dart';
 import '../../providers/explore_provider.dart';
 
 class CreateBusinessScreen extends StatefulWidget {
-  const CreateBusinessScreen({super.key});
+  const CreateBusinessScreen({super.key, this.existing});
+
+  /// When set, the form edits this business (PUT) instead of creating one.
+  final BusinessModel? existing;
 
   @override
   State<CreateBusinessScreen> createState() => _CreateBusinessScreenState();
@@ -25,6 +29,25 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
 
   static final _phoneRegex = RegExp(r'^\+?[0-9]{10,13}$');
   static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final b = widget.existing;
+    if (b != null) {
+      _businessName.text = b.businessName;
+      _ownerName.text = b.ownerName;
+      _category.text = b.category;
+      _description.text = b.description ?? '';
+      _address.text = b.address ?? '';
+      _mobile.text = b.mobile ?? '';
+      _whatsapp.text = b.whatsapp ?? '';
+      _email.text = b.email ?? '';
+      _website.text = b.websiteUrl ?? '';
+    }
+  }
 
   @override
   void dispose() {
@@ -80,7 +103,8 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
     setState(() => _isSubmitting = true);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    final error = await context.read<ExploreProvider>().createBusiness({
+    final provider = context.read<ExploreProvider>();
+    final payload = <String, dynamic>{
       'business_name': _businessName.text.trim(),
       'owner_name': _ownerName.text.trim(),
       'category': _category.text.trim(),
@@ -90,7 +114,11 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       'whatsapp': _opt(_whatsapp)?.replaceAll(' ', ''),
       'email': _opt(_email),
       'website_url': _opt(_website),
-    });
+    };
+    final existing = widget.existing;
+    final error = existing != null
+        ? await provider.updateBusiness(existing.id, payload)
+        : await provider.createBusiness(payload);
     if (!mounted) return;
     setState(() => _isSubmitting = false);
     if (error != null) {
@@ -98,12 +126,14 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       return;
     }
     messenger.showSnackBar(
-      const SnackBar(
+      SnackBar(
         backgroundColor: Colors.green,
-        content: Text('व्यवसाय जमा हो गया। एडमिन की स्वीकृति के बाद दिखेगा।'),
+        content: Text(_isEdit
+            ? 'व्यवसाय अपडेट हुआ। एडमिन की स्वीकृति के बाद दिखेगा।'
+            : 'व्यवसाय जमा हो गया। एडमिन की स्वीकृति के बाद दिखेगा।'),
       ),
     );
-    navigator.pop();
+    navigator.pop(true);
   }
 
   Widget _field(
@@ -144,9 +174,9 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting,
-        title: const Text(
-          'अपना व्यवसाय जोड़ें',
-          style: TextStyle(
+        title: Text(
+          _isEdit ? 'व्यवसाय संपादित करें' : 'अपना व्यवसाय जोड़ें',
+          style: const TextStyle(
               color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -197,7 +227,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: Colors.white),
                       )
-                    : const Text('स्वीकृति हेतु जमा करें'),
+                    : Text(_isEdit ? 'बदलाव सहेजें' : 'स्वीकृति हेतु जमा करें'),
               ),
             ],
           ),

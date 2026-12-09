@@ -16,6 +16,7 @@ import 'my_applications_screen.dart';
 import 'my_posts_screen.dart';
 import 'saved_posts_screen.dart';
 import 'app_info_screen.dart';
+import 'my_businesses_screen.dart';
 import 'pending_businesses_screen.dart';
 import 'send_notification_screen.dart';
 
@@ -190,6 +191,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     }),
                     _buildMenuDivider(),
                   ],
+                  _buildMenuItem(Icons.store_mall_directory_outlined, 'मेरे व्यवसाय', () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MyBusinessesScreen()),
+                    );
+                  }),
+                  _buildMenuDivider(),
                   _buildMenuItem(Icons.assignment_outlined, 'मेरे आवेदन', () {
                     Navigator.push(
                       context,

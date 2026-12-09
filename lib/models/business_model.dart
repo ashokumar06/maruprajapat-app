@@ -9,6 +9,13 @@ class BusinessModel {
   final List<String>? images;
   final bool isApproved;
   final DateTime? createdAt;
+  // Owner-only fields (GET /businesses/mine).
+  final bool isRejected;
+  final String? rejectionReason;
+  final bool isHidden;
+  final String? whatsapp;
+  final String? email;
+  final String? websiteUrl;
 
   BusinessModel({
     required this.id,
@@ -21,6 +28,12 @@ class BusinessModel {
     this.images,
     required this.isApproved,
     this.createdAt,
+    this.isRejected = false,
+    this.rejectionReason,
+    this.isHidden = false,
+    this.whatsapp,
+    this.email,
+    this.websiteUrl,
   });
 
   factory BusinessModel.fromJson(Map<String, dynamic> json) {
@@ -35,6 +48,12 @@ class BusinessModel {
       images: (json['images'] as List?)?.map((e) => e as String).toList(),
       isApproved: json['is_approved'] ?? false,
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
+      isRejected: json['is_rejected'] ?? false,
+      rejectionReason: json['rejection_reason'],
+      isHidden: json['is_hidden'] ?? false,
+      whatsapp: json['whatsapp'],
+      email: json['email'],
+      websiteUrl: json['website_url'],
     );
   }
 }
