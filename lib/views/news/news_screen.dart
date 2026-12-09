@@ -213,7 +213,7 @@ class _NewsScreenState extends State<NewsScreen> {
           );
         }
 
-        if (posts.isEmpty) {
+        if (posts.isEmpty && !newsProvider.hasMore) {
           return RefreshIndicator(
             onRefresh: () => newsProvider.fetchNewsFeed(),
             child: ListView(
@@ -240,11 +240,16 @@ class _NewsScreenState extends State<NewsScreen> {
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(0, 8, 0, 80),
             physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: posts.length + (hasError ? 1 : 0),
+            itemCount: posts.length +
+                (hasError ? 1 : 0) +
+                (newsProvider.hasMore ? 1 : 0),
             itemBuilder: (context, index) {
               if (hasError) {
                 if (index == 0) return _buildFeedError(context, newsProvider);
                 index -= 1;
+              }
+              if (index == posts.length) {
+                return _buildFeedPagination(context, newsProvider);
               }
               final post = posts[index];
               return _buildPostCard(post, isTrending: index < 3);
@@ -252,6 +257,29 @@ class _NewsScreenState extends State<NewsScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildFeedPagination(BuildContext context, NewsProvider provider) {
+    if (provider.isLoadingMore) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: CircularProgressIndicator(color: ThemeConfig.primary),
+        ),
+      );
+    }
+
+    return Center(
+      child: TextButton(
+        onPressed: provider.isLoading ? null : provider.loadMore,
+        child: Text(
+          provider.hasLoadMoreError
+              ? _t(context, 'और पोस्ट लोड नहीं हुईं। फिर कोशिश करें',
+                  'Could not load more posts. Retry')
+              : _t(context, 'और पोस्ट देखें', 'Load more posts'),
+        ),
+      ),
     );
   }
 

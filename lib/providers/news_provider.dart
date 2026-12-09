@@ -24,30 +24,81 @@ class NewsProvider extends ChangeNotifier {
   bool _isLoading = false;
   int _feedRequestId = 0;
   String? _error;
+  bool _isLoadingMore = false;
+  bool _hasLoadMoreError = false;
+  int _page = 0;
+  int _totalPages = 0;
 
   List<PostModel> get trendingPosts => _trendingPosts;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  bool get isLoadingMore => _isLoadingMore;
+  bool get hasLoadMoreError => _hasLoadMoreError;
+  bool get hasMore => _error == null && _page > 0 && _page < _totalPages;
+
+  Future<({List<PostModel> posts, int totalPages})> _fetchPage(int page) async {
+    final response = await ApiClient().dio.get(
+      '/api/v1/posts/trending',
+      queryParameters: {'page': page, 'per_page': 20},
+    );
+    final data = response.data;
+    if (response.statusCode != 200 || data is! Map || data['success'] != true) {
+      throw const FormatException('Invalid trending feed response');
+    }
+    return (
+      posts: (data['items'] as List)
+          .map((item) => PostModel.fromJson(item))
+          .toList(),
+      totalPages: data['total_pages'] as int,
+    );
+  }
+
+  Future<void> loadMore() async {
+    if (_isLoading || _isLoadingMore || !hasMore) return;
+    final requestId = _feedRequestId;
+    final nextPage = _page + 1;
+    _isLoadingMore = true;
+    _hasLoadMoreError = false;
+    notifyListeners();
+
+    try {
+      final result = await _fetchPage(nextPage);
+      if (requestId != _feedRequestId) return;
+      final seenIds = _trendingPosts.map((post) => post.id).toSet();
+      _trendingPosts = [
+        ..._trendingPosts,
+        ...result.posts.where((post) => seenIds.add(post.id)),
+      ];
+      _page = nextPage;
+      _totalPages = result.totalPages;
+    } catch (e) {
+      if (requestId == _feedRequestId) {
+        _hasLoadMoreError = true;
+        debugPrint('Error loading more news posts: $e');
+      }
+    } finally {
+      if (requestId == _feedRequestId) {
+        _isLoadingMore = false;
+        notifyListeners();
+      }
+    }
+  }
+
   Future<void> fetchNewsFeed() async {
     final requestId = ++_feedRequestId;
     _isLoading = true;
+    _isLoadingMore = false;
+    _hasLoadMoreError = false;
     _error = null;
     notifyListeners();
 
     try {
-      final response = await ApiClient().dio.get(
-        '/api/v1/posts/trending?page=1&per_page=20',
-      );
+      final result = await _fetchPage(1);
       if (requestId != _feedRequestId) return;
-
-      final data = response.data;
-      if (response.statusCode != 200 || data is! Map || data['success'] != true) {
-        throw const FormatException('Invalid trending feed response');
-      }
-      _trendingPosts = (data['items'] as List)
-          .map((item) => PostModel.fromJson(item))
-          .toList();
+      _trendingPosts = result.posts;
+      _page = 1;
+      _totalPages = result.totalPages;
 
       try {
         final prefs = await SharedPreferences.getInstance();
