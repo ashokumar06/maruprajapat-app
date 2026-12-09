@@ -149,10 +149,13 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('फोटो अपलोड हो गया!')),
       );
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
+      final message = error is DioException && error.response?.statusCode == 413
+          ? 'फोटो बहुत बड़ी है। छोटी फोटो चुनें।'
+          : 'फोटो अपलोड विफल रहा। फिर से कोशिश करें।';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('फोटो अपलोड विफल रहा। फिर से कोशिश करें।')),
+        SnackBar(content: Text(message)),
       );
     } finally {
       if (mounted) setState(() => _isUploading = false);
@@ -397,8 +400,8 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                 state: _currentStep > 1 ? StepState.complete : StepState.indexed,
               ),
               Step(
-                title: const Text('दस्तावेज़', style: TextStyle(fontSize: 10)),
-                content: _buildStep3Docs(),
+                title: const Text('फोटो', style: TextStyle(fontSize: 10)),
+                content: _buildStep3Photo(),
                 isActive: _currentStep >= 2,
                 state: _currentStep > 2 ? StepState.complete : StepState.indexed,
               ),
@@ -623,11 +626,11 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     ));
   }
 
-  Widget _buildStep3Docs() {
+  Widget _buildStep3Photo() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('दस्तावेज़ अपलोड करें', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const Text('फोटो अपलोड करें', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 16),
         _buildUploadBox('फोटो *', 'पासपोर्ट साइज़ फोटो', isPhoto: true),
         if (_photoReplacementPending && !_isUploading) ...[
@@ -652,18 +655,6 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               ),
             ),
           ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(8)),
-          child: const Row(
-            children: [
-              Icon(Icons.info_outline, color: Colors.orange),
-              SizedBox(width: 8),
-              Expanded(child: Text('केवल PDF / JPG / PNG (अधिकतम 20 KB)', style: TextStyle(color: Colors.orange, fontSize: 12))),
-            ],
-          ),
-        ),
       ],
     );
   }
