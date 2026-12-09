@@ -524,6 +524,13 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
+        actions: [
+          IconButton(
+            tooltip: isEnglish ? 'Refresh applications' : 'आवेदन रीफ़्रेश करें',
+            onPressed: _isLoading || _isLoadingMore ? null : _fetchRequests,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: ThemeConfig.primary,
