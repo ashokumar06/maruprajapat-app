@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/temple_model.dart';
 import '../../providers/temple_provider.dart';
 
-/// Admin form to add a temple to the directory. Pops `true` on success.
+/// Admin form to add a temple, or edit [temple] when given. Pops `true` on success.
 class AddTempleScreen extends StatefulWidget {
-  const AddTempleScreen({super.key});
+  final TempleModel? temple;
+
+  const AddTempleScreen({super.key, this.temple});
 
   @override
   State<AddTempleScreen> createState() => _AddTempleScreenState();
@@ -19,6 +22,22 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
   final _photoController = TextEditingController();
   final _contactController = TextEditingController();
   bool _submitting = false;
+
+  bool get _isEdit => widget.temple != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final t = widget.temple;
+    if (t != null) {
+      _nameController.text = t.name;
+      _cityController.text = t.city;
+      _addressController.text = t.address ?? '';
+      _descriptionController.text = t.description ?? '';
+      _photoController.text = t.photoUrl ?? '';
+      _contactController.text = t.contact ?? '';
+    }
+  }
 
   @override
   void dispose() {
@@ -37,21 +56,32 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
     final provider = context.read<TempleProvider>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final error = await provider.createTemple(
-      name: _nameController.text,
-      city: _cityController.text,
-      address: _addressController.text,
-      description: _descriptionController.text,
-      photoUrl: _photoController.text,
-      contact: _contactController.text,
-    );
+    final temple = widget.temple;
+    final error = temple != null
+        ? await provider.updateTemple(
+            temple.id,
+            name: _nameController.text,
+            city: _cityController.text,
+            address: _addressController.text,
+            description: _descriptionController.text,
+            photoUrl: _photoController.text,
+            contact: _contactController.text,
+          )
+        : await provider.createTemple(
+            name: _nameController.text,
+            city: _cityController.text,
+            address: _addressController.text,
+            description: _descriptionController.text,
+            photoUrl: _photoController.text,
+            contact: _contactController.text,
+          );
     if (!mounted) return;
     setState(() => _submitting = false);
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    messenger.showSnackBar(const SnackBar(content: Text('मन्दिर जोड़ा गया।')));
+    messenger.showSnackBar(SnackBar(content: Text(_isEdit ? 'मन्दिर अपडेट किया गया।' : 'मन्दिर जोड़ा गया।')));
     navigator.pop(true);
   }
 
@@ -104,7 +134,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
     final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !_submitting,
-        title: const Text('मन्दिर जोड़ें'),
+        title: Text(_isEdit ? 'मन्दिर संपादित करें' : 'मन्दिर जोड़ें'),
       ),
       body: Form(
         key: _formKey,

@@ -29,7 +29,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final isAdmin = role == 'admin' || role == 'superadmin';
     return Scaffold(
       appBar: AppBar(title: const Text('मन्दिर/मठ')),
-      body: _buildBody(provider),
+      body: _buildBody(provider, isAdmin),
       floatingActionButton: isAdmin
           ? FloatingActionButton(
               tooltip: 'मन्दिर जोड़ें',
@@ -48,7 +48,42 @@ class _TemplesScreenState extends State<TemplesScreen> {
     if (added == true && mounted) await provider.fetchTemples();
   }
 
-  Widget _buildBody(TempleProvider provider) {
+  Future<void> _openEditTemple(TempleModel temple) async {
+    final provider = context.read<TempleProvider>();
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AddTempleScreen(temple: temple)),
+    );
+    if (saved == true && mounted) await provider.fetchTemples();
+  }
+
+  Future<void> _confirmHide(TempleModel temple) async {
+    final provider = context.read<TempleProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('मन्दिर छिपाएँ?'),
+        content: Text('"${temple.name}" सूची से हटा दिया जाएगा।'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('नहीं'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('हाँ, छिपाएँ', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final error = await provider.hideTemple(temple.id);
+    if (!mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(error ?? 'मन्दिर छिपा दिया गया।')));
+    if (error == null) await provider.fetchTemples();
+  }
+
+  Widget _buildBody(TempleProvider provider, bool isAdmin) {
     if (provider.temples.isEmpty) {
       if (provider.isLoading) return const Center(child: CircularProgressIndicator());
       if (provider.error != null) {
@@ -88,7 +123,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
           }
           final cardIndex = refreshError != null ? index - 1 : index;
           if (cardIndex == provider.temples.length) return _buildFooter(provider);
-          return _buildCard(provider.temples[cardIndex]);
+          return _buildCard(provider.temples[cardIndex], isAdmin);
         },
       ),
     );
@@ -130,7 +165,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
         child: const Icon(Icons.account_balance_outlined, color: ThemeConfig.primary),
       );
 
-  Widget _buildCard(TempleModel temple) {
+  Widget _buildCard(TempleModel temple, bool isAdmin) {
     final photo = temple.photoUrl;
     final photoScheme = photo == null ? null : Uri.tryParse(photo)?.scheme;
     final hasPhoto =
@@ -184,6 +219,18 @@ class _TemplesScreenState extends State<TemplesScreen> {
                 ],
               ),
             ),
+            if (isAdmin)
+              PopupMenuButton<String>(
+                tooltip: 'विकल्प',
+                onSelected: (value) {
+                  if (value == 'edit') _openEditTemple(temple);
+                  if (value == 'hide') _confirmHide(temple);
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'edit', child: Text('संपादित करें')),
+                  PopupMenuItem(value: 'hide', child: Text('छिपाएँ')),
+                ],
+              ),
           ],
         ),
       ),

@@ -94,4 +94,44 @@ class TempleProvider extends ChangeNotifier {
       return apiErrorText(error);
     }
   }
+
+  /// Admin only. Full replace: empty optional fields are cleared. Returns null on success.
+  Future<String?> updateTemple(
+    int id, {
+    required String name,
+    required String city,
+    String? address,
+    String? description,
+    String? photoUrl,
+    String? contact,
+  }) async {
+    String? opt(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+    try {
+      final response = await ApiClient().dio.put('/api/v1/temples/$id', data: {
+        'name': name.trim(),
+        'city': city.trim(),
+        'address': opt(address),
+        'description': opt(description),
+        'photo_url': opt(photoUrl),
+        'contact': opt(contact),
+      });
+      if (response.statusCode != 200) return 'मन्दिर अपडेट नहीं हो सका।';
+      return null;
+    } catch (error) {
+      return apiErrorText(error);
+    }
+  }
+
+  /// Admin only. Hides the temple from the directory. Returns null on success.
+  Future<String?> hideTemple(int id) async {
+    try {
+      final response = await ApiClient().dio.delete('/api/v1/temples/$id');
+      if (response.statusCode != 204 && response.statusCode != 200) {
+        return 'मन्दिर छिपाया नहीं जा सका।';
+      }
+      return null;
+    } catch (error) {
+      return apiErrorText(error);
+    }
+  }
 }
