@@ -16,6 +16,8 @@ class AddNoticeScreen extends StatefulWidget {
 }
 
 class _AddNoticeScreenState extends State<AddNoticeScreen> {
+  static const _maxTitleLength = 500;
+
   /// Backend NoticeCategory values with Hindi labels.
   static const _categories = <String, String>{
     'general': 'सामान्य',
@@ -86,6 +88,15 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
   String? _required(String? v) =>
       (v?.trim().isEmpty ?? true) ? 'यह फ़ील्ड आवश्यक है' : null;
 
+  String? _validateTitle(String? value) {
+    final title = value?.trim() ?? '';
+    if (title.isEmpty) return _required(title);
+    if (title.runes.length > _maxTitleLength) {
+      return 'शीर्षक में अधिकतम $_maxTitleLength अक्षर हो सकते हैं।';
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scaffold = Scaffold(
@@ -107,7 +118,7 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
                 border: OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.next,
-              validator: _required,
+              validator: _validateTitle,
             ),
             const SizedBox(height: 12),
             TextFormField(
