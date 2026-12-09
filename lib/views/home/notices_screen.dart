@@ -7,6 +7,7 @@ import '../../config/theme_config.dart';
 import '../../models/notice_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import 'add_notice_screen.dart';
 
 /// Notices collection path; local API URLs can already include the version prefix.
@@ -104,9 +105,13 @@ class _NoticesScreenState extends State<NoticesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              isEnglish
-                  ? 'Could not refresh notices.'
-                  : 'सूचनाएं रीफ़्रेश नहीं हो सकीं।',
+              _noticeLoadError(
+                error,
+                isEnglish,
+                fallback: isEnglish
+                    ? 'Could not refresh notices.'
+                    : 'सूचनाएं रीफ़्रेश नहीं हो सकीं।',
+              ),
             ),
           ),
         );
@@ -168,10 +173,13 @@ class _NoticesScreenState extends State<NoticesScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      final data = error is DioException ? error.response?.data : null;
-      final detail = data is Map && data['detail'] is String
-          ? data['detail'] as String
-          : (isEnglish ? 'Could not delete notice.' : 'सूचना हटाई नहीं जा सकी।');
+      final detail = _noticeError(
+        error,
+        isEnglish,
+        fallback: isEnglish
+            ? 'Could not delete notice.'
+            : 'सूचना हटाई नहीं जा सकी।',
+      );
       messenger.showSnackBar(SnackBar(content: Text(detail)));
       return;
     } finally {
@@ -233,20 +241,52 @@ class _NoticesScreenState extends State<NoticesScreen> {
     return PopScope(canPop: !_deleting, child: scaffold);
   }
 
+  String _noticeLoadError(
+    Object error,
+    bool isEnglish, {
+    required String fallback,
+  }) {
+    if (error is DioException && error.response?.statusCode == 401) {
+      return isEnglish
+          ? 'Sign in to view notices.'
+          : 'सूचनाएं देखने के लिए साइन इन करें।';
+    }
+    return _noticeError(error, isEnglish, fallback: fallback);
+  }
+
+  String _noticeError(
+    Object error,
+    bool isEnglish, {
+    required String fallback,
+  }) {
+    if (error is DioException) {
+      switch (error.type) {
+        case DioExceptionType.connectionError:
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          return isEnglish
+              ? 'Check your internet connection and try again.'
+              : 'इंटरनेट कनेक्शन जांचें और फिर कोशिश करें।';
+        default:
+          break;
+      }
+    }
+    return apiServerErrorText(error) ?? fallback;
+  }
+
   Widget _buildPageStatus(bool isEnglish) {
     if (_loading) return const CircularProgressIndicator();
 
     final error = _error;
     if (error != null) {
-      final needsSignIn =
-          error is DioException && error.response?.statusCode == 401;
-      final message = needsSignIn
-          ? (isEnglish
-                ? 'Sign in to view notices.'
-                : 'सूचनाएं देखने के लिए साइन इन करें।')
-          : (isEnglish
-                ? 'Could not load notices.'
-                : 'सूचनाएं लोड नहीं हो सकीं।');
+      final message = _noticeLoadError(
+        error,
+        isEnglish,
+        fallback: isEnglish
+            ? 'Could not load notices.'
+            : 'सूचनाएं लोड नहीं हो सकीं।',
+      );
 
       return Column(
         mainAxisSize: MainAxisSize.min,
