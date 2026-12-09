@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../models/post_model.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../news/post_detail_screen.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_image_fallback.dart';
@@ -20,7 +21,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   int _page = 0;
   int _totalPages = 1;
   bool _isLoading = false;
-  bool _refreshFailed = false;
+  String? _refreshError;
 
   bool get _hasMore => _page < _totalPages;
 
@@ -35,7 +36,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     final nextPage = reset ? 1 : _page + 1;
     setState(() {
       _isLoading = true;
-      if (reset) _refreshFailed = false;
+      if (reset) _refreshError = null;
     });
     try {
       final response = await ApiClient().dio.get(
@@ -53,13 +54,15 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
         _page = nextPage;
         _totalPages = totalPages;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      if (reset) setState(() => _refreshFailed = true);
-      if (!reset && _posts.isNotEmpty) {
+      final message = apiErrorText(error);
+      if (reset) {
+        setState(() => _refreshError = message);
+      } else if (_posts.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('और पोस्ट लोड नहीं हो सकीं।'),
+          SnackBar(
+            content: Text(message),
             backgroundColor: ThemeConfig.error,
           ),
         );
@@ -87,16 +90,17 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   }
 
   Widget _buildBody() {
+    final refreshError = _refreshError;
     if (_posts.isEmpty) {
       if (_isLoading && _page == 0) {
         return const Center(child: CircularProgressIndicator());
       }
-      if (_refreshFailed) {
+      if (refreshError != null) {
         return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('आपकी पोस्ट लोड नहीं हो सकीं।'),
+              Text(refreshError, textAlign: TextAlign.center),
               TextButton(
                 onPressed: () => _load(reset: true),
                 child: const Text('फिर से कोशिश करें'),
@@ -123,7 +127,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
         ),
       );
     }
-    final retryRows = _refreshFailed ? 1 : 0;
+    final retryRows = refreshError != null ? 1 : 0;
     return RefreshIndicator(
       onRefresh: () => _load(reset: true),
       child: ListView.builder(
@@ -131,10 +135,10 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: retryRows + _posts.length + (_hasMore ? 1 : 0),
         itemBuilder: (context, index) {
-          if (_refreshFailed && index == 0) {
+          if (refreshError != null && index == 0) {
             return Column(
               children: [
-                const Text('पोस्ट अपडेट नहीं हो सकीं।'),
+                Text(refreshError, textAlign: TextAlign.center),
                 TextButton(
                   onPressed: _isLoading ? null : () => _load(reset: true),
                   child: const Text('फिर से कोशिश करें'),
