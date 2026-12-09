@@ -29,6 +29,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   bool _isLoadingComments = false;
   bool _commentsLoadFailed = false;
   int _commentsRequestId = 0;
+  bool _commentPending = false;
   final _commentController = TextEditingController();
 
   @override
@@ -136,6 +137,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _submitComment() async {
+    if (_commentPending) return;
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
@@ -151,6 +153,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       return;
     }
 
+    setState(() => _commentPending = true);
     try {
       final dio = ApiClient().dio;
       final response = await dio.post(
@@ -173,6 +176,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           backgroundColor: ThemeConfig.error,
         ),
       );
+    } finally {
+      if (mounted) setState(() => _commentPending = false);
     }
   }
 
@@ -539,7 +544,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         Expanded(
                           child: TextField(
                             controller: _commentController,
-                            enabled: !hasHitLimit,
+                            enabled: !hasHitLimit && !_commentPending,
                             decoration: InputDecoration(
                               hintText: hasHitLimit
                                   ? 'सीमा समाप्त (Max 100)'
@@ -559,12 +564,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                         const SizedBox(width: 8),
                         CircleAvatar(
-                          backgroundColor: hasHitLimit
+                          backgroundColor: hasHitLimit || _commentPending
                               ? Colors.grey
                               : ThemeConfig.primary,
                           child: IconButton(
                             icon: const Icon(Icons.send, color: Colors.white),
-                            onPressed: hasHitLimit ? null : _submitComment,
+                            onPressed: hasHitLimit || _commentPending
+                                ? null
+                                : _submitComment,
                           ),
                         ),
                       ],

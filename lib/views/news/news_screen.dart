@@ -929,6 +929,7 @@ class CommentsSheetContent extends StatefulWidget {
 class _CommentsSheetContentState extends State<CommentsSheetContent> {
   final List<dynamic> _comments = [];
   bool _isLoading = false;
+  bool _commentPending = false;
   final _commentController = TextEditingController();
 
   @override
@@ -950,6 +951,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       final response = await dio.get(
         '/api/v1/posts/${widget.post.id}/comments?page=1&per_page=50',
       );
+      if (!mounted) return;
       if (response.statusCode == 200 && response.data != null) {
         setState(() {
           _comments.clear();
@@ -959,11 +961,12 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     } catch (e) {
       print('Error fetching comments: $e');
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _submitComment() async {
+    if (_commentPending) return;
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
@@ -979,6 +982,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       return;
     }
 
+    setState(() => _commentPending = true);
     try {
       final dio = ApiClient().dio;
       final response = await dio.post(
@@ -986,18 +990,23 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         data: {'content': text},
       );
 
+      if (!mounted) return;
+
       if (response.statusCode == 201) {
         _commentController.clear();
         _fetchComments();
         widget.onCommentAdded(); // Handled locally now
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('टिप्पणी जोड़ने में त्रुटि'),
           backgroundColor: ThemeConfig.error,
         ),
       );
+    } finally {
+      if (mounted) setState(() => _commentPending = false);
     }
   }
 
@@ -1092,7 +1101,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               Expanded(
                 child: TextField(
                   controller: _commentController,
-                  enabled: !hasHitLimit,
+                  enabled: !hasHitLimit && !_commentPending,
                   decoration: InputDecoration(
                     hintText: hasHitLimit
                         ? 'सीमा समाप्त'
@@ -1108,8 +1117,11 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.send, color: ThemeConfig.primary),
-                onPressed: hasHitLimit ? null : _submitComment,
+                icon: const Icon(Icons.send),
+                color: ThemeConfig.primary,
+                onPressed: hasHitLimit || _commentPending
+                    ? null
+                    : _submitComment,
               ),
             ],
           ),
