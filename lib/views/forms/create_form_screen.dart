@@ -137,7 +137,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting,
@@ -182,5 +182,6 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_isSubmitting, child: scaffold);
   }
 }
