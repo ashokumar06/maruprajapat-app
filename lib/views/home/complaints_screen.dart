@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -5,6 +6,7 @@ import '../../config/theme_config.dart';
 import '../../models/complaint_model.dart';
 import '../../providers/complaint_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/api_error.dart';
 
 import 'new_complaint_screen.dart';
 import 'complaint_detail_screen.dart';
@@ -160,7 +162,16 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(_t('शिकायतें लोड नहीं हो सकीं।', 'Could not load complaints.')),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(
+                                _loadError(
+                                  provider.listError,
+                                  _t('शिकायतें लोड नहीं हो सकीं।', 'Could not load complaints.'),
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
                             TextButton(
                               onPressed: _load,
                               child: Text(_t('फिर से कोशिश करें', 'Retry')),
@@ -248,6 +259,24 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     );
   }
 
+  String _loadError(Object? error, String fallback) {
+    if (error is DioException) {
+      switch (error.type) {
+        case DioExceptionType.connectionError:
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          return _t(
+            'इंटरनेट कनेक्शन जांचें और फिर कोशिश करें।',
+            'Check your internet connection and try again.',
+          );
+        default:
+          return apiServerErrorText(error) ?? fallback;
+      }
+    }
+    return fallback;
+  }
+
   Widget _buildPagination(ComplaintProvider provider) {
     if (provider.isLoadingMore) {
       return const Center(
@@ -261,7 +290,10 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
       children: [
         if (provider.loadMoreFailed)
           Text(
-            _t('और शिकायतें लोड नहीं हो सकीं।', 'Could not load more complaints.'),
+            _loadError(
+              provider.listError,
+              _t('और शिकायतें लोड नहीं हो सकीं।', 'Could not load more complaints.'),
+            ),
             textAlign: TextAlign.center,
           ),
         TextButton(

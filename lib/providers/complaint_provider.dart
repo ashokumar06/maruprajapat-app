@@ -9,6 +9,7 @@ class ComplaintProvider extends ChangeNotifier {
   ComplaintModel? _selectedComplaint;
   bool _isLoading = false;
   bool _listLoadFailed = false;
+  Object? _listError;
   int _listRequestId = 0;
   String? _loadedListUrl;
   int _page = 0;
@@ -23,6 +24,7 @@ class ComplaintProvider extends ChangeNotifier {
   ComplaintModel? get selectedComplaint => _selectedComplaint;
   bool get isLoading => _isLoading;
   bool get listLoadFailed => _listLoadFailed;
+  Object? get listError => _listError;
   String? get error => _error;
 
   /// Server error message from the last failed cancel/status update, or null.
@@ -68,6 +70,7 @@ class ComplaintProvider extends ChangeNotifier {
     _isLoadingMore = loadMore;
     _listLoadFailed = false;
     _loadMoreFailed = false;
+    _listError = null;
     _error = null;
     if (!loadMore) _loadedListUrl = null;
     notifyListeners();
@@ -99,6 +102,7 @@ class ComplaintProvider extends ChangeNotifier {
       if (requestId != _listRequestId) return;
       _listLoadFailed = !loadMore;
       _loadMoreFailed = loadMore;
+      _listError = e;
       _error = e.toString();
     }
     _isLoading = false;
