@@ -173,26 +173,46 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                       return true;
                     }).toList();
 
-                    if (filtered.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.inbox_outlined, size: 64, color: ThemeConfig.textHint.withValues(alpha: 0.5)),
-                            const SizedBox(height: 16),
-                            Text(_t('कोई शिकायत नहीं मिली', 'No complaints found'), style: const TextStyle(color: ThemeConfig.textSecondary)),
-                          ],
-                        ),
-                      );
-                    }
-
                     return RefreshIndicator(
                       color: ThemeConfig.primary,
                       onRefresh: _load,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                        itemCount: filtered.length,
-                        itemBuilder: (context, index) => _buildComplaintCard(filtered[index], isAdmin),
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          if (filtered.isEmpty)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.inbox_outlined,
+                                      size: 64,
+                                      color: ThemeConfig.textHint
+                                          .withValues(alpha: 0.5),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      _t('कोई शिकायत नहीं मिली',
+                                          'No complaints found'),
+                                      style: const TextStyle(
+                                          color: ThemeConfig.textSecondary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                              sliver: SliverList.builder(
+                                itemCount: filtered.length,
+                                itemBuilder: (context, index) =>
+                                    _buildComplaintCard(filtered[index], isAdmin),
+                              ),
+                            ),
+                        ],
                       ),
                     );
                   },
