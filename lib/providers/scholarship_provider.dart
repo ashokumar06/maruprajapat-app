@@ -10,6 +10,7 @@ class ScholarshipModel {
   final String? eligibility;
   final String? applicationDeadline;
   final String? externalLink;
+  final bool isActive;
 
   ScholarshipModel({
     required this.id,
@@ -19,6 +20,7 @@ class ScholarshipModel {
     this.eligibility,
     this.applicationDeadline,
     this.externalLink,
+    this.isActive = true,
   });
 
   factory ScholarshipModel.fromJson(Map<String, dynamic> json) {
@@ -30,6 +32,7 @@ class ScholarshipModel {
       eligibility: json['eligibility'],
       applicationDeadline: json['application_deadline'],
       externalLink: json['external_link'],
+      isActive: json['is_active'] as bool? ?? true,
     );
   }
 }
@@ -80,6 +83,7 @@ class ScholarshipProvider with ChangeNotifier {
   int _page = 1;
   int _totalPages = 1;
   int _listRequest = 0;
+  bool _activeOnly = true;
 
   List<ScholarshipApplicationModel> _applications = [];
   bool _applicationsLoading = false;
@@ -130,7 +134,9 @@ class ScholarshipProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> fetchScholarships() async {
+  /// Admin screens pass [activeOnly] false to also see closed scholarships.
+  Future<void> fetchScholarships({bool activeOnly = true}) async {
+    _activeOnly = activeOnly;
     final request = ++_listRequest;
     _isLoading = true;
     _isLoadingMore = false;
@@ -140,7 +146,7 @@ class ScholarshipProvider with ChangeNotifier {
     try {
       final res = await ApiClient().dio.get(
         '/api/v1/scholarships/',
-        queryParameters: {'page': 1, 'per_page': _perPage},
+        queryParameters: {'page': 1, 'per_page': _perPage, 'active_only': _activeOnly},
       );
       if (request != _listRequest) return;
       final totalPages = res.data['total_pages'] as int? ?? 1;
@@ -168,7 +174,11 @@ class ScholarshipProvider with ChangeNotifier {
     try {
       final res = await ApiClient().dio.get(
         '/api/v1/scholarships/',
-        queryParameters: {'page': _page + 1, 'per_page': _perPage},
+        queryParameters: {
+          'page': _page + 1,
+          'per_page': _perPage,
+          'active_only': _activeOnly,
+        },
       );
       if (request != _listRequest) return;
       final totalPages = res.data['total_pages'] as int? ?? _totalPages;
@@ -251,6 +261,22 @@ class ScholarshipProvider with ChangeNotifier {
         if (opt(externalLink) != null) 'external_link': opt(externalLink),
       });
       return res.statusCode == 201 ? null : failed;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['detail'] is String) return data['detail'] as String;
+      return failed;
+    } catch (_) {
+      return failed;
+    }
+  }
+
+  /// Admin only (PATCH /scholarships/{id}). Sends only the given fields.
+  /// Returns null on success, else an error message.
+  Future<String?> updateScholarship(int id, Map<String, dynamic> changes) async {
+    const failed = 'योजना अपडेट नहीं हो सकी।';
+    try {
+      final res = await ApiClient().dio.patch('/api/v1/scholarships/$id', data: changes);
+      return res.statusCode == 200 ? null : failed;
     } on DioException catch (e) {
       final data = e.response?.data;
       if (data is Map && data['detail'] is String) return data['detail'] as String;

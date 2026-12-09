@@ -142,6 +142,16 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
     );
   }
 
+  Future<void> _toggleForm(FormModel form) async {
+    final provider = context.read<FormsProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await provider.setFormActive(form.id, !form.isActive);
+    if (!mounted) return;
+    messenger.showSnackBar(SnackBar(
+      content: Text(error ?? (form.isActive ? 'फॉर्म बंद किया गया।' : 'फॉर्म फिर से खोला गया।')),
+    ));
+  }
+
   Widget _buildFormCard(FormModel form, {required bool isAdmin}) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -188,7 +198,22 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
               ),
             ),
             const SizedBox(height: 4),
-            const Icon(Icons.chevron_right, color: ThemeConfig.textHint),
+            if (isAdmin)
+              SizedBox(
+                height: 28,
+                child: IconButton(
+                  padding: EdgeInsets.zero,
+                  iconSize: 20,
+                  tooltip: form.isActive ? 'फॉर्म बंद करें' : 'फॉर्म फिर से खोलें',
+                  icon: Icon(
+                    form.isActive ? Icons.lock_outline : Icons.lock_open,
+                    color: ThemeConfig.textSecondary,
+                  ),
+                  onPressed: () => _toggleForm(form),
+                ),
+              )
+            else
+              const Icon(Icons.chevron_right, color: ThemeConfig.textHint),
           ],
         ),
         onTap: () {

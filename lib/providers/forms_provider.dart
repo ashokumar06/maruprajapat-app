@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../services/api_client.dart';
 import '../models/form_model.dart';
@@ -16,6 +17,22 @@ class FormsProvider extends ChangeNotifier {
   bool get hasMore => _nextPage != null;
 
   Future<void> fetchForms() => _fetchPage(1);
+
+  /// Admin only (PATCH /forms/{id}): close or reopen a form, then reload.
+  /// Returns null on success, else an error message.
+  Future<String?> setFormActive(int id, bool isActive) async {
+    try {
+      await ApiClient().dio.patch('/api/v1/forms/$id', data: {'is_active': isActive});
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['detail'] is String) return data['detail'] as String;
+      return 'फॉर्म अपडेट नहीं हो सका।';
+    } catch (_) {
+      return 'फॉर्म अपडेट नहीं हो सका।';
+    }
+    await fetchForms();
+    return null;
+  }
 
   Future<void> loadMore() async {
     if (_isLoading) return;

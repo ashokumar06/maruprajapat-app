@@ -3,9 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../providers/scholarship_provider.dart';
 
-/// Admin form to add a scholarship (POST /scholarships/). Pops `true` on success.
+/// Admin form to add a scholarship (POST /scholarships/), or edit [existing]
+/// (PATCH /scholarships/{id}). Pops `true` on success.
 class AddScholarshipScreen extends StatefulWidget {
-  const AddScholarshipScreen({super.key});
+  final ScholarshipModel? existing;
+
+  const AddScholarshipScreen({super.key, this.existing});
 
   @override
   State<AddScholarshipScreen> createState() => _AddScholarshipScreenState();
@@ -25,6 +28,20 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
   String _type = 'community';
   DateTime? _deadline;
   bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    if (e == null) return;
+    _titleController.text = e.title;
+    _descriptionController.text = e.description ?? '';
+    _eligibilityController.text = e.eligibility ?? '';
+    _linkController.text = e.externalLink ?? '';
+    if (_types.containsKey(e.scholarshipType)) _type = e.scholarshipType;
+    final d = e.applicationDeadline == null ? null : DateTime.tryParse(e.applicationDeadline!);
+    _deadline = d == null ? null : DateUtils.dateOnly(d);
+  }
 
   @override
   void dispose() {
@@ -67,22 +84,46 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
     final provider = context.read<ScholarshipProvider>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final error = await provider.createScholarship(
-      title: _titleController.text,
-      scholarshipType: _type,
-      description: _descriptionController.text,
-      eligibility: _eligibilityController.text,
-      applicationDeadline: _deadlineIso,
-      externalLink: _linkController.text,
-    );
+    final existing = widget.existing;
+    final error = existing == null
+        ? await provider.createScholarship(
+            title: _titleController.text,
+            scholarshipType: _type,
+            description: _descriptionController.text,
+            eligibility: _eligibilityController.text,
+            applicationDeadline: _deadlineIso,
+            externalLink: _linkController.text,
+          )
+        : await provider.updateScholarship(existing.id, _changes(existing));
     if (!mounted) return;
     setState(() => _submitting = false);
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    messenger.showSnackBar(const SnackBar(content: Text('योजना जोड़ी गई।')));
+    messenger.showSnackBar(SnackBar(
+      content: Text(existing == null ? 'योजना जोड़ी गई।' : 'योजना अपडेट की गई।'),
+    ));
     navigator.pop(true);
+  }
+
+  /// Edit payload. Empty optional text clears the field; the deadline is sent
+  /// only when changed so an old past deadline does not block other edits.
+  Map<String, dynamic> _changes(ScholarshipModel existing) {
+    String? opt(String v) => v.trim().isEmpty ? null : v.trim();
+    final deadline = _deadlineIso;
+    final oldDeadline = existing.applicationDeadline;
+    final oldIso = oldDeadline == null || oldDeadline.length < 10
+        ? oldDeadline
+        : oldDeadline.substring(0, 10);
+    return {
+      'title': _titleController.text.trim(),
+      'scholarship_type': _type,
+      'description': opt(_descriptionController.text),
+      'eligibility': opt(_eligibilityController.text),
+      'external_link': opt(_linkController.text),
+      if (deadline != oldIso) 'application_deadline': deadline,
+    };
   }
 
   String? _title(String? v) {
@@ -134,7 +175,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
     final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !_submitting,
-        title: const Text('योजना जोड़ें'),
+        title: Text(widget.existing == null ? 'योजना जोड़ें' : 'योजना संपादित करें'),
       ),
       body: Form(
         key: _formKey,

@@ -53,10 +53,15 @@ class _SchemesScreenState extends State<SchemesScreen> {
     );
   }
 
+  bool get _isAdmin {
+    final role = (context.read<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
+    return role == 'admin' || role == 'superadmin';
+  }
+
   Future<void> _refreshSchemes() async {
     final provider = context.read<ScholarshipProvider>();
     await Future.wait([
-      provider.fetchScholarships(),
+      provider.fetchScholarships(activeOnly: !_isAdmin),
       if (context.read<AuthProvider>().isAuthenticated)
         provider.fetchMyApplications(),
     ]);
@@ -67,7 +72,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const AddScholarshipScreen()),
     );
-    if (added == true && mounted) await provider.fetchScholarships();
+    if (added == true && mounted) await provider.fetchScholarships(activeOnly: !_isAdmin);
   }
 
   Widget _buildBody(ScholarshipProvider provider, bool isAuthenticated) {
@@ -196,6 +201,10 @@ class _SchemesScreenState extends State<SchemesScreen> {
                 const SizedBox(height: 6),
               ],
               _buildMetaRow('अंतिम तिथि:', _formatDate(item.applicationDeadline), ThemeConfig.textSecondary),
+              if (!item.isActive) ...[
+                const SizedBox(height: 8),
+                const Text('बंद', style: TextStyle(fontSize: 12, color: ThemeConfig.error, fontWeight: FontWeight.bold)),
+              ],
               if (provider.isApplied(item.id)) ...[
                 const SizedBox(height: 8),
                 const Text('आवेदन किया गया', style: TextStyle(fontSize: 12, color: ThemeConfig.success, fontWeight: FontWeight.bold)),
@@ -207,8 +216,9 @@ class _SchemesScreenState extends State<SchemesScreen> {
     );
   }
 
-  void _showDetail(ScholarshipModel item) {
-    showModalBottomSheet<void>(
+  Future<void> _showDetail(ScholarshipModel item) async {
+    final provider = context.read<ScholarshipProvider>();
+    final changed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       isDismissible: false,
@@ -217,6 +227,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => _ScholarshipDetailSheet(item: item, formattedDeadline: _formatDate(item.applicationDeadline)),
     );
+    if (changed == true && mounted) await provider.fetchScholarships(activeOnly: !_isAdmin);
   }
 
   static String _formatDate(String? raw) {
@@ -271,6 +282,30 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
     if (result.success) {
       unawaited(provider.fetchMyApplications());
     }
+  }
+
+  Future<void> _edit() async {
+    final navigator = Navigator.of(context);
+    final saved = await navigator.push<bool>(
+      MaterialPageRoute(builder: (_) => AddScholarshipScreen(existing: widget.item)),
+    );
+    if (saved == true && mounted) navigator.pop(true);
+  }
+
+  Future<void> _toggleActive() async {
+    if (_submitting) return;
+    final provider = context.read<ScholarshipProvider>();
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final closing = widget.item.isActive;
+    setState(() => _submitting = true);
+    final error = await provider.updateScholarship(widget.item.id, {'is_active': !closing});
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    messenger.showSnackBar(SnackBar(
+      content: Text(error ?? (closing ? 'योजना बंद की गई।' : 'योजना फिर से खोली गई।')),
+    ));
+    if (error == null) navigator.pop(true);
   }
 
   Future<void> _openLink(String link) async {
@@ -339,16 +374,23 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
               ),
               const SizedBox(height: 8),
             ],
-            ElevatedButton(
-              onPressed: applied || _submitting ? null : _apply,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ThemeConfig.primary,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+            if (!item.isActive)
+              const Text(
+                'यह योजना बंद है।',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: ThemeConfig.error, fontWeight: FontWeight.bold),
+              )
+            else
+              ElevatedButton(
+                onPressed: applied || _submitting ? null : _apply,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ThemeConfig.primary,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                child: _submitting
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Text(applied ? 'आवेदन किया गया' : 'आवेदन करें', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
-              child: _submitting
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Text(applied ? 'आवेदन किया गया' : 'आवेदन करें', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            ),
             if (isAdmin) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -362,6 +404,18 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
                         )),
                 icon: const Icon(Icons.assignment_outlined),
                 label: const Text('आवेदन देखें'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _submitting ? null : _edit,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('संपादित करें'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _submitting ? null : _toggleActive,
+                icon: Icon(item.isActive ? Icons.lock_outline : Icons.lock_open),
+                label: Text(item.isActive ? 'योजना बंद करें' : 'फिर से खोलें'),
               ),
             ],
             TextButton(
