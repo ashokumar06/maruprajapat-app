@@ -20,6 +20,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   ComplaintModel? _complaint;
   bool _isLoading = true;
   bool _isCancelling = false;
+  bool _isUpdatingStatus = false;
 
   String _t(String hi, String en) {
     return Localizations.localeOf(context).languageCode == 'en' ? en : hi;
@@ -170,6 +171,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   }
 
   void _showStatusUpdateDialog() {
+    if (_isUpdatingStatus) return;
     String? selectedStatus;
     final noteCtrl = TextEditingController();
     showModalBottomSheet(
@@ -215,27 +217,38 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 height: 48,
                 child: ElevatedButton(
                   onPressed: () async {
-                    if (selectedStatus == null) return;
-                    Navigator.pop(ctx);
+                    final status = selectedStatus;
+                    if (status == null || _isUpdatingStatus) return;
+                    final complaintId = _complaint!.id;
+                    final note = noteCtrl.text.trim();
+                    final provider = context.read<ComplaintProvider>();
                     final refreshList = widget.onRefresh;
-                    final ok = await context.read<ComplaintProvider>().updateStatus(
-                      _complaint!.id, selectedStatus!, note: noteCtrl.text.trim().isEmpty ? null : noteCtrl.text.trim(),
-                    );
-                    if (ok) refreshList?.call();
-                    if (!mounted) return;
-                    if (!ok) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(_t(
-                            'शिकायत की स्थिति अपडेट नहीं हो सकी। फिर से कोशिश करें।',
-                            'Could not update the complaint status. Try again.',
-                          )),
-                          backgroundColor: ThemeConfig.error,
-                        ),
+                    setState(() => _isUpdatingStatus = true);
+                    Navigator.pop(ctx);
+                    try {
+                      final ok = await provider.updateStatus(
+                        complaintId,
+                        status,
+                        note: note.isEmpty ? null : note,
                       );
-                      return;
+                      if (ok) refreshList?.call();
+                      if (!mounted) return;
+                      if (!ok) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(_t(
+                              'शिकायत की स्थिति अपडेट नहीं हो सकी। फिर से कोशिश करें।',
+                              'Could not update the complaint status. Try again.',
+                            )),
+                            backgroundColor: ThemeConfig.error,
+                          ),
+                        );
+                        return;
+                      }
+                      await _load();
+                    } finally {
+                      if (mounted) setState(() => _isUpdatingStatus = false);
                     }
-                    _load();
                   },
                   style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   child: Text(_t('अपडेट करें', 'Update'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -294,7 +307,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
           if (widget.isAdmin)
             IconButton(
               icon: const Icon(Icons.edit_note, color: ThemeConfig.primary),
-              onPressed: _showStatusUpdateDialog,
+              onPressed: _isUpdatingStatus ? null : _showStatusUpdateDialog,
               tooltip: _t('स्थिति बदलें', 'Change Status'),
             ),
         ],
