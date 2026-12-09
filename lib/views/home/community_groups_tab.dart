@@ -336,6 +336,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     return RefreshIndicator(
       onRefresh: _fetchMyCommunities,
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         children: [
           Padding(
@@ -436,26 +437,42 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
               () => _fetchAllCommunities(page: _allCommunities.nextPage ?? 1),
             ),
           Expanded(
-            child: _allCommunities.isLoading && _allCommunities.items.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : _allCommunities.items.isEmpty
-                    ? _allCommunities.hasError
-                        ? const SizedBox.shrink()
-                        : _buildEmptyState(isEnglish ? 'No communities found.' : 'कोई समुदाय नहीं मिला।')
-                    : ListView.builder(
-                        padding: EdgeInsets.zero,
-                        itemCount: _allCommunities.items.length + 1,
-                        itemBuilder: (context, index) {
-                          if (index == _allCommunities.items.length) {
-                            return _buildNextPage(_allCommunities, isEnglish, _fetchAllCommunities);
-                          }
-                          final c = _allCommunities.items[index];
-                          return _buildCommunityCard(c, isEnglish, isMy: false);
-                        },
-                      ),
+            child: _allCommunities.items.isEmpty
+                ? _buildEmptyList(
+                    _allCommunities,
+                    isEnglish ? 'No communities found.' : 'कोई समुदाय नहीं मिला।',
+                  )
+                : ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    itemCount: _allCommunities.items.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == _allCommunities.items.length) {
+                        return _buildNextPage(_allCommunities, isEnglish, _fetchAllCommunities);
+                      }
+                      final c = _allCommunities.items[index];
+                      return _buildCommunityCard(c, isEnglish, isMy: false);
+                    },
+                  ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildEmptyList(_CommunityList list, String message) {
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: list.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : list.hasError
+                  ? const SizedBox.shrink()
+                  : _buildEmptyState(message),
+        ),
+      ],
     );
   }
 
@@ -476,13 +493,13 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   }
 
   Widget _buildRequestList(bool isEnglish) {
-    return _pendingRequests.isLoading && _pendingRequests.items.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : _pendingRequests.items.isEmpty
-              ? _pendingRequests.hasError
-                  ? const SizedBox.shrink()
-                  : _buildEmptyState(isEnglish ? 'No pending approval requests.' : 'कोई लंबित स्वीकृति अनुरोध नहीं है।')
+    return _pendingRequests.items.isEmpty
+              ? _buildEmptyList(
+                  _pendingRequests,
+                  isEnglish ? 'No pending approval requests.' : 'कोई लंबित स्वीकृति अनुरोध नहीं है।',
+                )
               : ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16.0),
                   itemCount: _pendingRequests.items.length + 1,
                   itemBuilder: (context, index) {
