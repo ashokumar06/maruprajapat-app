@@ -62,28 +62,6 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (provider.forms.isEmpty && !provider.hasMore) {
-            final error = provider.error;
-            if (error != null) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(error, textAlign: TextAlign.center),
-                      TextButton(
-                        onPressed: provider.fetchForms,
-                        child: const Text('फिर से कोशिश करें'),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-            return const Center(child: Text('कोई फॉर्म उपलब्ध नहीं है।'));
-          }
-
           final activeForms = provider.forms.where((f) => f.isActive).toList();
           final inactiveForms = provider.forms.where((f) => !f.isActive).toList();
 
@@ -103,30 +81,40 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
   Widget _buildFormsList(List<FormModel> formList, FormsProvider provider) {
     final showFooter =
         provider.isLoading || provider.error != null || provider.hasMore;
-    if (formList.isEmpty && !showFooter) {
-      return const Center(child: Text('इस श्रेणी में कोई फॉर्म नहीं है।'));
-    }
+    final showEmpty = formList.isEmpty && !showFooter;
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: formList.length + (showFooter ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (index < formList.length) return _buildFormCard(formList[index]);
-        if (provider.isLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
+    return RefreshIndicator(
+      onRefresh: provider.fetchForms,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: formList.length + (showFooter || showEmpty ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index < formList.length) return _buildFormCard(formList[index]);
+          if (showEmpty) {
+            return Text(
+              provider.forms.isEmpty
+                  ? 'कोई फॉर्म उपलब्ध नहीं है।'
+                  : 'इस श्रेणी में कोई फॉर्म नहीं है।',
+              textAlign: TextAlign.center,
+            );
+          }
+          if (provider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-        final error = provider.error;
-        return Column(
-          children: [
-            if (error != null) Text(error, textAlign: TextAlign.center),
-            TextButton(
-              onPressed: provider.loadMore,
-              child: Text(error == null ? 'और फॉर्म देखें' : 'फिर से कोशिश करें'),
-            ),
-          ],
-        );
-      },
+          final error = provider.error;
+          return Column(
+            children: [
+              if (error != null) Text(error, textAlign: TextAlign.center),
+              TextButton(
+                onPressed: provider.loadMore,
+                child: Text(error == null ? 'और फॉर्म देखें' : 'फिर से कोशिश करें'),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
