@@ -414,15 +414,27 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     return _isLoadingRequests
         ? const Center(child: CircularProgressIndicator())
         : _requests.isEmpty
-            ? Center(
-                child: Text(
-                  isEnglish ? 'No pending member requests.' : 'कोई लंबित सदस्यता अनुरोध नहीं है।',
-                  style: const TextStyle(color: ThemeConfig.textSecondary),
+            ? RefreshIndicator(
+                onRefresh: _fetchRequests,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Text(
+                          isEnglish ? 'No pending member requests.' : 'कोई लंबित सदस्यता अनुरोध नहीं है।',
+                          style: const TextStyle(color: ThemeConfig.textSecondary),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               )
             : RefreshIndicator(
                 onRefresh: _fetchRequests,
                 child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   itemCount: _requests.length,
                   itemBuilder: (context, index) {
