@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../services/api_client.dart';
 import '../models/form_model.dart';
 
@@ -8,6 +8,7 @@ class FormsProvider extends ChangeNotifier {
   String? _error;
   int? _nextPage;
   int? _failedPage;
+  int _requestGeneration = 0;
 
   List<FormModel> get forms => _forms;
   bool get isLoading => _isLoading;
@@ -17,13 +18,14 @@ class FormsProvider extends ChangeNotifier {
   Future<void> fetchForms() => _fetchPage(1);
 
   Future<void> loadMore() async {
+    if (_isLoading) return;
+
     final page = _failedPage ?? _nextPage;
     if (page != null) await _fetchPage(page);
   }
 
   Future<void> _fetchPage(int page) async {
-    if (_isLoading) return;
-
+    final generation = ++_requestGeneration;
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -34,6 +36,8 @@ class FormsProvider extends ChangeNotifier {
         '/api/v1/forms/',
         queryParameters: {'page': page, 'per_page': 20, 'active_only': false},
       );
+      if (generation != _requestGeneration) return;
+
       final data = response.data;
       if (response.statusCode != 200 || data is! Map || data['success'] != true) {
         throw const FormatException('Invalid forms response');
@@ -47,11 +51,15 @@ class FormsProvider extends ChangeNotifier {
       _nextPage = page < totalPages ? page + 1 : null;
       _failedPage = null;
     } catch (_) {
-      _error = 'फॉर्म लोड नहीं हो सके।';
-      _failedPage = page;
+      if (generation == _requestGeneration) {
+        _error = 'फॉर्म लोड नहीं हो सके।';
+        _failedPage = page;
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (generation == _requestGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 }
