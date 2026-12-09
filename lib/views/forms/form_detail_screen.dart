@@ -1,4 +1,7 @@
+import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
@@ -32,7 +35,9 @@ class _FormField {
     );
   }
 
-  bool get isUnsupported => type == 'file' || type == 'upload' || type == 'image';
+  bool get isAttachment => type == 'file' || type == 'upload' || type == 'image';
+
+  bool get isImage => type == 'image';
 }
 
 class FormDetailScreen extends StatefulWidget {
@@ -49,6 +54,9 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   final _formKey = GlobalKey<FormState>();
   final Map<int, TextEditingController> _controllers = {};
   final Map<int, dynamic> _values = {};
+  final Map<int, String> _attachUrls = {};
+  final Map<int, String> _attachNames = {};
+  final Set<int> _uploading = {};
 
   bool _isLoading = true;
   bool _isSubmitting = false;
@@ -112,8 +120,12 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   Map<String, dynamic> _collectAnswers() {
     final answers = <String, dynamic>{};
     for (final f in _fields) {
-      if (f.isUnsupported) continue;
       final key = f.id.toString();
+      if (f.isAttachment) {
+        final url = _attachUrls[f.id];
+        if (url != null) answers[key] = url;
+        continue;
+      }
       if (_isMulti(f)) {
         if (f.options.isEmpty) {
           answers[key] = _values[f.id] == true;
@@ -132,8 +144,148 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     return answers;
   }
 
+  Future<void> _pickAndUpload(_FormField f, FormFieldState<String> state) async {
+    if (_uploading.contains(f.id) || _isSubmitting) return;
+    final messenger = ScaffoldMessenger.of(context);
+    String? path;
+    String? name;
+    try {
+      if (f.isImage) {
+        final img = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
+        path = img?.path;
+        name = img?.name;
+      } else {
+        final file = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: const ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'webp'],
+        );
+        path = file?.path;
+        name = file?.name;
+      }
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(const SnackBar(
+        content: Text('फ़ाइल नहीं चुनी जा सकी। फिर से कोशिश करें।'),
+        backgroundColor: ThemeConfig.error,
+      ));
+      return;
+    }
+    if (path == null || !mounted) return;
+    final pickedPath = path;
+    final pickedName = (name == null || name.isEmpty) ? pickedPath.split('/').last : name;
+    setState(() => _uploading.add(f.id));
+    try {
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(pickedPath, filename: pickedName),
+        'folder': f.isImage ? 'images' : 'documents',
+      });
+      final r = await ApiClient().dio.post(
+        f.isImage ? '/api/v1/upload/image' : '/api/v1/upload/file',
+        data: formData,
+      );
+      final data = r.data;
+      final url = data is Map ? data['url'] : null;
+      if (url is! String || url.trim().isEmpty) {
+        throw const FormatException('Missing upload URL');
+      }
+      if (!mounted) return;
+      setState(() {
+        _attachUrls[f.id] = url;
+        _attachNames[f.id] = pickedName;
+        _uploading.remove(f.id);
+      });
+      state.didChange(url);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _uploading.remove(f.id));
+      messenger.showSnackBar(SnackBar(
+        content: Text('अपलोड विफल: ${apiErrorText(e)}'),
+        backgroundColor: ThemeConfig.error,
+        action: SnackBarAction(
+          label: 'फिर से',
+          textColor: Colors.white,
+          onPressed: () => _pickAndUpload(f, state),
+        ),
+      ));
+    }
+  }
+
+  Widget _buildAttachmentField(_FormField f) {
+    return FormField<String>(
+      initialValue: _attachUrls[f.id],
+      validator: (v) {
+        if (_uploading.contains(f.id)) return 'अपलोड पूरा होने दें';
+        return f.isRequired && (v == null || v.isEmpty) ? 'फ़ाइल लगाना ज़रूरी है' : null;
+      },
+      builder: (state) {
+        final url = _attachUrls[f.id];
+        final name = _attachNames[f.id];
+        final uploading = _uploading.contains(f.id);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_labelText(f), style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            if (uploading)
+              const Row(
+                children: [
+                  SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                  SizedBox(width: 12),
+                  Text('अपलोड हो रहा है...'),
+                ],
+              )
+            else if (url != null)
+              Row(
+                children: [
+                  if (f.isImage)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Image.network(
+                        url,
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Icon(Icons.image, size: 40),
+                      ),
+                    )
+                  else
+                    const Icon(Icons.insert_drive_file, size: 32),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(name ?? url, maxLines: 2, overflow: TextOverflow.ellipsis)),
+                  IconButton(
+                    tooltip: 'हटाएं',
+                    icon: const Icon(Icons.close),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () {
+                            setState(() {
+                              _attachUrls.remove(f.id);
+                              _attachNames.remove(f.id);
+                            });
+                            state.didChange(null);
+                          },
+                  ),
+                ],
+              )
+            else
+              OutlinedButton.icon(
+                onPressed: _isSubmitting ? null : () => _pickAndUpload(f, state),
+                icon: Icon(f.isImage ? Icons.image : Icons.attach_file),
+                label: Text(f.isImage ? 'फ़ोटो चुनें' : 'फ़ाइल चुनें'),
+              ),
+            if (state.hasError)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(state.errorText!, style: const TextStyle(color: ThemeConfig.error, fontSize: 12)),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _submit() async {
-    if (_isSubmitting) return;
+    if (_isSubmitting || _uploading.isNotEmpty) return;
     setState(() => _submitError = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -164,13 +316,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   String _labelText(_FormField f) => f.isRequired ? '${f.label} *' : f.label;
 
   Widget _buildField(_FormField f) {
-    if (f.isUnsupported) {
-      return ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(_labelText(f)),
-        subtitle: const Text('फ़ाइल अपलोड अभी ऐप में उपलब्ध नहीं है।'),
-      );
-    }
+    if (f.isAttachment) return _buildAttachmentField(f);
 
     if (_isMulti(f)) {
       if (f.options.isEmpty) {
@@ -311,7 +457,6 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         ),
       );
     }
-    final requiresAttachment = _fields.any((f) => f.isRequired && f.isUnsupported);
     return Form(
       key: _formKey,
       child: SingleChildScrollView(
@@ -334,16 +479,11 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
             ],
             if (!_isActive)
               const Text('यह फॉर्म अब सक्रिय नहीं है।', style: TextStyle(color: ThemeConfig.error))
-            else if (requiresAttachment)
-              const Text(
-                'इस फॉर्म में फ़ाइल लगाना ज़रूरी है। ऐप से यह फॉर्म जमा नहीं किया जा सकता।',
-                style: TextStyle(color: ThemeConfig.error),
-              )
             else
               SizedBox(
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: _isSubmitting || _fields.isEmpty ? null : _submit,
+                  onPressed: _isSubmitting || _uploading.isNotEmpty || _fields.isEmpty ? null : _submit,
                   child: _isSubmitting
                       ? const SizedBox(
                           width: 20,
