@@ -88,7 +88,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
 
   Widget _buildBody() {
     if (_posts.isEmpty) {
-      if (_isLoading) {
+      if (_isLoading && _page == 0) {
         return const Center(child: CircularProgressIndicator());
       }
       if (_refreshFailed) {
@@ -105,10 +105,21 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
           ),
         );
       }
-      return const Center(
-        child: Text(
-          'आपने अभी तक कोई पोस्ट नहीं की है',
-          style: TextStyle(color: ThemeConfig.textSecondary),
+      return RefreshIndicator(
+        onRefresh: () => _load(reset: true),
+        child: const CustomScrollView(
+          physics: AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Text(
+                  'आपने अभी तक कोई पोस्ट नहीं की है',
+                  style: TextStyle(color: ThemeConfig.textSecondary),
+                ),
+              ),
+            ),
+          ],
         ),
       );
     }
