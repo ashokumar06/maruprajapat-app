@@ -1090,26 +1090,30 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
 
   void _handlePostMenuOption(String option, PostModel post) async {
     final newsProvider = Provider.of<NewsProvider>(context, listen: false);
-    if (option == 'publish') {
-      final success = await newsProvider.publishDraft(post.id);
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'),
-            backgroundColor: ThemeConfig.success,
-          ),
-        );
-        _fetchPosts();
+    if (option == 'publish' || option == 'delete') {
+      final isPublish = option == 'publish';
+      final success = isPublish
+          ? await newsProvider.publishDraft(post.id)
+          : await newsProvider.deletePost(post.id);
+      if (!mounted) return;
+
+      final String message;
+      if (isPublish) {
+        message = success
+            ? 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'
+            : 'पोस्ट प्रकाशित नहीं हो सकी। फिर से कोशिश करें।';
+      } else {
+        message = success
+            ? 'पोस्ट हटा दी गई है।'
+            : 'पोस्ट हटाई नहीं जा सकी। फिर से कोशिश करें।';
       }
-    } else if (option == 'delete') {
-      final success = await newsProvider.deletePost(post.id);
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('पोस्ट हटा दी गई है।'),
-            backgroundColor: ThemeConfig.success,
-          ),
-        );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: success ? ThemeConfig.success : ThemeConfig.error,
+        ),
+      );
+      if (success) {
         _fetchPosts();
       }
     } else if (option == 'pin') {
