@@ -27,6 +27,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   List<Map<String, dynamic>> _honours = [];
   bool _honoursLoading = true;
   bool _honoursError = false;
+  bool _membershipRefreshing = false;
 
   @override
   void initState() {
@@ -88,7 +89,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildMembershipTab(context, user, membershipProvider),
+          _buildMembershipTab(context, user != null, membershipProvider),
           _buildFormsTab(user != null),
           _buildHonoursTab(user != null),
           _buildScholarshipsTab(user != null),
@@ -97,12 +98,37 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     );
   }
 
-  Widget _buildMembershipTab(BuildContext context, dynamic user, MembershipProvider membershipProvider) {
-    if (membershipProvider.isLoading) {
+  Widget _buildMembershipTab(
+    BuildContext context,
+    bool loggedIn,
+    MembershipProvider membershipProvider,
+  ) {
+    final content = _buildMembershipContent(context, loggedIn, membershipProvider);
+    if (!loggedIn) return content;
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        setState(() => _membershipRefreshing = true);
+        try {
+          await membershipProvider.fetchMyRequests();
+        } finally {
+          if (mounted) setState(() => _membershipRefreshing = false);
+        }
+      },
+      child: content,
+    );
+  }
+
+  Widget _buildMembershipContent(
+    BuildContext context,
+    bool loggedIn,
+    MembershipProvider membershipProvider,
+  ) {
+    if (loggedIn && membershipProvider.isLoading && !_membershipRefreshing) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (user != null && membershipProvider.hasLoadError) {
+    if (loggedIn && membershipProvider.hasLoadError) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -117,10 +143,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       );
     }
 
-    final request = membershipProvider.latestRequest;
+    final request = loggedIn ? membershipProvider.latestRequest : null;
 
     if (request == null) {
-      return Center(
+      final empty = Center(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(
@@ -164,6 +190,11 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
           ),
         ),
       );
+      if (!loggedIn) return empty;
+      return CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [SliverFillRemaining(hasScrollBody: false, child: empty)],
+      );
     }
 
     // Determine status text, color, and icons
@@ -190,6 +221,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     }
 
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
