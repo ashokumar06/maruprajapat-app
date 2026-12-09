@@ -299,8 +299,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       if ((response.statusCode == 200 || response.statusCode == 201) && mounted) {
         await _showPostPrompt(
           title: _titleController.text.trim(),
-          dateStr: DateFormat('dd MMMM yyyy').format(combinedStart),
-          timeStr: _selectedTime!.format(context),
+          startDate: combinedStart,
+          endDate: endDate,
           location: _locController.text.trim(),
           description: description,
         );
@@ -324,8 +324,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
   Future<void> _showPostPrompt({
     required String title,
-    required String dateStr,
-    required String timeStr,
+    required DateTime startDate,
+    required DateTime? endDate,
     required String location,
     required String description,
   }) async {
@@ -365,10 +365,20 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     );
     if (!mounted) return;
     if (shouldPublish == true) {
+      final dateFormat = DateFormat('dd MMMM yyyy');
+      final startTime = TimeOfDay.fromDateTime(startDate).format(context);
+      var schedule = startTime;
+      if (endDate != null) {
+        final endTime = TimeOfDay.fromDateTime(endDate).format(context);
+        final endLabel = DateUtils.isSameDay(startDate, endDate)
+            ? endTime
+            : '${dateFormat.format(endDate)}, $endTime';
+        schedule = '$startTime से $endLabel तक';
+      }
       final postText = [
         '📢 नवीन कार्यक्रम घोषणा: $title',
-        '📅 तिथि: $dateStr',
-        '⏰ समय: $timeStr से',
+        '📅 तिथि: ${dateFormat.format(startDate)}',
+        '⏰ समय: $schedule',
         '📍 स्थान: $location',
         if (description.isNotEmpty) '\nविवरण: $description',
       ].join('\n');
