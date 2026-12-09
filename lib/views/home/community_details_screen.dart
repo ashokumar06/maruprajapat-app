@@ -39,6 +39,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   bool _postsLoadFailed = false;
   int _postsRequestId = 0;
   bool _isJoining = false;
+  final Set<int> _pendingPostMenuUpdates = {};
 
   Future<void> _loadCachedPosts() async {
     try {
@@ -655,6 +656,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                         'admin';
                     if (isAuthor || isAdmin) {
                       return PopupMenuButton<String>(
+                        enabled: !_pendingPostMenuUpdates.contains(post.id),
                         onSelected: (val) => _handlePostMenuOption(val, post),
                         icon: const Icon(
                           Icons.more_vert,
@@ -1089,32 +1091,38 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   void _handlePostMenuOption(String option, PostModel post) async {
-    final newsProvider = Provider.of<NewsProvider>(context, listen: false);
+    if (_pendingPostMenuUpdates.contains(post.id)) return;
     if (option == 'publish' || option == 'delete') {
-      final isPublish = option == 'publish';
-      final success = isPublish
-          ? await newsProvider.publishDraft(post.id)
-          : await newsProvider.deletePost(post.id);
-      if (!mounted) return;
+      final newsProvider = context.read<NewsProvider>();
+      setState(() => _pendingPostMenuUpdates.add(post.id));
+      try {
+        final isPublish = option == 'publish';
+        final success = isPublish
+            ? await newsProvider.publishDraft(post.id)
+            : await newsProvider.deletePost(post.id);
+        if (!mounted) return;
 
-      final String message;
-      if (isPublish) {
-        message = success
-            ? 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'
-            : 'पोस्ट प्रकाशित नहीं हो सकी। फिर से कोशिश करें।';
-      } else {
-        message = success
-            ? 'पोस्ट हटा दी गई है।'
-            : 'पोस्ट हटाई नहीं जा सकी। फिर से कोशिश करें।';
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: success ? ThemeConfig.success : ThemeConfig.error,
-        ),
-      );
-      if (success) {
-        _fetchPosts();
+        final String message;
+        if (isPublish) {
+          message = success
+              ? 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'
+              : 'पोस्ट प्रकाशित नहीं हो सकी। फिर से कोशिश करें।';
+        } else {
+          message = success
+              ? 'पोस्ट हटा दी गई है।'
+              : 'पोस्ट हटाई नहीं जा सकी। फिर से कोशिश करें।';
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: success ? ThemeConfig.success : ThemeConfig.error,
+          ),
+        );
+        if (success) {
+          await _fetchPosts();
+        }
+      } finally {
+        if (mounted) setState(() => _pendingPostMenuUpdates.remove(post.id));
       }
     } else if (option == 'pin') {
       try {

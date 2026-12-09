@@ -26,6 +26,7 @@ class _NewsScreenState extends State<NewsScreen> {
   List<PostModel> _drafts = [];
   bool _isLoadingDrafts = false;
   final Set<int> _pendingBookmarks = {};
+  final Set<int> _pendingPostMenuUpdates = {};
 
   String _t(BuildContext context, String hi, String en) {
     return Localizations.localeOf(context).languageCode == 'en' ? en : hi;
@@ -52,6 +53,7 @@ class _NewsScreenState extends State<NewsScreen> {
     try {
       final dio = ApiClient().dio;
       final response = await dio.get('/api/v1/posts/drafts');
+      if (!mounted) return;
       if (response.statusCode == 200 && response.data != null) {
         final List items = response.data['items'] ?? [];
         setState(() {
@@ -59,6 +61,7 @@ class _NewsScreenState extends State<NewsScreen> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('ड्राफ्ट लोड करने में विफल'),
@@ -66,18 +69,18 @@ class _NewsScreenState extends State<NewsScreen> {
         ),
       );
     } finally {
-      setState(() => _isLoadingDrafts = false);
+      if (mounted) setState(() => _isLoadingDrafts = false);
     }
   }
 
-  void _onTabChanged(bool showDrafts) {
+  Future<void> _onTabChanged(bool showDrafts) async {
     setState(() {
       _showDrafts = showDrafts;
     });
     if (showDrafts) {
-      _fetchDrafts();
+      await _fetchDrafts();
     } else {
-      context.read<NewsProvider>().fetchNewsFeed();
+      await context.read<NewsProvider>().fetchNewsFeed();
     }
   }
 
@@ -455,6 +458,7 @@ class _NewsScreenState extends State<NewsScreen> {
                         'admin';
                     if (isAuthor || isAdmin) {
                       return PopupMenuButton<String>(
+                        enabled: !_pendingPostMenuUpdates.contains(post.id),
                         onSelected: (val) => _handlePostMenuOption(val, post),
                         icon: const Icon(
                           Icons.more_vert,
@@ -788,32 +792,38 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   void _handlePostMenuOption(String option, PostModel post) async {
-    final newsProvider = Provider.of<NewsProvider>(context, listen: false);
+    if (_pendingPostMenuUpdates.contains(post.id)) return;
     if (option == 'publish' || option == 'delete') {
-      final isPublish = option == 'publish';
-      final success = isPublish
-          ? await newsProvider.publishDraft(post.id)
-          : await newsProvider.deletePost(post.id);
-      if (!mounted) return;
+      final newsProvider = context.read<NewsProvider>();
+      setState(() => _pendingPostMenuUpdates.add(post.id));
+      try {
+        final isPublish = option == 'publish';
+        final success = isPublish
+            ? await newsProvider.publishDraft(post.id)
+            : await newsProvider.deletePost(post.id);
+        if (!mounted) return;
 
-      final String message;
-      if (isPublish) {
-        message = success
-            ? 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'
-            : 'पोस्ट प्रकाशित नहीं हो सकी। फिर से कोशिश करें।';
-      } else {
-        message = success
-            ? 'पोस्ट हटा दी गई है।'
-            : 'पोस्ट हटाई नहीं जा सकी। फिर से कोशिश करें।';
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: success ? ThemeConfig.success : ThemeConfig.error,
-        ),
-      );
-      if (success) {
-        _onTabChanged(_showDrafts);
+        final String message;
+        if (isPublish) {
+          message = success
+              ? 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'
+              : 'पोस्ट प्रकाशित नहीं हो सकी। फिर से कोशिश करें।';
+        } else {
+          message = success
+              ? 'पोस्ट हटा दी गई है।'
+              : 'पोस्ट हटाई नहीं जा सकी। फिर से कोशिश करें।';
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: success ? ThemeConfig.success : ThemeConfig.error,
+          ),
+        );
+        if (success) {
+          await _onTabChanged(_showDrafts);
+        }
+      } finally {
+        if (mounted) setState(() => _pendingPostMenuUpdates.remove(post.id));
       }
     } else if (option == 'pin') {
       try {
