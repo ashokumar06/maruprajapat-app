@@ -22,6 +22,8 @@ class BhamashahDetailsScreen extends StatefulWidget {
 }
 
 class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
+  bool _isDeleting = false;
+
   void _share() {
     Share.share('भामाशाह विवरण: ${widget.bhamashah.name} ${widget.bhamashah.district != null ? '- ${widget.bhamashah.district}' : ''}\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!');
   }
@@ -44,7 +46,9 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
     });
   }
 
-  void _delete() async {
+  Future<void> _delete() async {
+    if (_isDeleting) return;
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -56,21 +60,34 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
         ],
       ),
     );
-    if (confirm == true) {
-      final success = await context.read<HonoursProvider>().deleteBhamashah(widget.bhamashah.id);
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('भामाशाह हटा दिया गया')));
-        widget.onRefresh();
-        Navigator.pop(context);
-      }
+    if (confirm != true || !mounted || _isDeleting) return;
+    setState(() => _isDeleting = true);
+
+    final success = await context.read<HonoursProvider>()
+        .deleteBhamashah(widget.bhamashah.id);
+    if (!mounted) return;
+
+    if (!success) {
+      setState(() => _isDeleting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('भामाशाह को हटा नहीं सके। फिर कोशिश करें।')),
+      );
+      return;
     }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('भामाशाह हटा दिया गया')),
+    );
+    widget.onRefresh();
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: Colors.orange.shade50,
       appBar: AppBar(
+        automaticallyImplyLeading: !_isDeleting,
         title: const Text('भामाशाह विवरण', style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.orange.shade50,
         elevation: 0,
@@ -79,18 +96,18 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
           if (widget.isAdmin)
             IconButton(
               icon: const Icon(Icons.edit, color: Colors.blue),
-              onPressed: _edit,
+              onPressed: _isDeleting ? null : _edit,
               tooltip: 'एडिट करें',
             ),
           if (widget.isAdmin)
             IconButton(
               icon: const Icon(Icons.delete, color: Colors.red),
-              onPressed: _delete,
+              onPressed: _isDeleting ? null : _delete,
               tooltip: 'डिलीट करें',
             ),
           IconButton(
             icon: const Icon(Icons.share, color: ThemeConfig.textPrimary),
-            onPressed: _share,
+            onPressed: _isDeleting ? null : _share,
           ),
         ],
       ),
@@ -203,6 +220,7 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_isDeleting, child: scaffold);
   }
 
   Widget _buildGridItem(IconData icon, String title, String value) {

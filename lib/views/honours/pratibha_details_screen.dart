@@ -22,6 +22,8 @@ class PratibhaDetailsScreen extends StatefulWidget {
 }
 
 class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
+  bool _isDeleting = false;
+
   void _share() {
     Share.share('प्रतिभा विवरण: ${widget.pratibha.name} - ${widget.pratibha.achievement}\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!');
   }
@@ -44,7 +46,9 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
     });
   }
 
-  void _delete() async {
+  Future<void> _delete() async {
+    if (_isDeleting) return;
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -56,21 +60,34 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
         ],
       ),
     );
-    if (confirm == true) {
-      final success = await context.read<HonoursProvider>().deletePratibha(widget.pratibha.id);
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('प्रतिभा हटा दी गई')));
-        widget.onRefresh();
-        Navigator.pop(context);
-      }
+    if (confirm != true || !mounted || _isDeleting) return;
+    setState(() => _isDeleting = true);
+
+    final success = await context.read<HonoursProvider>()
+        .deletePratibha(widget.pratibha.id);
+    if (!mounted) return;
+
+    if (!success) {
+      setState(() => _isDeleting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('प्रतिभा को हटा नहीं सके। फिर कोशिश करें।')),
+      );
+      return;
     }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('प्रतिभा हटा दी गई')),
+    );
+    widget.onRefresh();
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: Colors.orange.shade50,
       appBar: AppBar(
+        automaticallyImplyLeading: !_isDeleting,
         title: const Text('प्रतिभा विवरण', style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.orange.shade50,
         elevation: 0,
@@ -79,18 +96,18 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
           if (widget.isAdmin)
             IconButton(
               icon: const Icon(Icons.edit, color: Colors.blue),
-              onPressed: _edit,
+              onPressed: _isDeleting ? null : _edit,
               tooltip: 'एडिट करें',
             ),
           if (widget.isAdmin)
             IconButton(
               icon: const Icon(Icons.delete, color: Colors.red),
-              onPressed: _delete,
+              onPressed: _isDeleting ? null : _delete,
               tooltip: 'डिलीट करें',
             ),
           IconButton(
             icon: const Icon(Icons.share, color: ThemeConfig.textPrimary),
-            onPressed: _share,
+            onPressed: _isDeleting ? null : _share,
           ),
         ],
       ),
@@ -200,6 +217,7 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_isDeleting, child: scaffold);
   }
 
   Widget _buildGridItem(IconData icon, String title, String value) {
