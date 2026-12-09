@@ -503,21 +503,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     if (_isLoadingPosts && _posts.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_postsLoadFailed && _posts.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(isEnglish
-                ? 'Could not load community posts.'
-                : 'समुदाय की पोस्ट लोड नहीं हो सकीं।'),
-            TextButton(
-              onPressed: _fetchPosts,
-              child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
-            ),
-          ],
-        ),
-      );
+    if (_posts.isEmpty && _postsLoadFailed) {
+      return Center(child: _buildPostsRetry(isEnglish));
     }
     if (_posts.isEmpty) {
       return SingleChildScrollView(
@@ -536,13 +523,31 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       );
     }
 
+    final retryOffset = _postsLoadFailed ? 1 : 0;
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: _posts.length,
+      itemCount: _posts.length + retryOffset,
       itemBuilder: (context, index) {
-        final post = _posts[index];
-        return _buildPostCard(post, isEnglish);
+        if (_postsLoadFailed && index == 0) {
+          return _buildPostsRetry(isEnglish);
+        }
+        return _buildPostCard(_posts[index - retryOffset], isEnglish);
       },
+    );
+  }
+
+  Widget _buildPostsRetry(bool isEnglish) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(isEnglish
+            ? 'Could not load community posts.'
+            : 'समुदाय की पोस्ट लोड नहीं हो सकीं।'),
+        TextButton(
+          onPressed: _fetchPosts,
+          child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+        ),
+      ],
     );
   }
 
