@@ -25,6 +25,7 @@ class _NewsScreenState extends State<NewsScreen> {
   bool _showDrafts = false;
   List<PostModel> _drafts = [];
   bool _isLoadingDrafts = false;
+  final Set<int> _pendingBookmarks = {};
 
   String _t(BuildContext context, String hi, String en) {
     return Localizations.localeOf(context).languageCode == 'en' ? en : hi;
@@ -305,9 +306,32 @@ class _NewsScreenState extends State<NewsScreen> {
     );
   }
 
+  Future<void> _toggleBookmark(PostModel post) async {
+    if (_pendingBookmarks.contains(post.id)) return;
+    setState(() => _pendingBookmarks.add(post.id));
+
+    try {
+      final isSaved = await context.read<NewsProvider>().toggleSavePost(post);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(switch (isSaved) {
+            true => 'पोस्ट सेव की गई।',
+            false => 'पोस्ट सेव की गई सूची से हटाई गई।',
+            null => 'सेव की गई पोस्ट अपडेट नहीं हो सकी।',
+          }),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _pendingBookmarks.remove(post.id));
+    }
+  }
+
   Widget _buildPostCard(PostModel post, {required bool isTrending}) {
     final currentUserId = context.read<AuthProvider>().currentUserModel?.id;
     final isAuthor = post.authorId == currentUserId;
+    final isBookmarked = context.watch<NewsProvider>().isPostSaved(post.id);
 
     return Container(
       decoration: BoxDecoration(
@@ -739,33 +763,19 @@ class _NewsScreenState extends State<NewsScreen> {
                 ),
                 // Save Button
                 TextButton.icon(
-                  onPressed: () async {
-                    final isSaved = await context
-                        .read<NewsProvider>()
-                        .toggleSavePost(post);
-                    if (!mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(switch (isSaved) {
-                          true => 'पोस्ट सेव की गई।',
-                          false => 'पोस्ट हटा दी गई।',
-                          null => 'सेव की गई पोस्ट अपडेट नहीं हो सकी।',
-                        }),
-                        duration: const Duration(seconds: 1),
-                      ),
-                    );
-                  },
+                  style: TextButton.styleFrom(
+                    foregroundColor: ThemeConfig.textSecondary,
+                  ),
+                  onPressed: _pendingBookmarks.contains(post.id)
+                      ? null
+                      : () => _toggleBookmark(post),
                   icon: Icon(
-                    context.watch<NewsProvider>().isPostSaved(post.id) ? Icons.bookmark : Icons.bookmark_border,
-                    color: ThemeConfig.textSecondary,
+                    isBookmarked ? Icons.bookmark : Icons.bookmark_border,
                     size: 18,
                   ),
-                  label: const Text(
-                    'सेव करें',
-                    style: TextStyle(
-                      color: ThemeConfig.textSecondary,
-                      fontSize: 11,
-                    ),
+                  label: Text(
+                    isBookmarked ? 'सेव से हटाएँ' : 'सेव करें',
+                    style: const TextStyle(fontSize: 11),
                   ),
                 ),
               ],
