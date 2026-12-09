@@ -714,7 +714,9 @@ class _NewsScreenState extends State<NewsScreen> {
               children: [
                 // Like Button
                 TextButton.icon(
-                  onPressed: () => _toggleLike(post.id),
+                  onPressed: _pendingLikes.contains(post.id)
+                      ? null
+                      : () => _toggleLike(post.id),
                   icon: Icon(
                     post.isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
                     color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
@@ -842,7 +844,10 @@ class _NewsScreenState extends State<NewsScreen> {
     }
   }
 
+  final Set<int> _pendingLikes = {};
+
   void _toggleLike(int postId) async {
+    if (_pendingLikes.contains(postId)) return;
     final newsProvider = context.read<NewsProvider>();
     final index = newsProvider.trendingPosts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
@@ -850,6 +855,8 @@ class _NewsScreenState extends State<NewsScreen> {
     final post = newsProvider.trendingPosts[index];
     final originalIsLiked = post.isLiked;
     final originalLikesCount = post.likesCount;
+
+    setState(() => _pendingLikes.add(postId));
 
     // Optimistically update locally
     final updatedIsLiked = !post.isLiked;
@@ -871,6 +878,8 @@ class _NewsScreenState extends State<NewsScreen> {
       print('Error liking post: $e');
       // Rollback
       newsProvider.toggleLikeLocally(postId, isLiked: originalIsLiked, likesCount: originalLikesCount);
+    } finally {
+      if (mounted) setState(() => _pendingLikes.remove(postId));
     }
   }
 

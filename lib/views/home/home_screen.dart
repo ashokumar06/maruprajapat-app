@@ -1030,7 +1030,9 @@ class _HomeScreenState extends State<HomeScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 TextButton.icon(
-                  onPressed: () => _toggleLike(post.id),
+                  onPressed: _pendingLikes.contains(post.id)
+                      ? null
+                      : () => _toggleLike(post.id),
                   icon: Icon(
                     post.isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
                     color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
@@ -1104,7 +1106,10 @@ class _HomeScreenState extends State<HomeScreen> {
       );
   }
 
+  final Set<int> _pendingLikes = {};
+
   void _toggleLike(int postId) async {
+    if (_pendingLikes.contains(postId)) return;
     final homeProvider = context.read<HomeProvider>();
     final index = homeProvider.posts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
@@ -1112,6 +1117,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final post = homeProvider.posts[index];
     final originalIsLiked = post.isLiked;
     final originalLikesCount = post.likesCount;
+
+    setState(() => _pendingLikes.add(postId));
 
     // Optimistically update locally
     final updatedIsLiked = !post.isLiked;
@@ -1133,6 +1140,8 @@ class _HomeScreenState extends State<HomeScreen> {
       debugPrint('Error liking post: $e');
       // Rollback
       homeProvider.toggleLikeLocally(postId, isLiked: originalIsLiked, likesCount: originalLikesCount);
+    } finally {
+      if (mounted) setState(() => _pendingLikes.remove(postId));
     }
   }
 

@@ -916,7 +916,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
               children: [
                 // Like Button
                 TextButton.icon(
-                  onPressed: () => _toggleLike(post.id),
+                  onPressed: _pendingLikes.contains(post.id)
+                      ? null
+                      : () => _toggleLike(post.id),
                   icon: Icon(
                     post.isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
                     color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
@@ -970,7 +972,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       );
   }
 
+  final Set<int> _pendingLikes = {};
+
   void _toggleLike(int postId) async {
+    if (_pendingLikes.contains(postId)) return;
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
@@ -980,6 +985,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
 
     // Optimistically update the UI state immediately
     setState(() {
+      _pendingLikes.add(postId);
       post.isLiked = !post.isLiked;
       post.likesCount += post.isLiked ? 1 : -1;
     });
@@ -995,6 +1001,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     try {
       final dio = ApiClient().dio;
       final response = await dio.post('/api/v1/posts/$postId/like');
+      if (!mounted) return;
       if (response.statusCode == 200 && response.data != null) {
         final newLikesCount = int.tryParse(response.data['likes_count'].toString()) ?? post.likesCount;
         final String action = response.data['action'] ?? '';
@@ -1018,12 +1025,15 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         });
       }
     } catch (e) {
+      if (!mounted) return;
       debugPrint('Error liking post: $e');
       // Rollback
       setState(() {
         post.isLiked = originalIsLiked;
         post.likesCount = originalLikesCount;
       });
+    } finally {
+      if (mounted) setState(() => _pendingLikes.remove(postId));
     }
   }
 

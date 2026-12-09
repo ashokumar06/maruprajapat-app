@@ -105,8 +105,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
   }
 
+  bool _likePending = false;
+
   Future<void> _toggleLike() async {
-    if (_post == null) return;
+    if (_post == null || _likePending) return;
+    setState(() => _likePending = true);
     try {
       final dio = ApiClient().dio;
       final response = await dio.post('/api/v1/posts/${_post!.id}/like');
@@ -116,10 +119,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         final String action = response.data['action'] ?? '';
         context.read<NewsProvider>().toggleLikeLocally(_post!.id, isLiked: (action == 'liked'), likesCount: newLikesCount);
         context.read<HomeProvider>().toggleLikeLocally(_post!.id, isLiked: (action == 'liked'), likesCount: newLikesCount);
-        _fetchPostDetails();
+        await _fetchPostDetails();
       }
     } catch (e) {
       print('Error liking post: $e');
+    } finally {
+      if (mounted) setState(() => _likePending = false);
     }
   }
 
@@ -384,7 +389,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
                                 TextButton.icon(
-                                  onPressed: _toggleLike,
+                                  onPressed: _likePending ? null : _toggleLike,
                                   icon: const Icon(
                                     Icons.thumb_up_outlined,
                                     color: ThemeConfig.textSecondary,
