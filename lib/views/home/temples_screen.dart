@@ -28,7 +28,17 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final role = (context.watch<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
     final isAdmin = role == 'admin' || role == 'superadmin';
     return Scaffold(
-      appBar: AppBar(title: const Text('मन्दिर/मठ')),
+      appBar: AppBar(
+        title: const Text('मन्दिर/मठ'),
+        actions: [
+          if (isAdmin)
+            IconButton(
+              tooltip: provider.showHidden ? 'छिपे मन्दिर न दिखाएँ' : 'छिपे मन्दिर दिखाएँ',
+              icon: Icon(provider.showHidden ? Icons.visibility : Icons.visibility_off_outlined),
+              onPressed: () => provider.setShowHidden(!provider.showHidden),
+            ),
+        ],
+      ),
       body: _buildBody(provider, isAdmin),
       floatingActionButton: isAdmin
           ? FloatingActionButton(
@@ -80,6 +90,15 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final error = await provider.hideTemple(temple.id);
     if (!mounted) return;
     messenger.showSnackBar(SnackBar(content: Text(error ?? 'मन्दिर छिपा दिया गया।')));
+    if (error == null) await provider.fetchTemples();
+  }
+
+  Future<void> _unhide(TempleModel temple) async {
+    final provider = context.read<TempleProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await provider.unhideTemple(temple.id);
+    if (!mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(error ?? 'मन्दिर फिर से दिखने लगा।')));
     if (error == null) await provider.fetchTemples();
   }
 
@@ -200,6 +219,16 @@ class _TemplesScreenState extends State<TemplesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(temple.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                  if (!temple.isActive) ...[
+                    const SizedBox(height: 4),
+                    const Row(
+                      children: [
+                        Icon(Icons.visibility_off, size: 14, color: Colors.red),
+                        SizedBox(width: 4),
+                        Text('छिपा हुआ', style: TextStyle(color: Colors.red, fontSize: 12)),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 2),
                   Text(location),
                   if (temple.description?.isNotEmpty == true) ...[
@@ -225,11 +254,16 @@ class _TemplesScreenState extends State<TemplesScreen> {
                 onSelected: (value) {
                   if (value == 'edit') _openEditTemple(temple);
                   if (value == 'hide') _confirmHide(temple);
+                  if (value == 'unhide') _unhide(temple);
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('संपादित करें')),
-                  PopupMenuItem(value: 'hide', child: Text('छिपाएँ')),
-                ],
+                itemBuilder: (_) => temple.isActive
+                    ? const [
+                        PopupMenuItem(value: 'edit', child: Text('संपादित करें')),
+                        PopupMenuItem(value: 'hide', child: Text('छिपाएँ')),
+                      ]
+                    : const [
+                        PopupMenuItem(value: 'unhide', child: Text('फिर से दिखाएँ')),
+                      ],
               ),
           ],
         ),

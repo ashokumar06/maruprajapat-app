@@ -10,12 +10,26 @@ class TempleProvider extends ChangeNotifier {
   int? _nextPage;
   int? _failedPage;
   int _requestToken = 0;
+  bool _showHidden = false;
 
   List<TempleModel> get temples => _temples;
   bool get isLoading => _isLoading;
   String? get error => _error;
   String? get refreshError => _failedPage == 1 ? _error : null;
   bool get hasMore => _nextPage != null;
+  bool get showHidden => _showHidden;
+
+  /// Admin only. Toggles including hidden temples and reloads the list.
+  Future<void> setShowHidden(bool value) {
+    if (_showHidden == value) return Future.value();
+    _showHidden = value;
+    _requestToken++;
+    _isLoading = false;
+    _temples = [];
+    _nextPage = null;
+    _failedPage = null;
+    return _fetchPage(1);
+  }
 
   Future<void> fetchTemples() {
     _isLoading = false;
@@ -38,7 +52,11 @@ class TempleProvider extends ChangeNotifier {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/temples/',
-        queryParameters: {'page': page, 'per_page': 20},
+        queryParameters: {
+          'page': page,
+          'per_page': 20,
+          if (_showHidden) 'include_inactive': true,
+        },
       );
       if (token != _requestToken) return;
       final data = response.data;
@@ -129,6 +147,17 @@ class TempleProvider extends ChangeNotifier {
       if (response.statusCode != 204 && response.statusCode != 200) {
         return 'मन्दिर छिपाया नहीं जा सका।';
       }
+      return null;
+    } catch (error) {
+      return apiErrorText(error);
+    }
+  }
+
+  /// Admin only. Restores a hidden temple. Returns null on success.
+  Future<String?> unhideTemple(int id) async {
+    try {
+      final response = await ApiClient().dio.patch('/api/v1/temples/$id/unhide');
+      if (response.statusCode != 200) return 'मन्दिर वापस नहीं दिखाया जा सका।';
       return null;
     } catch (error) {
       return apiErrorText(error);

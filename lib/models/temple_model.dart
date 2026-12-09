@@ -6,6 +6,7 @@ class TempleModel {
   final String? description;
   final String? photoUrl;
   final String? contact;
+  final bool isActive;
 
   const TempleModel({
     required this.id,
@@ -15,6 +16,7 @@ class TempleModel {
     this.description,
     this.photoUrl,
     this.contact,
+    this.isActive = true,
   });
 
   factory TempleModel.fromJson(Map<String, dynamic> json) => TempleModel(
@@ -25,5 +27,6 @@ class TempleModel {
         description: json['description'] as String?,
         photoUrl: json['photo_url'] as String?,
         contact: json['contact'] as String?,
+        isActive: json['is_active'] as bool? ?? true,
       );
 }
