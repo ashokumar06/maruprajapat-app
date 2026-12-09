@@ -35,6 +35,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   bool _isLoadingRequests = false;
   bool _requestsLoadFailed = false;
   int _requestsFetchId = 0;
+  final Set<int> _reviewingUserIds = {};
 
   @override
   void initState() {
@@ -144,6 +145,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Future<void> _reviewMemberRequest(int userId, bool approve) async {
+    if (_reviewingUserIds.contains(userId)) return;
+    setState(() => _reviewingUserIds.add(userId));
     try {
       final response = await ApiClient().dio.post(
         '/api/v1/communities/${widget.communityId}/members/$userId/review',
@@ -159,14 +162,16 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                 : (Localizations.localeOf(context).languageCode == 'en' ? 'Request rejected!' : 'अनुरोध अस्वीकृत!')),
           ),
         );
-        _fetchRequests();
-        _fetchMembers();
+        setState(() => _requests.removeWhere((request) => request['user_id'] == userId));
+        await Future.wait([_fetchRequests(), _fetchMembers()]);
       }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, e))),
       );
+    } finally {
+      if (mounted) setState(() => _reviewingUserIds.remove(userId));
     }
   }
 
@@ -455,6 +460,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                   itemCount: _requests.length,
                   itemBuilder: (context, index) {
                     final req = _requests[index];
+                    final userId = req['user_id'] as int;
+                    final isReviewing = _reviewingUserIds.contains(userId);
                     final name = req['user_name'] ?? '';
                     final photo = req['user_photo'];
 
@@ -498,12 +505,12 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.check_circle, color: Colors.green),
-                              onPressed: () => _reviewMemberRequest(req['user_id'] as int, true),
+                              onPressed: isReviewing ? null : () => _reviewMemberRequest(userId, true),
                               tooltip: isEnglish ? 'Approve' : 'स्वीकार करें',
                             ),
                             IconButton(
                               icon: const Icon(Icons.cancel, color: ThemeConfig.error),
-                              onPressed: () => _reviewMemberRequest(req['user_id'] as int, false),
+                              onPressed: isReviewing ? null : () => _reviewMemberRequest(userId, false),
                               tooltip: isEnglish ? 'Reject' : 'अस्वीकार करें',
                             ),
                           ],
