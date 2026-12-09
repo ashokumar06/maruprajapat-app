@@ -45,11 +45,21 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   void _showShareSheet() {
     const appUrl =
         'https://play.google.com/store/apps/details?id=com.maruprajapat.app';
-    final dateTime = DateFormat('dd MMMM yyyy, hh:mm a').format(event.startDate);
+    final dateTimeFormat = DateFormat('dd MMMM yyyy, hh:mm a');
+    final start = event.startDate;
+    final end = event.endDate;
+    final startLabel = dateTimeFormat.format(start);
+    final endLabel = end == null
+        ? null
+        : DateUtils.isSameDay(start, end)
+            ? DateFormat('hh:mm a').format(end)
+            : dateTimeFormat.format(end);
+    final schedule =
+        endLabel == null ? startLabel : '$startLabel से $endLabel तक';
     final location = event.location?.trim();
     final textToShare = [
       event.title,
-      'दिनांक और समय: $dateTime',
+      'दिनांक और समय: $schedule',
       if (location != null && location.isNotEmpty) 'स्थान: $location',
       '',
       'ऐप डाउनलोड करें: $appUrl',
