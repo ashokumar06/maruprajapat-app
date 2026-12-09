@@ -502,8 +502,30 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
-        itemCount: apps.length,
+        itemCount: apps.length + (provider.hasMoreApplications ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index == apps.length) {
+            if (provider.applicationsLoadingMore) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+            return Center(
+              child: TextButton(
+                onPressed: provider.applicationsLoading
+                    ? null
+                    : provider.loadMoreApplications,
+                child: Text(
+                  provider.applicationsLoadMoreError
+                      ? 'और आवेदन लोड नहीं हो सके। फिर से कोशिश करें'
+                      : 'और देखें / Load more',
+                ),
+              ),
+            );
+          }
           final app = apps[index];
           final (label, color) = switch (app.status) {
             'approved' => ('स्वीकृत', ThemeConfig.success),

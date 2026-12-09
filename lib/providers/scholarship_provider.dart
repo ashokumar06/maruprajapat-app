@@ -84,6 +84,10 @@ class ScholarshipProvider with ChangeNotifier {
   List<ScholarshipApplicationModel> _applications = [];
   bool _applicationsLoading = false;
   bool _applicationsError = false;
+  bool _applicationsLoadingMore = false;
+  bool _applicationsLoadMoreError = false;
+  int _applicationsPage = 1;
+  int _applicationsTotalPages = 1;
   int _appsRequest = 0;
 
   final Set<int> _appliedIds = {};
@@ -98,6 +102,9 @@ class ScholarshipProvider with ChangeNotifier {
   List<ScholarshipApplicationModel> get applications => _applications;
   bool get applicationsLoading => _applicationsLoading;
   bool get applicationsError => _applicationsError;
+  bool get applicationsLoadingMore => _applicationsLoadingMore;
+  bool get applicationsLoadMoreError => _applicationsLoadMoreError;
+  bool get hasMoreApplications => _applicationsPage < _applicationsTotalPages;
   bool isApplied(int id) => _appliedIds.contains(id);
 
   /// Clears all per-user state (call on logout).
@@ -115,6 +122,10 @@ class ScholarshipProvider with ChangeNotifier {
     _applications = [];
     _applicationsLoading = false;
     _applicationsError = false;
+    _applicationsLoadingMore = false;
+    _applicationsLoadMoreError = false;
+    _applicationsPage = 1;
+    _applicationsTotalPages = 1;
     _appliedIds.clear();
     notifyListeners();
   }
@@ -218,26 +229,57 @@ class ScholarshipProvider with ChangeNotifier {
     }
   }
 
-  Future<void> fetchMyApplications() async {
-    final request = ++_appsRequest;
-    _applicationsLoading = true;
+  Future<void> fetchMyApplications() => _fetchApplicationsPage(1);
+
+  Future<void> loadMoreApplications() async {
+    if (_applicationsLoading ||
+        _applicationsLoadingMore ||
+        _applicationsError ||
+        !hasMoreApplications) {
+      return;
+    }
+    await _fetchApplicationsPage(_applicationsPage + 1);
+  }
+
+  Future<void> _fetchApplicationsPage(int page) async {
+    final firstPage = page == 1;
+    final request = firstPage ? ++_appsRequest : _appsRequest;
+    _applicationsLoading = firstPage;
+    _applicationsLoadingMore = !firstPage;
     _applicationsError = false;
+    _applicationsLoadMoreError = false;
     notifyListeners();
     try {
       final res = await ApiClient().dio.get(
         '/api/v1/scholarships/applications/my',
-        queryParameters: {'per_page': 50},
+        queryParameters: {'page': page, 'per_page': 50},
       );
       if (request != _appsRequest) return;
-      _applications = (res.data['items'] as List)
+      final totalPages = res.data['total_pages'] as int;
+      final items = (res.data['items'] as List)
           .map((item) => ScholarshipApplicationModel.fromJson(item))
           .toList();
-      _appliedIds.addAll(_applications.map((a) => a.scholarshipId));
+      if (firstPage) {
+        _applications = items;
+      } else {
+        final knownIds = _applications.map((item) => item.id).toSet();
+        _applications = [
+          ..._applications,
+          ...items.where((item) => knownIds.add(item.id)),
+        ];
+      }
+      _applicationsPage = page;
+      _applicationsTotalPages = totalPages;
+      _appliedIds.addAll(items.map((item) => item.scholarshipId));
     } catch (_) {
-      if (request == _appsRequest) _applicationsError = true;
+      if (request == _appsRequest) {
+        _applicationsError = firstPage;
+        _applicationsLoadMoreError = !firstPage;
+      }
     } finally {
       if (request == _appsRequest) {
         _applicationsLoading = false;
+        _applicationsLoadingMore = false;
         notifyListeners();
       }
     }
