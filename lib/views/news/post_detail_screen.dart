@@ -86,15 +86,27 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     });
     try {
       final dio = ApiClient().dio;
-      final response = await dio.get(
-        '/api/v1/posts/${widget.postId}/comments?page=1&per_page=50',
-      );
-      if (!mounted || requestId != _commentsRequestId) return;
-      final items = response.data?['items'] as List<dynamic>?;
-      setState(() {
-        _commentsLoadFailed = response.statusCode != 200 || items == null;
-        if (!_commentsLoadFailed) _comments = items!;
-      });
+      final comments = <dynamic>[];
+      var page = 1;
+      int totalPages;
+      do {
+        final response = await dio.get(
+          '/api/v1/posts/${widget.postId}/comments',
+          queryParameters: {'page': page, 'per_page': 50},
+        );
+        if (!mounted || requestId != _commentsRequestId) return;
+        final items = response.data?['items'] as List<dynamic>?;
+        final responseTotalPages = response.data?['total_pages'] as int?;
+        if (response.statusCode != 200 ||
+            items == null ||
+            responseTotalPages == null) {
+          throw const FormatException('Invalid comments response');
+        }
+        comments.addAll(items);
+        totalPages = responseTotalPages;
+        page++;
+      } while (page <= totalPages);
+      setState(() => _comments = comments);
     } catch (_) {
       if (mounted && requestId == _commentsRequestId) {
         setState(() => _commentsLoadFailed = true);
@@ -171,9 +183,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
       if (response.statusCode == 201) {
         _commentController.clear();
-        _fetchComments();
         context.read<NewsProvider>().incrementCommentCountLocally(widget.postId);
         context.read<HomeProvider>().incrementCommentCountLocally(widget.postId);
+        await _fetchComments();
       }
     } catch (e) {
       if (!mounted) return;
