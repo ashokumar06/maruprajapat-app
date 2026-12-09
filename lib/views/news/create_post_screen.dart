@@ -2010,9 +2010,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       const SizedBox(height: 4),
                     ],
 
-                    // Location pill
                     if (locationName.isNotEmpty) ...[
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
                             Icons.location_on,
@@ -2020,24 +2020,29 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             size: 16,
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            locationName,
-                            style: TextStyle(
-                              color: Colors.orange.shade700,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  locationName,
+                                  style: TextStyle(
+                                    color: Colors.orange.shade700,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                if (_selectedFeeling != null)
+                                  Text(
+                                    '• महसूस कर रहे हैं ${_selectedFeeling!}',
+                                    style: const TextStyle(
+                                      color: Colors.grey,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                          if (_selectedFeeling != null) ...[
-                            const SizedBox(width: 12),
-                            Text(
-                              '• महसूस कर रहे हैं ${_selectedFeeling!}',
-                              style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                       const SizedBox(height: 16),
