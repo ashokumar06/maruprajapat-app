@@ -107,7 +107,7 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
               // Sponsor Footer
-              GestureDetector(
+              InkWell(
                 onTap: () async {
                   final url = Uri.parse('https://avirastra.com');
                   try {
@@ -127,26 +127,29 @@ class _MainShellState extends State<MainShell> {
                     ),
                   );
                 },
-                child: AnimatedPadding(
-                  duration: const Duration(milliseconds: 200),
-                  padding: EdgeInsets.only(
-                    bottom: _showNavBar ? 8 : 10,
-                    top: _showNavBar ? 2 : 10,
-                  ),
-                  child: RichText(
-                    text: const TextSpan(
-                      style: TextStyle(fontSize: 10, color: ThemeConfig.textSecondary),
-                      children: [
-                        TextSpan(text: 'Charity by '),
-                        TextSpan(
-                          text: 'AVIRASTRA',
-                          style: TextStyle(
-                            color: Colors.orange,
-                            fontWeight: FontWeight.bold,
-                            decoration: TextDecoration.underline,
+                child: Semantics(
+                  link: true,
+                  child: AnimatedPadding(
+                    duration: const Duration(milliseconds: 200),
+                    padding: EdgeInsets.only(
+                      bottom: _showNavBar ? 8 : 10,
+                      top: _showNavBar ? 2 : 10,
+                    ),
+                    child: RichText(
+                      text: const TextSpan(
+                        style: TextStyle(fontSize: 10, color: ThemeConfig.textSecondary),
+                        children: [
+                          TextSpan(text: 'Charity by '),
+                          TextSpan(
+                            text: 'AVIRASTRA',
+                            style: TextStyle(
+                              color: Colors.orange,
+                              fontWeight: FontWeight.bold,
+                              decoration: TextDecoration.underline,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
