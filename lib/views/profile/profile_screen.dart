@@ -50,6 +50,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  static const _deleteConfirmWord = 'हटाएँ';
+
+  Future<void> _handleDeleteAccount(BuildContext context) async {
+    final authProvider = context.read<AuthProvider>();
+    final scholarshipProvider = context.read<ScholarshipProvider>();
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _DeleteAccountDialog(confirmWord: _deleteConfirmWord),
+    );
+    if (confirmed != true) return;
+    final ok = await authProvider.deleteAccount();
+    if (!mounted) return;
+    if (!ok) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(authProvider.error ?? 'खाता हटाया नहीं जा सका')),
+      );
+      return;
+    }
+    scholarshipProvider.reset();
+    navigator.pushReplacement(
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
@@ -243,6 +269,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     : const Text('लॉगआउट', style: TextStyle(fontSize: 16)),
               ),
             ),
+            if (user != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  onPressed: authProvider.isLoading
+                      ? null
+                      : () => _handleDeleteAccount(context),
+                  icon: const Icon(Icons.delete_forever_outlined),
+                  label: const Text('खाता हटाएँ'),
+                  style: TextButton.styleFrom(foregroundColor: ThemeConfig.error),
+                ),
+              ),
+            ],
             const SizedBox(height: 80),
           ],
         ),
@@ -774,3 +814,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.confirmWord});
+
+  final String confirmWord;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('खाता हटाएँ'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'आपकी प्रोफाइल जानकारी स्थायी रूप से हटा दी जाएगी और आप लॉगआउट हो जाएँगे। '
+            'आपकी पोस्ट और शिकायतें बिना नाम के बनी रहेंगी।',
+          ),
+          const SizedBox(height: 12),
+          Text('पुष्टि के लिए "${widget.confirmWord}" लिखें'),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('रद्द करें'),
+        ),
+        TextButton(
+          onPressed: _controller.text.trim() == widget.confirmWord
+              ? () => Navigator.of(context).pop(true)
+              : null,
+          style: TextButton.styleFrom(foregroundColor: ThemeConfig.error),
+          child: const Text('हटाएँ'),
+        ),
+      ],
+    );
+  }
+}

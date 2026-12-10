@@ -89,6 +89,31 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Deletes the account on the server, then signs out locally.
+  /// Returns false (and sets [error]) if the server call fails.
+  Future<bool> deleteAccount() async {
+    _setLoading(true);
+    try {
+      await ApiClient().dio.delete('/api/v1/auth/me');
+    } catch (e) {
+      _setError('खाता हटाया नहीं जा सका, फिर से प्रयास करें');
+      _setLoading(false);
+      return false;
+    }
+    try {
+      await FirebaseService().unsubscribeFromAllTopics();
+      await FirebaseService().unbindToken();
+      await _authService.signOut();
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Post-delete sign-out failed: $e');
+      }
+    } finally {
+      _setLoading(false);
+    }
+    return true;
+  }
+
   Future<void> _fetchUserProfile() async {
     try {
       // Calling our FastAPI backend to get the user's profile
