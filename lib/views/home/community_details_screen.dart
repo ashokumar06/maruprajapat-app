@@ -51,8 +51,12 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       final jsonStr = prefs.getString('cached_community_posts_${widget.communityId}');
       if (jsonStr != null && mounted) {
         final List decoded = json.decode(jsonStr);
+        final newsProvider = context.read<NewsProvider>();
         setState(() {
-          _posts = decoded.map((e) => PostModel.fromJson(e)).toList();
+          _posts = decoded
+              .map((e) => PostModel.fromJson(e))
+              .where((p) => !newsProvider.isBlocked(p.authorId))
+              .toList();
         });
       }
     } catch (e) {
@@ -111,8 +115,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     try {
       final response = await ApiClient().dio.get('/api/v1/communities/${widget.communityId}/posts');
       if (!mounted || requestId != _postsRequestId) return;
+      final newsProvider = context.read<NewsProvider>();
       final posts = (response.data['items'] as List)
           .map((item) => PostModel.fromJson(item))
+          .where((p) => !newsProvider.isBlocked(p.authorId))
           .toList();
       setState(() => _posts = posts);
 

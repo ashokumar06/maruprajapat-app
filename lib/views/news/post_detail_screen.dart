@@ -61,6 +61,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         throw const FormatException('Invalid post response');
       }
       final post = PostModel.fromJson(response.data);
+      if (context.read<NewsProvider>().isBlocked(post.authorId)) {
+        setState(() {
+          _post = null;
+          _postLoadFailed = true;
+        });
+        return;
+      }
       setState(() => _post = post);
       _fetchComments();
     } catch (e) {
@@ -106,7 +113,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             responseTotalPages == null) {
           throw const FormatException('Invalid comments response');
         }
-        comments.addAll(items);
+        final newsProvider = context.read<NewsProvider>();
+        final validItems = items.where((c) {
+          final authorId = int.tryParse(c['author_id']?.toString() ?? '');
+          return authorId == null || !newsProvider.isBlocked(authorId);
+        }).toList();
+        comments.addAll(validItems);
         totalPages = responseTotalPages;
         page++;
       } while (page <= totalPages);

@@ -37,6 +37,9 @@ class NewsProvider extends ChangeNotifier {
   bool get hasLoadMoreError => _hasLoadMoreError;
   bool get hasMore => _error == null && _page > 0 && _page < _totalPages;
 
+  final Set<int> _blockedAuthorIds = {};
+  bool isBlocked(int authorId) => _blockedAuthorIds.contains(authorId);
+
   Future<({List<PostModel> posts, int totalPages})> _fetchPage(int page) async {
     final response = await ApiClient().dio.get(
       '/api/v1/posts/trending',
@@ -46,10 +49,12 @@ class NewsProvider extends ChangeNotifier {
     if (response.statusCode != 200 || data is! Map || data['success'] != true) {
       throw const FormatException('Invalid trending feed response');
     }
+    final posts = (data['items'] as List)
+        .map((item) => PostModel.fromJson(item))
+        .where((p) => !_blockedAuthorIds.contains(p.authorId))
+        .toList();
     return (
-      posts: (data['items'] as List)
-          .map((item) => PostModel.fromJson(item))
-          .toList(),
+      posts: posts,
       totalPages: data['total_pages'] as int,
     );
   }
@@ -207,6 +212,7 @@ class NewsProvider extends ChangeNotifier {
 
   /// Drops posts by [authorId] from loaded lists after the user blocks them.
   void removePostsByAuthor(int authorId) {
+    _blockedAuthorIds.add(authorId);
     _trendingPosts = _trendingPosts.where((p) => p.authorId != authorId).toList();
     _savedPosts = _savedPosts.where((p) => p.authorId != authorId).toList();
     notifyListeners();
@@ -265,7 +271,10 @@ class NewsProvider extends ChangeNotifier {
       final jsonStr = prefs.getString('saved_posts_local');
       if (jsonStr != null) {
         final List decoded = json.decode(jsonStr);
-        _savedPosts = decoded.map((e) => PostModel.fromJson(e)).toList();
+        _savedPosts = decoded
+            .map((e) => PostModel.fromJson(e))
+            .where((p) => !_blockedAuthorIds.contains(p.authorId))
+            .toList();
         notifyListeners();
       }
       return prefs;
