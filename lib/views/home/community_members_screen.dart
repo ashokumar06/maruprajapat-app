@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme_config.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 
@@ -9,12 +11,16 @@ class CommunityMembersScreen extends StatefulWidget {
   final int communityId;
   final bool isSelectionMode;
   final bool isCommunityAdmin;
+  final String? myRole;
+  final int? creatorId;
 
   const CommunityMembersScreen({
     super.key,
     required this.communityId,
     this.isSelectionMode = false,
     this.isCommunityAdmin = false,
+    this.myRole,
+    this.creatorId,
   });
 
   @override
@@ -40,6 +46,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   int _requestsPage = 0;
   int _requestsTotalPages = 0;
   final Set<int> _reviewingUserIds = {};
+  final Set<int> _removingUserIds = {};
 
   @override
   void initState() {
@@ -200,6 +207,71 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
       );
     } finally {
       if (mounted) setState(() => _reviewingUserIds.remove(userId));
+    }
+  }
+
+  bool _canRemoveMember(int userId, String role) {
+    final user = context.read<AuthProvider>().currentUserModel;
+    if (user == null || userId == user.id || userId == widget.creatorId) {
+      return false;
+    }
+    final isGlobalAdmin = user.role == 'admin' || user.role == 'superadmin';
+    if (isGlobalAdmin || widget.myRole == 'admin') return true;
+    return widget.myRole == 'manager' && role == 'member';
+  }
+
+  Future<void> _confirmRemoveMember(int userId, String name, bool isEnglish) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isEnglish ? 'Remove member?' : 'सदस्य हटाएं?'),
+        content: Text(isEnglish
+            ? 'Remove $name from this community?'
+            : '$name को इस समुदाय से हटाएं?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(isEnglish ? 'Cancel' : 'रद्द करें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              isEnglish ? 'Remove' : 'हटाएं',
+              style: const TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _removeMember(userId, isEnglish);
+  }
+
+  Future<void> _removeMember(int userId, bool isEnglish) async {
+    if (_removingUserIds.contains(userId)) return;
+    setState(() => _removingUserIds.add(userId));
+    try {
+      final response = await ApiClient().dio.delete(
+        '/api/v1/communities/${widget.communityId}/members/$userId',
+      );
+      if (!mounted) return;
+      if (response.data != null && response.data['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.green,
+            content: Text(isEnglish ? 'Member removed' : 'सदस्य हटा दिया गया'),
+          ),
+        );
+        setState(() => _members.removeWhere((m) => m['user_id'] == userId));
+        await _fetchMembers();
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(context, e))),
+      );
+    } finally {
+      if (mounted) setState(() => _removingUserIds.remove(userId));
     }
   }
 
@@ -450,7 +522,15 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                                   m['user_district']?.toString() ?? (isEnglish ? 'Rajasthan' : 'राजस्थान'),
                                   style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 11),
                                 ),
-                                trailing: null,
+                                trailing: _canRemoveMember(m['user_id'] as int, role)
+                                    ? IconButton(
+                                        tooltip: isEnglish ? 'Remove member' : 'सदस्य हटाएं',
+                                        icon: const Icon(Icons.person_remove_outlined, color: Colors.red),
+                                        onPressed: _removingUserIds.contains(m['user_id'])
+                                            ? null
+                                            : () => _confirmRemoveMember(m['user_id'] as int, name.toString(), isEnglish),
+                                      )
+                                    : null,
                               ),
                             );
                           },

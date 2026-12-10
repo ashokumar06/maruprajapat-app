@@ -463,6 +463,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                                       communityId: widget.communityId,
                                       isSelectionMode: true,
                                       isCommunityAdmin: isCommunityAdmin,
+                                      myRole: roleStr,
+                                      creatorId: _community['creator_id'] as int?,
                                     ),
                                   ),
                                 ).then((_) => _fetchDetails());
@@ -1490,6 +1492,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                         communityId: widget.communityId,
                         isSelectionMode: true,
                         isCommunityAdmin: true,
+                        myRole: (_community['role_in_community'] as String?)?.toLowerCase(),
+                        creatorId: _community['creator_id'] as int?,
                       ),
                     ),
                   ).then((_) => _fetchDetails());
