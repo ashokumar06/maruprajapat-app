@@ -14,6 +14,7 @@ import '../widgets/post_location_link.dart';
 import '../widgets/post_image_fallback.dart';
 import '../widgets/poll_view.dart';
 import 'create_post_screen.dart';
+import 'report_content_sheet.dart';
 
 class NewsScreen extends StatefulWidget {
   const NewsScreen({super.key});
@@ -485,8 +486,7 @@ class _NewsScreenState extends State<NewsScreen> {
                     final isAdmin =
                         context.read<AuthProvider>().currentUserModel?.role ==
                         'admin';
-                    if (isAuthor || isAdmin) {
-                      return PopupMenuButton<String>(
+                    return PopupMenuButton<String>(
                         enabled: !_pendingPostMenuUpdates.contains(post.id),
                         onSelected: (val) => _handlePostMenuOption(val, post),
                         icon: const Icon(
@@ -513,17 +513,21 @@ class _NewsScreenState extends State<NewsScreen> {
                                     : 'पिन करें (Pin)',
                               ),
                             ),
-                          const PopupMenuItem(
-                            value: 'delete',
-                            child: Text(
-                              'हटाएं (Delete)',
-                              style: TextStyle(color: ThemeConfig.error),
+                          if (isAuthor || isAdmin)
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Text(
+                                'हटाएं (Delete)',
+                                style: TextStyle(color: ThemeConfig.error),
+                              ),
                             ),
-                          ),
+                          if (!isAuthor)
+                            const PopupMenuItem(
+                              value: 'report',
+                              child: Text('रिपोर्ट करें (Report)'),
+                            ),
                         ],
                       );
-                    }
-                    return const SizedBox.shrink();
                   },
                 ),
               ],
@@ -822,6 +826,10 @@ class _NewsScreenState extends State<NewsScreen> {
 
   void _handlePostMenuOption(String option, PostModel post) async {
     if (_pendingPostMenuUpdates.contains(post.id)) return;
+    if (option == 'report') {
+      await showReportContentSheet(context, postId: post.id);
+      return;
+    }
     if (option == 'publish' || option == 'delete') {
       final newsProvider = context.read<NewsProvider>();
       setState(() => _pendingPostMenuUpdates.add(post.id));

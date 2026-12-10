@@ -9,6 +9,8 @@ import '../../providers/home_provider.dart';
 import 'package:provider/provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../../providers/auth_provider.dart';
+import 'report_content_sheet.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_location_link.dart';
@@ -244,6 +246,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
 
     final hasHitLimit = _comments.length >= 100;
+    final currentUserId = context.read<AuthProvider>().currentUserModel?.id;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -537,6 +540,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   fontSize: 13,
                                 ),
                               ),
+                              trailing: item['id'] is int &&
+                                      item['author_id'] != currentUserId
+                                  ? IconButton(
+                                      tooltip: 'रिपोर्ट करें',
+                                      icon: const Icon(
+                                        Icons.flag_outlined,
+                                        size: 18,
+                                        color: ThemeConfig.textHint,
+                                      ),
+                                      onPressed: () => showReportContentSheet(
+                                        context,
+                                        postId: widget.postId,
+                                        commentId: item['id'] as int,
+                                      ),
+                                    )
+                                  : null,
                             ),
                           );
                         },

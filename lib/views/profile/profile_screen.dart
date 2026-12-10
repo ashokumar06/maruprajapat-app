@@ -19,6 +19,7 @@ import 'app_info_screen.dart';
 import 'my_businesses_screen.dart';
 import 'pending_businesses_screen.dart';
 import 'send_notification_screen.dart';
+import 'content_reports_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -213,6 +214,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const SendNotificationScreen()),
+                      );
+                    }),
+                    _buildMenuDivider(),
+                    _buildMenuItem(Icons.flag_outlined, 'रिपोर्ट की गई सामग्री', () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ContentReportsScreen()),
                       );
                     }),
                     _buildMenuDivider(),
