@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/push_routes.dart';
 
 class NotificationItem {
   final int id;
@@ -11,6 +12,7 @@ class NotificationItem {
   final String? body;
   final String? topic;
   final DateTime? createdAt;
+  final Map<String, dynamic>? dataPayload;
 
   const NotificationItem({
     required this.id,
@@ -18,6 +20,7 @@ class NotificationItem {
     this.body,
     this.topic,
     this.createdAt,
+    this.dataPayload,
   });
 
   factory NotificationItem.fromJson(Map<String, dynamic> json) {
@@ -28,6 +31,9 @@ class NotificationItem {
       topic: json['topic']?.toString(),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')
           ?.toLocal(),
+      dataPayload: json['data_payload'] is Map
+          ? Map<String, dynamic>.from(json['data_payload'] as Map)
+          : null,
     );
   }
 }
@@ -232,6 +238,13 @@ class _NotificationsTabState extends State<NotificationsTab> {
             final item = _items[index];
             return ListTile(
               tileColor: Colors.white,
+              onTap: () {
+                final screen = routeForPayload(item.dataPayload);
+                if (screen == null) return;
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => screen),
+                );
+              },
               leading: const CircleAvatar(
                 backgroundColor: ThemeConfig.background,
                 child: Icon(
