@@ -7,14 +7,15 @@ import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 
 class MembersListScreen extends StatelessWidget {
-  const MembersListScreen({super.key});
+  final String initialQuery;
+  const MembersListScreen({super.key, this.initialQuery = ''});
 
   @override
   Widget build(BuildContext context) {
     final isAnonymous = context.select(
       (AuthProvider auth) => auth.firebaseUser?.isAnonymous ?? false,
     );
-    if (!isAnonymous) return const _MembersList();
+    if (!isAnonymous) return _MembersList(initialQuery: initialQuery);
 
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     return Scaffold(
@@ -33,7 +34,8 @@ class MembersListScreen extends StatelessWidget {
 }
 
 class _MembersList extends StatefulWidget {
-  const _MembersList();
+  final String initialQuery;
+  const _MembersList({this.initialQuery = ''});
 
   @override
   State<_MembersList> createState() => _MembersListScreenState();
@@ -53,6 +55,11 @@ class _MembersListScreenState extends State<_MembersList> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialQuery.trim();
+    if (initial.isNotEmpty) {
+      _searchQuery = initial;
+      _searchController.text = initial;
+    }
     _fetchMembers();
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {

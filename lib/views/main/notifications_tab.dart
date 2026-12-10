@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
@@ -29,6 +30,9 @@ class NotificationItem {
     );
   }
 }
+
+/// SharedPreferences key holding the newest notification id the user has seen.
+const String kLastSeenNotificationIdKey = 'notifications_last_seen_id';
 
 class NotificationsTab extends StatefulWidget {
   const NotificationsTab({super.key});
@@ -84,6 +88,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
         _hasMore = page.length == _pageSize;
         _isLoading = false;
       });
+      _markSeen(page);
     } catch (e) {
       debugPrint('Notifications load error: $e');
       if (!mounted || gen != _generation) return;
@@ -91,6 +96,20 @@ class _NotificationsTabState extends State<NotificationsTab> {
         _hasError = _items.isEmpty;
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _markSeen(List<NotificationItem> page) async {
+    if (page.isEmpty) return;
+    final newest = page.map((e) => e.id).reduce((a, b) => a > b ? a : b);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final prev = prefs.getInt(kLastSeenNotificationIdKey) ?? 0;
+      if (newest > prev) {
+        await prefs.setInt(kLastSeenNotificationIdKey, newest);
+      }
+    } catch (e) {
+      debugPrint('Notifications mark seen error: $e');
     }
   }
 

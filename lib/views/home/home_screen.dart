@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../services/api_client.dart';
 import '../news/news_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme_config.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/auth_provider.dart';
@@ -37,15 +38,50 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _isSearching = false;
+  int _unreadCount = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<HomeProvider>().fetchHomeData();
     });
+    _refreshUnread();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshUnread();
+  }
+
+  Future<void> _refreshUnread() async {
+    try {
+      final response = await ApiClient().dio.get(
+        '/notifications/',
+        queryParameters: {'skip': 0, 'limit': 20},
+      );
+      final data = response.data;
+      if (data is! List) return;
+      final prefs = await SharedPreferences.getInstance();
+      final lastSeen = prefs.getInt(kLastSeenNotificationIdKey) ?? 0;
+      final count = data
+          .whereType<Map>()
+          .where((e) => ((e['id'] as num?)?.toInt() ?? 0) > lastSeen)
+          .length;
+      if (!mounted) return;
+      setState(() => _unreadCount = count);
+    } catch (e) {
+      debugPrint('Unread notifications error: $e');
+    }
   }
 
   @override
@@ -123,21 +159,25 @@ class _HomeScreenState extends State<HomeScreen> {
                                 },
                               ),
                               IconButton(
-                                icon: const Badge(
+                                icon: Badge(
+                                  isLabelVisible: _unreadCount > 0,
                                   backgroundColor: ThemeConfig.error,
-                                  label: Text('3'),
-                                  child: Icon(
+                                  label: Text(
+                                    _unreadCount > 9 ? '9+' : '$_unreadCount',
+                                  ),
+                                  child: const Icon(
                                     Icons.notifications_outlined,
                                     color: ThemeConfig.textPrimary,
                                   ),
                                 ),
-                                onPressed: () {
-                                  Navigator.push(
+                                onPressed: () async {
+                                  await Navigator.push(
                                     context,
                                     MaterialPageRoute(
                                       builder: (context) => const NotificationsTab(),
                                     ),
                                   );
+                                  _refreshUnread();
                                 },
                               ),
                               const SizedBox(width: 8),
@@ -198,8 +238,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) =>
-                                            const MembersListScreen(),
+                                        builder: (_) => MembersListScreen(
+                                          initialQuery: val.trim(),
+                                        ),
                                       ),
                                     );
                                   },
