@@ -72,11 +72,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final data = response.data;
       if (data is! List) return;
       final prefs = await SharedPreferences.getInstance();
-      final lastSeen = prefs.getInt(kLastSeenNotificationIdKey) ?? 0;
-      final count = data
-          .whereType<Map>()
-          .where((e) => ((e['id'] as num?)?.toInt() ?? 0) > lastSeen)
-          .length;
+      final key = await lastSeenNotificationKey(prefs);
+      // No signed-in uid: no badge (never reuse another user's marker).
+      final count = key == null
+          ? 0
+          : data
+              .whereType<Map>()
+              .where((e) =>
+                  ((e['id'] as num?)?.toInt() ?? 0) > (prefs.getInt(key) ?? 0))
+              .length;
       if (!mounted) return;
       setState(() => _unreadCount = count);
     } catch (e) {

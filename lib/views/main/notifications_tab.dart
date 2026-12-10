@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,8 +32,19 @@ class NotificationItem {
   }
 }
 
-/// SharedPreferences key holding the newest notification id the user has seen.
-const String kLastSeenNotificationIdKey = 'notifications_last_seen_id';
+/// Legacy device-wide last-seen key (pre per-user); removed on first read.
+const String _kLegacyLastSeenNotificationIdKey = 'notifications_last_seen_id';
+
+/// Per-user SharedPreferences key holding the newest notification id seen,
+/// or null when no user is signed in. Also drops the legacy global key.
+Future<String?> lastSeenNotificationKey(SharedPreferences prefs) async {
+  if (prefs.containsKey(_kLegacyLastSeenNotificationIdKey)) {
+    await prefs.remove(_kLegacyLastSeenNotificationIdKey);
+  }
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null || uid.isEmpty) return null;
+  return '${_kLegacyLastSeenNotificationIdKey}_$uid';
+}
 
 class NotificationsTab extends StatefulWidget {
   const NotificationsTab({super.key});
@@ -104,9 +116,11 @@ class _NotificationsTabState extends State<NotificationsTab> {
     final newest = page.map((e) => e.id).reduce((a, b) => a > b ? a : b);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final prev = prefs.getInt(kLastSeenNotificationIdKey) ?? 0;
+      final key = await lastSeenNotificationKey(prefs);
+      if (key == null) return;
+      final prev = prefs.getInt(key) ?? 0;
       if (newest > prev) {
-        await prefs.setInt(kLastSeenNotificationIdKey, newest);
+        await prefs.setInt(key, newest);
       }
     } catch (e) {
       debugPrint('Notifications mark seen error: $e');
