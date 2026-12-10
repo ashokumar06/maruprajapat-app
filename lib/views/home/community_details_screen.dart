@@ -281,6 +281,35 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     }
   }
 
+  Future<void> _unarchiveCommunity() async {
+    if (_isLeaving) return;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isLeaving = true);
+    try {
+      final response = await ApiClient().dio.patch(
+        '/api/v1/communities/${widget.communityId}/unarchive',
+      );
+      if (!mounted) return;
+      if (response.data?['is_archived'] != false) {
+        throw StateError('Community unarchive request failed');
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(isEnglish ? 'Community restored.' : 'समुदाय फिर से सक्रिय कर दिया गया।'),
+        ),
+      );
+      await _fetchDetails();
+    } catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(context, error))),
+      );
+    } finally {
+      if (mounted) setState(() => _isLeaving = false);
+    }
+  }
+
   String? _detailsErrorMessage(bool isEnglish) {
     final error = _detailsError;
     if (error == null) return null;
@@ -340,10 +369,14 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final isPending = roleStr == 'pending';
     final isCommunityAdmin = roleStr == 'admin' || roleStr == 'manager';
     final currentUser = context.read<AuthProvider>().currentUserModel;
-    final canArchive = currentUser != null &&
-        (currentUser.id == _community['creator_id'] ||
-            currentUser.role == 'admin' ||
-            currentUser.role == 'superadmin');
+    final isArchived = _community['is_archived'] == true;
+    final isGlobalAdmin = currentUser != null &&
+        (currentUser.role == 'admin' || currentUser.role == 'superadmin');
+    final canArchive = !isArchived &&
+        currentUser != null &&
+        (currentUser.id == _community['creator_id'] || isGlobalAdmin);
+    // Non-admin creators get 404 on archived communities, so only global admins reach this.
+    final canUnarchive = isArchived && isGlobalAdmin;
 
     // Calculate years old
     int yearsOld = 1;
@@ -372,7 +405,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         actions: [
           if (roleInCommunity != null)
             _buildRoleBadge(roleInCommunity, isEnglish),
-          if (roleInCommunity != null || canArchive)
+          if (roleInCommunity != null || canArchive || canUnarchive)
             PopupMenuButton<String>(
               enabled: !_isLeaving,
               icon: _isLeaving
@@ -385,8 +418,16 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
               onSelected: (value) {
                 if (value == 'leave') _leaveCommunity(isPending);
                 if (value == 'archive') _archiveCommunity();
+                if (value == 'unarchive') _unarchiveCommunity();
               },
               itemBuilder: (context) => [
+                if (canUnarchive)
+                  PopupMenuItem(
+                    value: 'unarchive',
+                    child: Text(
+                      isEnglish ? 'Unarchive Community' : 'समुदाय पुनः सक्रिय करें',
+                    ),
+                  ),
                 if (canArchive)
                   PopupMenuItem(
                     value: 'archive',
