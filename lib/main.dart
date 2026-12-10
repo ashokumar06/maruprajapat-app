@@ -20,6 +20,7 @@ import 'providers/blood_request_provider.dart';
 import 'providers/temple_provider.dart';
 import 'views/auth/login_screen.dart';
 import 'views/main/main_shell.dart';
+import 'views/home/notice_detail_screen.dart';
 import 'views/home/notices_screen.dart';
 import 'views/home/schemes_screen.dart';
 import 'views/news/post_detail_screen.dart';
@@ -107,8 +108,11 @@ class _MyAppState extends State<MyApp> {
       case 'scholarship_status':
         target = const MyApplicationsScreen();
       case 'notice':
-        // Notices have no detail screen; the list shows full content.
-        target = const NoticesScreen();
+        final noticeId =
+            int.tryParse('${data['notice_id'] ?? data['id'] ?? ''}');
+        target = noticeId == null
+            ? const NoticesScreen()
+            : NoticeDetailScreen(noticeId: noticeId);
       case 'scholarship':
         final id = int.tryParse('${data['scholarship_id'] ?? data['id'] ?? ''}');
         target = SchemesScreen(focusScholarshipId: id);

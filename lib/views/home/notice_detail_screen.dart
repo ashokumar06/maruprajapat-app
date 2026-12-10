@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../config/theme_config.dart';
+import '../../models/notice_model.dart';
+import '../../services/api_client.dart';
+import 'notices_screen.dart';
+
+/// One notice by id (push deeplink target). Falls back to the list on error.
+class NoticeDetailScreen extends StatefulWidget {
+  const NoticeDetailScreen({super.key, required this.noticeId, this.notice});
+
+  final int noticeId;
+
+  /// Already-loaded notice (from the list); skips the fetch.
+  final NoticeModel? notice;
+
+  @override
+  State<NoticeDetailScreen> createState() => _NoticeDetailScreenState();
+}
+
+class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
+  NoticeModel? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    _notice = widget.notice;
+    if (_notice == null) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final client = ApiClient().dio;
+      final response = await client.get<Map<String, dynamic>>(
+        '${noticesApiPath(client)}${widget.noticeId}',
+      );
+      final data = response.data;
+      if (data == null) throw const FormatException('Invalid notice response');
+      if (!mounted) return;
+      setState(() => _notice = NoticeModel.fromJson(data));
+    } catch (e) {
+      debugPrint('Notice ${widget.noticeId} load failed: $e');
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const NoticesScreen()),
+      );
+    }
+  }
+
+  Future<void> _openMedia(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('लिंक नहीं खुल सका / Could not open link'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final notice = _notice;
+    return Scaffold(
+      appBar: AppBar(title: Text(isEnglish ? 'Notice' : 'सूचना')),
+      body: notice == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ThemeConfig.primaryLight.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        notice.category.replaceAll('_', ' '),
+                        style: const TextStyle(
+                          color: ThemeConfig.primary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (notice.createdAt != null)
+                      Text(
+                        MaterialLocalizations.of(
+                          context,
+                        ).formatMediumDate(notice.createdAt!.toLocal()),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ThemeConfig.textHint,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  notice.title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: ThemeConfig.textPrimary,
+                  ),
+                ),
+                if (notice.authorName != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    notice.authorName!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: ThemeConfig.textHint,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                SelectableText(
+                  notice.content,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: ThemeConfig.textSecondary,
+                    height: 1.5,
+                  ),
+                ),
+                if (notice.mediaUrl != null && notice.mediaUrl!.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: () => _openMedia(notice.mediaUrl!),
+                    icon: const Icon(Icons.attach_file),
+                    label: Text(
+                      isEnglish ? 'Open attachment' : 'संलग्नक खोलें',
+                    ),
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+}

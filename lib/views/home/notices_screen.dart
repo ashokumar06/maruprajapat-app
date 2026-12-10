@@ -9,6 +9,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import 'add_notice_screen.dart';
+import 'notice_detail_screen.dart';
 
 /// Notices collection path; local API URLs can already include the version prefix.
 String noticesApiPath(Dio client) {
@@ -18,12 +19,7 @@ String noticesApiPath(Dio client) {
 }
 
 class NoticesScreen extends StatefulWidget {
-  const NoticesScreen({
-    super.key,
-    this.category,
-    this.titleEn,
-    this.titleHi,
-  });
+  const NoticesScreen({super.key, this.category, this.titleEn, this.titleHi});
 
   /// Backend NoticeCategory value (e.g. 'job', 'exam'); null shows all.
   final String? category;
@@ -120,8 +116,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
   }
 
   bool get _isAdmin {
-    final role =
-        (context.watch<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
+    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? '')
+        .toLowerCase();
     return role == 'admin' || role == 'superadmin';
   }
 
@@ -179,7 +175,9 @@ class _NoticesScreenState extends State<NoticesScreen> {
         _needsRefresh = true;
       });
       messenger.showSnackBar(
-        SnackBar(content: Text(isEnglish ? 'Notice deleted.' : 'सूचना हटा दी गई।')),
+        SnackBar(
+          content: Text(isEnglish ? 'Notice deleted.' : 'सूचना हटा दी गई।'),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -327,6 +325,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
   ) {
     final createdAt = notice.createdAt;
     return Card(
+      clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.only(bottom: 16),
       color: ThemeConfig.surface,
       elevation: 0,
@@ -334,77 +333,83 @@ class _NoticesScreenState extends State<NoticesScreen> {
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: ThemeConfig.border),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ThemeConfig.primaryLight.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    notice.category.replaceAll('_', ' '),
-                    style: const TextStyle(
-                      color: ThemeConfig.primary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) =>
+                NoticeDetailScreen(noticeId: notice.id, notice: notice),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ThemeConfig.primaryLight.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      notice.category.replaceAll('_', ' '),
+                      style: const TextStyle(
+                        color: ThemeConfig.primary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
+                  if (createdAt != null)
+                    Text(
+                      MaterialLocalizations.of(
+                        context,
+                      ).formatCompactDate(createdAt.toLocal()),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: ThemeConfig.textHint,
+                      ),
+                    ),
+                  if (isAdmin)
+                    IconButton(
+                      tooltip: 'संपादित करें / Edit',
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      onPressed: _busy ? null : () => _editNotice(notice),
+                    ),
+                  if (isAdmin)
+                    IconButton(
+                      tooltip: 'हटाएं / Delete',
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      onPressed: _busy ? null : () => _deleteNotice(notice),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                notice.title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: ThemeConfig.textPrimary,
                 ),
-                if (createdAt != null)
-                  Text(
-                    MaterialLocalizations.of(
-                      context,
-                    ).formatCompactDate(createdAt.toLocal()),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: ThemeConfig.textHint,
-                    ),
-                  ),
-                if (isAdmin)
-                  IconButton(
-                    tooltip: 'संपादित करें / Edit',
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                    onPressed: _busy ? null : () => _editNotice(notice),
-                  ),
-                if (isAdmin)
-                  IconButton(
-                    tooltip: 'हटाएं / Delete',
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: _busy
-                        ? null
-                        : () => _deleteNotice(notice),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              notice.title,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: ThemeConfig.textPrimary,
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              notice.content,
-              style: const TextStyle(
-                fontSize: 13,
-                color: ThemeConfig.textSecondary,
-                height: 1.45,
+              const SizedBox(height: 8),
+              Text(
+                notice.content,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: ThemeConfig.textSecondary,
+                  height: 1.45,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
