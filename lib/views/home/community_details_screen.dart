@@ -228,6 +228,59 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     }
   }
 
+  Future<void> _archiveCommunity() async {
+    if (_isLeaving) return;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isEnglish ? 'Archive community?' : 'समुदाय आर्काइव करें?'),
+        content: Text(isEnglish
+            ? 'This community will be hidden from all lists and members.'
+            : 'यह समुदाय सभी सूचियों और सदस्यों से छिप जाएगा।'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(isEnglish ? 'No' : 'नहीं'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              isEnglish ? 'Archive' : 'आर्काइव करें',
+              style: const TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _isLeaving) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _isLeaving = true);
+    try {
+      final response = await ApiClient().dio.patch(
+        '/api/v1/communities/${widget.communityId}/archive',
+      );
+      if (!mounted) return;
+      if (response.data?['is_archived'] != true) {
+        throw StateError('Community archive request failed');
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(isEnglish ? 'Community archived.' : 'समुदाय आर्काइव कर दिया गया।'),
+        ),
+      );
+      navigator.pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(context, error))),
+      );
+      setState(() => _isLeaving = false);
+    }
+  }
+
   String? _detailsErrorMessage(bool isEnglish) {
     final error = _detailsError;
     if (error == null) return null;
@@ -286,6 +339,11 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final isMember = roleInCommunity != null && roleStr != 'pending';
     final isPending = roleStr == 'pending';
     final isCommunityAdmin = roleStr == 'admin' || roleStr == 'manager';
+    final currentUser = context.read<AuthProvider>().currentUserModel;
+    final canArchive = currentUser != null &&
+        (currentUser.id == _community['creator_id'] ||
+            currentUser.role == 'admin' ||
+            currentUser.role == 'superadmin');
 
     // Calculate years old
     int yearsOld = 1;
@@ -314,7 +372,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         actions: [
           if (roleInCommunity != null)
             _buildRoleBadge(roleInCommunity, isEnglish),
-          if (roleInCommunity != null)
+          if (roleInCommunity != null || canArchive)
             PopupMenuButton<String>(
               enabled: !_isLeaving,
               icon: _isLeaving
@@ -326,9 +384,19 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                   : const Icon(Icons.more_vert, color: ThemeConfig.textPrimary),
               onSelected: (value) {
                 if (value == 'leave') _leaveCommunity(isPending);
+                if (value == 'archive') _archiveCommunity();
               },
               itemBuilder: (context) => [
-                PopupMenuItem(
+                if (canArchive)
+                  PopupMenuItem(
+                    value: 'archive',
+                    child: Text(
+                      isEnglish ? 'Archive Community' : 'समुदाय आर्काइव करें',
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  ),
+                if (roleInCommunity != null)
+                  PopupMenuItem(
                   value: 'leave',
                   child: Text(
                     isPending
