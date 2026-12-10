@@ -140,6 +140,9 @@ class _MyAppState extends State<MyApp> {
         target = complaintId == null
             ? const ComplaintsScreen()
             : ComplaintDetailScreen(complaintId: complaintId);
+      case 'honour_status':
+        // My honours list lives in MyApplicationsScreen.
+        target = const MyApplicationsScreen();
       case 'business_approved' || 'business_rejected':
         target = const MyBusinessesScreen();
       case 'event':
