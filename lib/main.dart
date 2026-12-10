@@ -140,7 +140,7 @@ class _MyAppState extends State<MyApp> {
         target = complaintId == null
             ? const ComplaintsScreen()
             : ComplaintDetailScreen(complaintId: complaintId);
-      case 'business_rejected':
+      case 'business_approved' || 'business_rejected':
         target = const MyBusinessesScreen();
       case 'event':
         // EventDetailsScreen needs a full EventModel; open the list.
