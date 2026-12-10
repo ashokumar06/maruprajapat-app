@@ -25,6 +25,11 @@ import 'views/home/notices_screen.dart';
 import 'views/home/schemes_screen.dart';
 import 'views/news/post_detail_screen.dart';
 import 'views/profile/my_applications_screen.dart';
+import 'views/profile/my_businesses_screen.dart';
+import 'views/blood/blood_requests_screen.dart';
+import 'views/forms/forms_screen.dart';
+import 'views/home/complaints_screen.dart';
+import 'views/home/complaint_detail_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -116,6 +121,24 @@ class _MyAppState extends State<MyApp> {
       case 'scholarship':
         final id = int.tryParse('${data['scholarship_id'] ?? data['id'] ?? ''}');
         target = SchemesScreen(focusScholarshipId: id);
+      case 'membership_status':
+        target = const MyApplicationsScreen();
+      case 'blood_request':
+        target = const BloodRequestsScreen();
+      case 'post':
+        final postId = int.tryParse('${data['post_id'] ?? data['id'] ?? ''}');
+        if (postId != null) target = PostDetailScreen(postId: postId);
+      case 'form':
+        // FormDetailScreen needs a title the payload lacks; open the list.
+        target = const FormsScreen();
+      case 'complaint_status':
+        final complaintId =
+            int.tryParse('${data['complaint_id'] ?? data['id'] ?? ''}');
+        target = complaintId == null
+            ? const ComplaintsScreen()
+            : ComplaintDetailScreen(complaintId: complaintId);
+      case 'business_rejected':
+        target = const MyBusinessesScreen();
     }
     if (target == null) return;
     final screen = target;
