@@ -30,6 +30,9 @@ import 'views/blood/blood_requests_screen.dart';
 import 'views/forms/forms_screen.dart';
 import 'views/home/complaints_screen.dart';
 import 'views/home/complaint_detail_screen.dart';
+import 'views/home/events_screen.dart';
+import 'views/home/community_screen.dart';
+import 'views/home/community_details_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -139,6 +142,22 @@ class _MyAppState extends State<MyApp> {
             : ComplaintDetailScreen(complaintId: complaintId);
       case 'business_rejected':
         target = const MyBusinessesScreen();
+      case 'event':
+        // EventDetailsScreen needs a full EventModel; open the list.
+        target = const EventsScreen();
+      case 'community':
+        final communityId =
+            int.tryParse('${data['community_id'] ?? data['id'] ?? ''}');
+        target = communityId == null
+            ? const CommunityScreen()
+            : CommunityDetailsScreen(communityId: communityId);
+      case 'community_status':
+        final communityId =
+            int.tryParse('${data['community_id'] ?? data['id'] ?? ''}');
+        // Rejected requests remove the membership or community; open the list.
+        target = communityId == null || data['status'] != 'approved'
+            ? const CommunityScreen()
+            : CommunityDetailsScreen(communityId: communityId);
     }
     if (target == null) return;
     final screen = target;
