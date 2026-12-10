@@ -24,6 +24,7 @@ import 'views/home/notice_detail_screen.dart';
 import 'views/home/notices_screen.dart';
 import 'views/home/schemes_screen.dart';
 import 'views/news/post_detail_screen.dart';
+import 'views/profile/content_reports_screen.dart';
 import 'views/profile/my_applications_screen.dart';
 import 'views/profile/my_businesses_screen.dart';
 import 'views/blood/blood_requests_screen.dart';
@@ -161,6 +162,9 @@ class _MyAppState extends State<MyApp> {
         target = communityId == null || data['status'] != 'approved'
             ? const CommunityScreen()
             : CommunityDetailsScreen(communityId: communityId);
+      case 'content_report':
+        // Sent to admins only; backend guards the reports API.
+        target = const ContentReportsScreen();
     }
     if (target == null) return;
     final screen = target;
