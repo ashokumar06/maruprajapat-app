@@ -1,9 +1,118 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme_config.dart';
+import '../../services/api_client.dart';
 
-class NotificationsTab extends StatelessWidget {
+class NotificationItem {
+  final int id;
+  final String title;
+  final String? body;
+  final String? topic;
+  final DateTime? createdAt;
+
+  const NotificationItem({
+    required this.id,
+    required this.title,
+    this.body,
+    this.topic,
+    this.createdAt,
+  });
+
+  factory NotificationItem.fromJson(Map<String, dynamic> json) {
+    return NotificationItem(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: json['title']?.toString() ?? '',
+      body: json['body']?.toString(),
+      topic: json['topic']?.toString(),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')
+          ?.toLocal(),
+    );
+  }
+}
+
+class NotificationsTab extends StatefulWidget {
   const NotificationsTab({super.key});
+
+  @override
+  State<NotificationsTab> createState() => _NotificationsTabState();
+}
+
+class _NotificationsTabState extends State<NotificationsTab> {
+  static const int _pageSize = 20;
+
+  final List<NotificationItem> _items = [];
+  bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  bool _hasError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<List<NotificationItem>> _fetch(int skip) async {
+    final response = await ApiClient().dio.get(
+      '/notifications/',
+      queryParameters: {'skip': skip, 'limit': _pageSize},
+    );
+    final data = response.data;
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((e) => NotificationItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _isLoading = _items.isEmpty;
+      _hasError = false;
+    });
+    try {
+      final page = await _fetch(0);
+      if (!mounted) return;
+      setState(() {
+        _items
+          ..clear()
+          ..addAll(page);
+        _hasMore = page.length == _pageSize;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Notifications load error: $e');
+      if (!mounted) return;
+      setState(() {
+        _hasError = _items.isEmpty;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMore || _isLoading) return;
+    setState(() => _isLoadingMore = true);
+    try {
+      final page = await _fetch(_items.length);
+      if (!mounted) return;
+      setState(() {
+        _items.addAll(page);
+        _hasMore = page.length == _pageSize;
+        _isLoadingMore = false;
+      });
+    } catch (e) {
+      debugPrint('Notifications load more error: $e');
+      if (!mounted) return;
+      setState(() => _isLoadingMore = false);
+    }
+  }
+
+  String _formatDate(DateTime? d) {
+    if (d == null) return '';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,25 +131,141 @@ class NotificationsTab extends StatelessWidget {
         backgroundColor: Colors.white,
         elevation: 0,
       ),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.notifications_none,
-              size: 64,
-              color: ThemeConfig.textHint.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              isEnglish ? 'No notifications yet' : 'अभी कोई सूचना नहीं है',
-              style: const TextStyle(
-                color: ThemeConfig.textSecondary,
-                fontSize: 16,
+      body: _buildBody(isEnglish),
+    );
+  }
+
+  Widget _buildBody(bool isEnglish) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_hasError) {
+      return _buildMessage(
+        icon: Icons.error_outline,
+        text: isEnglish
+            ? 'Could not load notifications'
+            : 'सूचनाएं लोड नहीं हो सकीं',
+        action: TextButton.icon(
+          onPressed: _refresh,
+          icon: const Icon(Icons.refresh),
+          label: Text(isEnglish ? 'Retry' : 'पुनः प्रयास करें'),
+        ),
+      );
+    }
+    if (_items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _refresh,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              height: constraints.maxHeight,
+              child: _buildMessage(
+                icon: Icons.notifications_none,
+                text: isEnglish
+                    ? 'No notifications yet'
+                    : 'अभी कोई सूचना नहीं है',
               ),
             ),
-          ],
+          ),
         ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.metrics.pixels >= n.metrics.maxScrollExtent - 200) {
+            _loadMore();
+          }
+          return false;
+        },
+        child: ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: _items.length + (_isLoadingMore ? 1 : 0),
+          separatorBuilder: (_, _) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            if (index >= _items.length) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final item = _items[index];
+            return ListTile(
+              tileColor: Colors.white,
+              leading: const CircleAvatar(
+                backgroundColor: ThemeConfig.background,
+                child: Icon(
+                  Icons.notifications,
+                  color: ThemeConfig.textSecondary,
+                ),
+              ),
+              title: Text(
+                item.title,
+                style: const TextStyle(
+                  color: ThemeConfig.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (item.body != null && item.body!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        item.body!,
+                        style: const TextStyle(
+                          color: ThemeConfig.textSecondary,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _formatDate(item.createdAt),
+                    style: const TextStyle(
+                      color: ThemeConfig.textHint,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMessage({
+    required IconData icon,
+    required String text,
+    Widget? action,
+  }) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 64,
+            color: ThemeConfig.textHint.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: ThemeConfig.textSecondary,
+              fontSize: 16,
+            ),
+          ),
+          if (action != null) ...[
+            const SizedBox(height: 8),
+            action,
+          ],
+        ],
       ),
     );
   }
