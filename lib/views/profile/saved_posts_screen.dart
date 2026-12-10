@@ -85,7 +85,9 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
   Widget _buildSavedPosts() {
     return Consumer<NewsProvider>(
       builder: (context, newsProvider, child) {
-        final posts = newsProvider.savedPosts;
+        final posts = newsProvider.savedPosts
+            .where((post) => !newsProvider.isBlocked(post.authorId))
+            .toList();
         if (posts.isEmpty) {
           return const Center(
             child: Text(
