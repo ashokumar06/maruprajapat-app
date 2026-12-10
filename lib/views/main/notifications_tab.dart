@@ -45,6 +45,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
   bool _isLoadingMore = false;
   bool _hasMore = true;
   bool _hasError = false;
+  int _generation = 0;
 
   @override
   void initState() {
@@ -66,13 +67,16 @@ class _NotificationsTabState extends State<NotificationsTab> {
   }
 
   Future<void> _refresh() async {
+    final gen = ++_generation;
     setState(() {
       _isLoading = _items.isEmpty;
       _hasError = false;
+      _isLoadingMore = false;
+      _hasMore = true;
     });
     try {
       final page = await _fetch(0);
-      if (!mounted) return;
+      if (!mounted || gen != _generation) return;
       setState(() {
         _items
           ..clear()
@@ -82,7 +86,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
       });
     } catch (e) {
       debugPrint('Notifications load error: $e');
-      if (!mounted) return;
+      if (!mounted || gen != _generation) return;
       setState(() {
         _hasError = _items.isEmpty;
         _isLoading = false;
@@ -92,10 +96,11 @@ class _NotificationsTabState extends State<NotificationsTab> {
 
   Future<void> _loadMore() async {
     if (_isLoadingMore || !_hasMore || _isLoading) return;
+    final gen = _generation;
     setState(() => _isLoadingMore = true);
     try {
       final page = await _fetch(_items.length);
-      if (!mounted) return;
+      if (!mounted || gen != _generation) return;
       setState(() {
         _items.addAll(page);
         _hasMore = page.length == _pageSize;
@@ -103,7 +108,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
       });
     } catch (e) {
       debugPrint('Notifications load more error: $e');
-      if (!mounted) return;
+      if (!mounted || gen != _generation) return;
       setState(() => _isLoadingMore = false);
     }
   }
