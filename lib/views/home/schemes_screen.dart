@@ -11,7 +11,10 @@ import 'add_scholarship_screen.dart';
 import 'scholarship_applications_screen.dart';
 
 class SchemesScreen extends StatefulWidget {
-  const SchemesScreen({super.key});
+  const SchemesScreen({super.key, this.focusScholarshipId});
+
+  /// Scholarship to open in the detail sheet after load (push tap); null opens the list only.
+  final int? focusScholarshipId;
 
   @override
   State<SchemesScreen> createState() => _SchemesScreenState();
@@ -23,8 +26,21 @@ class _SchemesScreenState extends State<SchemesScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(_refreshSchemes());
+      unawaited(_refreshAndFocus());
     });
+  }
+
+  Future<void> _refreshAndFocus() async {
+    await _refreshSchemes();
+    final focusId = widget.focusScholarshipId;
+    if (focusId == null || !mounted) return;
+    final items = context.read<ScholarshipProvider>().scholarships;
+    for (final item in items) {
+      if (item.id == focusId) {
+        await _showDetail(item);
+        return;
+      }
+    }
   }
 
   @override

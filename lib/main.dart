@@ -20,6 +20,8 @@ import 'providers/blood_request_provider.dart';
 import 'providers/temple_provider.dart';
 import 'views/auth/login_screen.dart';
 import 'views/main/main_shell.dart';
+import 'views/home/notices_screen.dart';
+import 'views/home/schemes_screen.dart';
 import 'views/news/post_detail_screen.dart';
 import 'views/profile/my_applications_screen.dart';
 
@@ -99,14 +101,26 @@ class _MyAppState extends State<MyApp> {
   }
 
   void _handlePushTap(RemoteMessage message) {
-    if (message.data['type'] == 'scholarship_status') {
-      // Delay so MaterialApp and Navigator are mounted on cold start
-      Future.delayed(const Duration(milliseconds: 1000), () {
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(builder: (_) => const MyApplicationsScreen()),
-        );
-      });
+    final data = message.data;
+    Widget? target;
+    switch (data['type']) {
+      case 'scholarship_status':
+        target = const MyApplicationsScreen();
+      case 'notice':
+        // Notices have no detail screen; the list shows full content.
+        target = const NoticesScreen();
+      case 'scholarship':
+        final id = int.tryParse('${data['scholarship_id'] ?? data['id'] ?? ''}');
+        target = SchemesScreen(focusScholarshipId: id);
     }
+    if (target == null) return;
+    final screen = target;
+    // Delay so MaterialApp and Navigator are mounted on cold start
+    Future.delayed(const Duration(milliseconds: 1000), () {
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => screen),
+      );
+    });
   }
 
   void _initDeepLinks() async {
