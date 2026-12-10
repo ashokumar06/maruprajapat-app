@@ -14,6 +14,7 @@ import '../widgets/post_location_link.dart';
 import '../widgets/post_image_fallback.dart';
 import '../widgets/poll_view.dart';
 import 'create_post_screen.dart';
+import 'block_user_action.dart';
 import 'report_content_sheet.dart';
 
 class NewsScreen extends StatefulWidget {
@@ -526,6 +527,11 @@ class _NewsScreenState extends State<NewsScreen> {
                               value: 'report',
                               child: Text('रिपोर्ट करें (Report)'),
                             ),
+                          if (!isAuthor)
+                            const PopupMenuItem(
+                              value: 'block',
+                              child: Text('ब्लॉक करें (Block user)'),
+                            ),
                         ],
                       );
                   },
@@ -828,6 +834,16 @@ class _NewsScreenState extends State<NewsScreen> {
     if (_pendingPostMenuUpdates.contains(post.id)) return;
     if (option == 'report') {
       await showReportContentSheet(context, postId: post.id);
+      return;
+    }
+    if (option == 'block') {
+      final newsProvider = context.read<NewsProvider>();
+      final blocked = await confirmAndBlockUser(
+        context,
+        userId: post.authorId,
+        userName: post.authorName,
+      );
+      if (blocked) newsProvider.removePostsByAuthor(post.authorId);
       return;
     }
     if (option == 'publish' || option == 'delete') {

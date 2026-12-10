@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import '../../config/theme_config.dart';
+import '../../services/api_client.dart';
+import '../../services/api_error.dart';
+
+/// Lists users the current user has blocked, with an Unblock action.
+class BlockedUsersScreen extends StatefulWidget {
+  const BlockedUsersScreen({super.key});
+
+  @override
+  State<BlockedUsersScreen> createState() => _BlockedUsersScreenState();
+}
+
+class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
+  List<Map<String, dynamic>> _users = [];
+  bool _loading = true;
+  String? _error;
+  final Set<int> _pending = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final response = await ApiClient().dio.get('/api/v1/users/blocked');
+      final items = (response.data['items'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _users = items;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = apiErrorText(e);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _unblock(int userId) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _pending.add(userId));
+    try {
+      await ApiClient().dio.delete('/api/v1/users/$userId/block');
+      if (!mounted) return;
+      setState(() => _users.removeWhere((u) => u['id'] == userId));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('उपयोगकर्ता अनब्लॉक कर दिया गया।')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e))));
+    } finally {
+      if (mounted) setState(() => _pending.remove(userId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ThemeConfig.background,
+      appBar: AppBar(title: const Text('ब्लॉक किए गए उपयोगकर्ता')),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_error!, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            TextButton(onPressed: _load, child: const Text('फिर से कोशिश करें')),
+          ],
+        ),
+      );
+    }
+    if (_users.isEmpty) {
+      return const Center(child: Text('आपने किसी को ब्लॉक नहीं किया है।'));
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.separated(
+        itemCount: _users.length,
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final user = _users[index];
+          final id = user['id'] as int;
+          final photo = user['photo'] as String?;
+          return ListTile(
+            leading: CircleAvatar(
+              backgroundImage:
+                  photo != null && photo.isNotEmpty ? NetworkImage(photo) : null,
+              child: photo == null || photo.isEmpty
+                  ? const Icon(Icons.person)
+                  : null,
+            ),
+            title: Text(user['name'] as String? ?? 'अज्ञात'),
+            trailing: TextButton(
+              onPressed: _pending.contains(id) ? null : () => _unblock(id),
+              child: const Text('अनब्लॉक'),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

@@ -205,6 +205,13 @@ class NewsProvider extends ChangeNotifier {
     return updatePost(postId, isDraft: false);
   }
 
+  /// Drops posts by [authorId] from loaded lists after the user blocks them.
+  void removePostsByAuthor(int authorId) {
+    _trendingPosts = _trendingPosts.where((p) => p.authorId != authorId).toList();
+    _savedPosts = _savedPosts.where((p) => p.authorId != authorId).toList();
+    notifyListeners();
+  }
+
   Future<bool> deletePost(int postId) async {
     try {
       final client = ApiClient().dio;

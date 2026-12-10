@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../../providers/auth_provider.dart';
+import 'block_user_action.dart';
 import 'report_content_sheet.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
@@ -213,6 +214,32 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     } finally {
       if (mounted) setState(() => _commentPending = false);
     }
+  }
+
+  Future<void> _onCommentMenu(String value, dynamic item) async {
+    if (value == 'report') {
+      await showReportContentSheet(
+        context,
+        postId: widget.postId,
+        commentId: item['id'] as int,
+      );
+      return;
+    }
+    final authorId = int.tryParse(item['author_id'].toString());
+    if (authorId == null) return;
+    final newsProvider = context.read<NewsProvider>();
+    final blocked = await confirmAndBlockUser(
+      context,
+      userId: authorId,
+      userName: item['author_name'] as String?,
+    );
+    if (!blocked || !mounted) return;
+    setState(() {
+      _comments = _comments
+          .where((c) => int.tryParse(c['author_id'].toString()) != authorId)
+          .toList();
+    });
+    newsProvider.removePostsByAuthor(authorId);
   }
 
   @override
@@ -542,18 +569,24 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               ),
                               trailing: item['id'] is int &&
                                       item['author_id'] != currentUserId
-                                  ? IconButton(
-                                      tooltip: 'रिपोर्ट करें',
+                                  ? PopupMenuButton<String>(
                                       icon: const Icon(
-                                        Icons.flag_outlined,
+                                        Icons.more_vert,
                                         size: 18,
                                         color: ThemeConfig.textHint,
                                       ),
-                                      onPressed: () => showReportContentSheet(
-                                        context,
-                                        postId: widget.postId,
-                                        commentId: item['id'] as int,
-                                      ),
+                                      itemBuilder: (_) => const [
+                                        PopupMenuItem(
+                                          value: 'report',
+                                          child: Text('रिपोर्ट करें (Report)'),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'block',
+                                          child: Text('ब्लॉक करें (Block user)'),
+                                        ),
+                                      ],
+                                      onSelected: (value) =>
+                                          _onCommentMenu(value, item),
                                     )
                                   : null,
                             ),

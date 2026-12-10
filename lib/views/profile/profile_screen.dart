@@ -19,6 +19,7 @@ import 'app_info_screen.dart';
 import 'my_businesses_screen.dart';
 import 'pending_businesses_screen.dart';
 import 'send_notification_screen.dart';
+import 'blocked_users_screen.dart';
 import 'content_reports_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -225,6 +226,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     }),
                     _buildMenuDivider(),
                   ],
+                  _buildMenuItem(Icons.block, 'ब्लॉक किए गए उपयोगकर्ता', () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BlockedUsersScreen()),
+                    );
+                  }),
+                  _buildMenuDivider(),
                   _buildMenuItem(Icons.store_mall_directory_outlined, 'मेरे व्यवसाय', () {
                     Navigator.push(
                       context,
