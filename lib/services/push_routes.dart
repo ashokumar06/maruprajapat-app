@@ -4,6 +4,8 @@ import '../views/home/admin_approvals_screen.dart';
 import '../views/home/notice_detail_screen.dart';
 import '../views/home/notices_screen.dart';
 import '../views/home/schemes_screen.dart';
+import '../views/home/scholarship_applications_screen.dart';
+import '../views/honours/admin_honours_screen.dart';
 import '../views/news/post_detail_screen.dart';
 import '../views/profile/content_reports_screen.dart';
 import '../views/profile/my_applications_screen.dart';
@@ -86,6 +88,16 @@ Widget? routeForPayload(Map<String, dynamic>? data) {
       target = const ComplaintsScreen();
     case 'admin_business':
       target = const PendingBusinessesScreen();
+    case 'admin_scholarship_application':
+      final scholarshipId = int.tryParse('${data['scholarship_id'] ?? ''}');
+      if (scholarshipId != null) {
+        target = ScholarshipApplicationsScreen(
+          scholarshipId: scholarshipId,
+          title: '${data['scholarship_title'] ?? ''}',
+        );
+      }
+    case 'admin_honour':
+      target = const AdminHonoursScreen();
   }
   return target;
 }
