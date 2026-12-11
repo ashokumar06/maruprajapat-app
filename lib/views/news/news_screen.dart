@@ -7,6 +7,7 @@ import '../../providers/news_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/post_model.dart';
 import '../../services/api_client.dart';
+import 'comment_thread.dart';
 import '../../services/api_error.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
@@ -1014,6 +1015,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   bool _commentPending = false;
   int _commentRequestId = 0;
   int? _deletingCommentId;
+  dynamic _replyTo;
   String? _error;
   final _commentController = TextEditingController();
 
@@ -1101,13 +1103,17 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       final dio = ApiClient().dio;
       final response = await dio.post(
         '/api/v1/posts/${widget.post.id}/comments',
-        data: {'content': text},
+        data: {
+          'content': text,
+          if (_replyTo?['id'] is int) 'parent_comment_id': _replyTo['id'],
+        },
       );
 
       if (!mounted) return;
 
       if (response.statusCode == 201) {
         _commentController.clear();
+        setState(() => _replyTo = null);
         _fetchComments();
         widget.onCommentAdded(); // Handled locally now
       }
@@ -1162,7 +1168,9 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       );
       if (!mounted) return;
       setState(() {
-        _comments.removeWhere((c) => c['id'] == commentId);
+        final removed = commentWithReplyIds(_comments, commentId);
+        _comments.removeWhere((c) => removed.contains(c['id']));
+        if (removed.contains(_replyTo?['id'])) _replyTo = null;
       });
       widget.onCommentDeleted?.call();
     } catch (e) {
@@ -1181,6 +1189,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   @override
   Widget build(BuildContext context) {
     final hasHitLimit = _comments.length >= 100;
+    final threaded = threadComments(_comments);
     final currentUser = context.read<AuthProvider>().currentUserModel;
     final canModerate =
         currentUser?.role == 'admin' || currentUser?.role == 'superadmin';
@@ -1240,15 +1249,16 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
             SizedBox(
               height: 250,
               child: ListView.builder(
-                itemCount: _comments.length,
+                itemCount: threaded.length,
                 itemBuilder: (context, index) {
-                  final item = _comments[index];
+                  final item = threaded[index].item;
+                  final depth = threaded[index].depth;
                   final canDelete = canModerate ||
                       (currentUser != null &&
                           item['author_id'] == currentUser.id);
                   final isDeleting = _deletingCommentId == item['id'];
                   return ListTile(
-                    contentPadding: EdgeInsets.zero,
+                    contentPadding: EdgeInsets.only(left: depth * 24.0),
                     enabled: !isDeleting,
                     onLongPress: canDelete && _deletingCommentId == null
                         ? () => _confirmDeleteComment(item)
@@ -1267,12 +1277,32 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                         fontSize: 13,
                       ),
                     ),
-                    subtitle: Text(
-                      item['content'] ?? '',
-                      style: const TextStyle(
-                        color: ThemeConfig.textPrimary,
-                        fontSize: 14,
-                      ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item['content'] ?? '',
+                          style: const TextStyle(
+                            color: ThemeConfig.textPrimary,
+                            fontSize: 14,
+                          ),
+                        ),
+                        if (item['id'] is int && !hasHitLimit)
+                          GestureDetector(
+                            onTap: () => setState(() => _replyTo = item),
+                            child: const Padding(
+                              padding: EdgeInsets.only(top: 4),
+                              child: Text(
+                                'जवाब दें (Reply)',
+                                style: TextStyle(
+                                  color: ThemeConfig.primary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   );
                 },
@@ -1294,6 +1324,11 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               ),
             ),
 
+          if (_replyTo != null)
+            ReplyingToChip(
+              name: (_replyTo['author_name'] ?? 'अज्ञात').toString(),
+              onCancel: () => setState(() => _replyTo = null),
+            ),
           // Comment input
           Row(
             children: [

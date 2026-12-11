@@ -11,6 +11,7 @@ import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../../providers/auth_provider.dart';
 import 'block_user_action.dart';
+import 'comment_thread.dart';
 import 'report_content_sheet.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
@@ -34,6 +35,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   bool _commentsLoadFailed = false;
   int _commentsRequestId = 0;
   bool _commentPending = false;
+  dynamic _replyTo;
+  int? _deletingCommentId;
   final _commentController = TextEditingController();
 
   @override
@@ -205,12 +208,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       final dio = ApiClient().dio;
       final response = await dio.post(
         '/api/v1/posts/${widget.postId}/comments',
-        data: {'content': text},
+        data: {
+          'content': text,
+          if (_replyTo?['id'] is int) 'parent_comment_id': _replyTo['id'],
+        },
       );
       if (!mounted) return;
 
       if (response.statusCode == 201) {
         _commentController.clear();
+        setState(() => _replyTo = null);
         context.read<NewsProvider>().incrementCommentCountLocally(widget.postId);
         context.read<HomeProvider>().incrementCommentCountLocally(widget.postId);
         await _fetchComments();
@@ -228,7 +235,70 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
   }
 
+  Future<void> _deleteComment(dynamic item) async {
+    final commentId = item['id'] as int?;
+    if (commentId == null || _deletingCommentId != null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('टिप्पणी हटाएँ? (Delete comment?)'),
+        content: const Text('यह टिप्पणी हटा दी जाएगी।'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('रद्द करें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              'हटाएँ',
+              style: TextStyle(color: ThemeConfig.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final newsProvider = context.read<NewsProvider>();
+    final homeProvider = context.read<HomeProvider>();
+    setState(() => _deletingCommentId = commentId);
+    try {
+      await ApiClient().dio.delete(
+        '/api/v1/posts/${widget.postId}/comments/$commentId',
+      );
+      if (!mounted) return;
+      setState(() {
+        final removed = commentWithReplyIds(_comments, commentId);
+        _comments =
+            _comments.where((c) => !removed.contains(c['id'])).toList();
+        if (removed.contains(_replyTo?['id'])) _replyTo = null;
+      });
+      newsProvider.decrementCommentCountLocally(widget.postId);
+      homeProvider.decrementCommentCountLocally(widget.postId);
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(apiServerErrorText(e) ?? 'टिप्पणी हटाने में त्रुटि'),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _deletingCommentId = null);
+    }
+  }
+
   Future<void> _onCommentMenu(String value, dynamic item) async {
+    if (value == 'delete') {
+      await _deleteComment(item);
+      return;
+    }
+    if (value == 'reply') {
+      setState(() => _replyTo = item);
+      return;
+    }
     if (value == 'report') {
       await showReportContentSheet(
         context,
@@ -285,7 +355,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
 
     final hasHitLimit = _comments.length >= 100;
-    final currentUserId = context.read<AuthProvider>().currentUserModel?.id;
+    final currentUser = context.read<AuthProvider>().currentUserModel;
+    final currentUserId = currentUser?.id;
+    final canModerate =
+        currentUser?.role == 'admin' || currentUser?.role == 'superadmin';
+    final threaded = threadComments(_comments);
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -553,11 +627,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       ListView.builder(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _comments.length,
+                        itemCount: threaded.length,
                         itemBuilder: (context, index) {
-                          final item = _comments[index];
+                          final item = threaded[index].item;
+                          final isOwn = item['author_id'] == currentUserId;
+                          final canDelete = isOwn || canModerate;
+                          final isDeleting = _deletingCommentId == item['id'];
                           return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
+                            margin: EdgeInsets.only(
+                              bottom: 8,
+                              left: threaded[index].depth * 24.0,
+                            ),
                             color: ThemeConfig.surface,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
@@ -579,23 +659,46 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   fontSize: 13,
                                 ),
                               ),
-                              trailing: item['id'] is int &&
-                                      item['author_id'] != currentUserId
+                              enabled: !isDeleting,
+                              trailing: isDeleting
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : item['id'] is int
                                   ? PopupMenuButton<String>(
                                       icon: const Icon(
                                         Icons.more_vert,
                                         size: 18,
                                         color: ThemeConfig.textHint,
                                       ),
-                                      itemBuilder: (_) => const [
-                                        PopupMenuItem(
-                                          value: 'report',
-                                          child: Text('रिपोर्ट करें (Report)'),
-                                        ),
-                                        PopupMenuItem(
-                                          value: 'block',
-                                          child: Text('ब्लॉक करें (Block user)'),
-                                        ),
+                                      itemBuilder: (_) => [
+                                        if (!hasHitLimit)
+                                          const PopupMenuItem(
+                                            value: 'reply',
+                                            child: Text('जवाब दें (Reply)'),
+                                          ),
+                                        if (canDelete)
+                                          const PopupMenuItem(
+                                            value: 'delete',
+                                            child: Text('हटाएँ (Delete)'),
+                                          ),
+                                        if (!isOwn) ...const [
+                                          PopupMenuItem(
+                                            value: 'report',
+                                            child:
+                                                Text('रिपोर्ट करें (Report)'),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'block',
+                                            child: Text(
+                                              'ब्लॉक करें (Block user)',
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                       onSelected: (value) =>
                                           _onCommentMenu(value, item),
@@ -638,6 +741,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                      ),
+                    if (_replyTo != null)
+                      ReplyingToChip(
+                        name: (_replyTo['author_name'] ?? 'अज्ञात').toString(),
+                        onCancel: () => setState(() => _replyTo = null),
                       ),
                     Row(
                       children: [
