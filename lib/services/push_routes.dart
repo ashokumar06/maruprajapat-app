@@ -12,6 +12,7 @@ import '../views/profile/my_applications_screen.dart';
 import '../views/profile/my_businesses_screen.dart';
 import '../views/profile/pending_businesses_screen.dart';
 import '../views/blood/blood_requests_screen.dart';
+import '../views/forms/form_detail_screen.dart';
 import '../views/forms/forms_screen.dart';
 import '../views/home/complaints_screen.dart';
 import '../views/home/complaint_detail_screen.dart';
@@ -46,8 +47,12 @@ Widget? routeForPayload(Map<String, dynamic>? data) {
       final postId = int.tryParse('${data['post_id'] ?? data['id'] ?? ''}');
       if (postId != null) target = PostDetailScreen(postId: postId);
     case 'form':
-      // FormDetailScreen needs a title the payload lacks; open the list.
-      target = const FormsScreen();
+      final formId = int.tryParse('${data['form_id'] ?? data['id'] ?? ''}');
+      final title = '${data['title'] ?? ''}'.trim();
+      target = formId == null
+          ? const FormsScreen()
+          : FormDetailScreen(
+              formId: formId, title: title.isEmpty ? 'फॉर्म' : title);
     case 'complaint_status':
       final complaintId =
           int.tryParse('${data['complaint_id'] ?? data['id'] ?? ''}');
