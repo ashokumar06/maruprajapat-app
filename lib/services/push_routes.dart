@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../views/home/admin_approvals_screen.dart';
 import '../views/home/notice_detail_screen.dart';
 import '../views/home/notices_screen.dart';
 import '../views/home/schemes_screen.dart';
@@ -7,6 +8,7 @@ import '../views/news/post_detail_screen.dart';
 import '../views/profile/content_reports_screen.dart';
 import '../views/profile/my_applications_screen.dart';
 import '../views/profile/my_businesses_screen.dart';
+import '../views/profile/pending_businesses_screen.dart';
 import '../views/blood/blood_requests_screen.dart';
 import '../views/forms/forms_screen.dart';
 import '../views/home/complaints_screen.dart';
@@ -76,6 +78,14 @@ Widget? routeForPayload(Map<String, dynamic>? data) {
     case 'content_report':
       // Sent to admins only; backend guards the reports API.
       target = const ContentReportsScreen();
+    // Admin-only queue alerts for new pending work.
+    case 'admin_membership':
+      target = const AdminApprovalsScreen();
+    case 'admin_complaint':
+      // ComplaintsScreen shows all complaints for admins.
+      target = const ComplaintsScreen();
+    case 'admin_business':
+      target = const PendingBusinessesScreen();
   }
   return target;
 }
