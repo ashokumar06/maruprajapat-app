@@ -11,7 +11,10 @@ import '../views/blood/blood_requests_screen.dart';
 import '../views/forms/forms_screen.dart';
 import '../views/home/complaints_screen.dart';
 import '../views/home/complaint_detail_screen.dart';
+import '../models/event_model.dart';
+import '../views/home/event_details_screen.dart';
 import '../views/home/events_screen.dart';
+import 'api_client.dart';
 import '../views/home/community_screen.dart';
 import '../views/home/community_details_screen.dart';
 
@@ -53,8 +56,10 @@ Widget? routeForPayload(Map<String, dynamic>? data) {
     case 'business_approved' || 'business_rejected':
       target = const MyBusinessesScreen();
     case 'event':
-      // EventDetailsScreen needs a full EventModel; open the list.
-      target = const EventsScreen();
+      final eventId = int.tryParse('${data['event_id'] ?? data['id'] ?? ''}');
+      target = eventId == null
+          ? const EventsScreen()
+          : _EventPushLoader(eventId: eventId);
     case 'community':
       final communityId =
           int.tryParse('${data['community_id'] ?? data['id'] ?? ''}');
@@ -73,4 +78,46 @@ Widget? routeForPayload(Map<String, dynamic>? data) {
       target = const ContentReportsScreen();
   }
   return target;
+}
+
+/// Fetches an event by id, then shows its details; falls back to the list.
+class _EventPushLoader extends StatefulWidget {
+  final int eventId;
+  const _EventPushLoader({required this.eventId});
+
+  @override
+  State<_EventPushLoader> createState() => _EventPushLoaderState();
+}
+
+class _EventPushLoaderState extends State<_EventPushLoader> {
+  late final Future<EventModel?> _future = _load();
+
+  Future<EventModel?> _load() async {
+    try {
+      final res = await ApiClient().dio.get('/api/v1/events/${widget.eventId}');
+      final body = res.data;
+      if (body is Map<String, dynamic>) return EventModel.fromJson(body);
+    } catch (_) {
+      // Missing/forbidden event or network error: show the list instead.
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<EventModel?>(
+      future: _future,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final event = snap.data;
+        return event == null
+            ? const EventsScreen()
+            : EventDetailsScreen(event: event);
+      },
+    );
+  }
 }
