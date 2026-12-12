@@ -20,7 +20,9 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
     _tabController = TabController(length: 2, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<HonoursProvider>().fetchAdminDashboard();
+      final provider = context.read<HonoursProvider>();
+      provider.fetchAdminDashboard();
+      provider.fetchPending();
     });
   }
 
@@ -42,7 +44,9 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              context.read<HonoursProvider>().fetchAdminDashboard();
+              final provider = context.read<HonoursProvider>();
+              provider.fetchAdminDashboard();
+              provider.fetchPending();
             },
           ),
         ],
@@ -89,8 +93,8 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
                 child: TabBarView(
                   controller: _tabController,
                   children: [
-                    _buildDashboard(dash['bhamashah']),
-                    _buildDashboard(dash['pratibha']),
+                    _buildDashboard(dash['bhamashah'], provider, true),
+                    _buildDashboard(dash['pratibha'], provider, false),
                   ],
                 ),
               ),
@@ -111,6 +115,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
                 if (!context.mounted) return;
                 final provider = context.read<HonoursProvider>();
                 provider.fetchAdminDashboard();
+                provider.fetchPending();
                 provider.refreshHonours();
               });
             },
@@ -127,8 +132,24 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
     );
   }
 
-  Widget _buildDashboard(Map<String, dynamic> data) {
-    return ListView(
+  Widget _buildDashboard(
+    Map<String, dynamic> data,
+    HonoursProvider provider,
+    bool isBhamashah,
+  ) {
+    final HonourPages<Object> pages = isBhamashah
+        ? provider.pendingBhamashahPages
+        : provider.pendingPratibhaPages;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.metrics.extentAfter < 300) {
+          isBhamashah
+              ? provider.loadMorePending(provider.pendingBhamashahPages)
+              : provider.loadMorePending(provider.pendingPratibhaPages);
+        }
+        return false;
+      },
+      child: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Row(
@@ -147,16 +168,187 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           ],
         ),
         const SizedBox(height: 24),
-        const Text('प्रतिष्ठित प्रतिभाएं / भामाशाह', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary)),
+        const Text('लंबित आवेदन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary)),
         const SizedBox(height: 12),
-        // Placeholder for detailed list
-        const Center(
+        ..._buildPendingList(provider, pages, isBhamashah),
+      ],
+      ),
+    );
+  }
+
+  List<Widget> _buildPendingList(
+    HonoursProvider provider,
+    HonourPages<Object> pages,
+    bool isBhamashah,
+  ) {
+    if (provider.pendingLoading && pages.items.isEmpty) {
+      return const [
+        Center(
           child: Padding(
-            padding: EdgeInsets.all(24.0),
-            child: Text('सभी आवेदनों की विस्तृत सूची यहाँ दिखाई देगी (आगामी अपडेट)।', style: TextStyle(color: ThemeConfig.textSecondary)),
+            padding: EdgeInsets.all(24),
+            child: CircularProgressIndicator(color: ThemeConfig.primary),
           ),
         ),
-      ],
+      ];
+    }
+    if (provider.hasPendingError) {
+      return [
+        Center(
+          child: Column(
+            children: [
+              const Text('आवेदन लोड नहीं हो सके।'),
+              TextButton(
+                onPressed: provider.fetchPending,
+                child: const Text('फिर से कोशिश करें'),
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
+    if (pages.items.isEmpty) {
+      return const [
+        Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('कोई लंबित आवेदन नहीं है।', style: TextStyle(color: ThemeConfig.textSecondary)),
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final item in pages.items) _buildPendingTile(item, isBhamashah),
+      if (pages.loadingMore)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
+        ),
+      if (pages.hasMoreError)
+        TextButton(
+          onPressed: () => isBhamashah
+              ? provider.loadMorePending(provider.pendingBhamashahPages)
+              : provider.loadMorePending(provider.pendingPratibhaPages),
+          child: const Text('और लोड करें'),
+        ),
+    ];
+  }
+
+  Widget _buildPendingTile(Object item, bool isBhamashah) {
+    final (id, name, subtitle, details) = switch (item) {
+      BhamashahModel b => (
+          b.id,
+          b.name,
+          [b.district, if (b.donationAmount != null) '₹${b.donationAmount!.toStringAsFixed(0)}']
+              .whereType<String>()
+              .join(' • '),
+          <String, String?>{
+            'पिता/पति': b.fatherHusbandName,
+            'जन्म तिथि': b.dob,
+            'पता': b.address,
+            'जिला': b.district,
+            'मोबाइल': b.mobileNumber,
+            'ईमेल': b.email,
+            'दान राशि': b.donationAmount?.toStringAsFixed(0),
+            'विवरण': b.details,
+          },
+        ),
+      PratibhaModel p => (
+          p.id,
+          p.name,
+          '${p.category} • ${p.achievement}',
+          <String, String?>{
+            'पिता/पति': p.fatherHusbandName,
+            'जन्म तिथि': p.dob,
+            'श्रेणी': p.category,
+            'उपलब्धि': p.achievement,
+            'वर्ष': p.year,
+            'संस्थान/विभाग': p.instituteDept,
+            'रैंक/स्थान': p.rankPlace,
+            'स्थान': p.location,
+            'जिला': p.district,
+            'मोबाइल': p.mobileNumber,
+            'विवरण': p.details,
+          },
+        ),
+      _ => (0, '', '', <String, String?>{}),
+    };
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: subtitle.isEmpty ? null : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _showReviewSheet(id, name, details, isBhamashah),
+      ),
+    );
+  }
+
+  Future<void> _showReviewSheet(
+    int id,
+    String name,
+    Map<String, String?> details,
+    bool isBhamashah,
+  ) async {
+    final status = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final e in details.entries)
+                      if (e.value != null && e.value!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text('${e.key}: ${e.value}'),
+                        ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(sheetContext, 'rejected'),
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                      child: const Text('अस्वीकार करें'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(sheetContext, 'approved'),
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                      child: const Text('स्वीकार करें'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (status == null || !mounted) return;
+    final error = await context
+        .read<HonoursProvider>()
+        .setHonourStatus(isBhamashah, id, status);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ??
+            (status == 'approved' ? 'आवेदन स्वीकृत किया गया' : 'आवेदन अस्वीकृत किया गया')),
+      ),
     );
   }
 

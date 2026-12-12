@@ -120,7 +120,10 @@ class HonourPages<T> {
   bool _loadingMore = false;
   bool _hasMoreError = false;
 
-  HonourPages(this._path, this._fromJson);
+  /// Optional status filter (honoured by the backend for admins only).
+  final String? _status;
+
+  HonourPages(this._path, this._fromJson, [this._status]);
 
   List<T> get items => _items;
   bool get hasMore => _page < _totalPages;
@@ -135,6 +138,7 @@ class HonourPages<T> {
       '/api/v1/honours/$_path',
       queryParameters: {
         'page': page,
+        'status': ?_status,
         if (category != null && category.isNotEmpty && category != 'सभी')
           'category': category,
       },
@@ -154,6 +158,13 @@ class HonourPages<T> {
 class HonoursProvider with ChangeNotifier {
   final bhamashahPages = HonourPages('bhamashah', BhamashahModel.fromJson);
   final pratibhaPages = HonourPages('pratibha', PratibhaModel.fromJson);
+  final pendingBhamashahPages =
+      HonourPages('bhamashah', BhamashahModel.fromJson, 'pending');
+  final pendingPratibhaPages =
+      HonourPages('pratibha', PratibhaModel.fromJson, 'pending');
+  bool _pendingLoading = false;
+  bool _hasPendingError = false;
+  int _pendingRequest = 0;
   Map<String, dynamic>? _adminDashboard;
   bool _hasAdminDashboardError = false;
   int _adminDashboardRequest = 0;
@@ -168,6 +179,78 @@ class HonoursProvider with ChangeNotifier {
   bool get hasAdminDashboardError => _hasAdminDashboardError;
   bool get isLoading => _isLoading;
   bool get hasLoadError => _hasLoadError;
+
+  bool get pendingLoading => _pendingLoading;
+  bool get hasPendingError => _hasPendingError;
+
+  /// Loads page 1 of pending Bhamashah + Pratibha applications (admin review).
+  Future<void> fetchPending() async {
+    final request = ++_pendingRequest;
+    _pendingLoading = true;
+    _hasPendingError = false;
+    notifyListeners();
+    try {
+      final b = await pendingBhamashahPages._fetch(1);
+      if (request != _pendingRequest) return;
+      final p = await pendingPratibhaPages._fetch(1);
+      if (request != _pendingRequest) return;
+      pendingBhamashahPages
+        .._items = b.items
+        .._page = 1
+        .._totalPages = b.totalPages
+        .._hasMoreError = false;
+      pendingPratibhaPages
+        .._items = p.items
+        .._page = 1
+        .._totalPages = p.totalPages
+        .._hasMoreError = false;
+    } catch (_) {
+      if (request == _pendingRequest) _hasPendingError = true;
+    } finally {
+      if (request == _pendingRequest) {
+        _pendingLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> loadMorePending<T>(HonourPages<T> pages) async {
+    if (_pendingLoading || pages.loadingMore || !pages.hasMore) return;
+    final request = _pendingRequest;
+    final nextPage = pages._page + 1;
+    pages
+      .._loadingMore = true
+      .._hasMoreError = false;
+    notifyListeners();
+    try {
+      final result = await pages._fetch(nextPage);
+      if (request != _pendingRequest) return;
+      pages
+        .._items = [...pages.items, ...result.items]
+        .._page = nextPage
+        .._totalPages = result.totalPages;
+    } catch (_) {
+      if (request == _pendingRequest) pages._hasMoreError = true;
+    } finally {
+      pages._loadingMore = false;
+      if (request == _pendingRequest) notifyListeners();
+    }
+  }
+
+  /// Admin approve/reject; refreshes pending lists, dashboard counts and public lists.
+  Future<String?> setHonourStatus(
+    bool isBhamashah,
+    int id,
+    String status,
+  ) async {
+    final error = isBhamashah
+        ? await updateBhamashah(id, {'status': status})
+        : await updatePratibha(id, {'status': status});
+    if (error == null) {
+      await Future.wait([fetchPending(), fetchAdminDashboard()]);
+    }
+    return error;
+  }
 
   Future<void> refreshHonours() => fetchHonours(category: _category);
 
