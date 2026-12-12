@@ -57,6 +57,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
   bool _saving = false;
 
   String? _filterGroup;
+  String _filterDistrict = '';
   List<BloodDonor> _donors = [];
   bool _loading = false;
   String? _error;
@@ -109,16 +110,20 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
     setState(() {
       _loading = true;
       _error = null;
+      if (page == 1) {
+        _donors = [];
+        _page = 1;
+        _totalPages = 0;
+      }
     });
     try {
-      final district = _filterDistrictCtrl.text.trim();
       final res = await ApiClient().dio.get(
         '/api/v1/blood-donors',
         queryParameters: {
           'page': page,
           'per_page': 20,
           if (_filterGroup != null) 'blood_group': _filterGroup,
-          if (district.isNotEmpty) 'district': district,
+          if (_filterDistrict.isNotEmpty) 'district': _filterDistrict,
         },
       );
       if (token != _token || !mounted) return;
@@ -216,6 +221,11 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
     _fetch(1);
   }
 
+  void _searchDistrict() {
+    _filterDistrict = _filterDistrictCtrl.text.trim();
+    _fetch(1);
+  }
+
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
@@ -255,14 +265,14 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
           TextField(
             controller: _filterDistrictCtrl,
             textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _fetch(1),
+            onSubmitted: (_) => _searchDistrict(),
             decoration: InputDecoration(
               labelText: 'ज़िला से खोजें',
               isDense: true,
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.search),
-                onPressed: () => _fetch(1),
+                onPressed: _searchDistrict,
               ),
             ),
           ),
