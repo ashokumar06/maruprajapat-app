@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
@@ -37,6 +38,24 @@ class BusinessDetailScreen extends StatelessWidget {
     return Uri.parse(u.startsWith('http://') || u.startsWith('https://') ? u : 'https://$u');
   }
 
+  void _share() {
+    const appUrl =
+        'https://play.google.com/store/apps/details?id=com.maruprajapat.app';
+    final b = business;
+    final desc = b.description?.trim() ?? '';
+    final shortDesc =
+        desc.length > 300 ? '${desc.substring(0, 300)}...' : desc;
+    final textToShare = [
+      b.businessName,
+      if (shortDesc.isNotEmpty) shortDesc,
+      if (_has(b.mobile)) 'मोबाइल: ${b.mobile!.trim()}',
+      if (_has(b.address)) 'पता: ${b.address!.trim()}',
+      '',
+      'ऐप डाउनलोड करें: $appUrl',
+    ].join('\n');
+    SharePlus.instance.share(ShareParams(text: textToShare));
+  }
+
   @override
   Widget build(BuildContext context) {
     final b = business;
@@ -46,7 +65,16 @@ class BusinessDetailScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(title: Text(b.businessName)),
+      appBar: AppBar(
+        title: Text(b.businessName),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            tooltip: 'शेयर करें',
+            onPressed: _share,
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme_config.dart';
@@ -61,12 +62,37 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
     }
   }
 
+  void _share(NoticeModel notice) {
+    const appUrl =
+        'https://play.google.com/store/apps/details?id=com.maruprajapat.app';
+    final body = notice.content.trim();
+    final shortBody =
+        body.length > 300 ? '${body.substring(0, 300)}...' : body;
+    final textToShare = [
+      notice.title,
+      if (shortBody.isNotEmpty) shortBody,
+      '',
+      'ऐप डाउनलोड करें: $appUrl',
+    ].join('\n');
+    SharePlus.instance.share(ShareParams(text: textToShare));
+  }
+
   @override
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final notice = _notice;
     return Scaffold(
-      appBar: AppBar(title: Text(isEnglish ? 'Notice' : 'सूचना')),
+      appBar: AppBar(
+        title: Text(isEnglish ? 'Notice' : 'सूचना'),
+        actions: [
+          if (notice != null)
+            IconButton(
+              icon: const Icon(Icons.share_outlined),
+              tooltip: isEnglish ? 'Share' : 'शेयर करें',
+              onPressed: () => _share(notice),
+            ),
+        ],
+      ),
       body: notice == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
