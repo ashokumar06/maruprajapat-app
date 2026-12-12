@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../models/temple_model.dart';
 import '../../providers/auth_provider.dart';
@@ -177,6 +179,16 @@ class _TemplesScreenState extends State<TemplesScreen> {
     );
   }
 
+  Future<void> _open(Uri uri) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } on PlatformException {
+      // No app available to handle this link.
+    }
+    messenger.showSnackBar(const SnackBar(content: Text('लिंक नहीं खुल सका।')));
+  }
+
   Widget _placeholder() => Container(
         width: 64,
         height: 64,
@@ -230,19 +242,30 @@ class _TemplesScreenState extends State<TemplesScreen> {
                     ),
                   ],
                   const SizedBox(height: 2),
-                  Text(location),
+                  InkWell(
+                    onTap: location.trim().isEmpty
+                        ? null
+                        : () => _open(Uri.https('www.google.com', '/maps/search/',
+                            {'api': '1', 'query': location})),
+                    child: Text(location),
+                  ),
                   if (temple.description?.isNotEmpty == true) ...[
                     const SizedBox(height: 6),
                     Text(temple.description!, style: TextStyle(color: Colors.grey.shade700)),
                   ],
                   if (temple.contact?.isNotEmpty == true) ...[
                     const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(Icons.phone, size: 16),
-                        const SizedBox(width: 6),
-                        Flexible(child: Text(temple.contact!)),
-                      ],
+                    InkWell(
+                      onTap: () => _open(Uri(
+                          scheme: 'tel',
+                          path: temple.contact!.replaceAll(RegExp(r'[^0-9+]'), ''))),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.phone, size: 16),
+                          const SizedBox(width: 6),
+                          Flexible(child: Text(temple.contact!)),
+                        ],
+                      ),
                     ),
                   ],
                 ],
