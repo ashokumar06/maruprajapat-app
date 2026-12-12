@@ -21,7 +21,6 @@ import 'community_screen.dart';
 import 'events_screen.dart';
 import 'complaints_screen.dart';
 import 'notices_screen.dart';
-import 'market_screen.dart';
 import 'schemes_screen.dart';
 import 'admin_approvals_screen.dart';
 import 'all_people_screen.dart';
@@ -393,7 +392,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen()));
                               }),
                               _buildActionIcon(Icons.shopping_bag, isEnglish ? 'Market' : 'बाजार', () {
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => const MarketScreen()));
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => const ExploreScreen()));
                               }),
                               _buildActionIcon(Icons.school, isEnglish ? 'Schemes' : 'योजनाएं', () {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => const SchemesScreen()));
@@ -430,7 +429,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen()));
                               }),
                               _buildActionIcon(Icons.shopping_bag, isEnglish ? 'Market' : 'बाजार', () {
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => const MarketScreen()));
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => const ExploreScreen()));
                               }),
                               _buildActionIcon(Icons.school, isEnglish ? 'Schemes' : 'योजनाएं', () {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => const SchemesScreen()));
