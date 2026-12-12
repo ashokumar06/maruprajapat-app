@@ -57,6 +57,13 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
   String? _mineError;
   bool _formOpen = false;
   bool _saving = false;
+  late ({
+    String? group,
+    bool available,
+    String district,
+    String village,
+    String mobile,
+  }) _detailsBeforeEdit;
 
   String? _filterGroup;
   String _filterDistrict = '';
@@ -176,8 +183,34 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
     }
   }
 
+  void _openForm() {
+    setState(() {
+      _detailsBeforeEdit = (
+        group: _myGroup,
+        available: _available,
+        district: _districtCtrl.text,
+        village: _villageCtrl.text,
+        mobile: _mobileCtrl.text,
+      );
+      _formOpen = true;
+    });
+  }
+
+  void _cancelEdit() {
+    setState(() {
+      _myGroup = _detailsBeforeEdit.group;
+      _available = _detailsBeforeEdit.available;
+      _districtCtrl.text = _detailsBeforeEdit.district;
+      _villageCtrl.text = _detailsBeforeEdit.village;
+      _mobileCtrl.text = _detailsBeforeEdit.mobile;
+      _formOpen = false;
+    });
+  }
+
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate() || _myGroup == null) return;
+    if (_saving || !_formKey.currentState!.validate() || _myGroup == null) {
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     try {
@@ -214,6 +247,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
   }
 
   Future<void> _remove() async {
+    if (_saving) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     try {
@@ -421,7 +455,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
                 : 'अपना ब्लड ग्रुप जोड़ें ताकि ज़रूरत में लोग संपर्क कर सकें',
           ),
           trailing: TextButton(
-            onPressed: () => setState(() => _formOpen = true),
+            onPressed: _saving ? null : _openForm,
             child: Text(_registered ? 'बदलें' : 'जुड़ें'),
           ),
         ),
@@ -442,21 +476,24 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
                   for (final g in bloodGroups)
                     DropdownMenuItem(value: g, child: Text(g)),
                 ],
-                onChanged: (v) => setState(() => _myGroup = v),
+                onChanged: _saving ? null : (v) => setState(() => _myGroup = v),
                 validator: (v) => v == null ? 'ब्लड ग्रुप चुनें' : null,
               ),
               TextFormField(
                 controller: _districtCtrl,
+                enabled: !_saving,
                 decoration: const InputDecoration(labelText: 'ज़िला'),
                 validator: (v) =>
                     (v == null || v.trim().length < 2) ? 'ज़िला लिखें' : null,
               ),
               TextFormField(
                 controller: _villageCtrl,
+                enabled: !_saving,
                 decoration: const InputDecoration(labelText: 'गाँव (वैकल्पिक)'),
               ),
               TextFormField(
                 controller: _mobileCtrl,
+                enabled: !_saving,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(labelText: 'मोबाइल'),
                 validator: (v) =>
@@ -468,7 +505,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('अभी रक्तदान के लिए उपलब्ध'),
                 value: _available,
-                onChanged: (v) => setState(() => _available = v),
+                onChanged: _saving ? null : (v) => setState(() => _available = v),
               ),
               Row(
                 children: [
@@ -482,9 +519,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
                     ),
                   const Spacer(),
                   TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => setState(() => _formOpen = false),
+                    onPressed: _saving ? null : _cancelEdit,
                     child: const Text('रद्द करें'),
                   ),
                   ElevatedButton(
