@@ -53,6 +53,8 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
   String? _myGroup;
   bool _available = true;
   bool _registered = false;
+  bool _loadingMine = false;
+  String? _mineError;
   bool _formOpen = false;
   bool _saving = false;
 
@@ -88,20 +90,43 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
   }
 
   Future<void> _loadMine() async {
+    if (_loadingMine) return;
+    setState(() {
+      _loadingMine = true;
+      _mineError = null;
+    });
     try {
-      final res = await ApiClient().dio.get('/api/v1/blood-donors/me');
-      final data = res.data;
-      if (!mounted || res.statusCode != 200 || data is! Map) return;
+      final res = await ApiClient().dio.get(
+        '/api/v1/blood-donors/me',
+        options: Options(
+          validateStatus: (status) => status == 200 || status == 404,
+        ),
+      );
+      if (!mounted || res.statusCode == 404) return;
+
+      final data = res.data as Map;
+      final group = data['blood_group'] as String;
+      final district = data['district'] as String;
+      final village = data['village'] as String?;
+      final mobile = data['mobile'] as String;
+      final available = data['is_available'] as bool;
       setState(() {
         _registered = true;
-        _myGroup = data['blood_group'] as String?;
-        _districtCtrl.text = data['district'] as String? ?? '';
-        _villageCtrl.text = data['village'] as String? ?? '';
-        _mobileCtrl.text = data['mobile'] as String? ?? '';
-        _available = data['is_available'] as bool? ?? true;
+        _myGroup = group;
+        _districtCtrl.text = district;
+        _villageCtrl.text = village ?? '';
+        _mobileCtrl.text = mobile;
+        _available = available;
       });
-    } catch (_) {
-      // 404 = not registered yet; keep prefilled form.
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _mineError = error is DioException
+            ? apiErrorText(error)
+            : 'रक्तदाता प्रोफ़ाइल लोड नहीं हो सकी।';
+      });
+    } finally {
+      if (mounted) setState(() => _loadingMine = false);
     }
   }
 
@@ -365,6 +390,22 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
   }
 
   Widget _buildMyCard() {
+    if (_loadingMine) {
+      return const Card(
+        child: ListTile(title: Text('रक्तदाता प्रोफ़ाइल लोड हो रही है…')),
+      );
+    }
+    if (_mineError != null) {
+      return Card(
+        child: ListTile(
+          title: Text(_mineError!),
+          trailing: TextButton(
+            onPressed: _loadMine,
+            child: const Text('पुनः प्रयास करें'),
+          ),
+        ),
+      );
+    }
     if (!_formOpen) {
       return Card(
         child: ListTile(
