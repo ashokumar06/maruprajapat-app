@@ -43,7 +43,8 @@ class BloodDonorsTab extends StatefulWidget {
   State<BloodDonorsTab> createState() => _BloodDonorsTabState();
 }
 
-class _BloodDonorsTabState extends State<BloodDonorsTab> {
+class _BloodDonorsTabState extends State<BloodDonorsTab>
+    with AutomaticKeepAliveClientMixin<BloodDonorsTab> {
   final _districtCtrl = TextEditingController();
   final _villageCtrl = TextEditingController();
   final _mobileCtrl = TextEditingController();
@@ -286,7 +287,11 @@ class _BloodDonorsTabState extends State<BloodDonorsTab> {
   }
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     return RefreshIndicator(
       onRefresh: () => _fetch(1),
       child: ListView(
