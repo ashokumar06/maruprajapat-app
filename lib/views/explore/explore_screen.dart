@@ -4,6 +4,12 @@ import '../../config/theme_config.dart';
 import '../../providers/explore_provider.dart';
 import '../../models/business_model.dart';
 import 'create_business_screen.dart';
+import 'business_detail_screen.dart';
+import '../home/members_list_screen.dart';
+import '../home/events_screen.dart';
+import '../home/schemes_screen.dart';
+import '../home/temples_screen.dart';
+import '../blood/blood_requests_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -38,6 +44,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (position.pixels >= position.maxScrollExtent - 300) {
       final provider = context.read<ExploreProvider>();
       if (!provider.hasLoadMoreError) provider.loadMore();
+    }
+  }
+
+  void _push(Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
+  void _showAllBusinesses() {
+    _searchController.clear();
+    context.read<ExploreProvider>().fetchBusinesses();
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent.clamp(0, 360).toDouble(),
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
     }
   }
 
@@ -111,14 +133,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
                     children: [
-                      _buildCategoryIcon(Icons.storefront, 'व्यवसाय', Colors.orange.shade800),
-                      _buildCategoryIcon(Icons.people, 'सदस्य', Colors.orange.shade800),
-                      _buildCategoryIcon(Icons.diamond_outlined, 'विवाह', ThemeConfig.error), // Ring-like
-                      _buildCategoryIcon(Icons.event_note, 'कार्यक्रम', Colors.orange.shade800),
-                      _buildCategoryIcon(Icons.bloodtype, 'रक्तदाता', ThemeConfig.error),
-                      _buildCategoryIcon(Icons.school, 'शिक्षा', Colors.blue.shade700),
-                      _buildCategoryIcon(Icons.work, 'नौकरियाँ', Colors.orange.shade800),
-                      _buildCategoryIcon(Icons.account_balance, 'मन्दिर/मठ', Colors.blue.shade700),
+                      _buildCategoryIcon(Icons.storefront, 'व्यवसाय', Colors.orange.shade800, _showAllBusinesses),
+                      _buildCategoryIcon(Icons.people, 'सदस्य', Colors.orange.shade800, () => _push(const MembersListScreen())),
+                      _buildCategoryIcon(Icons.diamond_outlined, 'विवाह', ThemeConfig.error, () { // Ring-like
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('वैवाहिक सेवा जल्द ही उपलब्ध होगी।')),
+                        );
+                      }),
+                      _buildCategoryIcon(Icons.event_note, 'कार्यक्रम', Colors.orange.shade800, () => _push(const EventsScreen())),
+                      _buildCategoryIcon(Icons.bloodtype, 'रक्तदाता', ThemeConfig.error, () => _push(const BloodRequestsScreen())),
+                      _buildCategoryIcon(Icons.school, 'शिक्षा', Colors.blue.shade700, () => _push(const SchemesScreen())),
+                      _buildCategoryIcon(Icons.account_balance, 'मन्दिर/मठ', Colors.blue.shade700, () => _push(const TemplesScreen())),
                     ],
                   ),
                 ),
@@ -223,8 +248,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget _buildCategoryIcon(IconData icon, String label, Color iconColor) {
-    return Container(
+  Widget _buildCategoryIcon(IconData icon, String label, Color iconColor, VoidCallback onTap) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Ink(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -251,11 +281,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
         ],
       ),
+        ),
+      ),
     );
   }
 
   Widget _buildBusinessCard(BusinessModel business, bool isLast) {
-    return Container(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _push(BusinessDetailScreen(business: business)),
+      child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -315,15 +350,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Icon(Icons.star, color: Colors.orange, size: 16),
-                          const SizedBox(width: 4),
-                          const Text('4.6', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                          const SizedBox(width: 4),
-                          const Text('(128)', style: TextStyle(fontSize: 13, color: ThemeConfig.textSecondary)),
-                        ],
-                      ),
+                      if (business.category.isNotEmpty)
+                        Text(
+                          business.category,
+                          style: const TextStyle(fontSize: 13, color: Colors.deepOrange, fontWeight: FontWeight.w600),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                     ],
                   ),
                 ),
@@ -334,6 +367,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           if (!isLast)
             const Divider(height: 1, indent: 88, endIndent: 16, color: ThemeConfig.border),
         ],
+      ),
       ),
     );
   }
