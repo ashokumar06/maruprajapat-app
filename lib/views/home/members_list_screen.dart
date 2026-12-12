@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../models/user_model.dart';
@@ -307,33 +308,7 @@ class _MembersListScreenState extends State<_MembersList> {
                                 if (isVerifiedMember && member.contactNumber.isNotEmpty)
                                   IconButton(
                                     icon: const Icon(Icons.phone, color: ThemeConfig.success),
-                                    onPressed: () {
-                                      final messenger = ScaffoldMessenger.of(context);
-                                      messenger.showSnackBar(
-                                        SnackBar(
-                                          content: Text('संपर्क नंबर: ${member.contactNumber}'),
-                                          action: SnackBarAction(
-                                            label: 'कॉपी करें',
-                                            textColor: Colors.white,
-                                            onPressed: () async {
-                                              var message = 'नंबर कॉपी किया गया।';
-                                              try {
-                                                await Clipboard.setData(
-                                                  ClipboardData(text: member.contactNumber),
-                                                );
-                                              } on PlatformException {
-                                                message = 'नंबर कॉपी नहीं हो सका।';
-                                              }
-                                              if (messenger.mounted) {
-                                                messenger.showSnackBar(
-                                                  SnackBar(content: Text(message)),
-                                                );
-                                              }
-                                            },
-                                          ),
-                                        ),
-                                      );
-                                    },
+                                    onPressed: () => _showContactSheet(context, member.contactNumber),
                                   ),
                               ],
                             ),
@@ -347,4 +322,70 @@ class _MembersListScreenState extends State<_MembersList> {
       ),
     );
   }
+}
+
+Future<void> _showContactSheet(BuildContext context, String phone) {
+  final messenger = ScaffoldMessenger.of(context);
+  var digits = phone.replaceAll(RegExp(r'\D'), '');
+  if (digits.length > 10 && digits.startsWith('91')) digits = digits.substring(2);
+  digits = digits.replaceFirst(RegExp(r'^0+'), '');
+
+  Future<void> open(Uri uri) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      ok = false;
+    }
+    if (!ok && messenger.mounted) {
+      messenger.showSnackBar(const SnackBar(content: Text('ऐप नहीं खुल सका।')));
+    }
+  }
+
+  Future<void> copy() async {
+    var message = 'नंबर कॉपी किया गया।';
+    try {
+      await Clipboard.setData(ClipboardData(text: phone));
+    } on PlatformException {
+      message = 'नंबर कॉपी नहीं हो सका।';
+    }
+    if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  return showModalBottomSheet<void>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(title: Text(phone, style: const TextStyle(fontWeight: FontWeight.bold))),
+          ListTile(
+            leading: const Icon(Icons.call, color: ThemeConfig.success),
+            title: const Text('कॉल करें'),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              open(Uri(scheme: 'tel', path: phone));
+            },
+          ),
+          if (digits.length == 10)
+            ListTile(
+              leading: const Icon(Icons.chat, color: ThemeConfig.success),
+              title: const Text('WhatsApp'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                open(Uri.parse('https://wa.me/91$digits'));
+              },
+            ),
+          ListTile(
+            leading: const Icon(Icons.copy),
+            title: const Text('नंबर कॉपी करें'),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              copy();
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }
