@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/blood_request_model.dart';
 import '../../providers/blood_request_provider.dart';
+import 'blood_donors_tab.dart';
 import 'create_blood_request_screen.dart';
 
 class BloodRequestsScreen extends StatefulWidget {
@@ -13,8 +14,19 @@ class BloodRequestsScreen extends StatefulWidget {
   State<BloodRequestsScreen> createState() => _BloodRequestsScreenState();
 }
 
-class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
+class _BloodRequestsScreenState extends State<BloodRequestsScreen>
+    with SingleTickerProviderStateMixin {
   final Set<int> _closingRequestIds = {};
+  late final TabController _tabs = TabController(length: 2, vsync: this)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -82,13 +94,32 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<BloodRequestProvider>();
     return Scaffold(
-      appBar: AppBar(title: const Text('रक्तदान अनुरोध')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openCreate,
-        icon: const Icon(Icons.add),
-        label: const Text('अनुरोध जोड़ें'),
+      appBar: AppBar(
+        title: const Text('रक्तदान'),
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: const [Tab(text: 'अनुरोध'), Tab(text: 'रक्तदाता')],
+        ),
       ),
-      body: Column(
+      floatingActionButton: _tabs.index == 0
+          ? FloatingActionButton.extended(
+              onPressed: _openCreate,
+              icon: const Icon(Icons.add),
+              label: const Text('अनुरोध जोड़ें'),
+            )
+          : null,
+      body: TabBarView(
+        controller: _tabs,
+        children: [
+          _buildRequestsTab(provider),
+          BloodDonorsTab(onCall: _call),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRequestsTab(BloodRequestProvider provider) {
+    return Column(
         children: [
           SizedBox(
             height: 56,
@@ -118,7 +149,6 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen> {
           ),
           Expanded(child: _buildBody(provider)),
         ],
-      ),
     );
   }
 

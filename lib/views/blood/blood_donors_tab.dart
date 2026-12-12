@@ -1,0 +1,451 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/blood_request_provider.dart' show bloodGroups;
+import '../../services/api_client.dart';
+import '../../services/api_error.dart';
+
+class BloodDonor {
+  final int id;
+  final String? name;
+  final String bloodGroup;
+  final String district;
+  final String? village;
+  final String mobile;
+
+  BloodDonor({
+    required this.id,
+    required this.name,
+    required this.bloodGroup,
+    required this.district,
+    required this.village,
+    required this.mobile,
+  });
+
+  factory BloodDonor.fromJson(Map<String, dynamic> json) => BloodDonor(
+    id: json['id'] as int,
+    name: json['name'] as String?,
+    bloodGroup: json['blood_group'] as String,
+    district: json['district'] as String,
+    village: json['village'] as String?,
+    mobile: json['mobile'] as String,
+  );
+}
+
+/// Donor directory: own opt-in card + list of available donors with Call.
+class BloodDonorsTab extends StatefulWidget {
+  final Future<void> Function(String phone) onCall;
+
+  const BloodDonorsTab({super.key, required this.onCall});
+
+  @override
+  State<BloodDonorsTab> createState() => _BloodDonorsTabState();
+}
+
+class _BloodDonorsTabState extends State<BloodDonorsTab> {
+  final _districtCtrl = TextEditingController();
+  final _villageCtrl = TextEditingController();
+  final _mobileCtrl = TextEditingController();
+  final _filterDistrictCtrl = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  String? _myGroup;
+  bool _available = true;
+  bool _registered = false;
+  bool _formOpen = false;
+  bool _saving = false;
+
+  String? _filterGroup;
+  List<BloodDonor> _donors = [];
+  bool _loading = false;
+  String? _error;
+  int _page = 1;
+  int _totalPages = 0;
+  int _token = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = context.read<AuthProvider>().currentUserModel;
+    if (user != null) {
+      _mobileCtrl.text = user.contactNumber;
+      _districtCtrl.text = user.district;
+      _villageCtrl.text = user.village;
+    }
+    _loadMine();
+    _fetch(1);
+  }
+
+  @override
+  void dispose() {
+    _districtCtrl.dispose();
+    _villageCtrl.dispose();
+    _mobileCtrl.dispose();
+    _filterDistrictCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadMine() async {
+    try {
+      final res = await ApiClient().dio.get('/api/v1/blood-donors/me');
+      final data = res.data;
+      if (!mounted || res.statusCode != 200 || data is! Map) return;
+      setState(() {
+        _registered = true;
+        _myGroup = data['blood_group'] as String?;
+        _districtCtrl.text = data['district'] as String? ?? '';
+        _villageCtrl.text = data['village'] as String? ?? '';
+        _mobileCtrl.text = data['mobile'] as String? ?? '';
+        _available = data['is_available'] as bool? ?? true;
+      });
+    } catch (_) {
+      // 404 = not registered yet; keep prefilled form.
+    }
+  }
+
+  Future<void> _fetch(int page) async {
+    final token = ++_token;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final district = _filterDistrictCtrl.text.trim();
+      final res = await ApiClient().dio.get(
+        '/api/v1/blood-donors',
+        queryParameters: {
+          'page': page,
+          'per_page': 20,
+          if (_filterGroup != null) 'blood_group': _filterGroup,
+          if (district.isNotEmpty) 'district': district,
+        },
+      );
+      if (token != _token || !mounted) return;
+      final data = res.data;
+      if (res.statusCode != 200 || data is! Map || data['success'] != true) {
+        throw const FormatException('Invalid donors response');
+      }
+      final rows = (data['items'] as List)
+          .map((e) => BloodDonor.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+      setState(() {
+        _donors = page == 1 ? rows : [..._donors, ...rows];
+        _page = page;
+        _totalPages = data['total_pages'] as int;
+      });
+    } catch (error) {
+      if (token != _token || !mounted) return;
+      setState(
+        () => _error = error is DioException
+            ? apiErrorText(error)
+            : 'रक्तदाता लोड नहीं हो सके।',
+      );
+    } finally {
+      if (token == _token && mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate() || _myGroup == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    try {
+      await ApiClient().dio.put(
+        '/api/v1/blood-donors/me',
+        data: {
+          'blood_group': _myGroup,
+          'district': _districtCtrl.text.trim(),
+          'village': _villageCtrl.text.trim(),
+          'mobile': _mobileCtrl.text.trim(),
+          'is_available': _available,
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _registered = true;
+        _formOpen = false;
+      });
+      messenger.showSnackBar(
+        const SnackBar(content: Text('रक्तदाता जानकारी सहेजी गई।')),
+      );
+      await _fetch(1);
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            error is DioException ? apiErrorText(error) : 'सहेजा नहीं जा सका।',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _remove() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    try {
+      await ApiClient().dio.delete('/api/v1/blood-donors/me');
+      if (!mounted) return;
+      setState(() {
+        _registered = false;
+        _formOpen = false;
+        _myGroup = null;
+      });
+      messenger.showSnackBar(
+        const SnackBar(content: Text('आप रक्तदाता सूची से हटा दिए गए।')),
+      );
+      await _fetch(1);
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            error is DioException ? apiErrorText(error) : 'हटाया नहीं जा सका।',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _setFilterGroup(String? g) {
+    _filterGroup = g;
+    _fetch(1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: () => _fetch(1),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+        children: [
+          _buildMyCard(),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: const Text('सभी'),
+                    selected: _filterGroup == null,
+                    onSelected: (_) => _setFilterGroup(null),
+                  ),
+                ),
+                for (final g in bloodGroups)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(g),
+                      selected: _filterGroup == g,
+                      onSelected: (_) => _setFilterGroup(g),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _filterDistrictCtrl,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _fetch(1),
+            decoration: InputDecoration(
+              labelText: 'ज़िला से खोजें',
+              isDense: true,
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.search),
+                onPressed: () => _fetch(1),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ..._buildList(),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildList() {
+    if (_donors.isEmpty) {
+      if (_loading) {
+        return const [
+          Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ];
+      }
+      if (_error != null) {
+        return [
+          Center(child: Text(_error!)),
+          Center(
+            child: TextButton(
+              onPressed: () => _fetch(1),
+              child: const Text('पुनः प्रयास करें'),
+            ),
+          ),
+        ];
+      }
+      return const [
+        Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(child: Text('कोई रक्तदाता नहीं मिला।')),
+        ),
+      ];
+    }
+    return [
+      for (final d in _donors)
+        Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Colors.red.shade50,
+              child: Text(
+                d.bloodGroup,
+                style: TextStyle(
+                  color: Colors.red.shade700,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            title: Text(
+              (d.name == null || d.name!.isEmpty) ? 'रक्तदाता' : d.name!,
+            ),
+            subtitle: Text(
+              [
+                if (d.village != null && d.village!.isNotEmpty) d.village!,
+                d.district,
+              ].join(', '),
+            ),
+            trailing: IconButton(
+              icon: const Icon(Icons.phone, color: Colors.green),
+              tooltip: 'कॉल करें',
+              onPressed: () => widget.onCall(d.mobile),
+            ),
+          ),
+        ),
+      if (_loading)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else if (_error != null)
+        Center(
+          child: TextButton(
+            onPressed: () => _fetch(_page + 1),
+            child: Text('$_error — पुनः प्रयास करें'),
+          ),
+        )
+      else if (_page < _totalPages)
+        Center(
+          child: TextButton(
+            onPressed: () => _fetch(_page + 1),
+            child: const Text('और देखें'),
+          ),
+        ),
+    ];
+  }
+
+  Widget _buildMyCard() {
+    if (!_formOpen) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.volunteer_activism, color: Colors.red),
+          title: Text(
+            _registered ? 'आप रक्तदाता हैं ($_myGroup)' : 'रक्तदाता बनें',
+          ),
+          subtitle: Text(
+            _registered
+                ? (_available
+                      ? 'उपलब्ध — सूची में दिख रहे हैं'
+                      : 'अभी उपलब्ध नहीं')
+                : 'अपना ब्लड ग्रुप जोड़ें ताकि ज़रूरत में लोग संपर्क कर सकें',
+          ),
+          trailing: TextButton(
+            onPressed: () => setState(() => _formOpen = true),
+            child: Text(_registered ? 'बदलें' : 'जुड़ें'),
+          ),
+        ),
+      );
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: _myGroup,
+                decoration: const InputDecoration(labelText: 'ब्लड ग्रुप'),
+                items: [
+                  for (final g in bloodGroups)
+                    DropdownMenuItem(value: g, child: Text(g)),
+                ],
+                onChanged: (v) => setState(() => _myGroup = v),
+                validator: (v) => v == null ? 'ब्लड ग्रुप चुनें' : null,
+              ),
+              TextFormField(
+                controller: _districtCtrl,
+                decoration: const InputDecoration(labelText: 'ज़िला'),
+                validator: (v) =>
+                    (v == null || v.trim().length < 2) ? 'ज़िला लिखें' : null,
+              ),
+              TextFormField(
+                controller: _villageCtrl,
+                decoration: const InputDecoration(labelText: 'गाँव (वैकल्पिक)'),
+              ),
+              TextFormField(
+                controller: _mobileCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'मोबाइल'),
+                validator: (v) =>
+                    RegExp(r'^\+?[0-9]{10,15}$').hasMatch((v ?? '').trim())
+                    ? null
+                    : 'सही मोबाइल नंबर लिखें',
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('अभी रक्तदान के लिए उपलब्ध'),
+                value: _available,
+                onChanged: (v) => setState(() => _available = v),
+              ),
+              Row(
+                children: [
+                  if (_registered)
+                    TextButton(
+                      onPressed: _saving ? null : _remove,
+                      child: const Text(
+                        'सूची से हटें',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() => _formOpen = false),
+                    child: const Text('रद्द करें'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _saving ? null : _save,
+                    child: const Text('सहेजें'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
