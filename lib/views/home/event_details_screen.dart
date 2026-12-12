@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../models/event_model.dart';
 import '../../services/api_client.dart';
@@ -25,6 +26,17 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   bool _isDeleting = false;
 
   EventModel get event => widget.event;
+
+  Future<void> _openMap(String location) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final uri = Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': location});
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } on PlatformException {
+      // No app available to handle this link.
+    }
+    messenger.showSnackBar(const SnackBar(content: Text('लिंक नहीं खुल सका।')));
+  }
 
   IconData _getEventTypeIcon(String type) {
     switch (type.toLowerCase()) {
@@ -254,18 +266,22 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              if (event.location != null && event.location!.isNotEmpty) ...[
-                Row(
-                  children: [
-                    const Icon(Icons.location_on_outlined, color: ThemeConfig.primary, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        event.location!,
-                        style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
+              if (event.location != null && event.location!.trim().isNotEmpty) ...[
+                InkWell(
+                  onTap: () => _openMap(event.location!.trim()),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.location_on_outlined, color: ThemeConfig.primary, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          event.location!,
+                          style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
+                        ),
                       ),
-                    ),
-                  ],
+                      const Icon(Icons.map_outlined, color: ThemeConfig.primary, size: 18),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
