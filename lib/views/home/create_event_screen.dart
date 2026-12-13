@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -37,6 +38,69 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   void _insertHtmlTag(String startTag, String endTag) {
     insertEditorFormat(_descController, _descFocus, startTag, endTag);
   }
+
+  Future<void> _insertLink() async {
+    final draft = _descController.value;
+    final form = GlobalKey<FormState>();
+    var destination = '';
+    final url = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        void submit() {
+          if (form.currentState!.validate()) {
+            Navigator.pop(ctx, destination);
+          }
+        }
+
+        return AlertDialog(
+          title: const Text('लिंक जोड़ें'),
+          content: Form(
+            key: form,
+            child: TextFormField(
+              autofocus: true,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(hintText: 'https://example.com'),
+              onChanged: (value) => destination = value.trim(),
+              onFieldSubmitted: (_) => submit(),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                final uri = Uri.tryParse(text);
+                if (uri == null ||
+                    (uri.scheme != 'https' && uri.scheme != 'http') ||
+                    uri.host.isEmpty ||
+                    RegExp(r'\s').hasMatch(text)) {
+                  return 'सही http:// या https:// लिंक लिखें';
+                }
+                return null;
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('रद्द करें'),
+            ),
+            TextButton(onPressed: submit, child: const Text('जोड़ें')),
+          ],
+        );
+      },
+    );
+    if (!mounted || url == null) return;
+
+    final selection = draft.selection;
+    final start = selection.isValid ? selection.start : draft.text.length;
+    final end = selection.isValid ? selection.end : start;
+    final escaped = const HtmlEscape(HtmlEscapeMode.element).convert(url);
+    final href = const HtmlEscape(HtmlEscapeMode.attribute).convert(url);
+    final label = start == end ? escaped : draft.text.substring(start, end);
+    final link = '<a href="$href">$label</a>';
+    _descController.value = TextEditingValue(
+      text: draft.text.replaceRange(start, end, link),
+      selection: TextSelection.collapsed(offset: start + link.length),
+    );
+    _descFocus.requestFocus();
+  }
+
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
   
@@ -746,7 +810,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                                     ),
                                     IconButton(
                                       icon: const Icon(Icons.link),
-                                      onPressed: () => _insertHtmlTag('<a href="https://link-here.com">', '</a>'),
+                                      onPressed: _insertLink,
                                       tooltip: 'Link',
                                       iconSize: 20,
                                       splashRadius: 20,
