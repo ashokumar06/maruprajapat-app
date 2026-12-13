@@ -71,9 +71,9 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
   }
 
   String? _lengthValidator(String? v, int min, int max) {
-    final t = v?.trim() ?? '';
-    if (t.length < min) return 'कम से कम $min अक्षर लिखें';
-    if (t.length > max) return 'अधिकतम $max अक्षर';
+    final length = v?.trim().runes.length ?? 0;
+    if (length < min) return 'कम से कम $min अक्षर लिखें';
+    if (length > max) return 'अधिकतम $max अक्षर';
     return null;
   }
 

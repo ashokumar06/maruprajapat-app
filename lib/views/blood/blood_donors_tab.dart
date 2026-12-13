@@ -529,13 +529,19 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 controller: _districtCtrl,
                 enabled: !_saving,
                 decoration: const InputDecoration(labelText: 'ज़िला'),
-                validator: (v) =>
-                    (v == null || v.trim().length < 2) ? 'ज़िला लिखें' : null,
+                validator: (v) {
+                  final length = v?.trim().runes.length ?? 0;
+                  if (length < 2) return 'ज़िला लिखें';
+                  return length > 255 ? 'अधिकतम 255 अक्षर' : null;
+                },
               ),
               TextFormField(
                 controller: _villageCtrl,
                 enabled: !_saving,
                 decoration: const InputDecoration(labelText: 'गाँव (वैकल्पिक)'),
+                validator: (v) => (v?.trim().runes.length ?? 0) > 255
+                    ? 'अधिकतम 255 अक्षर'
+                    : null,
               ),
               TextFormField(
                 controller: _mobileCtrl,
