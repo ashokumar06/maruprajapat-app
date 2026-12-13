@@ -4,6 +4,14 @@ import 'form_validation.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 
+String? _validateFormText(String? value, String name) {
+  final text = value?.trim() ?? '';
+  if (text.isEmpty) return '$name आवश्यक है';
+  // Match API code points, including combining marks in Hindi.
+  if (text.runes.length > 500) return 'अधिकतम 500 अक्षर लिखें';
+  return null;
+}
+
 class _FieldDraft {
   final label = TextEditingController();
   final options = TextEditingController();
@@ -95,9 +103,8 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
                   child: TextFormField(
                     controller: f.label,
                     enabled: !_isSubmitting,
-                    maxLength: 500,
                     decoration: InputDecoration(labelText: 'फ़ील्ड ${index + 1} लेबल'),
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'लेबल आवश्यक है' : null,
+                    validator: (v) => _validateFormText(v, 'लेबल'),
                   ),
                 ),
                 IconButton(
@@ -157,7 +164,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
                 controller: _titleController,
                 enabled: !_isSubmitting,
                 decoration: const InputDecoration(labelText: 'शीर्षक'),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'शीर्षक आवश्यक है' : null,
+                validator: (v) => _validateFormText(v, 'शीर्षक'),
               ),
               const SizedBox(height: 12),
               TextFormField(
