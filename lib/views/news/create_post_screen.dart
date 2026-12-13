@@ -821,7 +821,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               backgroundColor: ThemeConfig.success,
             ),
           );
-          Navigator.pop(context);
+          Navigator.pop(context, !isDraft);
         } else {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(

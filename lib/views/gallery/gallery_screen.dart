@@ -22,6 +22,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   bool _isLoadingMore = false;
   String? _error;
   int _requestId = 0;
+  int _galleryRevision = 0;
 
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
@@ -44,11 +45,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
 
   Future<void> _load({bool refresh = false}) async {
-    if (refresh) {
-      if (_isLoading) return;
-    } else {
-      if (_isLoading || _isLoadingMore || !_hasMore) return;
-    }
+    if (!refresh && (_isLoading || _isLoadingMore || !_hasMore)) return;
     final requestId = ++_requestId;
     final nextPage = refresh ? 1 : _page + 1;
     setState(() {
@@ -122,11 +119,18 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   Future<void> _openCreatePost() async {
-    await Navigator.push(
+    final published = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => const CreatePostScreen()),
+      MaterialPageRoute<bool>(builder: (_) => const CreatePostScreen()),
     );
-    if (mounted) await _load(refresh: true);
+    if (!mounted || published != true) return;
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _isSearching = false;
+      _galleryRevision++;
+    });
+    await _load(refresh: true);
   }
 
   String _caption(PostModel p) {
@@ -247,6 +251,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     return RefreshIndicator(
       onRefresh: () => _load(refresh: true),
       child: CustomScrollView(
+        key: ValueKey(_galleryRevision),
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           if (_error != null)
