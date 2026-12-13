@@ -68,6 +68,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
   bool _isLoadingMore = false;
   bool _hasMore = true;
   bool _hasError = false;
+  bool _moreFailed = false;
   int _generation = 0;
 
   @override
@@ -82,9 +83,9 @@ class _NotificationsTabState extends State<NotificationsTab> {
       queryParameters: {'skip': skip, 'limit': _pageSize},
     );
     final data = response.data;
-    if (data is! List) return const [];
+    if (data is! List) throw const FormatException('Invalid notifications');
     return data
-        .whereType<Map>()
+        .cast<Map>()
         .map((e) => NotificationItem.fromJson(Map<String, dynamic>.from(e)))
         .toList();
   }
@@ -103,6 +104,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
         _items
           ..clear()
           ..addAll(page);
+        _moreFailed = false;
         _nextSkip = page.length;
         _hasMore = page.length == _pageSize;
         _isLoading = false;
@@ -112,7 +114,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
       debugPrint('Notifications load error: $e');
       if (!mounted || gen != _generation) return;
       setState(() {
-        _hasError = _items.isEmpty;
+        _hasError = true;
         _isLoading = false;
       });
     }
@@ -137,7 +139,10 @@ class _NotificationsTabState extends State<NotificationsTab> {
   Future<void> _loadMore() async {
     if (_isLoadingMore || !_hasMore || _isLoading) return;
     final gen = _generation;
-    setState(() => _isLoadingMore = true);
+    setState(() {
+      _moreFailed = false;
+      _isLoadingMore = true;
+    });
     try {
       final page = await _fetch(_nextSkip);
       if (!mounted || gen != _generation) return;
@@ -152,7 +157,10 @@ class _NotificationsTabState extends State<NotificationsTab> {
     } catch (e) {
       debugPrint('Notifications load more error: $e');
       if (!mounted || gen != _generation) return;
-      setState(() => _isLoadingMore = false);
+      setState(() {
+        _moreFailed = true;
+        _isLoadingMore = false;
+      });
     }
   }
 
@@ -179,7 +187,26 @@ class _NotificationsTabState extends State<NotificationsTab> {
         backgroundColor: Colors.white,
         elevation: 0,
       ),
-      body: _buildBody(isEnglish),
+      body: Column(
+        children: [
+          if (_hasError && _items.isNotEmpty)
+            _retryRow(isEnglish, refresh: true),
+          Expanded(child: _buildBody(isEnglish)),
+        ],
+      ),
+    );
+  }
+
+  Widget _retryRow(bool isEnglish, {required bool refresh}) {
+    final message = refresh
+        ? (isEnglish ? 'Could not refresh notifications' : 'सूचनाएं अपडेट नहीं हो सकीं')
+        : (isEnglish ? 'Could not load more notifications' : 'और सूचनाएं लोड नहीं हो सकीं');
+    return Center(
+      child: TextButton.icon(
+        onPressed: refresh ? _refresh : _loadMore,
+        icon: const Icon(Icons.refresh),
+        label: Text("$message. ${isEnglish ? 'Retry' : 'पुनः प्रयास करें'}"),
+      ),
     );
   }
 
@@ -187,7 +214,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
     if (_isLoading && _items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_hasError) {
+    if (_hasError && _items.isEmpty) {
       return _buildMessage(
         icon: Icons.error_outline,
         text: isEnglish
@@ -223,17 +250,18 @@ class _NotificationsTabState extends State<NotificationsTab> {
       onRefresh: _refresh,
       child: NotificationListener<ScrollNotification>(
         onNotification: (n) {
-          if (n.metrics.pixels >= n.metrics.maxScrollExtent - 200) {
+          if (!_moreFailed && n.metrics.pixels >= n.metrics.maxScrollExtent - 200) {
             _loadMore();
           }
           return false;
         },
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: _items.length + (_isLoadingMore ? 1 : 0),
+          itemCount: _items.length + (_isLoadingMore || _moreFailed ? 1 : 0),
           separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (context, index) {
             if (index >= _items.length) {
+              if (_moreFailed) return _retryRow(isEnglish, refresh: false);
               return const Padding(
                 padding: EdgeInsets.all(16),
                 child: Center(child: CircularProgressIndicator()),
