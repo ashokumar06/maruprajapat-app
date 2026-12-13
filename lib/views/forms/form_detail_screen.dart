@@ -380,13 +380,26 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       );
     }
 
+    final question = _labelText(f);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: Text(question, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+        const SizedBox(height: 8),
+        Semantics(label: question, child: _buildInput(f)),
+      ],
+    );
+  }
+
+  Widget _buildInput(_FormField f) {
     if (_isSingleChoice(f)) {
       final selected = _values[f.id] as String?;
       return DropdownButtonFormField<String>(
         initialValue: selected,
         isExpanded: true,
         decoration: InputDecoration(
-          labelText: _labelText(f),
           border: const OutlineInputBorder(),
           suffixIcon: !f.isRequired && selected != null
               ? IconButton(
@@ -410,7 +423,6 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         controller: controller,
         readOnly: true,
         decoration: InputDecoration(
-          labelText: _labelText(f),
           border: const OutlineInputBorder(),
           suffixIcon: !f.isRequired && controller.text.isNotEmpty
               ? IconButton(
@@ -451,7 +463,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       enabled: !_isSubmitting,
       keyboardType: isTextarea ? TextInputType.multiline : keyboard,
       maxLines: isTextarea ? 4 : 1,
-      decoration: InputDecoration(labelText: _labelText(f), border: const OutlineInputBorder()),
+      decoration: const InputDecoration(border: OutlineInputBorder()),
       validator: (v) {
         final text = v?.trim() ?? '';
         if (text.isEmpty) return f.isRequired ? _text('Required', 'यह आवश्यक है') : null;
