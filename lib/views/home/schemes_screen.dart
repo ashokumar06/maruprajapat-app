@@ -10,6 +10,12 @@ import '../../providers/scholarship_provider.dart';
 import 'add_scholarship_screen.dart';
 import 'scholarship_applications_screen.dart';
 
+mixin _SchemeLabels<T extends StatefulWidget> on State<T> {
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+
+  String _label(String english, String hindi) => _isEnglish ? english : hindi;
+}
+
 class SchemesScreen extends StatefulWidget {
   const SchemesScreen({super.key, this.focusScholarshipId});
 
@@ -20,7 +26,7 @@ class SchemesScreen extends StatefulWidget {
   State<SchemesScreen> createState() => _SchemesScreenState();
 }
 
-class _SchemesScreenState extends State<SchemesScreen> {
+class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<SchemesScreen> {
   @override
   void initState() {
     super.initState();
@@ -53,7 +59,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text('समाज योजनाएं (Schemes)', style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+        title: Text(_label('Community schemes', 'समाज योजनाएं'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
@@ -61,7 +67,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
       body: _buildBody(provider, auth.isAuthenticated),
       floatingActionButton: isAdmin
           ? FloatingActionButton(
-              tooltip: 'योजना जोड़ें',
+              tooltip: _label('Add scheme', 'योजना जोड़ें'),
               onPressed: _openAddScholarship,
               child: const Icon(Icons.add),
             )
@@ -100,8 +106,8 @@ class _SchemesScreenState extends State<SchemesScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('योजनाएं लोड नहीं हो सकीं।\nCould not load schemes.', textAlign: TextAlign.center),
-            TextButton(onPressed: _refreshSchemes, child: const Text('फिर से कोशिश करें')),
+            Text(_label('Could not load schemes.', 'योजनाएं लोड नहीं हो सकीं।'), textAlign: TextAlign.center),
+            TextButton(onPressed: _refreshSchemes, child: Text(_label('Retry', 'फिर से कोशिश करें'))),
           ],
         ),
       );
@@ -111,13 +117,13 @@ class _SchemesScreenState extends State<SchemesScreen> {
         onRefresh: _refreshSchemes,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 160),
+          children: [
+            const SizedBox(height: 160),
             Center(
               child: Text(
-                'अभी कोई योजना उपलब्ध नहीं है।\nNo schemes available.',
+                _label('No schemes available.', 'अभी कोई योजना उपलब्ध नहीं है।'),
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: ThemeConfig.textSecondary),
+                style: const TextStyle(fontSize: 15, color: ThemeConfig.textSecondary),
               ),
             ),
           ],
@@ -138,13 +144,13 @@ class _SchemesScreenState extends State<SchemesScreen> {
         itemBuilder: (context, index) {
           if (refreshFailed && index == 0) {
             return _buildRetry(
-              'योजनाएं रीफ़्रेश नहीं हो सकीं।',
+              _label('Could not refresh schemes.', 'योजनाएं रीफ़्रेश नहीं हो सकीं।'),
               _refreshSchemes,
             );
           }
           if (applicationsFailed && index < headerCount) {
             return _buildRetry(
-              'आवेदन की स्थिति लोड नहीं हो सकी।',
+              _label('Could not load application status.', 'आवेदन की स्थिति लोड नहीं हो सकी।'),
               provider.fetchMyApplications,
             );
           }
@@ -152,7 +158,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
           if (itemIndex >= items.length) {
             if (provider.hasLoadMoreError) {
               return _buildRetry(
-                'और योजनाएं लोड नहीं हो सकीं।',
+                _label('Could not load more schemes.', 'और योजनाएं लोड नहीं हो सकीं।'),
                 provider.loadMore,
               );
             }
@@ -163,7 +169,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
                     ? const CircularProgressIndicator()
                     : TextButton(
                         onPressed: provider.isLoading ? null : provider.loadMore,
-                        child: const Text('और देखें'),
+                        child: Text(_label('Show more', 'और देखें')),
                       ),
               ),
             );
@@ -180,7 +186,7 @@ class _SchemesScreenState extends State<SchemesScreen> {
         Text(message, textAlign: TextAlign.center),
         TextButton(
           onPressed: onRetry,
-          child: const Text('फिर से कोशिश करें'),
+          child: Text(_label('Retry', 'फिर से कोशिश करें')),
         ),
       ],
     );
@@ -209,21 +215,21 @@ class _SchemesScreenState extends State<SchemesScreen> {
               ),
               const SizedBox(height: 12),
               if (item.scholarshipType.isNotEmpty) ...[
-                _buildMetaRow('प्रकार:', item.scholarshipType, ThemeConfig.primary),
+                _buildMetaRow(_label('Type:', 'प्रकार:'), item.scholarshipType, ThemeConfig.primary),
                 const SizedBox(height: 6),
               ],
               if (item.eligibility != null && item.eligibility!.isNotEmpty) ...[
-                _buildMetaRow('पात्रता:', item.eligibility!, ThemeConfig.textSecondary),
+                _buildMetaRow(_label('Eligibility:', 'पात्रता:'), item.eligibility!, ThemeConfig.textSecondary),
                 const SizedBox(height: 6),
               ],
-              _buildMetaRow('अंतिम तिथि:', _formatDate(item.applicationDeadline), ThemeConfig.textSecondary),
+              _buildMetaRow(_label('Deadline:', 'अंतिम तिथि:'), _formatDate(item.applicationDeadline), ThemeConfig.textSecondary),
               if (!item.isActive) ...[
                 const SizedBox(height: 8),
-                const Text('बंद', style: TextStyle(fontSize: 12, color: ThemeConfig.error, fontWeight: FontWeight.bold)),
+                Text(_label('Closed', 'बंद'), style: const TextStyle(fontSize: 12, color: ThemeConfig.error, fontWeight: FontWeight.bold)),
               ],
               if (provider.isApplied(item.id)) ...[
                 const SizedBox(height: 8),
-                const Text('आवेदन किया गया', style: TextStyle(fontSize: 12, color: ThemeConfig.success, fontWeight: FontWeight.bold)),
+                Text(_label('Applied', 'आवेदन किया गया'), style: const TextStyle(fontSize: 12, color: ThemeConfig.success, fontWeight: FontWeight.bold)),
               ],
             ],
           ),
@@ -278,7 +284,7 @@ class _ScholarshipDetailSheet extends StatefulWidget {
   State<_ScholarshipDetailSheet> createState() => _ScholarshipDetailSheetState();
 }
 
-class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
+class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _SchemeLabels<_ScholarshipDetailSheet> {
   bool _submitting = false;
   ScholarshipApplyResult? _result;
 
@@ -289,7 +295,7 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
       _submitting = true;
       _result = null;
     });
-    final result = await provider.apply(widget.item.id);
+    final result = await provider.apply(widget.item.id, isEnglish: _isEnglish);
     if (!mounted) return;
     setState(() {
       _submitting = false;
@@ -315,11 +321,11 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
     final messenger = ScaffoldMessenger.of(context);
     final closing = widget.item.isActive;
     setState(() => _submitting = true);
-    final error = await provider.updateScholarship(widget.item.id, {'is_active': !closing});
+    final error = await provider.updateScholarship(widget.item.id, {'is_active': !closing}, isEnglish: _isEnglish);
     if (!mounted) return;
     setState(() => _submitting = false);
     messenger.showSnackBar(SnackBar(
-      content: Text(error ?? (closing ? 'योजना बंद की गई।' : 'योजना फिर से खोली गई।')),
+      content: Text(error ?? (closing ? _label('Scheme closed.', 'योजना बंद की गई।') : _label('Scheme reopened.', 'योजना फिर से खोली गई।'))),
     ));
     if (error == null) navigator.pop(true);
   }
@@ -335,7 +341,7 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
       // Some platforms throw instead of returning false.
     }
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('लिंक नहीं खुल सका')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_label('Could not open link.', 'लिंक नहीं खुल सका'))));
     }
   }
 
@@ -356,12 +362,12 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
             Text(item.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary)),
             const SizedBox(height: 12),
             if (item.scholarshipType.isNotEmpty)
-              _SchemesScreenState._buildMetaRow('प्रकार:', item.scholarshipType, ThemeConfig.primary),
+              _SchemesScreenState._buildMetaRow(_label('Type:', 'प्रकार:'), item.scholarshipType, ThemeConfig.primary),
             const SizedBox(height: 6),
-            _SchemesScreenState._buildMetaRow('अंतिम तिथि:', widget.formattedDeadline, ThemeConfig.textSecondary),
+            _SchemesScreenState._buildMetaRow(_label('Deadline:', 'अंतिम तिथि:'), widget.formattedDeadline, ThemeConfig.textSecondary),
             if (item.eligibility != null && item.eligibility!.isNotEmpty) ...[
               const SizedBox(height: 6),
-              _SchemesScreenState._buildMetaRow('पात्रता:', item.eligibility!, ThemeConfig.textSecondary),
+              _SchemesScreenState._buildMetaRow(_label('Eligibility:', 'पात्रता:'), item.eligibility!, ThemeConfig.textSecondary),
             ],
             if (item.description != null && item.description!.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -374,7 +380,7 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
               OutlinedButton.icon(
                 onPressed: () => _openLink(item.externalLink!),
                 icon: const Icon(Icons.open_in_new),
-                label: const Text('अधिक जानकारी'),
+                label: Text(_label('More information', 'अधिक जानकारी')),
               ),
             ],
             const SizedBox(height: 16),
@@ -391,10 +397,10 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
               const SizedBox(height: 8),
             ],
             if (!item.isActive)
-              const Text(
-                'यह योजना बंद है।',
+              Text(
+                _label('This scheme is closed.', 'यह योजना बंद है।'),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: ThemeConfig.error, fontWeight: FontWeight.bold),
+                style: const TextStyle(color: ThemeConfig.error, fontWeight: FontWeight.bold),
               )
             else
               ElevatedButton(
@@ -405,7 +411,7 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
                 ),
                 child: _submitting
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(applied ? 'आवेदन किया गया' : 'आवेदन करें', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    : Text(applied ? _label('Applied', 'आवेदन किया गया') : _label('Apply', 'आवेदन करें'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             if (isAdmin) ...[
               const SizedBox(height: 8),
@@ -419,24 +425,24 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> {
                           ),
                         )),
                 icon: const Icon(Icons.assignment_outlined),
-                label: const Text('आवेदन देखें'),
+                label: Text(_label('View applications', 'आवेदन देखें')),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _submitting ? null : _edit,
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text('संपादित करें'),
+                label: Text(_label('Edit', 'संपादित करें')),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _submitting ? null : _toggleActive,
                 icon: Icon(item.isActive ? Icons.lock_outline : Icons.lock_open),
-                label: Text(item.isActive ? 'योजना बंद करें' : 'फिर से खोलें'),
+                label: Text(item.isActive ? _label('Close scheme', 'योजना बंद करें') : _label('Reopen', 'फिर से खोलें')),
               ),
             ],
             TextButton(
               onPressed: _submitting ? null : () => Navigator.pop(context),
-              child: const Text('बंद करें'),
+              child: Text(_label('Close', 'बंद करें')),
             ),
           ],
         ),

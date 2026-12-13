@@ -201,7 +201,7 @@ class ScholarshipProvider with ChangeNotifier {
     }
   }
 
-  Future<ScholarshipApplyResult> apply(int id) async {
+  Future<ScholarshipApplyResult> apply(int id, {bool isEnglish = false}) async {
     final sessionGeneration = _sessionGeneration;
     try {
       final res = await ApiClient().dio.post(
@@ -214,7 +214,7 @@ class ScholarshipProvider with ChangeNotifier {
       }
       return ScholarshipApplyResult(
         true,
-        res.data['message']?.toString() ?? 'आवेदन सफलतापूर्वक जमा हो गया',
+        isEnglish ? 'Application submitted.' : res.data['message']?.toString() ?? 'आवेदन सफलतापूर्वक जमा हो गया',
       );
     } on DioException catch (e) {
       final code = e.response?.statusCode;
@@ -225,17 +225,17 @@ class ScholarshipProvider with ChangeNotifier {
           _appliedIds.add(id);
           notifyListeners();
         }
-        return ScholarshipApplyResult(false, detail ?? 'आपने पहले से आवेदन किया है', alreadyApplied: true);
+        return ScholarshipApplyResult(false, isEnglish ? 'You have already applied.' : detail ?? 'आपने पहले से आवेदन किया है', alreadyApplied: true);
       }
       if (code == 400) {
-        return ScholarshipApplyResult(false, detail ?? 'आवेदन की अंतिम तिथि निकल चुकी है');
+        return ScholarshipApplyResult(false, isEnglish ? 'The application deadline has passed.' : detail ?? 'आवेदन की अंतिम तिथि निकल चुकी है');
       }
       if (code == 404) {
-        return ScholarshipApplyResult(false, detail ?? 'छात्रवृत्ति उपलब्ध नहीं है');
+        return ScholarshipApplyResult(false, isEnglish ? 'Scholarship unavailable.' : detail ?? 'छात्रवृत्ति उपलब्ध नहीं है');
       }
-      return const ScholarshipApplyResult(false, 'आवेदन जमा नहीं हो सका। फिर से कोशिश करें।');
+      return ScholarshipApplyResult(false, isEnglish ? 'Could not submit application. Try again.' : 'आवेदन जमा नहीं हो सका। फिर से कोशिश करें।');
     } catch (_) {
-      return const ScholarshipApplyResult(false, 'आवेदन जमा नहीं हो सका। फिर से कोशिश करें।');
+      return ScholarshipApplyResult(false, isEnglish ? 'Could not submit application. Try again.' : 'आवेदन जमा नहीं हो सका। फिर से कोशिश करें।');
     }
   }
 
@@ -272,12 +272,19 @@ class ScholarshipProvider with ChangeNotifier {
 
   /// Admin only (PATCH /scholarships/{id}). Sends only the given fields.
   /// Returns null on success, else an error message.
-  Future<String?> updateScholarship(int id, Map<String, dynamic> changes) async {
-    const failed = 'योजना अपडेट नहीं हो सकी।';
+  Future<String?> updateScholarship(int id, Map<String, dynamic> changes, {bool isEnglish = false}) async {
+    final failed = isEnglish ? 'Could not update scheme.' : 'योजना अपडेट नहीं हो सकी।';
     try {
       final res = await ApiClient().dio.patch('/api/v1/scholarships/$id', data: changes);
       return res.statusCode == 200 ? null : failed;
     } on DioException catch (e) {
+      if (isEnglish) {
+        return switch (e.response?.statusCode) {
+          404 => "Scheme not found.",
+          400 => "The deadline has passed.",
+          _ => failed,
+        };
+      }
       final data = e.response?.data;
       if (data is Map && data['detail'] is String) return data['detail'] as String;
       return failed;
