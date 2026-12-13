@@ -24,8 +24,18 @@ class BhamashahDetailsScreen extends StatefulWidget {
 class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
   bool _isDeleting = false;
 
+  String _text(String en, String hi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+
   void _share() {
-    shareText(context, 'भामाशाह विवरण: ${widget.bhamashah.name} ${widget.bhamashah.district != null ? '- ${widget.bhamashah.district}' : ''}\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!');
+    final details = '${widget.bhamashah.name} ${widget.bhamashah.district != null ? '- ${widget.bhamashah.district}' : ''}'.trimRight();
+    shareText(
+      context,
+      _text(
+        'Bhamashah details: $details\nView this honour in the Maru Prajapat Samaj app!',
+        'भामाशाह विवरण: $details\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!',
+      ),
+    );
   }
 
   void _edit() {
@@ -52,11 +62,11 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('डिलीट करें?'),
-        content: const Text('क्या आप वाकई इस भामाशाह को हटाना चाहते हैं?'),
+        title: Text(_text('Delete entry?', 'डिलीट करें?')),
+        content: Text(_text('Delete this Bhamashah entry?', 'क्या आप वाकई इस भामाशाह को हटाना चाहते हैं?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द करें')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('डिलीट', style: TextStyle(color: Colors.red))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_text('Cancel', 'रद्द करें'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_text('Delete', 'डिलीट'), style: const TextStyle(color: Colors.red))),
         ],
       ),
     );
@@ -70,13 +80,13 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
     if (error != null) {
       setState(() => _isDeleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
+        SnackBar(content: Text(_text('Could not delete this entry. Please try again.', error))),
       );
       return;
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('भामाशाह हटा दिया गया')),
+      SnackBar(content: Text(_text('Bhamashah entry deleted', 'भामाशाह हटा दिया गया'))),
     );
     widget.onRefresh();
     Navigator.pop(context);
@@ -88,7 +98,7 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
       backgroundColor: Colors.orange.shade50,
       appBar: AppBar(
         automaticallyImplyLeading: !_isDeleting,
-        title: const Text('भामाशाह विवरण', style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
+        title: Text(_text('Bhamashah details', 'भामाशाह विवरण'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.orange.shade50,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
@@ -97,13 +107,13 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
             IconButton(
               icon: const Icon(Icons.edit, color: Colors.blue),
               onPressed: _isDeleting ? null : _edit,
-              tooltip: 'एडिट करें',
+              tooltip: _text('Edit', 'एडिट करें'),
             ),
           if (widget.isAdmin)
             IconButton(
               icon: const Icon(Icons.delete, color: Colors.red),
               onPressed: _isDeleting ? null : _delete,
-              tooltip: 'डिलीट करें',
+              tooltip: _text('Delete', 'डिलीट करें'),
             ),
           IconButton(
             icon: const Icon(Icons.share, color: ThemeConfig.textPrimary),
@@ -147,7 +157,7 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
                               color: Colors.green.shade100,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text('योगदान: ₹${widget.bhamashah.donationAmount}', style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold, fontSize: 12)),
+                            child: Text(_text('Contribution: ₹${widget.bhamashah.donationAmount}', 'योगदान: ₹${widget.bhamashah.donationAmount}'), style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold, fontSize: 12)),
                           ),
                       ],
                     ),
@@ -161,13 +171,13 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  _buildGridItem(Icons.location_city_outlined, 'ज़िला', widget.bhamashah.district ?? 'उपलब्ध नहीं'),
+                  _buildGridItem(Icons.location_city_outlined, _text('District', 'ज़िला'), widget.bhamashah.district ?? _text('Unavailable', 'उपलब्ध नहीं')),
                   _buildVerticalDivider(),
-                  _buildGridItem(Icons.phone_outlined, 'मोबाइल', widget.bhamashah.mobileNumber ?? 'उपलब्ध नहीं'),
+                  _buildGridItem(Icons.phone_outlined, _text('Mobile', 'मोबाइल'), widget.bhamashah.mobileNumber ?? _text('Unavailable', 'उपलब्ध नहीं')),
                   _buildVerticalDivider(),
-                  _buildGridItem(Icons.email_outlined, 'ईमेल', (widget.bhamashah.email != null && widget.bhamashah.email!.isNotEmpty) ? widget.bhamashah.email! : 'उपलब्ध नहीं'),
+                  _buildGridItem(Icons.email_outlined, _text('Email', 'ईमेल'), (widget.bhamashah.email != null && widget.bhamashah.email!.isNotEmpty) ? widget.bhamashah.email! : _text('Unavailable', 'उपलब्ध नहीं')),
                   _buildVerticalDivider(),
-                  _buildGridItem(Icons.check_circle_outline, 'स्थिति', widget.bhamashah.status == 'approved' ? 'प्रकाशित' : 'समीक्षा में'),
+                  _buildGridItem(Icons.check_circle_outline, _text('Status', 'स्थिति'), widget.bhamashah.status == 'approved' ? _text('Published', 'प्रकाशित') : _text('Under review', 'समीक्षा में')),
                 ],
               ),
             ),
@@ -180,25 +190,25 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('योगदान विवरण', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  Text(_text('Contribution details', 'योगदान विवरण'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
                   const SizedBox(height: 12),
                   Text(
                     widget.bhamashah.details != null && widget.bhamashah.details!.isNotEmpty
                         ? widget.bhamashah.details!
-                        : '${widget.bhamashah.name} जी ने समाज के विकास में अपना बहुमूल्य योगदान दिया है। समाज उनके इस सहयोग के लिए सदैव आभारी रहेगा।',
+                        : _text('${widget.bhamashah.name} made a valuable contribution to our community. We are grateful for their support.', '${widget.bhamashah.name} जी ने समाज के विकास में अपना बहुमूल्य योगदान दिया है। समाज उनके इस सहयोग के लिए सदैव आभारी रहेगा।'),
                     style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary, height: 1.5),
                   ),
                   
                   if (widget.bhamashah.dob != null && widget.bhamashah.dob!.isNotEmpty || widget.bhamashah.address != null && widget.bhamashah.address!.isNotEmpty) ...[
                     const Divider(height: 48, thickness: 1, color: ThemeConfig.border),
-                    const Text('व्यक्तिगत जानकारी', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    Text(_text('Personal information', 'व्यक्तिगत जानकारी'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
                     const SizedBox(height: 12),
                     if (widget.bhamashah.dob != null && widget.bhamashah.dob!.isNotEmpty)
                       Row(
                         children: [
                           const Icon(Icons.cake_outlined, size: 16, color: ThemeConfig.textSecondary),
                           const SizedBox(width: 8),
-                          Text('जन्म तिथि: ${widget.bhamashah.dob}', style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary)),
+                          Text(_text('Date of birth: ${widget.bhamashah.dob}', 'जन्म तिथि: ${widget.bhamashah.dob}'), style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary)),
                         ],
                       ),
                     const SizedBox(height: 8),
@@ -208,7 +218,7 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
                         children: [
                           const Icon(Icons.home_outlined, size: 16, color: ThemeConfig.textSecondary),
                           const SizedBox(width: 8),
-                          Expanded(child: Text('पता: ${widget.bhamashah.address}', style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary))),
+                          Expanded(child: Text(_text('Address: ${widget.bhamashah.address}', 'पता: ${widget.bhamashah.address}'), style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary))),
                         ],
                       ),
                   ],

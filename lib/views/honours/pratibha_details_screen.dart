@@ -24,8 +24,18 @@ class PratibhaDetailsScreen extends StatefulWidget {
 class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
   bool _isDeleting = false;
 
+  String _text(String en, String hi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+
   void _share() {
-    shareText(context, 'प्रतिभा विवरण: ${widget.pratibha.name} - ${widget.pratibha.achievement}\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!');
+    final details = '${widget.pratibha.name} - ${widget.pratibha.achievement}'.trimRight();
+    shareText(
+      context,
+      _text(
+        'Pratibha details: $details\nView this honour in the Maru Prajapat Samaj app!',
+        'प्रतिभा विवरण: $details\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!',
+      ),
+    );
   }
 
   void _edit() {
@@ -52,11 +62,11 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('डिलीट करें?'),
-        content: const Text('क्या आप वाकई इस प्रतिभा को हटाना चाहते हैं?'),
+        title: Text(_text('Delete entry?', 'डिलीट करें?')),
+        content: Text(_text('Delete this Pratibha entry?', 'क्या आप वाकई इस प्रतिभा को हटाना चाहते हैं?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द करें')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('डिलीट', style: TextStyle(color: Colors.red))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_text('Cancel', 'रद्द करें'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_text('Delete', 'डिलीट'), style: const TextStyle(color: Colors.red))),
         ],
       ),
     );
@@ -70,13 +80,13 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
     if (error != null) {
       setState(() => _isDeleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
+        SnackBar(content: Text(_text('Could not delete this entry. Please try again.', error))),
       );
       return;
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('प्रतिभा हटा दी गई')),
+      SnackBar(content: Text(_text('Pratibha entry deleted', 'प्रतिभा हटा दी गई'))),
     );
     widget.onRefresh();
     Navigator.pop(context);
@@ -88,7 +98,7 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
       backgroundColor: Colors.orange.shade50,
       appBar: AppBar(
         automaticallyImplyLeading: !_isDeleting,
-        title: const Text('प्रतिभा विवरण', style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
+        title: Text(_text('Pratibha details', 'प्रतिभा विवरण'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.orange.shade50,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
@@ -97,13 +107,13 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
             IconButton(
               icon: const Icon(Icons.edit, color: Colors.blue),
               onPressed: _isDeleting ? null : _edit,
-              tooltip: 'एडिट करें',
+              tooltip: _text('Edit', 'एडिट करें'),
             ),
           if (widget.isAdmin)
             IconButton(
               icon: const Icon(Icons.delete, color: Colors.red),
               onPressed: _isDeleting ? null : _delete,
-              tooltip: 'डिलीट करें',
+              tooltip: _text('Delete', 'डिलीट करें'),
             ),
           IconButton(
             icon: const Icon(Icons.share, color: ThemeConfig.textPrimary),
@@ -146,7 +156,7 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
                               color: Colors.orange.shade100,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text('वर्ष: ${widget.pratibha.year}', style: TextStyle(color: Colors.orange.shade800, fontWeight: FontWeight.bold, fontSize: 12)),
+                            child: Text(_text('Year: ${widget.pratibha.year}', 'वर्ष: ${widget.pratibha.year}'), style: TextStyle(color: Colors.orange.shade800, fontWeight: FontWeight.bold, fontSize: 12)),
                           ),
                       ],
                     ),
@@ -160,13 +170,13 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  _buildGridItem(Icons.school_outlined, 'श्रेणी', widget.pratibha.category),
+                  _buildGridItem(Icons.school_outlined, _text('Category', 'श्रेणी'), widget.pratibha.category),
                   _buildVerticalDivider(),
-                  _buildGridItem(Icons.location_on_outlined, 'स्थान', widget.pratibha.location ?? 'उपलब्ध नहीं'),
+                  _buildGridItem(Icons.location_on_outlined, _text('Location', 'स्थान'), widget.pratibha.location ?? _text('Unavailable', 'उपलब्ध नहीं')),
                   _buildVerticalDivider(),
-                  _buildGridItem(Icons.calendar_today_outlined, 'सम्मान वर्ष', widget.pratibha.year ?? 'उपलब्ध नहीं'),
+                  _buildGridItem(Icons.calendar_today_outlined, _text('Honour year', 'सम्मान वर्ष'), widget.pratibha.year ?? _text('Unavailable', 'उपलब्ध नहीं')),
                   _buildVerticalDivider(),
-                  _buildGridItem(Icons.check_circle_outline, 'स्थिति', widget.pratibha.status == 'approved' ? 'प्रकाशित' : 'समीक्षा में'),
+                  _buildGridItem(Icons.check_circle_outline, _text('Status', 'स्थिति'), widget.pratibha.status == 'approved' ? _text('Published', 'प्रकाशित') : _text('Under review', 'समीक्षा में')),
                 ],
               ),
             ),
@@ -179,33 +189,33 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('उपलब्धि विवरण', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  Text(_text('Achievement details', 'उपलब्धि विवरण'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
                   const SizedBox(height: 12),
                   Text(
                     widget.pratibha.details != null && widget.pratibha.details!.isNotEmpty
                         ? widget.pratibha.details!
-                        : '${widget.pratibha.name} ने ${widget.pratibha.achievement} में सफलता प्राप्त की और समाज का गौरव बढ़ाया।',
+                        : _text('${widget.pratibha.name} made our community proud with this achievement: ${widget.pratibha.achievement}.', '${widget.pratibha.name} ने ${widget.pratibha.achievement} में सफलता प्राप्त की और समाज का गौरव बढ़ाया।'),
                     style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary, height: 1.5),
                   ),
                   
                   const Divider(height: 48, thickness: 1, color: ThemeConfig.border),
                   
-                  const Text('प्रेरणा', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  Text(_text('Inspiration', 'प्रेरणा'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
                   const SizedBox(height: 12),
-                  const Text(
-                    'इनकी मेहनत, लगन और समर्पण से समाज के युवाओं को प्रेरणा मिलती है।',
+                  Text(
+                    _text('Their hard work and dedication inspire young people in our community.', 'इनकी मेहनत, लगन और समर्पण से समाज के युवाओं को प्रेरणा मिलती है।'),
                     style: TextStyle(fontSize: 14, color: ThemeConfig.textSecondary, height: 1.5),
                   ),
                   
                   if (widget.pratibha.dob != null && widget.pratibha.dob!.isNotEmpty) ...[
                     const Divider(height: 48, thickness: 1, color: ThemeConfig.border),
-                    const Text('व्यक्तिगत जानकारी', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    Text(_text('Personal information', 'व्यक्तिगत जानकारी'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         const Icon(Icons.cake_outlined, size: 16, color: ThemeConfig.textSecondary),
                         const SizedBox(width: 8),
-                        Text('जन्म तिथि: ${widget.pratibha.dob}', style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary)),
+                        Text(_text('Date of birth: ${widget.pratibha.dob}', 'जन्म तिथि: ${widget.pratibha.dob}'), style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary)),
                       ],
                     ),
                   ],
