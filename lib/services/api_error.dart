@@ -24,20 +24,25 @@ String? apiServerErrorText(Object error) {
   return null;
 }
 
-/// Context-free Hindi message for providers: no-internet text for
+/// Context-free message (Hindi by default) for providers: no-internet text for
 /// connection/timeout failures, server `detail`/`message` when present,
 /// otherwise a generic retry text.
-String apiErrorText(Object error) {
+String apiErrorText(Object error, {bool isEnglish = false}) {
   if (error is DioException) {
     switch (error.type) {
       case DioExceptionType.connectionError:
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return 'इंटरनेट कनेक्शन नहीं है। कृपया पुनः प्रयास करें।';
+        return isEnglish
+            ? 'No internet connection. Please try again.'
+            : 'इंटरनेट कनेक्शन नहीं है। कृपया पुनः प्रयास करें।';
       default:
         break;
     }
   }
-  return apiServerErrorText(error) ?? 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।';
+  return apiServerErrorText(error) ??
+      (isEnglish
+          ? 'Something went wrong. Please try again.'
+          : 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।');
 }

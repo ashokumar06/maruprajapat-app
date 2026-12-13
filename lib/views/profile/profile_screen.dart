@@ -198,7 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 children: [
                   if (user?.role == 'member' || user?.role == 'admin' || user?.role == 'superadmin') ...[
-                    _buildMenuItem(Icons.edit_document, 'मेरी पोस्ट', () {
+                    _buildMenuItem(Icons.edit_document, MyPostsScreen.title(context), () {
                       Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPostsScreen()));
                     }),
                     _buildMenuDivider(),

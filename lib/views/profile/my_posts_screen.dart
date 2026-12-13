@@ -10,6 +10,11 @@ import '../widgets/post_image_fallback.dart';
 class MyPostsScreen extends StatefulWidget {
   const MyPostsScreen({super.key});
 
+  static String title(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'en'
+          ? 'My Posts'
+          : 'मेरी पोस्ट';
+
   @override
   State<MyPostsScreen> createState() => _MyPostsScreenState();
 }
@@ -57,7 +62,10 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       });
     } catch (error) {
       if (!mounted) return;
-      final message = apiErrorText(error);
+      final message = apiErrorText(
+        error,
+        isEnglish: Localizations.localeOf(context).languageCode == 'en',
+      );
       if (reset) {
         setState(() => _refreshError = message);
       } else if (_posts.isNotEmpty) {
@@ -78,9 +86,9 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'मेरी पोस्ट',
-          style: TextStyle(color: ThemeConfig.textPrimary),
+        title: Text(
+          MyPostsScreen.title(context),
+          style: const TextStyle(color: ThemeConfig.textPrimary),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -91,6 +99,8 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   }
 
   Widget _buildBody() {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final retry = isEnglish ? 'Try again' : 'फिर से कोशिश करें';
     final refreshError = _refreshError;
     if (_posts.isEmpty) {
       if (_isLoading && _page == 0) {
@@ -104,7 +114,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
               Text(refreshError, textAlign: TextAlign.center),
               TextButton(
                 onPressed: () => _load(reset: true),
-                child: const Text('फिर से कोशिश करें'),
+                child: Text(retry),
               ),
             ],
           ),
@@ -112,15 +122,17 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       }
       return RefreshIndicator(
         onRefresh: () => _load(reset: true),
-        child: const CustomScrollView(
-          physics: AlwaysScrollableScrollPhysics(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
                 child: Text(
-                  'आपने अभी तक कोई पोस्ट नहीं की है',
-                  style: TextStyle(color: ThemeConfig.textSecondary),
+                  isEnglish
+                      ? "You haven't posted yet."
+                      : 'आपने अभी तक कोई पोस्ट नहीं की है',
+                  style: const TextStyle(color: ThemeConfig.textSecondary),
                 ),
               ),
             ),
@@ -142,7 +154,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                 Text(refreshError, textAlign: TextAlign.center),
                 TextButton(
                   onPressed: _isLoading ? null : () => _load(reset: true),
-                  child: const Text('फिर से कोशिश करें'),
+                  child: Text(retry),
                 ),
               ],
             );
@@ -156,7 +168,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                     ? const CircularProgressIndicator()
                     : TextButton(
                         onPressed: () => _load(),
-                        child: const Text('और देखें'),
+                        child: Text(isEnglish ? 'Load more' : 'और देखें'),
                       ),
               ),
             );
