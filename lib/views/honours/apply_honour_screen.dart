@@ -43,15 +43,15 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
 
   // Category (Only for Pratibha)
   String _selectedCategory = 'Anya';
-  final List<Map<String, dynamic>> _categories = [
-    {'id': 'Shiksha', 'icon': Icons.school, 'color': Colors.blue, 'label': 'शिक्षा'},
-    {'id': 'Sarkari Seva', 'icon': Icons.account_balance, 'color': Colors.red, 'label': 'सरकारी सेवा'},
-    {'id': 'Pratiyogi Pariksha', 'icon': Icons.military_tech, 'color': Colors.orange, 'label': 'प्रतियोगी परीक्षा'},
-    {'id': 'Khel', 'icon': Icons.emoji_events, 'color': Colors.yellow.shade700, 'label': 'खेल'},
-    {'id': 'Seva', 'icon': Icons.favorite, 'color': Colors.pink, 'label': 'सेवा / समाज'},
-    {'id': 'Kala', 'icon': Icons.palette, 'color': Colors.deepOrange, 'label': 'कला / संस्कृति'},
-    {'id': 'Vyavsay', 'icon': Icons.business_center, 'color': Colors.brown, 'label': 'व्यवसाय'},
-    {'id': 'Anya', 'icon': Icons.more_horiz, 'color': Colors.grey, 'label': 'अन्य'},
+  List<Map<String, dynamic>> get _categories => [
+    {'id': 'Shiksha', 'icon': Icons.school, 'color': Colors.blue, 'label': label('शिक्षा', 'Education')},
+    {'id': 'Sarkari Seva', 'icon': Icons.account_balance, 'color': Colors.red, 'label': label('सरकारी सेवा', 'Government service')},
+    {'id': 'Pratiyogi Pariksha', 'icon': Icons.military_tech, 'color': Colors.orange, 'label': label('प्रतियोगी परीक्षा', 'Competitive exams')},
+    {'id': 'Khel', 'icon': Icons.emoji_events, 'color': Colors.yellow.shade700, 'label': label('खेल', 'Sports')},
+    {'id': 'Seva', 'icon': Icons.favorite, 'color': Colors.pink, 'label': label('सेवा / समाज', 'Community service')},
+    {'id': 'Kala', 'icon': Icons.palette, 'color': Colors.deepOrange, 'label': label('कला / संस्कृति', 'Arts and culture')},
+    {'id': 'Vyavsay', 'icon': Icons.business_center, 'color': Colors.brown, 'label': label('व्यवसाय', 'Business')},
+    {'id': 'Anya', 'icon': Icons.more_horiz, 'color': Colors.grey, 'label': label('अन्य', 'Other')},
   ];
 
   // Info fields
@@ -149,13 +149,13 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         _photoReplacementPending = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('फोटो अपलोड हो गया!')),
+        SnackBar(content: Text(label('फोटो अपलोड हो गया!', 'Photo uploaded.'))),
       );
     } catch (error) {
       if (!mounted) return;
       final message = error is DioException && error.response?.statusCode == 413
-          ? 'फोटो बहुत बड़ी है। छोटी फोटो चुनें।'
-          : 'फोटो अपलोड विफल रहा। फिर से कोशिश करें।';
+          ? label('फोटो बहुत बड़ी है। छोटी फोटो चुनें।', 'Photo too large. Choose a smaller photo.')
+          : label('फोटो अपलोड विफल रहा। फिर से कोशिश करें।', 'Photo upload failed. Try again.');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -330,10 +330,10 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting,
         title: Text(_isEditMode 
-          ? (widget.isBhamashah ? 'भामाशाह अपडेट करें' : 'प्रतिभा अपडेट करें') 
+          ? (widget.isBhamashah ? label('भामाशाह अपडेट करें', 'Update Bhamashah') : label('प्रतिभा अपडेट करें', 'Update Pratibha'))
           : widget.isAdminOrMember 
-            ? (widget.isBhamashah ? 'नए भामाशाह जोड़ें' : 'नई प्रतिभा जोड़ें') 
-            : (widget.isBhamashah ? 'भामाशाह आवेदन' : 'प्रतिभा आवेदन')),
+            ? (widget.isBhamashah ? label('नए भामाशाह जोड़ें', 'Add Bhamashah') : label('नई प्रतिभा जोड़ें', 'Add Pratibha'))
+            : (widget.isBhamashah ? label('भामाशाह आवेदन', 'Bhamashah application') : label('प्रतिभा आवेदन', 'Pratibha application'))),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
@@ -390,7 +390,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                             side: const BorderSide(color: ThemeConfig.border),
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
-                          child: const Text('पीछे जाएं', style: TextStyle(color: ThemeConfig.textPrimary)),
+                          child: Text(label('पीछे जाएं', 'Back'), style: const TextStyle(color: ThemeConfig.textPrimary)),
                         ),
                       ),
                     if (_currentStep > 0) const SizedBox(width: 12),
@@ -403,12 +403,12 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                         ),
                         child: Text(
                           _isSubmitting
-                              ? 'कृपया प्रतीक्षा करें…'
+                              ? label('कृपया प्रतीक्षा करें…', 'Please wait…')
                               : _currentStep == 3
                                   ? (_isEditMode
-                                      ? 'बदलाव सहेजें'
-                                      : widget.isAdminOrMember ? 'प्रकाशित करें' : 'जमा करें')
-                                  : 'आगे बढ़ें',
+                                      ? label('बदलाव सहेजें', 'Save changes')
+                                      : widget.isAdminOrMember ? label('प्रकाशित करें', 'Publish') : label('जमा करें', 'Submit'))
+                                  : label('आगे बढ़ें', 'Next'),
                           style: const TextStyle(color: Colors.white),
                         ),
                       ),
@@ -419,25 +419,29 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
             },
             steps: [
               Step(
-                title: const Text('जानकारी', style: TextStyle(fontSize: 10)),
+                title: const SizedBox.shrink(),
+                label: Text(label('जानकारी', 'Info'), style: const TextStyle(fontSize: 10)),
                 content: _buildStep1Info(),
                 isActive: _currentStep >= 0,
                 state: _currentStep > 0 ? StepState.complete : StepState.indexed,
               ),
               Step(
-                title: Text(widget.isBhamashah ? 'योगदान' : 'उपलब्धि', style: const TextStyle(fontSize: 10)),
+                title: const SizedBox.shrink(),
+                label: Text(widget.isBhamashah ? label('योगदान', 'Donation') : label('उपलब्धि', 'Merit'), style: const TextStyle(fontSize: 10)),
                 content: widget.isBhamashah ? _buildStep2Donation() : _buildStep2Achievement(),
                 isActive: _currentStep >= 1,
                 state: _currentStep > 1 ? StepState.complete : StepState.indexed,
               ),
               Step(
-                title: const Text('फोटो', style: TextStyle(fontSize: 10)),
+                title: const SizedBox.shrink(),
+                label: Text(label('फोटो', 'Photo'), style: const TextStyle(fontSize: 10)),
                 content: _buildStep3Photo(),
                 isActive: _currentStep >= 2,
                 state: _currentStep > 2 ? StepState.complete : StepState.indexed,
               ),
               Step(
-                title: const Text('समीक्षा', style: TextStyle(fontSize: 10)),
+                title: const SizedBox.shrink(),
+                label: Text(label('समीक्षा', 'Review'), style: const TextStyle(fontSize: 10)),
                 content: _buildStep4Review(),
                 isActive: _currentStep >= 3,
               ),
@@ -452,18 +456,19 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
   String? _validateText(String? value, int limit, {String? requiredError}) {
     final text = value ?? '';
     if (requiredError != null && text.trim().isEmpty) return requiredError;
-    if (text.runes.length > limit) return 'अधिकतम $limit अक्षर लिखें';
+    if (text.runes.length > limit) return label('अधिकतम $limit अक्षर लिखें', 'Use at most $limit characters');
     return null;
   }
 
   Widget _buildStep1Info() {
+    final categories = _categories;
     return Form(
       key: _formKey0,
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (!widget.isBhamashah) ...[
-          Text(_isEditMode ? 'श्रेणी चुनें' : 'किस श्रेणी में आवेदन करना चाहते हैं?', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(_isEditMode ? label('श्रेणी चुनें', 'Select category') : label('किस श्रेणी में आवेदन करना चाहते हैं?', 'Which category are you applying for?'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 16),
           GridView.builder(
             shrinkWrap: true,
@@ -474,9 +479,9 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               mainAxisSpacing: 10,
               childAspectRatio: 0.9,
             ),
-            itemCount: _categories.length,
+            itemCount: categories.length,
             itemBuilder: (context, index) {
-              final cat = _categories[index];
+              final cat = categories[index];
               final isSelected = _selectedCategory == cat['id'];
               return GestureDetector(
                 onTap: () => setState(() => _selectedCategory = cat['id']),
@@ -501,18 +506,18 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           const SizedBox(height: 24),
         ],
         
-        Text(widget.isBhamashah ? 'भामाशाह की जानकारी' : 'व्यक्ति की जानकारी', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(widget.isBhamashah ? label('भामाशाह की जानकारी', 'Bhamashah details') : label('व्यक्ति की जानकारी', 'Personal details'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 16),
         TextFormField(
           controller: _nameCtrl,
-          decoration: const InputDecoration(labelText: 'पूर्ण नाम *', border: OutlineInputBorder()),
-          validator: (v) => _validateText(v, 100, requiredError: 'नाम आवश्यक है'),
+          decoration: InputDecoration(labelText: label('पूर्ण नाम *', 'Full name *'), border: const OutlineInputBorder()),
+          validator: (v) => _validateText(v, 100, requiredError: label('नाम आवश्यक है', 'Name is required')),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _fatherNameCtrl,
-          decoration: const InputDecoration(labelText: 'पिता / पति का नाम *', border: OutlineInputBorder()),
-          validator: (v) => _validateText(v, 100, requiredError: 'यह जानकारी आवश्यक है'),
+          decoration: InputDecoration(labelText: label('पिता / पति का नाम *', 'Father’s or husband’s name *'), border: const OutlineInputBorder()),
+          validator: (v) => _validateText(v, 100, requiredError: label('यह जानकारी आवश्यक है', 'This field is required')),
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -536,12 +541,12 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
             }
           },
           decoration: InputDecoration(
-            labelText: 'जन्म तिथि (DD/MM/YYYY)',
+            labelText: label('जन्म तिथि (DD/MM/YYYY)', 'Date of birth (DD/MM/YYYY)'),
             border: const OutlineInputBorder(),
             suffixIcon: _dobCtrl.text.isEmpty
                 ? const Icon(Icons.calendar_today)
                 : IconButton(
-                    tooltip: 'जन्म तिथि हटाएँ',
+                    tooltip: label('जन्म तिथि हटाएँ', 'Clear date of birth'),
                     icon: const Icon(Icons.clear),
                     onPressed: () => setState(_dobCtrl.clear),
                   ),
@@ -550,9 +555,9 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _addressCtrl,
-          decoration: const InputDecoration(labelText: 'पता *', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label('पता *', 'Address *'), border: const OutlineInputBorder()),
           maxLines: 2,
-          validator: (v) => _validateText(v, 200, requiredError: 'पता आवश्यक है'),
+          validator: (v) => _validateText(v, 200, requiredError: label('पता आवश्यक है', 'Address is required')),
         ),
         const SizedBox(height: 16),
         Row(
@@ -560,8 +565,8 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
             Expanded(
               child: TextFormField(
                 controller: _districtCtrl,
-                decoration: const InputDecoration(labelText: 'ज़िला *', border: OutlineInputBorder()),
-                validator: (v) => _validateText(v, 100, requiredError: 'ज़िला आवश्यक है'),
+                decoration: InputDecoration(labelText: label('ज़िला *', 'District *'), border: const OutlineInputBorder()),
+                validator: (v) => _validateText(v, 100, requiredError: label('ज़िला आवश्यक है', 'District is required')),
               ),
             ),
             const SizedBox(width: 12),
@@ -569,7 +574,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               child: TextFormField(
                 controller: _mobileCtrl,
                 validator: (v) => _validateText(v, 20),
-                decoration: const InputDecoration(labelText: 'मोबाइल नंबर', border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: label('मोबाइल नंबर', 'Mobile number'), border: const OutlineInputBorder()),
                 keyboardType: TextInputType.phone,
               ),
             ),
@@ -579,7 +584,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         TextFormField(
           controller: _emailCtrl,
           validator: (v) => _validateText(v, 100),
-          decoration: const InputDecoration(labelText: 'ईमेल (वैकल्पिक)', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label('ईमेल (वैकल्पिक)', 'Email (optional)'), border: const OutlineInputBorder()),
           keyboardType: TextInputType.emailAddress,
         ),
       ],
@@ -592,12 +597,12 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('उपलब्धि विवरण', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(label('उपलब्धि विवरण', 'Achievement details'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 16),
         TextFormField(
           controller: _achievementCtrl,
-          decoration: const InputDecoration(labelText: 'परीक्षा / पद / उपलब्धि का नाम *', hintText: 'जैसे - RAS, REET, राज्य टॉपर आदि', border: OutlineInputBorder()),
-          validator: (v) => _validateText(v, 200, requiredError: 'उपलब्धि आवश्यक है'),
+          decoration: InputDecoration(labelText: label('परीक्षा / पद / उपलब्धि का नाम *', 'Exam, position or achievement *'), hintText: label('जैसे - RAS, REET, राज्य टॉपर आदि', 'e.g. RAS, REET, state topper'), border: const OutlineInputBorder()),
+          validator: (v) => _validateText(v, 200, requiredError: label('उपलब्धि आवश्यक है', 'Achievement is required')),
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -610,7 +615,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               context: context,
               builder: (context) {
                 return AlertDialog(
-                  title: const Text('वर्ष चुनें'),
+                  title: Text(label('वर्ष चुनें', 'Select year')),
                   content: SizedBox(
                     width: 300,
                     height: 300,
@@ -632,33 +637,33 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               },
             );
           },
-          decoration: const InputDecoration(labelText: 'वर्ष *', border: OutlineInputBorder(), suffixIcon: Icon(Icons.calendar_today)),
-          validator: (v) => (v?.trim().isEmpty ?? true) ? 'वर्ष आवश्यक है' : null,
+          decoration: InputDecoration(labelText: label('वर्ष *', 'Year *'), border: const OutlineInputBorder(), suffixIcon: const Icon(Icons.calendar_today)),
+          validator: (v) => (v?.trim().isEmpty ?? true) ? label('वर्ष आवश्यक है', 'Year is required') : null,
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _instituteCtrl,
           validator: (v) => _validateText(v, 150),
-          decoration: const InputDecoration(labelText: 'संस्थान / विभाग', hintText: 'संस्थान / विभाग का नाम', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label('संस्थान / विभाग', 'Institution / department'), hintText: label('संस्थान / विभाग का नाम', 'Name of institution or department'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _rankCtrl,
           validator: (v) => _validateText(v, 100),
-          decoration: const InputDecoration(labelText: 'प्राप्त स्थान / रैंक (यदि लागू हो)', hintText: 'जैसे - AIR 145, राज्य में प्रथम आदि', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label('प्राप्त स्थान / रैंक (यदि लागू हो)', 'Rank (if applicable)'), hintText: label('जैसे - AIR 145, राज्य में प्रथम आदि', 'e.g. AIR 145, first in the state'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _locationCtrl,
           validator: (v) => _validateText(v, 100),
-          decoration: const InputDecoration(labelText: 'स्थल / ज़िला', hintText: 'चुनें', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label('स्थल / ज़िला', 'Location / district'), hintText: label('चुनें', 'Enter location'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _detailsCtrl,
-          decoration: const InputDecoration(labelText: 'विवरण *', hintText: 'संक्षिप्त विवरण लिखें...', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label('विवरण *', 'Description *'), hintText: label('संक्षिप्त विवरण लिखें...', 'Write a short description…'), border: const OutlineInputBorder()),
           maxLines: 4,
-          validator: (v) => (v?.trim().isEmpty ?? true) ? 'विवरण आवश्यक है' : null,
+          validator: (v) => (v?.trim().isEmpty ?? true) ? label('विवरण आवश्यक है', 'Description is required') : null,
         ),
       ],
     ));
@@ -670,21 +675,21 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('योगदान विवरण', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(label('योगदान विवरण', 'Contribution details'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 16),
         TextFormField(
           controller: _donationAmountCtrl,
-          decoration: const InputDecoration(labelText: 'योगदान राशि (₹) *', hintText: 'जैसे - 51000', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label('योगदान राशि (₹) *', 'Amount (₹) *'), hintText: label('जैसे - 51000', 'e.g. 51000'), border: const OutlineInputBorder()),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           validator: (value) {
             final text = value?.trim() ?? '';
-            if (text.isEmpty) return 'राशि आवश्यक है';
+            if (text.isEmpty) return label('राशि आवश्यक है', 'Amount is required');
             if (!RegExp(r'^(?:[0-9]+(?:\.[0-9]{0,2})?|\.[0-9]{1,2})$').hasMatch(text)) {
-              return 'राशि अंकों में लिखें, दशमलव के बाद अधिकतम दो अंक रखें';
+              return label('राशि अंकों में लिखें, दशमलव के बाद अधिकतम दो अंक रखें', 'Enter a number with up to two decimal places');
             }
             final amount = double.parse(text);
             if (amount <= 0 || amount > 99999999.99) {
-              return '₹0.01 से ₹9,99,99,999.99 तक की राशि दर्ज करें';
+              return label('₹0.01 से ₹9,99,99,999.99 तक की राशि दर्ज करें', 'Enter an amount from ₹0.01 to ₹9,99,99,999.99');
             }
             return null;
           },
@@ -692,9 +697,9 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _detailsCtrl,
-          decoration: const InputDecoration(labelText: 'योगदान का उद्देश्य / विवरण *', hintText: 'जैसे - समाज भवन निर्माण हेतु...', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label('योगदान का उद्देश्य / विवरण *', 'Purpose of contribution *'), hintText: label('जैसे - समाज भवन निर्माण हेतु...', 'e.g. Building a community hall…'), border: const OutlineInputBorder()),
           maxLines: 4,
-          validator: (v) => (v?.trim().isEmpty ?? true) ? 'विवरण आवश्यक है' : null,
+          validator: (v) => (v?.trim().isEmpty ?? true) ? label('विवरण आवश्यक है', 'Description is required') : null,
         ),
       ],
     ));
@@ -704,14 +709,14 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('फोटो अपलोड करें', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(label('फोटो अपलोड करें', 'Upload photo'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 16),
-        _buildUploadBox('फोटो *', 'पासपोर्ट साइज़ फोटो'),
+        _buildUploadBox(label('फोटो *', 'Photo *'), label('पासपोर्ट साइज़ फोटो', 'Passport-size photo')),
         if (_photoReplacementPending && !_isUploading) ...[
-          const Text('नई फोटो अपलोड नहीं हुई। फिर कोशिश करें या मौजूदा फोटो रखें।'),
+          Text(label('नई फोटो अपलोड नहीं हुई। फिर कोशिश करें या मौजूदा फोटो रखें।', 'New photo upload failed. Try again or keep the current photo.')),
           TextButton(
             onPressed: () => setState(() => _photoReplacementPending = false),
-            child: const Text('मौजूदा फोटो रखें'),
+            child: Text(label('मौजूदा फोटो रखें', 'Keep current photo')),
           ),
         ],
         const SizedBox(height: 16),
@@ -763,7 +768,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
             onPressed: _isUploading ? null : _pickImage,
             child: _isUploading
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(_photoUrl != null ? 'बदलें' : 'अपलोड करें', style: const TextStyle(color: ThemeConfig.primary, fontWeight: FontWeight.bold)),
+                : Text(_photoUrl != null ? label('बदलें', 'Change') : label('अपलोड करें', 'Upload'), style: const TextStyle(color: ThemeConfig.primary, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -774,9 +779,9 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('समीक्षा करें', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(label('समीक्षा करें', 'Review details'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 16),
-        const Text('कृपया सबमिट करने से पहले सभी जानकारी जांच लें।', style: TextStyle(color: ThemeConfig.textSecondary)),
+        Text(label('कृपया सबमिट करने से पहले सभी जानकारी जांच लें।', 'Check all details before submitting.'), style: const TextStyle(color: ThemeConfig.textSecondary)),
         const SizedBox(height: 16),
         Card(
           elevation: 0,
@@ -803,24 +808,25 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                     ),
                   ),
                 const SizedBox(height: 16),
-                _buildReviewRow('नाम:', _nameCtrl.text),
-                _buildReviewRow('पिता / पति का नाम:', _fatherNameCtrl.text),
-                _buildReviewRow('जन्म तिथि:', _dobCtrl.text),
-                _buildReviewRow('पता:', _addressCtrl.text),
-                _buildReviewRow('ज़िला:', _districtCtrl.text),
-                _buildReviewRow('मोबाइल:', _mobileCtrl.text),
-                _buildReviewRow('ईमेल:', _emailCtrl.text),
+                _buildReviewRow(label('नाम:', 'Name:'), _nameCtrl.text),
+                _buildReviewRow(label('पिता / पति का नाम:', 'Father / husband:'), _fatherNameCtrl.text),
+                _buildReviewRow(label('जन्म तिथि:', 'Date of birth:'), _dobCtrl.text),
+                _buildReviewRow(label('पता:', 'Address:'), _addressCtrl.text),
+                _buildReviewRow(label('ज़िला:', 'District:'), _districtCtrl.text),
+                _buildReviewRow(label('मोबाइल:', 'Mobile:'), _mobileCtrl.text),
+                _buildReviewRow(label('ईमेल:', 'Email:'), _emailCtrl.text),
                 if (widget.isBhamashah)
-                  _buildReviewRow('योगदान राशि:', '₹${_donationAmountCtrl.text}')
+                  _buildReviewRow(label('योगदान राशि:', 'Amount:'), '₹${_donationAmountCtrl.text}')
                 else ...[
-                  _buildReviewRow('श्रेणी:', _selectedCategory),
-                  _buildReviewRow('उपलब्धि:', _achievementCtrl.text),
-                  _buildReviewRow('वर्ष:', _yearCtrl.text),
-                  _buildReviewRow('संस्थान / विभाग:', _instituteCtrl.text),
-                  _buildReviewRow('स्थान / रैंक:', _rankCtrl.text),
-                  _buildReviewRow('स्थल / ज़िला:', _locationCtrl.text),
+                  _buildReviewRow(label('श्रेणी:', 'Category:'),
+                      _categories.where((cat) => cat['id'] == _selectedCategory).firstOrNull?['label'] ?? _selectedCategory),
+                  _buildReviewRow(label('उपलब्धि:', 'Achievement:'), _achievementCtrl.text),
+                  _buildReviewRow(label('वर्ष:', 'Year:'), _yearCtrl.text),
+                  _buildReviewRow(label('संस्थान / विभाग:', 'Institution / department:'), _instituteCtrl.text),
+                  _buildReviewRow(label('स्थान / रैंक:', 'Rank:'), _rankCtrl.text),
+                  _buildReviewRow(label('स्थल / ज़िला:', 'Location / district:'), _locationCtrl.text),
                 ],
-                _buildReviewRow('विवरण:', _detailsCtrl.text),
+                _buildReviewRow(label('विवरण:', 'Description:'), _detailsCtrl.text),
               ],
             ),
           ),
@@ -848,10 +854,12 @@ class _PhotoPreviewUnavailable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Icon(
+    return Icon(
       Icons.broken_image_outlined,
       color: ThemeConfig.textSecondary,
-      semanticLabel: 'फोटो का पूर्वावलोकन उपलब्ध नहीं है',
+      semanticLabel: Localizations.localeOf(context).languageCode == 'en'
+          ? 'Photo preview unavailable'
+          : 'फोटो का पूर्वावलोकन उपलब्ध नहीं है',
     );
   }
 }
