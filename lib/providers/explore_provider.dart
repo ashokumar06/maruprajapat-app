@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../services/api_error.dart';
@@ -125,10 +127,22 @@ class ExploreProvider extends ChangeNotifier {
     }
   }
 
+  void refreshAfterOwnerChange(int id) {
+    if (_requestId == 0) return;
+    // Keep stale cards out even if the public list refresh fails.
+    _businesses = _businesses.where((b) => b.id != id).toList();
+    _page = 0;
+    _totalPages = 1;
+    unawaited(fetchBusinesses(category: _category, search: _search));
+  }
+
   Future<String?> updateBusiness(int id, Map<String, dynamic> payload) async {
     try {
       final response = await ApiClient().dio.put('/api/v1/businesses/$id', data: payload);
-      if (response.statusCode == 200) return null;
+      if (response.statusCode == 200) {
+        refreshAfterOwnerChange(id);
+        return null;
+      }
       return 'व्यवसाय अपडेट नहीं हो सका।';
     } catch (error) {
       return apiErrorText(error);

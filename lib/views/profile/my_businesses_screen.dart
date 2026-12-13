@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/explore_provider.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
 import '../../services/api_client.dart';
@@ -99,12 +101,16 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   Future<void> _setHidden(BusinessModel business, bool hidden) async {
     if (_busy.contains(business.id)) return;
     final messenger = ScaffoldMessenger.of(context);
+    final explore = context.read<ExploreProvider>();
     setState(() => _busy.add(business.id));
     try {
       final response = await ApiClient().dio.patch(
         '/api/v1/businesses/${business.id}/visibility',
         data: {'hidden': hidden},
       );
+      if (response.statusCode == 200) {
+        explore.refreshAfterOwnerChange(business.id);
+      }
       if (!mounted) return;
       final data = response.data;
       if (response.statusCode == 200 && data is Map) {
