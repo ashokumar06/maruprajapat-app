@@ -269,14 +269,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         '/api/v1/posts/${widget.postId}/comments/$commentId',
       );
       if (!mounted) return;
+      final removed = commentWithReplyIds(_comments, commentId);
       setState(() {
-        final removed = commentWithReplyIds(_comments, commentId);
         _comments =
             _comments.where((c) => !removed.contains(c['id'])).toList();
         if (removed.contains(_replyTo?['id'])) _replyTo = null;
       });
-      newsProvider.decrementCommentCountLocally(widget.postId);
-      homeProvider.decrementCommentCountLocally(widget.postId);
+      newsProvider.decrementCommentCountLocally(widget.postId, removed.length);
+      homeProvider.decrementCommentCountLocally(widget.postId, removed.length);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(

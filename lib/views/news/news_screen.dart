@@ -985,7 +985,7 @@ class _NewsScreenState extends State<NewsScreen> {
           child: CommentsSheetContent(
             post: post,
             onCommentAdded: () { context.read<NewsProvider>().incrementCommentCountLocally(post.id); },
-            onCommentDeleted: () { context.read<NewsProvider>().decrementCommentCountLocally(post.id); },
+            onCommentDeleted: (count) { context.read<NewsProvider>().decrementCommentCountLocally(post.id, count); },
           ),
         );
       },
@@ -997,7 +997,7 @@ class _NewsScreenState extends State<NewsScreen> {
 class CommentsSheetContent extends StatefulWidget {
   final PostModel post;
   final VoidCallback onCommentAdded;
-  final VoidCallback? onCommentDeleted;
+  final ValueChanged<int>? onCommentDeleted;
   const CommentsSheetContent({
     super.key,
     required this.post,
@@ -1167,12 +1167,12 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         '/api/v1/posts/${widget.post.id}/comments/$commentId',
       );
       if (!mounted) return;
+      final removed = commentWithReplyIds(_comments, commentId);
       setState(() {
-        final removed = commentWithReplyIds(_comments, commentId);
         _comments.removeWhere((c) => removed.contains(c['id']));
         if (removed.contains(_replyTo?['id'])) _replyTo = null;
       });
-      widget.onCommentDeleted?.call();
+      widget.onCommentDeleted?.call(removed.length);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
