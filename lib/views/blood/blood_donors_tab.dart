@@ -364,6 +364,24 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
             ),
           ),
           const SizedBox(height: 8),
+          if (_filterDistrict.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: InputChip(
+                label: Text(
+                  'ज़िला: $_filterDistrict',
+                  overflow: TextOverflow.ellipsis,
+                ),
+                deleteButtonTooltipMessage: 'ज़िला फ़िल्टर हटाएँ',
+                onDeleted: () {
+                  if (_filterDistrictCtrl.text.trim() == _filterDistrict) {
+                    _filterDistrictCtrl.clear();
+                  }
+                  _filterDistrict = '';
+                  _fetch(1);
+                },
+              ),
+            ),
           ..._buildList(),
         ],
       ),
