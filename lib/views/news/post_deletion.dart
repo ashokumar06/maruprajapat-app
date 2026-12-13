@@ -84,3 +84,12 @@ String postDeletionMessage(
       ? 'पोस्ट हटा दी गई है।'
       : 'पोस्ट हटाई नहीं जा सकी। फिर से कोशिश करें।';
 }
+
+String draftPublicationMessage(BuildContext context, {required bool success}) {
+  if (Localizations.localeOf(context).languageCode == 'en') {
+    return success ? 'Post published.' : 'Could not publish post. Try again.';
+  }
+  return success
+      ? 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'
+      : 'पोस्ट प्रकाशित नहीं हो सकी। फिर से कोशिश करें।';
+}

@@ -868,9 +868,7 @@ class _NewsScreenState extends State<NewsScreen> {
 
         final String message;
         if (isPublish) {
-          message = success
-              ? 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'
-              : 'पोस्ट प्रकाशित नहीं हो सकी। फिर से कोशिश करें।';
+          message = draftPublicationMessage(context, success: success);
         } else {
           message = postDeletionMessage(
             context,
