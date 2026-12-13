@@ -423,6 +423,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildMembershipSection(BuildContext context, UserModel? user, MembershipProvider membershipProvider) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     if (user == null || user.role != 'guest') {
       return const SizedBox.shrink();
     }
@@ -461,18 +462,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: const Icon(Icons.card_membership, color: ThemeConfig.primary, size: 28),
                   ),
                   const SizedBox(width: 16),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'सदस्यता आवेदन',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                          isEnglish
+                              ? 'Membership application'
+                              : 'सदस्यता आवेदन',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'सत्यापित सदस्य बनने के लिए आवेदन करें',
-                          style: TextStyle(fontSize: 12, color: ThemeConfig.textSecondary),
+                          isEnglish
+                              ? 'Become a verified member'
+                              : 'सत्यापित सदस्य बनने के लिए आवेदन करें',
+                          style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary),
                         ),
                       ],
                     ),
@@ -480,9 +485,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
-                'आप अभी इस समाज के सत्यापित सदस्य नहीं हैं। समुदाय की सुविधाओं (जैसे पोस्ट करना) का उपयोग करने के लिए सदस्यता का आवेदन करें।',
-                style: TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, height: 1.4),
+              Text(
+                isEnglish
+                    ? 'Apply for membership to use community features like posting.'
+                    : 'आप अभी इस समाज के सत्यापित सदस्य नहीं हैं। समुदाय की सुविधाओं (जैसे पोस्ट करना) का उपयोग करने के लिए सदस्यता का आवेदन करें।',
+                style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, height: 1.4),
               ),
               const SizedBox(height: 16),
               ElevatedButton(
@@ -496,7 +503,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   backgroundColor: ThemeConfig.primary,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-                child: const Text('आवेदन करें', style: TextStyle(color: Colors.white)),
+                child: Text(
+                  isEnglish
+                    ? 'Apply'
+                    : 'आवेदन करें', style: const TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -528,18 +538,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: const Icon(Icons.hourglass_empty, color: ThemeConfig.warning, size: 28),
                   ),
                   const SizedBox(width: 16),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'आवेदन समीक्षा के अधीन है',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                          isEnglish
+                              ? 'Application under review'
+                              : 'आवेदन समीक्षा के अधीन है',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'सत्यापन लंबित (Pending Verification)',
-                          style: TextStyle(fontSize: 12, color: ThemeConfig.warning),
+                          isEnglish
+                              ? 'Verification pending'
+                              : 'सत्यापन लंबित (Pending Verification)',
+                          style: const TextStyle(fontSize: 12, color: ThemeConfig.warning),
                         ),
                       ],
                     ),
@@ -547,14 +561,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
-                'आपका सदस्यता आवेदन प्राप्त हो गया है। व्यवस्थापक (Admin) द्वारा आपके विवरण की जांच की जा रही है। कृपया कुछ समय प्रतीक्षा करें।',
-                style: TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, height: 1.4),
+              Text(
+                isEnglish
+                    ? 'We received your application. An administrator is checking your details.'
+                    : 'आपका सदस्यता आवेदन प्राप्त हो गया है। व्यवस्थापक (Admin) द्वारा आपके विवरण की जांच की जा रही है। कृपया कुछ समय प्रतीक्षा करें।',
+                style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, height: 1.4),
               ),
               if (request.submittedAt != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'जमा करने की तिथि: ${request.submittedAt!.day}/${request.submittedAt!.month}/${request.submittedAt!.year}',
+                  isEnglish
+                      ? 'Submitted on: ${request.submittedAt!.day}/${request.submittedAt!.month}/${request.submittedAt!.year}'
+                      : 'जमा करने की तिथि: ${request.submittedAt!.day}/${request.submittedAt!.month}/${request.submittedAt!.year}',
                   style: const TextStyle(fontSize: 11, color: ThemeConfig.textHint),
                 ),
               ],
@@ -588,18 +606,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: const Icon(Icons.edit_note, color: ThemeConfig.error, size: 28),
                   ),
                   const SizedBox(width: 16),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'सुधार की आवश्यकता है',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                          isEnglish
+                              ? 'Changes requested'
+                              : 'सुधार की आवश्यकता है',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'विवरण में सुधार आवश्यक है',
-                          style: TextStyle(fontSize: 12, color: ThemeConfig.error),
+                          isEnglish
+                              ? 'Update your details'
+                              : 'विवरण में सुधार आवश्यक है',
+                          style: const TextStyle(fontSize: 12, color: ThemeConfig.error),
                         ),
                       ],
                     ),
@@ -608,7 +630,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'व्यवस्थापक ने आपके आवेदन में सुधार की मांग की है।\nटिप्पणी: ${request.adminNote ?? "अज्ञात"}',
+                isEnglish
+                    ? 'An administrator requested changes to your application.\nNote: ${request.adminNote ?? "Not provided"}'
+                    : 'व्यवस्थापक ने आपके आवेदन में सुधार की मांग की है।\nटिप्पणी: ${request.adminNote ?? "अज्ञात"}',
                 style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, height: 1.4),
               ),
               const SizedBox(height: 16),
@@ -623,7 +647,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   backgroundColor: ThemeConfig.primary,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-                child: const Text('आवेदन में सुधार करें', style: TextStyle(color: Colors.white)),
+                child: Text(
+                  isEnglish
+                    ? 'Edit application'
+                    : 'आवेदन में सुधार करें', style: const TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -655,18 +682,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: const Icon(Icons.cancel_outlined, color: ThemeConfig.error, size: 28),
                   ),
                   const SizedBox(width: 16),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'आवेदन अस्वीकृत',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                          isEnglish
+                              ? 'Application rejected'
+                              : 'आवेदन अस्वीकृत',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'अस्वीकृत (Rejected)',
-                          style: TextStyle(fontSize: 12, color: ThemeConfig.error),
+                          isEnglish
+                              ? 'Membership declined'
+                              : 'अस्वीकृत (Rejected)',
+                          style: const TextStyle(fontSize: 12, color: ThemeConfig.error),
                         ),
                       ],
                     ),
@@ -675,7 +706,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'आपका सदस्यता आवेदन अस्वीकृत कर दिया गया है।\nकारण: ${request.adminNote ?? "अज्ञात"}',
+                isEnglish
+                    ? 'Your membership application was rejected.\nReason: ${request.adminNote ?? "Not provided"}'
+                    : 'आपका सदस्यता आवेदन अस्वीकृत कर दिया गया है।\nकारण: ${request.adminNote ?? "अज्ञात"}',
                 style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, height: 1.4),
               ),
               const SizedBox(height: 16),
@@ -690,7 +723,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   backgroundColor: ThemeConfig.primary,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-                child: const Text('पुनः आवेदन करें', style: TextStyle(color: Colors.white)),
+                child: Text(
+                  isEnglish
+                    ? 'Apply again'
+                    : 'पुनः आवेदन करें', style: const TextStyle(color: Colors.white)),
               ),
             ],
           ),
