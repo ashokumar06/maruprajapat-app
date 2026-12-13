@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/home_provider.dart';
 import '../../providers/news_provider.dart';
 import '../news/news_screen.dart';
 import '../widgets/inline_youtube_player.dart';
@@ -1241,24 +1242,41 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
+    final homeProvider = context.read<HomeProvider>();
+    final newsProvider = context.read<NewsProvider>();
     setState(() => _pendingLikes.add(postId));
     try {
       final dio = ApiClient().dio;
       final response = await dio.post('/api/v1/posts/$postId/like');
-      if (!mounted) return;
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }
+      final newLikesCount = int.tryParse(response.data['likes_count'].toString());
+      final action = response.data['action'];
+      if (newLikesCount == null || newLikesCount < 0 ||
+          (action != 'liked' && action != 'unliked')) {
+        throw const FormatException('Invalid like response');
+      }
+      final isLiked = action == 'liked';
+      homeProvider.toggleLikeLocally(
+        postId,
+        isLiked: isLiked,
+        likesCount: newLikesCount,
+      );
+      newsProvider.toggleLikeLocally(
+        postId,
+        isLiked: isLiked,
+        likesCount: newLikesCount,
+      );
+
+      if (!mounted) return;
       final currentIndex = _posts.indexWhere((post) => post.id == postId);
       if (currentIndex == -1) return;
 
       final post = _posts[currentIndex];
-      final newLikesCount =
-          int.tryParse(response.data['likes_count'].toString()) ?? post.likesCount;
-      final String action = response.data['action'] ?? '';
       setState(() {
         post.likesCount = newLikesCount;
-        post.isLiked = action == 'liked';
+        post.isLiked = isLiked;
       });
 
       try {
