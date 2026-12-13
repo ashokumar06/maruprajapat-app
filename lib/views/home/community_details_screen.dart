@@ -384,15 +384,18 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     // Non-admin creators get 404 on archived communities, so only global admins reach this.
     final canUnarchive = isArchived && isGlobalAdmin;
 
-    // Calculate years old
-    int yearsOld = 1;
-    try {
-      final created = DateTime.parse(_community['created_at']);
-      final diff = DateTime.now().difference(created).inDays;
-      yearsOld = (diff / 365).ceil();
-      if (yearsOld < 1) yearsOld = 1;
-    } catch (e) {
-      // fallback
+    final createdAt = _community['created_at'];
+    final created = createdAt is String
+        ? DateTime.tryParse(createdAt)?.toLocal()
+        : null;
+    final now = DateTime.now();
+    var age = '—';
+    if (created != null && !created.isAfter(now)) {
+      final anniversary = DateTime(now.year, created.month, created.day);
+      final years = now.year - created.year - (now.isBefore(anniversary) ? 1 : 0);
+      final count = years == 0 ? '<1' : '$years';
+      final unit = isEnglish ? (years <= 1 ? 'Yr' : 'Yrs') : 'साल';
+      age = '$count $unit';
     }
 
     return Scaffold(
@@ -530,7 +533,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                           children: [
                             _buildStatItem('$membersCount', isEnglish ? 'Members' : 'सदस्य'),
                             _buildStatItem('$postsCount', isEnglish ? 'Posts' : 'पोस्ट'),
-                            _buildStatItem('$yearsOld ${isEnglish ? 'Yrs' : 'साल'}', isEnglish ? 'Old' : 'पुराना'),
+                            _buildStatItem(age, isEnglish ? 'Old' : 'पुराना'),
                           ],
                         ),
                       ),
