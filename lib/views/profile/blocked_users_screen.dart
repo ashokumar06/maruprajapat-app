@@ -13,7 +13,8 @@ class BlockedUsersScreen extends StatefulWidget {
 
 class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   List<Map<String, dynamic>> _users = [];
-  bool _loading = true;
+  bool _loading = false;
+  bool _hasLoaded = false;
   String? _error;
   final Set<int> _pending = {};
 
@@ -24,6 +25,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   }
 
   Future<void> _load() async {
+    if (_loading || _pending.isNotEmpty) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -37,18 +39,25 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
       if (!mounted) return;
       setState(() {
         _users = items;
+        _hasLoaded = true;
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
+      if (_hasLoaded) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(apiErrorText(e))),
+        );
+      }
       setState(() {
-        _error = apiErrorText(e);
+        if (!_hasLoaded) _error = apiErrorText(e);
         _loading = false;
       });
     }
   }
 
   Future<void> _unblock(int userId) async {
+    if (_loading || _pending.contains(userId)) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _pending.add(userId));
     try {
@@ -59,6 +68,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
         const SnackBar(content: Text('उपयोगकर्ता अनब्लॉक कर दिया गया।')),
       );
     } catch (e) {
+      if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e))));
     } finally {
       if (mounted) setState(() => _pending.remove(userId));
@@ -75,7 +85,9 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   }
 
   Widget _buildBody() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading && !_hasLoaded) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_error != null) {
       return Center(
         child: Column(
@@ -89,11 +101,23 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
       );
     }
     if (_users.isEmpty) {
-      return const Center(child: Text('आपने किसी को ब्लॉक नहीं किया है।'));
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: const CustomScrollView(
+          physics: AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: Text('आपने किसी को ब्लॉक नहीं किया है।')),
+            ),
+          ],
+        ),
+      );
     }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
         itemCount: _users.length,
         separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, index) {
@@ -110,7 +134,9 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
             ),
             title: Text(user['name'] as String? ?? 'अज्ञात'),
             trailing: TextButton(
-              onPressed: _pending.contains(id) ? null : () => _unblock(id),
+              onPressed: _loading || _pending.contains(id)
+                  ? null
+                  : () => _unblock(id),
               child: const Text('अनब्लॉक'),
             ),
           );
