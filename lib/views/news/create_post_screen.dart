@@ -496,8 +496,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     urlController.dispose();
   }
 
-  void _showLocationDialog() {
-    showModalBottomSheet(
+  Future<void> _showLocationDialog() async {
+    var pendingName = _locationController.text;
+    final savedName = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -520,8 +521,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _locationController,
+              TextFormField(
+                initialValue: pendingName,
+                onChanged: (value) => pendingName = value,
                 decoration: InputDecoration(
                   labelText: _t(context, 'स्थान का नाम (उदा. Ramnagar, Barmer)', 'Location name (e.g. Ramnagar, Barmer)'),
                   border: OutlineInputBorder(),
@@ -531,9 +533,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ElevatedButton.icon(
                 onPressed: () => openLocation(
                   context,
-                  name: _locationController.text,
-                  latitude: _latitude,
-                  longitude: _longitude,
+                  name: pendingName,
+                  latitude: pendingName == _locationController.text ? _latitude : null,
+                  longitude: pendingName == _locationController.text ? _longitude : null,
                 ),
                 icon: const Icon(Icons.map),
                 label: Text(_t(context, 'मैप पर देखें', 'View on map')),
@@ -541,8 +543,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () {
-                  _saveLocalDraft();
-                  Navigator.pop(context);
+                  Navigator.pop(context, pendingName);
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ThemeConfig.primary,
@@ -556,7 +557,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           ),
         );
       },
-    ).then((_) => setState(() {}));
+    );
+    if (!mounted || savedName == null) return;
+    setState(() => _locationController.text = savedName);
+    await _saveLocalDraft();
   }
 
   void _openYoutubeComposer() {
