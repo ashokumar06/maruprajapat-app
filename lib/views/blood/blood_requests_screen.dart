@@ -117,13 +117,17 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final provider = context.watch<BloodRequestProvider>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('रक्तदान'),
+        title: Text(english ? 'Blood donation' : 'रक्तदान'),
         bottom: TabBar(
           controller: _tabs,
-          tabs: const [Tab(text: 'अनुरोध'), Tab(text: 'रक्तदाता')],
+          tabs: [
+            Tab(text: english ? 'Requests' : 'अनुरोध'),
+            Tab(text: english ? 'Donors' : 'रक्तदाता'),
+          ],
         ),
       ),
       floatingActionButton: _tabs.index == 0

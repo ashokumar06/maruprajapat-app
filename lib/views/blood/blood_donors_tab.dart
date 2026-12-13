@@ -56,7 +56,17 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   bool _available = true;
   bool _registered = false;
   bool _loadingMine = false;
-  String? _mineError;
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+
+  String _text(String english, String hindi) => _english ? english : hindi;
+
+  Object? _mineError;
+  String get _mineErrorMessage => _mineError is DioException
+      ? apiErrorText(_mineError!, isEnglish: _english)
+      : _text(
+          'Could not load donor profile.',
+          'रक्तदाता प्रोफ़ाइल लोड नहीं हो सकी।',
+        );
   bool _formOpen = false;
   bool _saving = false;
   late ({
@@ -65,13 +75,17 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     String district,
     String village,
     String mobile,
-  }) _detailsBeforeEdit;
+  })
+  _detailsBeforeEdit;
 
   String? _filterGroup;
   String _filterDistrict = '';
   final _donors = <int, BloodDonor>{};
   bool _loading = false;
-  String? _error;
+  Object? _error;
+  String get _errorMessage => _error is DioException
+      ? apiErrorText(_error!, isEnglish: _english)
+      : _text('Could not load donors.', 'रक्तदाता लोड नहीं हो सके।');
   bool _refreshFailed = false;
   int _page = 1;
   int _totalPages = 0;
@@ -148,9 +162,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _mineError = error is DioException
-            ? apiErrorText(error)
-            : 'रक्तदाता प्रोफ़ाइल लोड नहीं हो सकी।';
+        _mineError = error;
       });
     } finally {
       if (mounted) setState(() => _loadingMine = false);
@@ -211,9 +223,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
               }.contains(error.type);
           if (!_refreshFailed) _donors.clear();
         }
-        _error = error is DioException
-            ? apiErrorText(error)
-            : 'रक्तदाता लोड नहीं हो सके।';
+        _error = error;
       });
     } finally {
       if (token == _token && mounted) setState(() => _loading = false);
@@ -268,14 +278,20 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         _formOpen = false;
       });
       messenger.showSnackBar(
-        const SnackBar(content: Text('रक्तदाता जानकारी सहेजी गई।')),
+        SnackBar(
+          content: Text(
+            _text('Donor details saved.', 'रक्तदाता जानकारी सहेजी गई।'),
+          ),
+        ),
       );
       await _fetch(1);
     } catch (error) {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            error is DioException ? apiErrorText(error) : 'सहेजा नहीं जा सका।',
+            error is DioException
+                ? apiErrorText(error, isEnglish: _english)
+                : _text('Could not save details.', 'सहेजा नहीं जा सका।'),
           ),
         ),
       );
@@ -289,16 +305,24 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('रक्तदाता सूची से हटें?'),
-        content: const Text('आपका नाम और संपर्क विवरण सूची में नहीं दिखेंगे।'),
+        title: Text(_text('Leave the donor list?', 'रक्तदाता सूची से हटें?')),
+        content: Text(
+          _text(
+            'Your name and contact details will no longer appear on the list.',
+            'आपका नाम और संपर्क विवरण सूची में नहीं दिखेंगे।',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('रद्द करें'),
+            child: Text(_text('Cancel', 'रद्द करें')),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('सूची से हटें', style: TextStyle(color: Colors.red)),
+            child: Text(
+              _text('Leave list', 'सूची से हटें'),
+              style: const TextStyle(color: Colors.red),
+            ),
           ),
         ],
       ),
@@ -314,14 +338,23 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         _resetRegistration();
       });
       messenger.showSnackBar(
-        const SnackBar(content: Text('आप रक्तदाता सूची से हटा दिए गए।')),
+        SnackBar(
+          content: Text(
+            _text(
+              'You have been removed from the donor list.',
+              'आप रक्तदाता सूची से हटा दिए गए।',
+            ),
+          ),
+        ),
       );
       await _fetch(1);
     } catch (error) {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            error is DioException ? apiErrorText(error) : 'हटाया नहीं जा सका।',
+            error is DioException
+                ? apiErrorText(error, isEnglish: _english)
+                : _text('Could not leave the list.', 'हटाया नहीं जा सका।'),
           ),
         ),
       );
@@ -362,7 +395,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: const Text('सभी'),
+                    label: Text(_text('All', 'सभी')),
                     selected: _filterGroup == null,
                     onSelected: (_) => _setFilterGroup(null),
                   ),
@@ -385,7 +418,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _searchDistrict(),
             decoration: InputDecoration(
-              labelText: 'ज़िला से खोजें',
+              labelText: _text('Search by district', 'ज़िला से खोजें'),
               isDense: true,
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
@@ -400,10 +433,16 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
               alignment: Alignment.centerLeft,
               child: InputChip(
                 label: Text(
-                  'ज़िला: $_filterDistrict',
+                  _text(
+                    'District: $_filterDistrict',
+                    'ज़िला: $_filterDistrict',
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
-                deleteButtonTooltipMessage: 'ज़िला फ़िल्टर हटाएँ',
+                deleteButtonTooltipMessage: _text(
+                  'Clear district filter',
+                  'ज़िला फ़िल्टर हटाएँ',
+                ),
                 onDeleted: () {
                   if (_filterDistrictCtrl.text.trim() == _filterDistrict) {
                     _filterDistrictCtrl.clear();
@@ -431,19 +470,21 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       }
       if (_error != null) {
         return [
-          Center(child: Text(_error!)),
+          Center(child: Text(_errorMessage)),
           Center(
             child: TextButton(
               onPressed: () => _fetch(1),
-              child: const Text('पुनः प्रयास करें'),
+              child: Text(_text('Retry', 'पुनः प्रयास करें')),
             ),
           ),
         ];
       }
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.all(24),
-          child: Center(child: Text('कोई रक्तदाता नहीं मिला।')),
+          padding: const EdgeInsets.all(24),
+          child: Center(
+            child: Text(_text('No donors found.', 'कोई रक्तदाता नहीं मिला।')),
+          ),
         ),
       ];
     }
@@ -451,7 +492,12 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       if (_refreshFailed)
         TextButton(
           onPressed: () => _fetch(1, keepLoaded: true),
-          child: Text('$_error पुरानी सूची दिख रही है। पुनः प्रयास करें'),
+          child: Text(
+            _text(
+              '$_errorMessage Showing previous list. Retry',
+              '$_errorMessage पुरानी सूची दिख रही है। पुनः प्रयास करें',
+            ),
+          ),
         ),
       for (final d in _donors.values)
         Card(
@@ -468,7 +514,9 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
               ),
             ),
             title: Text(
-              (d.name == null || d.name!.isEmpty) ? 'रक्तदाता' : d.name!,
+              (d.name == null || d.name!.isEmpty)
+                  ? _text('Blood donor', 'रक्तदाता')
+                  : d.name!,
             ),
             subtitle: Text(
               [
@@ -478,7 +526,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
             ),
             trailing: IconButton(
               icon: const Icon(Icons.phone, color: Colors.green),
-              tooltip: 'कॉल करें',
+              tooltip: _text('Call', 'कॉल करें'),
               onPressed: () => widget.onCall(d.mobile),
             ),
           ),
@@ -492,14 +540,19 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         Center(
           child: TextButton(
             onPressed: () => _fetch(_page + 1),
-            child: Text('$_error — पुनः प्रयास करें'),
+            child: Text(
+              _text(
+                '$_errorMessage — Retry',
+                '$_errorMessage — पुनः प्रयास करें',
+              ),
+            ),
           ),
         )
       else if (_error == null && _page < _totalPages)
         Center(
           child: TextButton(
             onPressed: () => _fetch(_page + 1),
-            child: const Text('और देखें'),
+            child: Text(_text('Show more', 'और देखें')),
           ),
         ),
     ];
@@ -507,17 +560,24 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
 
   Widget _buildMyCard() {
     if (_loadingMine) {
-      return const Card(
-        child: ListTile(title: Text('रक्तदाता प्रोफ़ाइल लोड हो रही है…')),
+      return Card(
+        child: ListTile(
+          title: Text(
+            _text(
+              'Loading donor profile…',
+              'रक्तदाता प्रोफ़ाइल लोड हो रही है…',
+            ),
+          ),
+        ),
       );
     }
     if (_mineError != null) {
       return Card(
         child: ListTile(
-          title: Text(_mineError!),
+          title: Text(_mineErrorMessage),
           trailing: TextButton(
             onPressed: _loadMine,
-            child: const Text('पुनः प्रयास करें'),
+            child: Text(_text('Retry', 'पुनः प्रयास करें')),
           ),
         ),
       );
@@ -527,18 +587,31 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         child: ListTile(
           leading: const Icon(Icons.volunteer_activism, color: Colors.red),
           title: Text(
-            _registered ? 'आप रक्तदाता हैं ($_myGroup)' : 'रक्तदाता बनें',
+            _registered
+                ? _text(
+                    'You are a donor ($_myGroup)',
+                    'आप रक्तदाता हैं ($_myGroup)',
+                  )
+                : _text('Become a donor', 'रक्तदाता बनें'),
           ),
           subtitle: Text(
             _registered
                 ? (_available
-                      ? 'उपलब्ध — सूची में दिख रहे हैं'
-                      : 'अभी उपलब्ध नहीं')
-                : 'अपना ब्लड ग्रुप जोड़ें ताकि ज़रूरत में लोग संपर्क कर सकें',
+                      ? _text(
+                          'Available — visible on the list',
+                          'उपलब्ध — सूची में दिख रहे हैं',
+                        )
+                      : _text('Currently unavailable', 'अभी उपलब्ध नहीं'))
+                : _text(
+                    'Add your blood group so people can contact you when needed.',
+                    'अपना ब्लड ग्रुप जोड़ें ताकि ज़रूरत में लोग संपर्क कर सकें',
+                  ),
           ),
           trailing: TextButton(
             onPressed: _saving ? null : _openForm,
-            child: Text(_registered ? 'बदलें' : 'जुड़ें'),
+            child: Text(
+              _registered ? _text('Edit', 'बदलें') : _text('Join', 'जुड़ें'),
+            ),
           ),
         ),
       );
@@ -553,47 +626,66 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
             children: [
               DropdownButtonFormField<String>(
                 initialValue: _myGroup,
-                decoration: const InputDecoration(labelText: 'ब्लड ग्रुप'),
+                decoration: InputDecoration(
+                  labelText: _text('Blood group', 'ब्लड ग्रुप'),
+                ),
                 items: [
                   for (final g in bloodGroups)
                     DropdownMenuItem(value: g, child: Text(g)),
                 ],
                 onChanged: _saving ? null : (v) => setState(() => _myGroup = v),
-                validator: (v) => v == null ? 'ब्लड ग्रुप चुनें' : null,
+                validator: (v) => v == null
+                    ? _text('Select a blood group', 'ब्लड ग्रुप चुनें')
+                    : null,
               ),
               TextFormField(
                 controller: _districtCtrl,
                 enabled: !_saving,
-                decoration: const InputDecoration(labelText: 'ज़िला'),
+                decoration: InputDecoration(
+                  labelText: _text('District', 'ज़िला'),
+                ),
                 validator: (v) {
                   final length = v?.trim().runes.length ?? 0;
-                  if (length < 2) return 'ज़िला लिखें';
-                  return length > 255 ? 'अधिकतम 255 अक्षर' : null;
+                  if (length < 2) return _text('Enter district', 'ज़िला लिखें');
+                  return length > 255
+                      ? _text('Maximum 255 characters', 'अधिकतम 255 अक्षर')
+                      : null;
                 },
               ),
               TextFormField(
                 controller: _villageCtrl,
                 enabled: !_saving,
-                decoration: const InputDecoration(labelText: 'गाँव (वैकल्पिक)'),
+                decoration: InputDecoration(
+                  labelText: _text('Village (optional)', 'गाँव (वैकल्पिक)'),
+                ),
                 validator: (v) => (v?.trim().runes.length ?? 0) > 255
-                    ? 'अधिकतम 255 अक्षर'
+                    ? _text('Maximum 255 characters', 'अधिकतम 255 अक्षर')
                     : null,
               ),
               TextFormField(
                 controller: _mobileCtrl,
                 enabled: !_saving,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'मोबाइल'),
+                decoration: InputDecoration(
+                  labelText: _text('Mobile number', 'मोबाइल'),
+                ),
                 validator: (v) =>
                     RegExp(r'^\+?[0-9]{10,15}$').hasMatch((v ?? '').trim())
                     ? null
-                    : 'सही मोबाइल नंबर लिखें',
+                    : _text(
+                        'Enter a valid mobile number',
+                        'सही मोबाइल नंबर लिखें',
+                      ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('अभी रक्तदान के लिए उपलब्ध'),
+                title: Text(
+                  _text('Available to donate now', 'अभी रक्तदान के लिए उपलब्ध'),
+                ),
                 value: _available,
-                onChanged: _saving ? null : (v) => setState(() => _available = v),
+                onChanged: _saving
+                    ? null
+                    : (v) => setState(() => _available = v),
               ),
               Wrap(
                 alignment: WrapAlignment.end,
@@ -602,18 +694,18 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                   if (_registered)
                     TextButton(
                       onPressed: _saving ? null : _remove,
-                      child: const Text(
-                        'सूची से हटें',
-                        style: TextStyle(color: Colors.red),
+                      child: Text(
+                        _text('Leave list', 'सूची से हटें'),
+                        style: const TextStyle(color: Colors.red),
                       ),
                     ),
                   TextButton(
                     onPressed: _saving ? null : _cancelEdit,
-                    child: const Text('रद्द करें'),
+                    child: Text(_text('Cancel', 'रद्द करें')),
                   ),
                   ElevatedButton(
                     onPressed: _saving ? null : _save,
-                    child: const Text('सहेजें'),
+                    child: Text(_text('Save', 'सहेजें')),
                   ),
                 ],
               ),
