@@ -26,6 +26,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
 
   Future<void> _send() async {
     if (_isSending || !_formKey.currentState!.validate()) return;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final title = _titleController.text.trim();
     final body = _bodyController.text.trim();
     setState(() => _isSending = true);
@@ -40,7 +41,11 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
 
         return AlertDialog(
           scrollable: true,
-          title: const Text('सभी उपयोगकर्ताओं को सूचना भेजें?'),
+          title: Text(
+            isEnglish
+                ? 'Send notification to all users?'
+                : 'सभी उपयोगकर्ताओं को सूचना भेजें?',
+          ),
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -52,11 +57,11 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
           actions: [
             TextButton(
               onPressed: () => close(false),
-              child: const Text('वापस जाएँ'),
+              child: Text(isEnglish ? 'Go back' : 'वापस जाएँ'),
             ),
             FilledButton(
               onPressed: () => close(true),
-              child: const Text('सभी को भेजें'),
+              child: Text(isEnglish ? 'Send to all' : 'सभी को भेजें'),
             ),
           ],
         );
@@ -70,28 +75,37 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
 
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ApiClient().dio.post('/api/v1/notifications/send', data: {
-        'title': title,
-        'body': body,
-        'topic': 'all_users',
-      });
+      await ApiClient().dio.post(
+        '/api/v1/notifications/send',
+        data: {'title': title, 'body': body, 'topic': 'all_users'},
+      );
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(content: Text('सूचना भेज दी गई')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(isEnglish ? 'Notification sent' : 'सूचना भेज दी गई'),
+        ),
+      );
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(context, e))),
+      );
       setState(() => _isSending = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSending,
-        title: const Text('सूचना भेजें', style: TextStyle(color: ThemeConfig.textPrimary)),
+        title: Text(
+          isEnglish ? 'Send notification' : 'सूचना भेजें',
+          style: const TextStyle(color: ThemeConfig.textPrimary),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -103,16 +117,28 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
             TextFormField(
               controller: _titleController,
               enabled: !_isSending,
-              decoration: const InputDecoration(labelText: 'शीर्षक'),
-              buildCounter: (context, {required currentLength, required isFocused, maxLength}) {
-                final length = _titleController.text.trim().runes.length;
-                return Text('$length/$_titleLimit');
-              },
+              decoration: InputDecoration(
+                labelText: isEnglish ? 'Title' : 'शीर्षक',
+              ),
+              buildCounter:
+                  (
+                    context, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) {
+                    final length = _titleController.text.trim().runes.length;
+                    return Text('$length/$_titleLimit');
+                  },
               validator: (value) {
                 final title = value?.trim() ?? '';
-                if (title.isEmpty) return 'शीर्षक आवश्यक है';
+                if (title.isEmpty) {
+                  return isEnglish ? 'Title is required' : 'शीर्षक आवश्यक है';
+                }
                 if (title.runes.length > _titleLimit) {
-                  return 'शीर्षक अधिकतम $_titleLimit अक्षरों का हो सकता है';
+                  return isEnglish
+                      ? 'Title cannot exceed $_titleLimit characters'
+                      : 'शीर्षक अधिकतम $_titleLimit अक्षरों का हो सकता है';
                 }
                 return null;
               },
@@ -123,15 +149,29 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
               enabled: !_isSending,
               minLines: 3,
               maxLines: 6,
-              decoration: const InputDecoration(labelText: 'संदेश'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'संदेश आवश्यक है' : null,
+              decoration: InputDecoration(
+                labelText: isEnglish ? 'Message' : 'संदेश',
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? isEnglish
+                        ? 'Message is required'
+                        : 'संदेश आवश्यक है'
+                  : null,
             ),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: _isSending ? null : _send,
               child: _isSending
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('सूचना की समीक्षा करें'),
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      isEnglish
+                          ? 'Review notification'
+                          : 'सूचना की समीक्षा करें',
+                    ),
             ),
           ],
         ),
