@@ -14,6 +14,7 @@ class BusinessDetailScreen extends StatelessWidget {
   static bool _has(String? v) => v != null && v.trim().isNotEmpty;
 
   Future<void> _open(BuildContext context, Uri? uri, {String? copyText}) async {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final messenger = ScaffoldMessenger.of(context);
     try {
       if (uri != null &&
@@ -25,7 +26,7 @@ class BusinessDetailScreen extends StatelessWidget {
     }
     if (!context.mounted) return;
     if (copyText == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('लिंक नहीं खुल सका।')));
+      messenger.showSnackBar(SnackBar(content: Text(english ? 'Could not open the link.' : 'लिंक नहीं खुल सका।')));
       return;
     }
     try {
@@ -37,7 +38,7 @@ class BusinessDetailScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('कॉपी नहीं हो सका।'),
+            Text(english ? 'Could not copy.' : 'कॉपी नहीं हो सका।'),
             SelectableText(copyText),
           ],
         ),
@@ -45,7 +46,7 @@ class BusinessDetailScreen extends StatelessWidget {
       return;
     }
     if (context.mounted) {
-      messenger.showSnackBar(const SnackBar(content: Text('कॉपी किया गया।')));
+      messenger.showSnackBar(SnackBar(content: Text(english ? 'Copied.' : 'कॉपी किया गया।')));
     }
   }
 
@@ -67,6 +68,7 @@ class BusinessDetailScreen extends StatelessWidget {
   }
 
   void _share(BuildContext context) {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final b = business;
     final desc = b.description?.trim() ?? '';
     final shortDesc =
@@ -74,16 +76,17 @@ class BusinessDetailScreen extends StatelessWidget {
     final textToShare = [
       b.businessName,
       if (shortDesc.isNotEmpty) shortDesc,
-      if (_has(b.mobile)) 'मोबाइल: ${b.mobile!.trim()}',
-      if (_has(b.address)) 'पता: ${b.address!.trim()}',
+      if (_has(b.mobile)) '${english ? 'Mobile' : 'मोबाइल'}: ${b.mobile!.trim()}',
+      if (_has(b.address)) '${english ? 'Address' : 'पता'}: ${b.address!.trim()}',
       '',
-      'ऐप डाउनलोड करें: $playStoreUrl',
+      '${english ? 'Download the app' : 'ऐप डाउनलोड करें'}: $playStoreUrl',
     ].join('\n');
     shareText(context, textToShare);
   }
 
   @override
   Widget build(BuildContext context) {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final b = business;
     final images = (b.images ?? const <String>[]).where((e) => e.isNotEmpty).toList();
     final phone = _has(b.mobile) ? b.mobile!.trim() : null;
@@ -96,7 +99,7 @@ class BusinessDetailScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined),
-            tooltip: 'शेयर करें',
+            tooltip: english ? 'Share' : 'शेयर करें',
             onPressed: () => _share(context),
           ),
         ],
@@ -137,7 +140,7 @@ class BusinessDetailScreen extends StatelessWidget {
                   Chip(label: Text(b.category), visualDensity: VisualDensity.compact),
                 if (_has(b.ownerName)) ...[
                   const SizedBox(height: 8),
-                  Text('मालिक: ${b.ownerName}',
+                  Text('${english ? 'Owner' : 'मालिक'}: ${b.ownerName}',
                       style: const TextStyle(color: ThemeConfig.textSecondary)),
                 ],
                 if (_has(b.address)) ...[
@@ -168,7 +171,7 @@ class BusinessDetailScreen extends StatelessWidget {
                         onPressed: () => _open(context, Uri(scheme: 'tel', path: phone),
                             copyText: phone),
                         icon: const Icon(Icons.call),
-                        label: const Text('कॉल करें'),
+                        label: Text(english ? 'Call' : 'कॉल करें'),
                       ),
                     if (wa != null)
                       OutlinedButton.icon(
@@ -180,14 +183,14 @@ class BusinessDetailScreen extends StatelessWidget {
                       OutlinedButton.icon(
                         onPressed: () => _open(context, _webUri(b.websiteUrl!)),
                         icon: const Icon(Icons.language),
-                        label: const Text('वेबसाइट'),
+                        label: Text(english ? 'Website' : 'वेबसाइट'),
                       ),
                     if (_has(b.email))
                       OutlinedButton.icon(
                         onPressed: () => _open(context, Uri(scheme: 'mailto', path: b.email!.trim()),
                             copyText: b.email!.trim()),
                         icon: const Icon(Icons.email),
-                        label: const Text('ईमेल'),
+                        label: Text(english ? 'Email' : 'ईमेल'),
                       ),
                     if (_has(b.address))
                       OutlinedButton.icon(
@@ -199,7 +202,7 @@ class BusinessDetailScreen extends StatelessWidget {
                           }),
                         ),
                         icon: const Icon(Icons.map),
-                        label: const Text('मानचित्र'),
+                        label: Text(english ? 'Map' : 'मानचित्र'),
                       ),
                   ],
                 ),
