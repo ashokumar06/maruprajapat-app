@@ -188,8 +188,21 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     final pickedPath = path;
     final pickedName = (name == null || name.isEmpty) ? pickedPath.split('/').last : name;
     try {
+      final attachment = await MultipartFile.fromFile(pickedPath, filename: pickedName);
+      if (!mounted || !state.mounted) return;
+      final limitMb = f.isImage ? 5 : 10;
+      if (attachment.length > limitMb * 1024 * 1024) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(_text(
+            'Choose a file of $limitMb MB or less.',
+            '$limitMb MB या उससे छोटी फ़ाइल चुनें।',
+          )),
+          backgroundColor: ThemeConfig.error,
+        ));
+        return;
+      }
       final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(pickedPath, filename: pickedName),
+        'file': attachment,
         'folder': f.isImage ? 'images' : 'documents',
       });
       final r = await ApiClient().dio.post(
