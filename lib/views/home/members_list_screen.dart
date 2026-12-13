@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -48,6 +49,7 @@ class _MembersListScreenState extends State<_MembersList> {
   bool _loadFailed = false;
   int _page = 1;
   int _requestId = 0;
+  CancelToken? _activeRead;
   bool _hasMore = true;
   String _searchQuery = "";
   final ScrollController _scrollController = ScrollController();
@@ -73,14 +75,20 @@ class _MembersListScreenState extends State<_MembersList> {
 
   @override
   void dispose() {
+    _activeRead?.cancel();
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _fetchMembers({bool refresh = false}) async {
+  Future<void> _fetchMembers({
+    bool refresh = false,
+    bool debounce = false,
+  }) async {
     if (_isLoading && !refresh) return;
     final requestId = ++_requestId;
+    _activeRead?.cancel();
+    _activeRead = null;
     final page = refresh ? 1 : _page;
     final search = _searchQuery.trim();
     final previouslyFailed = _loadFailed;
@@ -90,9 +98,15 @@ class _MembersListScreenState extends State<_MembersList> {
     });
 
     try {
+      if (debounce && search.isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (!mounted || requestId != _requestId) return;
+      }
+      _activeRead = CancelToken();
       final client = ApiClient().dio;
       final response = await client.get(
         '/api/v1/users/public',
+        cancelToken: _activeRead,
         queryParameters: {
           'page': page,
           'per_page': 20,
@@ -141,6 +155,7 @@ class _MembersListScreenState extends State<_MembersList> {
       }
     } finally {
       if (mounted && requestId == _requestId) {
+        _activeRead = null;
         setState(() => _isLoading = false);
       }
     }
@@ -153,7 +168,7 @@ class _MembersListScreenState extends State<_MembersList> {
       _page = 1;
       _hasMore = true;
     });
-    _fetchMembers(refresh: true);
+    _fetchMembers(refresh: true, debounce: true);
   }
 
   Widget _buildRetry(BuildContext context) {

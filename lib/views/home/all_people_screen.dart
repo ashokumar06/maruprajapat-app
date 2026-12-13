@@ -22,6 +22,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   bool _retryRefresh = false;
   int _page = 1;
   int _requestId = 0;
+  CancelToken? _activeRead;
   bool _hasMore = true;
   String _searchQuery = "";
   final ScrollController _scrollController = ScrollController();
@@ -42,6 +43,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
 
   @override
   void dispose() {
+    _activeRead?.cancel();
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -50,9 +52,14 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   // Preserve PATCH responses that arrive after the active directory read starts.
   final Map<int, UserModel> _editsDuringFetch = {};
 
-  Future<void> _fetchPeople({bool refresh = false}) async {
+  Future<void> _fetchPeople({
+    bool refresh = false,
+    bool debounce = false,
+  }) async {
     if (_isLoading && !refresh) return;
     final requestId = ++_requestId;
+    _activeRead?.cancel();
+    _activeRead = null;
     _editsDuringFetch.clear();
     final page = refresh ? 1 : _page;
     final search = _searchQuery.trim();
@@ -62,9 +69,15 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     });
 
     try {
+      if (debounce && search.isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (!mounted || requestId != _requestId) return;
+      }
+      _activeRead = CancelToken();
       final client = ApiClient().dio;
       final response = await client.get(
         '/api/v1/users/',
+        cancelToken: _activeRead,
         queryParameters: {
           'page': page,
           'per_page': 20,
@@ -104,6 +117,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       });
     } finally {
       if (mounted && requestId == _requestId) {
+        _activeRead = null;
         _editsDuringFetch.clear();
         setState(() => _isLoading = false);
       }
@@ -117,7 +131,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       _page = 1;
       _hasMore = true;
     });
-    _fetchPeople(refresh: true);
+    _fetchPeople(refresh: true, debounce: true);
   }
 
   Future<void> _copyNumber(String number) async {
