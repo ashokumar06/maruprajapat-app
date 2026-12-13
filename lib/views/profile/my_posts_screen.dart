@@ -50,7 +50,8 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       if (!mounted) return;
       setState(() {
         if (reset) _posts.clear();
-        _posts.addAll(posts);
+        final seen = _posts.map((post) => post.id).toSet();
+        _posts.addAll(posts.where((post) => seen.add(post.id)));
         _page = nextPage;
         _totalPages = totalPages;
       });

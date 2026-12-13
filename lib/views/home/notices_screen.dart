@@ -80,7 +80,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
       if (!mounted) return;
       setState(() {
         if (reload) _notices.clear();
-        _notices.addAll(notices);
+        final seen = _notices.map((notice) => notice.id).toSet();
+        _notices.addAll(notices.where((notice) => seen.add(notice.id)));
         _hasMore = page < totalPages;
         _nextPage = page + 1;
         _needsRefresh = false;
