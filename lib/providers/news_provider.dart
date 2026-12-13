@@ -204,6 +204,16 @@ class NewsProvider extends ChangeNotifier {
         'visibility': visibility,
       });
       if (response.statusCode == 200) {
+        try {
+          final edited = PostModel.fromJson(response.data);
+          if (edited.id == postId &&
+              await _updateSavedPosts(postId, replacement: edited) == null) {
+            debugPrint('Could not refresh saved post');
+          }
+        } catch (_) {
+          // A local cache failure must not turn a successful edit into a retry.
+          debugPrint('Could not cache edited post');
+        }
         await fetchNewsFeed();
         return true;
       }
@@ -309,16 +319,22 @@ class NewsProvider extends ChangeNotifier {
   Future<bool?> removeSavedPost(PostModel post) =>
       _updateSavedPosts(post.id);
 
-  // Without a toggle target, only remove an existing bookmark.
-  Future<bool?> _updateSavedPosts(int postId, {PostModel? toggle}) {
+  // Only toggles can add bookmarks. Edits preserve position, deletes remove.
+  Future<bool?> _updateSavedPosts(
+    int postId, {
+    PostModel? toggle,
+    PostModel? replacement,
+  }) {
     _savedPostsUpdate = _savedPostsUpdate.then((_) async {
       final prefs = await (_savedPostsLoad ??= _restoreSavedPosts());
       if (prefs == null) return null;
 
       final updated = List<PostModel>.of(_savedPosts);
       final index = updated.indexWhere((p) => p.id == postId);
-      final isSaved = index == -1;
-      if (isSaved) {
+      if (replacement != null) {
+        if (index == -1) return false;
+        updated[index] = replacement;
+      } else if (index == -1) {
         if (toggle == null) return false;
         updated.add(toggle);
       } else {
@@ -335,7 +351,7 @@ class NewsProvider extends ChangeNotifier {
 
       _savedPosts = updated;
       notifyListeners();
-      return isSaved;
+      return replacement != null || index == -1;
     });
     return _savedPostsUpdate;
   }
