@@ -7,6 +7,8 @@ import '../services/api_error.dart';
 class HomeProvider extends ChangeNotifier {
   List<NoticeModel> _notices = [];
   List<PostModel> _posts = [];
+  // A feed request started before deletion can still return the old post.
+  final Set<int> _deletedPostIds = {};
   bool _isLoading = false;
   String? _error;
 
@@ -43,6 +45,7 @@ class HomeProvider extends ChangeNotifier {
         if (data is Map && data['success'] == true) {
           _posts = (data['items'] as List)
               .map((e) => PostModel.fromJson(e))
+              .where((post) => !_deletedPostIds.contains(post.id))
               .toList();
         }
       }
@@ -53,6 +56,13 @@ class HomeProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  void removePostLocally(int postId) {
+    _deletedPostIds.add(postId);
+    final previousLength = _posts.length;
+    _posts.removeWhere((post) => post.id == postId);
+    if (_posts.length != previousLength) notifyListeners();
   }
 
   void updatePollLocally(PostModel updatedPost) {

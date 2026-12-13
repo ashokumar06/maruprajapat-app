@@ -1368,9 +1368,11 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           final confirmed = await confirmPostDeletion(context, isDraft: post.isDraft);
           if (!mounted || !confirmed) return;
         }
+        final homeProvider = context.read<HomeProvider>();
         final success = isPublish
             ? await newsProvider.publishDraft(post.id)
             : await newsProvider.deletePost(post.id);
+        if (success && !isPublish) homeProvider.removePostLocally(post.id);
         if (!mounted) return;
 
         final String message;
