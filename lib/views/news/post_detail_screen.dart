@@ -275,6 +275,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             _comments.where((c) => !removed.contains(c['id'])).toList();
         if (removed.contains(_replyTo?['id'])) _replyTo = null;
       });
+      // Supersede any refresh that could still return the deleted thread.
+      if (_isLoadingComments) _fetchComments();
       newsProvider.decrementCommentCountLocally(widget.postId, removed.length);
       homeProvider.decrementCommentCountLocally(widget.postId, removed.length);
     } catch (e) {

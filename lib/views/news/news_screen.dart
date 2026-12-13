@@ -1172,6 +1172,8 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         _comments.removeWhere((c) => removed.contains(c['id']));
         if (removed.contains(_replyTo?['id'])) _replyTo = null;
       });
+      // Supersede any refresh that could still return the deleted thread.
+      if (_isLoading) _fetchComments();
       widget.onCommentDeleted?.call(removed.length);
     } catch (e) {
       if (!mounted) return;
