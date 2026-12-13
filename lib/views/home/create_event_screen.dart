@@ -569,84 +569,102 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                         const SizedBox(height: 16),
 
                         // Date & Time pickers
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'तिथि *',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  InkWell(
-                                    onTap: _pickDate,
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                      decoration: BoxDecoration(
-                                        color: ThemeConfig.surface,
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final halfWidth = (constraints.maxWidth - 16) / 2;
+                            final fontSize = MediaQuery.textScalerOf(context).scale(13);
+                            final fieldWidth = halfWidth >= 56 + 7 * fontSize
+                                ? halfWidth
+                                : constraints.maxWidth;
+                            return Wrap(
+                              spacing: 16,
+                              runSpacing: 16,
+                              children: [
+                                SizedBox(
+                                  width: fieldWidth,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'तिथि *',
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      InkWell(
+                                        onTap: _pickDate,
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: ThemeConfig.border),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            dateText,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: _selectedDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary,
-                                            ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                          decoration: BoxDecoration(
+                                            color: ThemeConfig.surface,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: ThemeConfig.border),
                                           ),
-                                          const Icon(Icons.calendar_today, size: 16, color: ThemeConfig.textSecondary),
-                                        ],
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  dateText,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: _selectedDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              const Icon(Icons.calendar_today, size: 16, color: ThemeConfig.textSecondary),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'समय *',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  InkWell(
-                                    onTap: _pickTime,
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                      decoration: BoxDecoration(
-                                        color: ThemeConfig.surface,
+                                ),
+                                SizedBox(
+                                  width: fieldWidth,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'समय *',
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      InkWell(
+                                        onTap: _pickTime,
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: ThemeConfig.border),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            timeText,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: _selectedTime == null ? ThemeConfig.textHint : ThemeConfig.textPrimary,
-                                            ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                          decoration: BoxDecoration(
+                                            color: ThemeConfig.surface,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: ThemeConfig.border),
                                           ),
-                                          const Icon(Icons.access_time, size: 16, color: ThemeConfig.textSecondary),
-                                        ],
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  timeText,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: _selectedTime == null ? ThemeConfig.textHint : ThemeConfig.textPrimary,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              const Icon(Icons.access_time, size: 16, color: ThemeConfig.textSecondary),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                          ],
+                                ),
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(height: 16),
 
