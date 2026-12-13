@@ -2,6 +2,7 @@ import 'auth_error_text.dart';
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../config/theme_config.dart';
+import '../forms/form_validation.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_text_field.dart';
 import '../main/main_shell.dart';
@@ -32,7 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Handle Email & Password login
   Future<void> _handleLogin() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndRevealError(_formKey.currentState!)) return;
 
     setState(() {
       _isLoading = true;
