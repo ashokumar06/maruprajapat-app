@@ -74,7 +74,9 @@ class ReplyingToChip extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: InputChip(
           label: Text(
-            '$name को जवाब (Replying to $name)',
+            Localizations.localeOf(context).languageCode == 'en'
+                ? 'Replying to $name'
+                : '$name को जवाब',
             style: const TextStyle(fontSize: 12),
             overflow: TextOverflow.ellipsis,
           ),

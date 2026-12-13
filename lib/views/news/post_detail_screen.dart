@@ -28,6 +28,9 @@ class PostDetailScreen extends StatefulWidget {
 }
 
 class _PostDetailScreenState extends State<PostDetailScreen> {
+  String _label(String english, String hindi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? english : hindi;
+
   PostModel? _post;
   List<dynamic> _comments = [];
   bool _isLoading = false;
@@ -84,8 +87,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('पोस्ट विवरण लोड करने में विफल'),
+        SnackBar(
+          content: Text(_label('Could not load post details', 'पोस्ट विवरण लोड करने में विफल')),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -173,8 +176,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
+        SnackBar(
+          content: Text(_label('Could not update your like. Please try again.', 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।')),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -185,7 +188,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   void _sharePost() {
     final postLink = 'maruprajapat://posts/${widget.postId}';
-    final textToShare = 'इस बेहतरीन पोस्ट को श्री मारू प्रजापत समाज ऐप पर देखें!\n\nपोस्ट लिंक: $postLink\nऐप डाउनलोड करें: $playStoreUrl';
+    final textToShare = _label('Check out this post on the Shri Maru Prajapat Samaj app!\n\nPost link: $postLink\nDownload the app: $playStoreUrl', 'इस बेहतरीन पोस्ट को श्री मारू प्रजापत समाज ऐप पर देखें!\n\nपोस्ट लिंक: $postLink\nऐप डाउनलोड करें: $playStoreUrl');
     shareText(context, textToShare);
   }
 
@@ -196,9 +199,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     if (_comments.length >= 100) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'एक पोस्ट पर अधिकतम 100 टिप्पणियाँ ही जोड़ी जा सकती हैं।',
+            _label('Each post can have up to 100 comments.', 'एक पोस्ट पर अधिकतम 100 टिप्पणियाँ ही जोड़ी जा सकती हैं।'),
           ),
           backgroundColor: ThemeConfig.error,
         ),
@@ -232,7 +235,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(apiServerErrorText(e) ?? 'टिप्पणी जोड़ने में विफल'),
+          content: Text(apiServerErrorText(e) ?? _label('Could not add comment', 'टिप्पणी जोड़ने में विफल')),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -247,18 +250,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('टिप्पणी हटाएँ? (Delete comment?)'),
-        content: const Text('यह टिप्पणी हटा दी जाएगी।'),
+        title: Text(_label('Delete comment?', 'टिप्पणी हटाएँ?')),
+        content: Text(_label('This comment will be deleted.', 'यह टिप्पणी हटा दी जाएगी।')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('रद्द करें'),
+            child: Text(_label('Cancel', 'रद्द करें')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'हटाएँ',
-              style: TextStyle(color: ThemeConfig.error),
+            child: Text(
+              _label('Delete', 'हटाएँ'),
+              style: const TextStyle(color: ThemeConfig.error),
             ),
           ),
         ],
@@ -290,7 +293,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text(apiServerErrorText(e) ?? 'टिप्पणी हटाने में त्रुटि'),
+          content: Text(apiServerErrorText(e) ?? _label('Could not delete comment', 'टिप्पणी हटाने में त्रुटि')),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -346,20 +349,20 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     if (_post == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('त्रुटि')),
+        appBar: AppBar(title: Text(_label('Error', 'त्रुटि'))),
         body: Center(
           child: _postLoadFailed
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('पोस्ट विवरण लोड करने में विफल'),
+                    Text(_label('Could not load post details', 'पोस्ट विवरण लोड करने में विफल')),
                     TextButton(
                       onPressed: _fetchPostDetails,
-                      child: const Text('फिर कोशिश करें'),
+                      child: Text(_label('Try again', 'फिर कोशिश करें')),
                     ),
                   ],
                 )
-              : const Text('पोस्ट नहीं मिली या हटा दी गई है।'),
+              : Text(_label('Post not found or deleted.', 'पोस्ट नहीं मिली या हटा दी गई है।')),
         ),
       );
     }
@@ -374,9 +377,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'पोस्ट विवरण',
-          style: TextStyle(
+        title: Text(
+          _label('Post details', 'पोस्ट विवरण'),
+          style: const TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
           ),
@@ -419,7 +422,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'पिन की गई पोस्ट',
+                                    _label('Pinned post', 'पिन की गई पोस्ट'),
                                     style: TextStyle(
                                       color: Colors.orange.shade800,
                                       fontWeight: FontWeight.bold,
@@ -451,15 +454,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        _post!.authorName ?? 'अज्ञात',
+                                        _post!.authorName ?? _label('Unknown', 'अज्ञात'),
                                         style: const TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 15,
                                         ),
                                       ),
-                                      const Text(
-                                        'हाल ही में',
-                                        style: TextStyle(
+                                      Text(
+                                        _label('Recently', 'हाल ही में'),
+                                        style: const TextStyle(
                                           color: ThemeConfig.textHint,
                                           fontSize: 11,
                                         ),
@@ -532,14 +535,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  '${_post!.likesCount} लाइक्स',
+                                  _label(_post!.likesCount == 1 ? '1 like' : '${_post!.likesCount} likes', '${_post!.likesCount} लाइक्स'),
                                   style: const TextStyle(
                                     color: ThemeConfig.textSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
                                 Text(
-                                  '${_comments.length} टिप्पणियाँ',
+                                  _label(_comments.length == 1 ? '1 comment' : '${_comments.length} comments', '${_comments.length} टिप्पणियाँ'),
                                   style: const TextStyle(
                                     color: ThemeConfig.textSecondary,
                                     fontSize: 12,
@@ -562,9 +565,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                         : ThemeConfig.textSecondary,
                                     size: 18,
                                   ),
-                                  label: const Text(
-                                    'लाइक',
-                                    style: TextStyle(
+                                  label: Text(
+                                    _label('Like', 'लाइक'),
+                                    style: const TextStyle(
                                       color: ThemeConfig.textSecondary,
                                       fontSize: 12,
                                     ),
@@ -577,9 +580,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                     color: ThemeConfig.textSecondary,
                                     size: 18,
                                   ),
-                                  label: const Text(
-                                    'शेयर',
-                                    style: TextStyle(
+                                  label: Text(
+                                    _label('Share', 'शेयर'),
+                                    style: const TextStyle(
                                       color: ThemeConfig.textSecondary,
                                       fontSize: 12,
                                     ),
@@ -594,9 +597,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     const SizedBox(height: 16),
 
                     // Comments Header
-                    const Text(
-                      'टिप्पणियाँ (Comments)',
-                      style: TextStyle(
+                    Text(
+                      _label('Comments', 'टिप्पणियाँ'),
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: ThemeConfig.textPrimary,
@@ -608,10 +611,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     if (_commentsLoadFailed)
                       Column(
                         children: [
-                          const Text('टिप्पणियाँ लोड नहीं हो सकीं।'),
+                          Text(_label('Could not load comments.', 'टिप्पणियाँ लोड नहीं हो सकीं।')),
                           TextButton(
                             onPressed: _fetchComments,
-                            child: const Text('फिर से कोशिश करें'),
+                            child: Text(_label('Try again', 'फिर से कोशिश करें')),
                           ),
                         ],
                       ),
@@ -622,13 +625,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                       )
                     else if (_comments.isEmpty && !_commentsLoadFailed)
-                      const Card(
+                      Card(
                         elevation: 0,
                         child: Padding(
-                          padding: EdgeInsets.all(24.0),
+                          padding: const EdgeInsets.all(24.0),
                           child: Center(
                             child: Text(
-                              'कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!',
+                              _label('No comments yet. Be the first to comment!', 'कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!'),
                             ),
                           ),
                         ),
@@ -656,7 +659,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             ),
                             child: ListTile(
                               title: Text(
-                                item['author_name'] ?? 'अज्ञात',
+                                item['author_name'] ?? _label('Unknown', 'अज्ञात'),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
@@ -690,24 +693,24 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                           PopupMenuItem(
                                             enabled: !_commentBusy,
                                             value: 'reply',
-                                            child: const Text('जवाब दें (Reply)'),
+                                            child: Text(_label('Reply', 'जवाब दें')),
                                           ),
                                         if (canDelete)
                                           PopupMenuItem(
                                             enabled: !_commentBusy,
                                             value: 'delete',
-                                            child: const Text('हटाएँ (Delete)'),
+                                            child: Text(_label('Delete', 'हटाएँ')),
                                           ),
-                                        if (!isOwn) ...const [
+                                        if (!isOwn) ...[
                                           PopupMenuItem(
                                             value: 'report',
                                             child:
-                                                Text('रिपोर्ट करें (Report)'),
+                                                Text(_label('Report', 'रिपोर्ट करें')),
                                           ),
                                           PopupMenuItem(
                                             value: 'block',
                                             child: Text(
-                                              'ब्लॉक करें (Block user)',
+                                              _label('Block user', 'ब्लॉक करें'),
                                             ),
                                           ),
                                         ],
@@ -743,11 +746,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (hasHitLimit)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8.0),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8.0),
                         child: Text(
-                          'टिप्पणियों की अधिकतम सीमा (100) पूरी हो चुकी है।',
-                          style: TextStyle(
+                          _label('This post has reached the limit of 100 comments.', 'टिप्पणियों की अधिकतम सीमा (100) पूरी हो चुकी है।'),
+                          style: const TextStyle(
                             color: ThemeConfig.error,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -756,7 +759,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       ),
                     if (_replyTo != null)
                       ReplyingToChip(
-                        name: (_replyTo['author_name'] ?? 'अज्ञात').toString(),
+                        name: (_replyTo['author_name'] ?? _label('Unknown', 'अज्ञात')).toString(),
                         onCancel: _commentPending
                             ? null
                             : () => setState(() => _replyTo = null),
@@ -769,8 +772,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             enabled: !hasHitLimit && !_commentPending,
                             decoration: InputDecoration(
                               hintText: hasHitLimit
-                                  ? 'सीमा समाप्त (Max 100)'
-                                  : 'टिप्पणी लिखें...',
+                                  ? _label('Limit reached (100)', 'सीमा समाप्त (100)')
+                                  : _label('Write a comment...', 'टिप्पणी लिखें...'),
                               hintStyle: const TextStyle(
                                 color: ThemeConfig.textHint,
                               ),
