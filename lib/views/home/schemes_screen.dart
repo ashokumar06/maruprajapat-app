@@ -287,6 +287,13 @@ class _ScholarshipDetailSheet extends StatefulWidget {
 class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _SchemeLabels<_ScholarshipDetailSheet> {
   bool _submitting = false;
   ScholarshipApplyResult? _result;
+  String? _updateError;
+  bool _linkFailed = false;
+
+  Widget _inlineError(String message) => Semantics(
+        liveRegion: true,
+        child: Text(message, style: const TextStyle(color: ThemeConfig.error)),
+      );
 
   Future<void> _apply() async {
     if (_submitting) return;
@@ -320,17 +327,25 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final closing = widget.item.isActive;
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _updateError = null;
+    });
     final error = await provider.updateScholarship(widget.item.id, {'is_active': !closing}, isEnglish: _isEnglish);
     if (!mounted) return;
-    setState(() => _submitting = false);
+    setState(() {
+      _submitting = false;
+      _updateError = error;
+    });
+    if (error != null) return;
     messenger.showSnackBar(SnackBar(
-      content: Text(error ?? (closing ? _label('Scheme closed.', 'योजना बंद की गई।') : _label('Scheme reopened.', 'योजना फिर से खोली गई।'))),
+      content: Text(closing ? _label('Scheme closed.', 'योजना बंद की गई।') : _label('Scheme reopened.', 'योजना फिर से खोली गई।')),
     ));
-    if (error == null) navigator.pop(true);
+    navigator.pop(true);
   }
 
   Future<void> _openLink(String link) async {
+    if (_linkFailed) setState(() => _linkFailed = false);
     final uri = Uri.tryParse(link);
     try {
       if (uri != null &&
@@ -340,9 +355,7 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
     } on PlatformException {
       // Some platforms throw instead of returning false.
     }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_label('Could not open link.', 'लिंक नहीं खुल सका'))));
-    }
+    if (mounted) setState(() => _linkFailed = true);
   }
 
   @override
@@ -382,6 +395,8 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
                 icon: const Icon(Icons.open_in_new),
                 label: Text(_label('More information', 'अधिक जानकारी')),
               ),
+              if (_linkFailed)
+                _inlineError(_label('Could not open link.', 'लिंक नहीं खुल सका')),
             ],
             const SizedBox(height: 16),
             if (result != null) ...[
@@ -439,6 +454,7 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
                 icon: Icon(item.isActive ? Icons.lock_outline : Icons.lock_open),
                 label: Text(item.isActive ? _label('Close scheme', 'योजना बंद करें') : _label('Reopen', 'फिर से खोलें')),
               ),
+              if (_updateError != null) _inlineError(_updateError!),
             ],
             TextButton(
               onPressed: _submitting ? null : () => Navigator.pop(context),
