@@ -1100,9 +1100,9 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
 
     if (_comments.length >= 100) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'एक पोस्ट पर अधिकतम 100 टिप्पणियाँ ही जोड़ी जा सकती हैं।',
+            _t(context, 'एक पोस्ट पर अधिकतम 100 टिप्पणियाँ ही जोड़ी जा सकती हैं।', 'Each post can have up to 100 comments.'),
           ),
           backgroundColor: ThemeConfig.error,
         ),
@@ -1133,7 +1133,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(apiServerErrorText(e) ?? 'टिप्पणी जोड़ने में त्रुटि'),
+          content: Text(apiServerErrorText(e) ?? _t(context, 'टिप्पणी जोड़ने में त्रुटि', 'Could not add comment')),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -1218,7 +1218,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'टिप्पणियाँ (${_comments.length}/100)',
+                _t(context, 'टिप्पणियाँ (${_comments.length}/100)', 'Comments (${_comments.length}/100)'),
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -1255,9 +1255,9 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               ),
             )
           else if (_comments.isEmpty && _error == null)
-            const SizedBox(
+            SizedBox(
               height: 120,
-              child: Center(child: Text('कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!')),
+              child: Center(child: Text(_t(context, 'कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!', 'No comments yet. Be the first to comment!'))),
             )
           else if (_comments.isNotEmpty)
             SizedBox(
@@ -1285,7 +1285,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                           )
                         : null,
                     title: Text(
-                      item['author_name'] ?? 'अज्ञात',
+                      item['author_name'] ?? _t(context, 'अज्ञात', 'Unknown'),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
@@ -1304,11 +1304,11 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                         if (item['id'] is int && !hasHitLimit && !_commentBusy)
                           GestureDetector(
                             onTap: () => setState(() => _replyTo = item),
-                            child: const Padding(
-                              padding: EdgeInsets.only(top: 4),
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4),
                               child: Text(
-                                'जवाब दें (Reply)',
-                                style: TextStyle(
+                                _t(context, 'जवाब दें', 'Reply'),
+                                style: const TextStyle(
                                   color: ThemeConfig.primary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -1325,11 +1325,11 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
 
           const Divider(),
           if (hasHitLimit)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8.0),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
               child: Text(
-                'टिप्पणियों की अधिकतम सीमा (100) पूरी हो चुकी है।',
-                style: TextStyle(
+                _t(context, 'टिप्पणियों की अधिकतम सीमा (100) पूरी हो चुकी है।', 'Comment limit reached (100).'),
+                style: const TextStyle(
                   color: ThemeConfig.error,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -1340,7 +1340,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
 
           if (_replyTo != null)
             ReplyingToChip(
-              name: (_replyTo['author_name'] ?? 'अज्ञात').toString(),
+              name: (_replyTo['author_name'] ?? _t(context, 'अज्ञात', 'Unknown')).toString(),
               onCancel: _commentPending
                   ? null
                   : () => setState(() => _replyTo = null),
@@ -1354,8 +1354,8 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                   enabled: !hasHitLimit && !_commentPending,
                   decoration: InputDecoration(
                     hintText: hasHitLimit
-                        ? 'सीमा समाप्त'
-                        : 'अपनी टिप्पणी लिखें...',
+                        ? _t(context, 'सीमा समाप्त', 'Limit reached')
+                        : _t(context, 'अपनी टिप्पणी लिखें...', 'Write a comment...'),
                     hintStyle: const TextStyle(color: ThemeConfig.textHint),
                     border: const OutlineInputBorder(),
                     contentPadding: const EdgeInsets.symmetric(
