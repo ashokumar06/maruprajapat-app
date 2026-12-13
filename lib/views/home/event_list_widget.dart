@@ -28,7 +28,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
   bool _isLoading = false;
   List<EventModel> _allEvents = [];
   String _searchQuery = '';
-  String? _error;
+  Object? _error;
   int _page = 0;
   int _totalPages = 0;
   int _failedPage = 1;
@@ -117,7 +117,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       if (mounted && requestId == _requestId) {
         setState(() {
           _failedPage = page;
-          _error = apiErrorText(error);
+          _error = error;
         });
       }
     } finally {
@@ -205,6 +205,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
+            final english = Localizations.localeOf(context).languageCode == 'en';
             final fromText = draftFromDate == null
                 ? 'dd/mm/yyyy'
                 : DateFormat('dd/MM/yyyy').format(draftFromDate!);
@@ -221,9 +222,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'फ़िल्टर',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                      Text(
+                        (english ? 'Filters' : 'फ़िल्टर'),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close),
@@ -233,7 +234,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   ),
                   const SizedBox(height: 20),
 
-                  const Text('तिथि के अनुसार', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  Text(english ? 'Filter by date' : 'तिथि के अनुसार', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -308,31 +309,31 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                           TextButton.icon(
                             onPressed: () => setSheetState(() => draftFromDate = null),
                             icon: const Icon(Icons.clear, size: 16),
-                            label: const Text('आरंभ तिथि हटाएँ'),
+                            label: Text(english ? 'Clear start date' : 'आरंभ तिथि हटाएँ'),
                           ),
                         if (draftToDate != null)
                           TextButton.icon(
                             onPressed: () => setSheetState(() => draftToDate = null),
                             icon: const Icon(Icons.clear, size: 16),
-                            label: const Text('अंतिम तिथि हटाएँ'),
+                            label: Text(english ? 'Clear end date' : 'अंतिम तिथि हटाएँ'),
                           ),
                       ],
                     ),
                   const SizedBox(height: 20),
 
-                  const Text('कार्यक्रम प्रकार', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  Text(english ? 'Event type' : 'कार्यक्रम प्रकार', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     key: ValueKey(typeResetCount),
                     initialValue: draftType ?? 'all',
-                    items: const [
-                      DropdownMenuItem(value: 'all', child: Text('सभी प्रकार')),
-                      DropdownMenuItem(value: 'meeting', child: Text('बैठक')),
-                      DropdownMenuItem(value: 'ceremony', child: Text('समारोह')),
-                      DropdownMenuItem(value: 'conference', child: Text('सम्मेलन')),
-                      DropdownMenuItem(value: 'sports', child: Text('खेलकूद')),
-                      DropdownMenuItem(value: 'festival', child: Text('उत्सव')),
-                      DropdownMenuItem(value: 'general', child: Text('सामान्य')),
+                    items: [
+                      DropdownMenuItem(value: 'all', child: Text(english ? 'All types' : 'सभी प्रकार')),
+                      DropdownMenuItem(value: 'meeting', child: Text(english ? 'Meeting' : 'बैठक')),
+                      DropdownMenuItem(value: 'ceremony', child: Text(english ? 'Ceremony' : 'समारोह')),
+                      DropdownMenuItem(value: 'conference', child: Text(english ? 'Conference' : 'सम्मेलन')),
+                      DropdownMenuItem(value: 'sports', child: Text(english ? 'Sports' : 'खेलकूद')),
+                      DropdownMenuItem(value: 'festival', child: Text(english ? 'Festival' : 'उत्सव')),
+                      DropdownMenuItem(value: 'general', child: Text(english ? 'General' : 'सामान्य')),
                     ],
                     onChanged: (val) {
                       setSheetState(() => draftType = val);
@@ -364,7 +365,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
-                          child: const Text('रीसेट करें', style: TextStyle(color: ThemeConfig.primary, fontWeight: FontWeight.bold)),
+                          child: Text(english ? 'Reset' : 'रीसेट करें', style: const TextStyle(color: ThemeConfig.primary, fontWeight: FontWeight.bold)),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -384,7 +385,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             elevation: 0,
                           ),
-                          child: const Text('फ़िल्टर लागू करें', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          child: Text(english ? 'Apply filters' : 'फ़िल्टर लागू करें', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                         ),
                       ),
                     ],
@@ -400,6 +401,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     return Scaffold(
       backgroundColor: widget.communityId == null ? Colors.white : Colors.transparent,
       appBar: widget.communityId == null
@@ -408,10 +410,10 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   ? TextField(
                       controller: _searchController,
                       autofocus: true,
-                      decoration: const InputDecoration(
-                        hintText: 'कार्यक्रम खोजें...',
+                      decoration: InputDecoration(
+                        hintText: (english ? 'Search events...' : 'कार्यक्रम खोजें...'),
                         border: InputBorder.none,
-                        hintStyle: TextStyle(color: ThemeConfig.textHint),
+                        hintStyle: const TextStyle(color: ThemeConfig.textHint),
                       ),
                       style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 16),
                       onChanged: (val) {
@@ -420,9 +422,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                         });
                       },
                     )
-                  : const Text(
-                      'समाज कार्यक्रम (Events)',
-                      style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                  : Text(
+                      (english ? 'Community events' : 'समाज कार्यक्रम (Events)'),
+                      style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
                     ),
               backgroundColor: Colors.white,
               elevation: 0,
@@ -460,9 +462,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
               unselectedLabelColor: ThemeConfig.textSecondary,
               labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              tabs: const [
-                Tab(text: 'आगामी कार्यक्रम'),
-                Tab(text: 'बीते कार्यक्रम'),
+              tabs: [
+                Tab(text: (english ? 'Upcoming' : 'आगामी कार्यक्रम')),
+                Tab(text: (english ? 'Past' : 'बीते कार्यक्रम')),
               ],
             ),
           ),
@@ -514,9 +516,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   elevation: 0,
                 ),
                 icon: const Icon(Icons.add, color: Colors.white, size: 20),
-                label: const Text(
-                  'नया कार्यक्रम जोड़ें',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                label: Text(
+                  (english ? 'Add event' : 'नया कार्यक्रम जोड़ें'),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
                 ),
               ),
             ),
@@ -526,13 +528,14 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
   }
 
   Widget _buildLoadError() {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            _error!,
+            apiErrorText(_error!, isEnglish: english),
             textAlign: TextAlign.center,
             style: const TextStyle(color: ThemeConfig.error),
           ),
@@ -540,13 +543,14 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
         const SizedBox(height: 8),
         ElevatedButton(
           onPressed: () => _fetchEvents(page: _failedPage),
-          child: const Text('पुनः प्रयास करें'),
+          child: Text(english ? 'Retry' : 'पुनः प्रयास करें'),
         ),
       ],
     );
   }
 
   Widget _buildEventsListView(int tabIndex) {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final rawEvents = _getSegmentedEvents(tabIndex);
     final events = _getFilteredEvents(rawEvents);
 
@@ -570,14 +574,14 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
             Center(
               child: Text(
                 _hasMore
-                    ? 'अब तक लोड किए गए कार्यक्रमों में कोई मेल नहीं मिला।'
+                    ? (english ? 'No matches in the events loaded so far.' : 'अब तक लोड किए गए कार्यक्रमों में कोई मेल नहीं मिला।')
                     : _hasActiveFilters
-                        ? 'लागू फ़िल्टर से मेल खाता कोई कार्यक्रम नहीं मिला।'
+                        ? (english ? 'No events match your filters.' : 'लागू फ़िल्टर से मेल खाता कोई कार्यक्रम नहीं मिला।')
                         : _searchQuery.isNotEmpty
-                            ? 'खोज से मेल खाता कोई कार्यक्रम नहीं मिला।'
+                            ? (english ? 'No events match your search.' : 'खोज से मेल खाता कोई कार्यक्रम नहीं मिला।')
                             : (tabIndex == 0
-                                ? 'कोई आगामी कार्यक्रम नहीं है।'
-                                : 'कोई बीते कार्यक्रम नहीं हैं।'),
+                                ? (english ? 'No upcoming events.' : 'कोई आगामी कार्यक्रम नहीं है।')
+                                : (english ? 'No past events.' : 'कोई बीते कार्यक्रम नहीं हैं।')),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
@@ -592,7 +596,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                       _filterType = null;
                     });
                   },
-                  child: const Text('फ़िल्टर हटाएँ'),
+                  child: Text(english ? 'Clear filters' : 'फ़िल्टर हटाएँ'),
                 ),
               ),
             if (_hasMore && _error == null) _buildLoadMoreButton(),
@@ -619,34 +623,36 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
   }
 
   Widget _buildLoadMoreButton() {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     return Center(
       child: OutlinedButton(
         onPressed: _isLoading ? null : () => _fetchEvents(page: _page + 1),
-        child: Text(_isLoading ? 'लोड हो रहा है…' : 'और कार्यक्रम देखें'),
+        child: Text(_isLoading ? (english ? 'Loading…' : 'लोड हो रहा है…') : (english ? 'Load more events' : 'और कार्यक्रम देखें')),
       ),
     );
   }
 
   Widget _buildEventCard(EventModel event, int tabIndex) {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final dateFormat = DateFormat('dd MMMM yyyy');
     final timeFormat = DateFormat('hh:mm a');
     final start = event.startDate;
     final end = event.endDate;
-    final startLabel = '${dateFormat.format(start)} | ${timeFormat.format(start)} से';
+    final startLabel = '${dateFormat.format(start)} | ${timeFormat.format(start)}';
     final endLabel = end == null
         ? null
         : DateUtils.isSameDay(start, end)
-            ? '${timeFormat.format(end)} तक'
-            : '${dateFormat.format(end)} | ${timeFormat.format(end)} तक';
+            ? timeFormat.format(end)
+            : '${dateFormat.format(end)} | ${timeFormat.format(end)}';
 
     Color statusBgColor = Colors.green.shade50;
     Color statusTextColor = Colors.green.shade700;
-    String statusLabel = 'आगामी';
+    String statusLabel = (english ? 'Upcoming' : 'आगामी');
 
     if (tabIndex == 1) {
       statusBgColor = Colors.blue.shade50;
       statusTextColor = Colors.blue.shade700;
-      statusLabel = 'बीता';
+      statusLabel = (english ? 'Past' : 'बीता');
     }
 
     final coverUrl = event.coverImageUrl;
@@ -715,7 +721,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            endLabel == null ? startLabel : '$startLabel\n$endLabel',
+                            endLabel == null
+                                ? (english ? 'From $startLabel' : '$startLabel से')
+                                : (english ? 'From $startLabel\nTo $endLabel' : '$startLabel से\n$endLabel तक'),
                             style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
                             maxLines: endLabel == null ? 1 : null,
                             overflow: TextOverflow.ellipsis,
@@ -731,7 +739,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            event.location ?? 'स्थान उपलब्ध नहीं',
+                            event.location ?? (english ? 'Location unavailable' : 'स्थान उपलब्ध नहीं'),
                             style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
