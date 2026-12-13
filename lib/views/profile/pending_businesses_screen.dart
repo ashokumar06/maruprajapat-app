@@ -234,7 +234,8 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
         ),
       );
     }
-    if (_items.isEmpty) {
+    final hasMore = _page < _totalPages;
+    if (_items.isEmpty && !hasMore) {
       return RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -251,7 +252,6 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
         ),
       );
     }
-    final hasMore = _page < _totalPages;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.builder(
