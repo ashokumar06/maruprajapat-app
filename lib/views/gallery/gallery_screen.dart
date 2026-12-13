@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
 import '../../models/post_model.dart';
 import '../../services/api_client.dart';
@@ -438,7 +438,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 IconButton(
                   icon: const Icon(Icons.share, color: Colors.white),
                   onPressed: () {
-                    Share.share('Check out this photo: $url\nShared via Maru Prajapat App');
+                    shareText(context, 'Check out this photo: $url\nShared via Maru Prajapat App');
                   },
                 ),
               ],

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../services/share_text.dart';
 import 'package:flutter/services.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
@@ -183,7 +183,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   void _sharePost() {
     final postLink = 'maruprajapat://posts/${widget.postId}';
     final textToShare = 'इस बेहतरीन पोस्ट को श्री मारू प्रजापत समाज ऐप पर देखें!\n\nपोस्ट लिंक: $postLink\nऐप डाउनलोड करें: $playStoreUrl';
-    Share.share(textToShare);
+    shareText(context, textToShare);
   }
 
   Future<void> _submitComment() async {

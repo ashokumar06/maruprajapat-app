@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../services/share_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_links.dart';
@@ -81,7 +81,7 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
       '',
       'ऐप डाउनलोड करें: $playStoreUrl',
     ].join('\n');
-    SharePlus.instance.share(ShareParams(text: textToShare));
+    shareText(context, textToShare);
   }
 
   @override

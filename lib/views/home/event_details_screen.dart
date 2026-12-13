@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../services/share_text.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -76,7 +76,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       '',
       'ऐप डाउनलोड करें: $playStoreUrl',
     ].join('\n');
-    Share.share(textToShare);
+    shareText(context, textToShare);
   }
 
   Future<void> _deleteEvent() async {

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
 import '../../providers/honours_provider.dart';
 import 'apply_honour_screen.dart';
@@ -25,7 +25,7 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
   bool _isDeleting = false;
 
   void _share() {
-    Share.share('प्रतिभा विवरण: ${widget.pratibha.name} - ${widget.pratibha.achievement}\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!');
+    shareText(context, 'प्रतिभा विवरण: ${widget.pratibha.name} - ${widget.pratibha.achievement}\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!');
   }
 
   void _edit() {

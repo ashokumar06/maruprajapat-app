@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
 import '../../providers/honours_provider.dart';
 import 'apply_honour_screen.dart';
@@ -25,7 +25,7 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
   bool _isDeleting = false;
 
   void _share() {
-    Share.share('भामाशाह विवरण: ${widget.bhamashah.name} ${widget.bhamashah.district != null ? '- ${widget.bhamashah.district}' : ''}\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!');
+    shareText(context, 'भामाशाह विवरण: ${widget.bhamashah.name} ${widget.bhamashah.district != null ? '- ${widget.bhamashah.district}' : ''}\nयह गौरवशाली जानकारी मारू प्रजापत समाज ऐप पर देखें!');
   }
 
   void _edit() {

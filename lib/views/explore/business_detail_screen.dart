@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../services/share_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
@@ -66,7 +66,7 @@ class BusinessDetailScreen extends StatelessWidget {
     return uri;
   }
 
-  void _share() {
+  void _share(BuildContext context) {
     final b = business;
     final desc = b.description?.trim() ?? '';
     final shortDesc =
@@ -79,7 +79,7 @@ class BusinessDetailScreen extends StatelessWidget {
       '',
       'ऐप डाउनलोड करें: $playStoreUrl',
     ].join('\n');
-    SharePlus.instance.share(ShareParams(text: textToShare));
+    shareText(context, textToShare);
   }
 
   @override
@@ -97,7 +97,7 @@ class BusinessDetailScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.share_outlined),
             tooltip: 'शेयर करें',
-            onPressed: _share,
+            onPressed: () => _share(context),
           ),
         ],
       ),
