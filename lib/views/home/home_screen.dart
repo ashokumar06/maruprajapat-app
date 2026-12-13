@@ -95,9 +95,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       body: SafeArea(
         child: Consumer2<HomeProvider, AuthProvider>(
           builder: (context, homeProvider, authProvider, child) {
+            final posts = context.select<NewsProvider, List<PostModel>>(
+              (news) => homeProvider.posts
+                  .where((post) => !news.isBlocked(post.authorId))
+                  .toList(),
+            );
             if (homeProvider.isLoading &&
                 homeProvider.notices.isEmpty &&
-                homeProvider.posts.isEmpty) {
+                posts.isEmpty) {
               return const Center(child: CircularProgressIndicator());
             }
 
@@ -481,9 +486,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
-                      final post = homeProvider.posts[index];
+                      final post = posts[index];
                       return _buildPostCard(post);
-                    }, childCount: homeProvider.posts.length),
+                    }, childCount: posts.length),
                   ),
                   const SliverToBoxAdapter(
                     child: SizedBox(height: 80),

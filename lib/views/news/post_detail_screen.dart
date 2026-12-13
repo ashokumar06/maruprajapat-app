@@ -330,13 +330,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       userId: authorId,
       userName: item['author_name'] as String?,
     );
-    if (!blocked || !mounted) return;
+    if (!blocked) return;
+    newsProvider.removePostsByAuthor(authorId);
+    if (!mounted) return;
     setState(() {
       _comments = _comments
           .where((c) => int.tryParse(c['author_id'].toString()) != authorId)
           .toList();
     });
-    newsProvider.removePostsByAuthor(authorId);
   }
 
   @override
