@@ -841,7 +841,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                   const Icon(Icons.push_pin, color: Colors.orange, size: 14),
                   const SizedBox(width: 4),
                   Text(
-                    'पिन की गई पोस्ट',
+                    isEnglish ? 'Pinned post' : 'पिन की गई पोस्ट',
                     style: TextStyle(
                       color: Colors.orange.shade800,
                       fontWeight: FontWeight.bold,
@@ -874,7 +874,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                         children: [
                           Flexible(
                             child: Text(
-                              post.authorName ?? 'अज्ञात',
+                              post.authorName ?? (isEnglish ? 'Unknown' : 'अज्ञात'),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
@@ -903,7 +903,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                         ],
                       ),
                       Text(
-                        post.isDraft ? 'ड्राफ्ट मोड' : 'हाल ही में',
+                        post.isDraft
+                            ? (isEnglish ? 'Draft' : 'ड्राफ्ट मोड')
+                            : (isEnglish ? 'Recently' : 'हाल ही में'),
                         style: const TextStyle(
                           color: ThemeConfig.textHint,
                           fontSize: 11,
@@ -929,29 +931,29 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                         ),
                         itemBuilder: (context) => [
                           if (post.isDraft && isAuthor)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'publish',
-                              child: Text('प्रकाशित करें (Publish)'),
+                              child: Text(isEnglish ? 'Publish' : 'प्रकाशित करें'),
                             ),
                           if (isAuthor)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'edit',
-                              child: Text('संपादित करें (Edit)'),
+                              child: Text(isEnglish ? 'Edit' : 'संपादित करें'),
                             ),
                           if (isAdmin)
                             PopupMenuItem(
                               value: 'pin',
                               child: Text(
                                 post.isPinned
-                                    ? 'अनपिन करें (Unpin)'
-                                    : 'पिन करें (Pin)',
+                                    ? (isEnglish ? 'Unpin' : 'अनपिन करें')
+                                    : (isEnglish ? 'Pin' : 'पिन करें'),
                               ),
                             ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'delete',
                             child: Text(
-                              'हटाएं (Delete)',
-                              style: TextStyle(color: ThemeConfig.error),
+                              isEnglish ? 'Delete' : 'हटाएं',
+                              style: const TextStyle(color: ThemeConfig.error),
                             ),
                           ),
                         ],
@@ -1307,8 +1309,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
+        SnackBar(
+          content: Text(Localizations.localeOf(context).languageCode == 'en'
+              ? 'Could not update like. Try again.'
+              : 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -1426,9 +1430,11 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                post.isPinned
-                    ? 'पोस्ट को अनपिन कर दिया गया है।'
-                    : 'पोस्ट को पिन कर दिया गया है।',
+                Localizations.localeOf(context).languageCode == 'en'
+                    ? (post.isPinned ? 'Post unpinned.' : 'Post pinned.')
+                    : (post.isPinned
+                            ? 'पोस्ट को अनपिन कर दिया गया है।'
+                            : 'पोस्ट को पिन कर दिया गया है।'),
               ),
               backgroundColor: ThemeConfig.success,
             ),
