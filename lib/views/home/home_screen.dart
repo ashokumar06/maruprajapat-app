@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme_config.dart';
 import '../../providers/home_provider.dart';
+import '../../providers/news_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/post_model.dart';
 import '../widgets/inline_youtube_player.dart';
@@ -1155,6 +1156,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _toggleLike(int postId) async {
     if (_pendingLikes.contains(postId)) return;
     final homeProvider = context.read<HomeProvider>();
+    final newsProvider = context.read<NewsProvider>();
     final index = homeProvider.posts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
@@ -1175,10 +1177,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }
-      final newLikesCount =
-          int.tryParse(response.data['likes_count'].toString()) ?? updatedLikesCount;
-      final String action = response.data['action'] ?? '';
+      final newLikesCount = int.tryParse(response.data['likes_count'].toString());
+      final action = response.data['action'];
+      if (newLikesCount == null || newLikesCount < 0 ||
+          (action != 'liked' && action != 'unliked')) {
+        throw const FormatException('Invalid like response');
+      }
       homeProvider.toggleLikeLocally(
+        postId,
+        isLiked: action == 'liked',
+        likesCount: newLikesCount,
+      );
+      newsProvider.toggleLikeLocally(
         postId,
         isLiked: action == 'liked',
         likesCount: newLikesCount,

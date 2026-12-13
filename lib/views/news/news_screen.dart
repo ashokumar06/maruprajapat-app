@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../providers/news_provider.dart';
+import '../../providers/home_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/post_model.dart';
 import 'post_date.dart';
@@ -935,6 +936,7 @@ class _NewsScreenState extends State<NewsScreen> {
   void _toggleLike(int postId) async {
     if (_pendingLikes.contains(postId)) return;
     final newsProvider = context.read<NewsProvider>();
+    final homeProvider = context.read<HomeProvider>();
     final index = newsProvider.trendingPosts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
@@ -955,10 +957,18 @@ class _NewsScreenState extends State<NewsScreen> {
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }
-      final newLikesCount =
-          int.tryParse(response.data['likes_count'].toString()) ?? updatedLikesCount;
-      final String action = response.data['action'] ?? '';
+      final newLikesCount = int.tryParse(response.data['likes_count'].toString());
+      final action = response.data['action'];
+      if (newLikesCount == null || newLikesCount < 0 ||
+          (action != 'liked' && action != 'unliked')) {
+        throw const FormatException('Invalid like response');
+      }
       newsProvider.toggleLikeLocally(
+        postId,
+        isLiked: action == 'liked',
+        likesCount: newLikesCount,
+      );
+      homeProvider.toggleLikeLocally(
         postId,
         isLiked: action == 'liked',
         likesCount: newLikesCount,
