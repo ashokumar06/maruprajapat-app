@@ -55,6 +55,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     final requestId = ++_requestId;
     _editsDuringFetch.clear();
     final page = refresh ? 1 : _page;
+    final search = _searchQuery.trim();
     setState(() {
       _isLoading = true;
       _loadError = null;
@@ -67,7 +68,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
         queryParameters: {
           'page': page,
           'per_page': 20,
-          if (_searchQuery.isNotEmpty) 'search': _searchQuery,
+          if (search.isNotEmpty) 'search': search,
         },
       );
 

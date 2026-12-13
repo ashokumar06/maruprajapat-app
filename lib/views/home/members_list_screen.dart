@@ -82,6 +82,7 @@ class _MembersListScreenState extends State<_MembersList> {
     if (_isLoading && !refresh) return;
     final requestId = ++_requestId;
     final page = refresh ? 1 : _page;
+    final search = _searchQuery.trim();
     final previouslyFailed = _loadFailed;
     setState(() {
       _isLoading = true;
@@ -95,7 +96,7 @@ class _MembersListScreenState extends State<_MembersList> {
         queryParameters: {
           'page': page,
           'per_page': 20,
-          if (_searchQuery.isNotEmpty) 'search': _searchQuery,
+          if (search.isNotEmpty) 'search': search,
         },
       );
 
