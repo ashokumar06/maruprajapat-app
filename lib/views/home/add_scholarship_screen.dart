@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/scholarship_provider.dart';
+import '../forms/form_validation.dart';
 
 /// Admin form to add a scholarship (POST /scholarships/), or edit [existing]
 /// (PATCH /scholarships/{id}). Pops `true` on success.
@@ -85,7 +86,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
   }
 
   Future<void> _submit() async {
-    if (_submitting || !_formKey.currentState!.validate()) return;
+    if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
     final existing = widget.existing;
     final changes = existing == null ? null : _changes(existing);
     final sendsDeadline = changes == null || changes.containsKey('application_deadline');
@@ -194,66 +195,69 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            _field(_titleController, 'योजना का नाम', validator: _title),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: DropdownButtonFormField<String>(
-                initialValue: _type,
-                decoration: const InputDecoration(
-                  labelText: 'प्रकार',
-                  border: OutlineInputBorder(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _field(_titleController, 'योजना का नाम', validator: _title),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: DropdownButtonFormField<String>(
+                  initialValue: _type,
+                  decoration: const InputDecoration(
+                    labelText: 'प्रकार',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final entry in _types.entries)
+                      DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                  ],
+                  onChanged: _submitting
+                      ? null
+                      : (value) => setState(() => _type = value ?? 'community'),
                 ),
-                items: [
-                  for (final entry in _types.entries)
-                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-                ],
-                onChanged: _submitting
+              ),
+              _field(_descriptionController, 'विवरण (वैकल्पिक)', maxLines: 4),
+              _field(_eligibilityController, 'पात्रता (वैकल्पिक)', maxLines: 3),
+              _field(
+                _linkController,
+                'आवेदन लिंक (वैकल्पिक)',
+                validator: _link,
+                keyboardType: TextInputType.url,
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.event),
+                title: Text(
+                  deadline == null
+                      ? 'अंतिम तिथि (वैकल्पिक)'
+                      : 'अंतिम तिथि: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+                ),
+                trailing: deadline == null
                     ? null
-                    : (value) => setState(() => _type = value ?? 'community'),
+                    : IconButton(
+                        tooltip: 'तिथि हटाएं',
+                        icon: const Icon(Icons.clear),
+                        onPressed: _submitting
+                            ? null
+                            : () => setState(() => _deadline = null),
+                      ),
+                onTap: _submitting ? null : _pickDeadline,
               ),
-            ),
-            _field(_descriptionController, 'विवरण (वैकल्पिक)', maxLines: 4),
-            _field(_eligibilityController, 'पात्रता (वैकल्पिक)', maxLines: 3),
-            _field(
-              _linkController,
-              'आवेदन लिंक (वैकल्पिक)',
-              validator: _link,
-              keyboardType: TextInputType.url,
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event),
-              title: Text(
-                deadline == null
-                    ? 'अंतिम तिथि (वैकल्पिक)'
-                    : 'अंतिम तिथि: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: _submitting ? null : _submit,
+                child: _submitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('सहेजें'),
               ),
-              trailing: deadline == null
-                  ? null
-                  : IconButton(
-                      tooltip: 'तिथि हटाएं',
-                      icon: const Icon(Icons.clear),
-                      onPressed: _submitting
-                          ? null
-                          : () => setState(() => _deadline = null),
-                    ),
-              onTap: _submitting ? null : _pickDeadline,
-            ),
-            const SizedBox(height: 8),
-            ElevatedButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('सहेजें'),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

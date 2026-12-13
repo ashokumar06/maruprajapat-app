@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/temple_model.dart';
 import '../../providers/temple_provider.dart';
+import '../forms/form_validation.dart';
 
 /// Admin form to add a temple, or edit [temple] when given. Pops `true` on success.
 class AddTempleScreen extends StatefulWidget {
@@ -51,7 +52,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
   }
 
   Future<void> _submit() async {
-    if (_submitting || !_formKey.currentState!.validate()) return;
+    if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
     setState(() => _submitting = true);
     final provider = context.read<TempleProvider>();
     final navigator = Navigator.of(context);
@@ -139,24 +140,27 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            _field(_nameController, 'मन्दिर का नाम', (v) => _required(v, 200)),
-            _field(_cityController, 'शहर', (v) => _required(v, 100)),
-            _field(_addressController, 'पता (वैकल्पिक)', (v) => _optional(v, 500)),
-            _field(_descriptionController, 'विवरण (वैकल्पिक)', (v) => _optional(v, 1000), maxLines: 4),
-            _field(_photoController, 'फोटो लिंक (वैकल्पिक)', _photo, keyboardType: TextInputType.url),
-            _field(_contactController, 'संपर्क नंबर (वैकल्पिक)', (v) => _optional(v, 20),
-                keyboardType: TextInputType.phone),
-            const SizedBox(height: 8),
-            ElevatedButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('सहेजें'),
-            ),
-          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _field(_nameController, 'मन्दिर का नाम', (v) => _required(v, 200)),
+              _field(_cityController, 'शहर', (v) => _required(v, 100)),
+              _field(_addressController, 'पता (वैकल्पिक)', (v) => _optional(v, 500)),
+              _field(_descriptionController, 'विवरण (वैकल्पिक)', (v) => _optional(v, 1000), maxLines: 4),
+              _field(_photoController, 'फोटो लिंक (वैकल्पिक)', _photo, keyboardType: TextInputType.url),
+              _field(_contactController, 'संपर्क नंबर (वैकल्पिक)', (v) => _optional(v, 20),
+                  keyboardType: TextInputType.phone),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: _submitting ? null : _submit,
+                child: _submitting
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('सहेजें'),
+              ),
+            ],
+          ),
         ),
       ),
     );

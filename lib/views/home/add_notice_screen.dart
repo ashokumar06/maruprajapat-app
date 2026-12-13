@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/notice_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../forms/form_validation.dart';
 import 'notices_screen.dart';
 
 /// Admin form to post a notice (POST /notices/) or edit one (PUT /notices/{id}).
@@ -61,7 +62,7 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
   }
 
   Future<void> _submit() async {
-    if (_submitting || !_formKey.currentState!.validate()) return;
+    if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
     setState(() => _submitting = true);
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -123,64 +124,67 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _titleController,
-              enabled: !_submitting,
-              decoration: const InputDecoration(
-                labelText: 'शीर्षक',
-                border: OutlineInputBorder(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _titleController,
+                enabled: !_submitting,
+                decoration: const InputDecoration(
+                  labelText: 'शीर्षक',
+                  border: OutlineInputBorder(),
+                ),
+                textInputAction: TextInputAction.next,
+                validator: _validateTitle,
               ),
-              textInputAction: TextInputAction.next,
-              validator: _validateTitle,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _contentController,
-              enabled: !_submitting,
-              decoration: const InputDecoration(
-                labelText: 'विवरण',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _contentController,
+                enabled: !_submitting,
+                decoration: const InputDecoration(
+                  labelText: 'विवरण',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 6,
+                validator: _required,
               ),
-              maxLines: 6,
-              validator: _required,
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              decoration: const InputDecoration(
-                labelText: 'श्रेणी',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _category,
+                decoration: const InputDecoration(
+                  labelText: 'श्रेणी',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final entry in _categories.entries)
+                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                ],
+                onChanged: _submitting
+                    ? null
+                    : (value) => setState(() => _category = value ?? 'general'),
               ),
-              items: [
-                for (final entry in _categories.entries)
-                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-              ],
-              onChanged: _submitting
-                  ? null
-                  : (value) => setState(() => _category = value ?? 'general'),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('महत्वपूर्ण (ऊपर पिन करें)'),
-              value: _isPinned,
-              onChanged:
-                  _submitting ? null : (v) => setState(() => _isPinned = v),
-            ),
-            const SizedBox(height: 8),
-            ElevatedButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('सहेजें'),
-            ),
-          ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('महत्वपूर्ण (ऊपर पिन करें)'),
+                value: _isPinned,
+                onChanged:
+                    _submitting ? null : (v) => setState(() => _isPinned = v),
+              ),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: _submitting ? null : _submit,
+                child: _submitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('सहेजें'),
+              ),
+            ],
+          ),
         ),
       ),
     );
