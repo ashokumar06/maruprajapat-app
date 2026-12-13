@@ -6,7 +6,7 @@ import '../models/temple_model.dart';
 class TempleProvider extends ChangeNotifier {
   List<TempleModel> _temples = [];
   bool _isLoading = false;
-  String? _error;
+  ({String en, String hi})? _error;
   int? _nextPage;
   int? _failedPage;
   int _requestToken = 0;
@@ -14,8 +14,10 @@ class TempleProvider extends ChangeNotifier {
 
   List<TempleModel> get temples => _temples;
   bool get isLoading => _isLoading;
-  String? get error => _error;
-  String? get refreshError => _failedPage == 1 ? _error : null;
+  String? errorFor(bool isEnglish) =>
+      isEnglish ? _error?.en : _error?.hi;
+  String? refreshErrorFor(bool isEnglish) =>
+      _failedPage == 1 ? errorFor(isEnglish) : null;
   bool get hasMore => _nextPage != null;
   bool get showHidden => _showHidden;
 
@@ -77,7 +79,7 @@ class TempleProvider extends ChangeNotifier {
       _failedPage = null;
     } catch (error) {
       if (token != _requestToken) return;
-      _error = apiErrorText(error);
+      _error = (en: apiErrorText(error, isEnglish: true), hi: apiErrorText(error));
       _failedPage = page;
     } finally {
       if (token == _requestToken) {
@@ -141,26 +143,26 @@ class TempleProvider extends ChangeNotifier {
   }
 
   /// Admin only. Hides the temple from the directory. Returns null on success.
-  Future<String?> hideTemple(int id) async {
+  Future<String?> hideTemple(int id, {bool isEnglish = false}) async {
     try {
       final response = await ApiClient().dio.delete('/api/v1/temples/$id');
       if (response.statusCode != 204 && response.statusCode != 200) {
-        return 'मन्दिर छिपाया नहीं जा सका।';
+        return isEnglish ? 'Could not hide temple.' : 'मन्दिर छिपाया नहीं जा सका।';
       }
       return null;
     } catch (error) {
-      return apiErrorText(error);
+      return apiErrorText(error, isEnglish: isEnglish);
     }
   }
 
   /// Admin only. Restores a hidden temple. Returns null on success.
-  Future<String?> unhideTemple(int id) async {
+  Future<String?> unhideTemple(int id, {bool isEnglish = false}) async {
     try {
       final response = await ApiClient().dio.patch('/api/v1/temples/$id/unhide');
-      if (response.statusCode != 200) return 'मन्दिर वापस नहीं दिखाया जा सका।';
+      if (response.statusCode != 200) return isEnglish ? 'Could not restore temple.' : 'मन्दिर वापस नहीं दिखाया जा सका।';
       return null;
     } catch (error) {
-      return apiErrorText(error);
+      return apiErrorText(error, isEnglish: isEnglish);
     }
   }
 }

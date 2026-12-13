@@ -16,6 +16,8 @@ class TemplesScreen extends StatefulWidget {
 }
 
 class _TemplesScreenState extends State<TemplesScreen> {
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+
   @override
   void initState() {
     super.initState();
@@ -31,11 +33,13 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final isAdmin = role == 'admin' || role == 'superadmin';
     return Scaffold(
       appBar: AppBar(
-        title: const Text('मन्दिर/मठ'),
+        title: Text(_english ? 'Temples and monasteries' : 'मन्दिर/मठ'),
         actions: [
           if (isAdmin)
             IconButton(
-              tooltip: provider.showHidden ? 'छिपे मन्दिर न दिखाएँ' : 'छिपे मन्दिर दिखाएँ',
+              tooltip: provider.showHidden
+                  ? (_english ? 'Show visible temples only' : 'छिपे मन्दिर न दिखाएँ')
+                  : (_english ? 'Show hidden temples' : 'छिपे मन्दिर दिखाएँ'),
               icon: Icon(provider.showHidden ? Icons.visibility : Icons.visibility_off_outlined),
               onPressed: () => provider.setShowHidden(!provider.showHidden),
             ),
@@ -44,7 +48,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
       body: _buildBody(provider, isAdmin),
       floatingActionButton: isAdmin
           ? FloatingActionButton(
-              tooltip: 'मन्दिर जोड़ें',
+              tooltip: _english ? 'Add temple' : 'मन्दिर जोड़ें',
               onPressed: _openAddTemple,
               child: const Icon(Icons.add),
             )
@@ -74,47 +78,47 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('मन्दिर छिपाएँ?'),
-        content: Text('"${temple.name}" सूची से हटा दिया जाएगा।'),
+        title: Text(_english ? 'Hide temple?' : 'मन्दिर छिपाएँ?'),
+        content: Text(_english ? '"${temple.name}" will be hidden from the directory.' : '"${temple.name}" सूची से हटा दिया जाएगा।'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('नहीं'),
+            child: Text(_english ? 'No' : 'नहीं'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('हाँ, छिपाएँ', style: TextStyle(color: Colors.red)),
+            child: Text(_english ? 'Yes, hide' : 'हाँ, छिपाएँ', style: const TextStyle(color: Colors.red)),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
-    final error = await provider.hideTemple(temple.id);
+    final error = await provider.hideTemple(temple.id, isEnglish: _english);
     if (!mounted) return;
-    messenger.showSnackBar(SnackBar(content: Text(error ?? 'मन्दिर छिपा दिया गया।')));
+    messenger.showSnackBar(SnackBar(content: Text(error ?? (_english ? 'Temple hidden.' : 'मन्दिर छिपा दिया गया।'))));
     if (error == null) await provider.fetchTemples();
   }
 
   Future<void> _unhide(TempleModel temple) async {
     final provider = context.read<TempleProvider>();
     final messenger = ScaffoldMessenger.of(context);
-    final error = await provider.unhideTemple(temple.id);
+    final error = await provider.unhideTemple(temple.id, isEnglish: _english);
     if (!mounted) return;
-    messenger.showSnackBar(SnackBar(content: Text(error ?? 'मन्दिर फिर से दिखने लगा।')));
+    messenger.showSnackBar(SnackBar(content: Text(error ?? (_english ? 'Temple visible again.' : 'मन्दिर फिर से दिखने लगा।'))));
     if (error == null) await provider.fetchTemples();
   }
 
   Widget _buildBody(TempleProvider provider, bool isAdmin) {
     if (provider.temples.isEmpty) {
       if (provider.isLoading) return const Center(child: CircularProgressIndicator());
-      if (provider.error != null) {
+      if (provider.errorFor(_english) != null) {
         return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(provider.error!),
+              Text(provider.errorFor(_english)!),
               const SizedBox(height: 12),
-              ElevatedButton(onPressed: provider.fetchTemples, child: const Text('पुनः प्रयास करें')),
+              ElevatedButton(onPressed: provider.fetchTemples, child: Text(_english ? 'Retry' : 'पुनः प्रयास करें')),
             ],
           ),
         );
@@ -123,15 +127,15 @@ class _TemplesScreenState extends State<TemplesScreen> {
         onRefresh: provider.fetchTemples,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 160),
-            Center(child: Text('अभी कोई मन्दिर सूचीबद्ध नहीं है।')),
+          children: [
+            const SizedBox(height: 160),
+            Center(child: Text(_english ? 'No temples listed yet.' : 'अभी कोई मन्दिर सूचीबद्ध नहीं है।')),
           ],
         ),
       );
     }
 
-    final refreshError = provider.refreshError;
+    final refreshError = provider.refreshErrorFor(_english);
     return RefreshIndicator(
       onRefresh: provider.fetchTemples,
       child: ListView.builder(
@@ -151,19 +155,19 @@ class _TemplesScreenState extends State<TemplesScreen> {
   }
 
   Widget _buildFooter(TempleProvider provider) {
-    if (provider.refreshError != null) return const SizedBox.shrink();
+    if (provider.refreshErrorFor(_english) != null) return const SizedBox.shrink();
     if (provider.isLoading) {
       return const Padding(
         padding: EdgeInsets.all(16),
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    if (provider.error != null) {
-      return _buildRetry(provider.error!, provider.loadMore);
+    if (provider.errorFor(_english) != null) {
+      return _buildRetry(provider.errorFor(_english)!, provider.loadMore);
     }
     if (!provider.hasMore) return const SizedBox.shrink();
     return Center(
-      child: TextButton(onPressed: provider.loadMore, child: const Text('और देखें')),
+      child: TextButton(onPressed: provider.loadMore, child: Text(_english ? 'Load more' : 'और देखें')),
     );
   }
 
@@ -173,7 +177,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
       child: Column(
         children: [
           Text(message),
-          TextButton(onPressed: onRetry, child: const Text('पुनः प्रयास करें')),
+          TextButton(onPressed: onRetry, child: Text(_english ? 'Retry' : 'पुनः प्रयास करें')),
         ],
       ),
     );
@@ -186,7 +190,8 @@ class _TemplesScreenState extends State<TemplesScreen> {
     } on PlatformException {
       // No app available to handle this link.
     }
-    messenger.showSnackBar(const SnackBar(content: Text('लिंक नहीं खुल सका।')));
+    if (!mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(_english ? 'Could not open link.' : 'लिंक नहीं खुल सका।')));
   }
 
   Widget _placeholder() => Container(
@@ -233,11 +238,11 @@ class _TemplesScreenState extends State<TemplesScreen> {
                   Text(temple.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                   if (!temple.isActive) ...[
                     const SizedBox(height: 4),
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.visibility_off, size: 14, color: Colors.red),
-                        SizedBox(width: 4),
-                        Text('छिपा हुआ', style: TextStyle(color: Colors.red, fontSize: 12)),
+                        const Icon(Icons.visibility_off, size: 14, color: Colors.red),
+                        const SizedBox(width: 4),
+                        Text(_english ? 'Hidden' : 'छिपा हुआ', style: const TextStyle(color: Colors.red, fontSize: 12)),
                       ],
                     ),
                   ],
@@ -273,19 +278,19 @@ class _TemplesScreenState extends State<TemplesScreen> {
             ),
             if (isAdmin)
               PopupMenuButton<String>(
-                tooltip: 'विकल्प',
+                tooltip: _english ? 'Options' : 'विकल्प',
                 onSelected: (value) {
                   if (value == 'edit') _openEditTemple(temple);
                   if (value == 'hide') _confirmHide(temple);
                   if (value == 'unhide') _unhide(temple);
                 },
                 itemBuilder: (_) => temple.isActive
-                    ? const [
-                        PopupMenuItem(value: 'edit', child: Text('संपादित करें')),
-                        PopupMenuItem(value: 'hide', child: Text('छिपाएँ')),
+                    ? [
+                        PopupMenuItem(value: 'edit', child: Text(_english ? 'Edit' : 'संपादित करें')),
+                        PopupMenuItem(value: 'hide', child: Text(_english ? 'Hide' : 'छिपाएँ')),
                       ]
-                    : const [
-                        PopupMenuItem(value: 'unhide', child: Text('फिर से दिखाएँ')),
+                    : [
+                        PopupMenuItem(value: 'unhide', child: Text(_english ? 'Unhide' : 'फिर से दिखाएँ')),
                       ],
               ),
           ],
