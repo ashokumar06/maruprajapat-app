@@ -4,6 +4,7 @@ import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
 import '../../providers/honours_provider.dart';
 import 'apply_honour_screen.dart';
+import 'honour_detail_field.dart';
 
 class BhamashahDetailsScreen extends StatefulWidget {
   final BhamashahModel bhamashah;
@@ -169,15 +170,12 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
             const SizedBox(height: 24),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
+              child: Column(
                 children: [
-                  _buildGridItem(Icons.location_city_outlined, _text('District', 'ज़िला'), widget.bhamashah.district ?? _text('Unavailable', 'उपलब्ध नहीं')),
-                  _buildVerticalDivider(),
-                  _buildGridItem(Icons.phone_outlined, _text('Mobile', 'मोबाइल'), widget.bhamashah.mobileNumber ?? _text('Unavailable', 'उपलब्ध नहीं')),
-                  _buildVerticalDivider(),
-                  _buildGridItem(Icons.email_outlined, _text('Email', 'ईमेल'), (widget.bhamashah.email != null && widget.bhamashah.email!.isNotEmpty) ? widget.bhamashah.email! : _text('Unavailable', 'उपलब्ध नहीं')),
-                  _buildVerticalDivider(),
-                  _buildGridItem(Icons.check_circle_outline, _text('Status', 'स्थिति'), widget.bhamashah.status == 'approved' ? _text('Published', 'प्रकाशित') : _text('Under review', 'समीक्षा में')),
+                  HonourDetailField(Icons.location_city_outlined, _text('District', 'ज़िला'), widget.bhamashah.district ?? _text('Unavailable', 'उपलब्ध नहीं')),
+                  HonourDetailField(Icons.phone_outlined, _text('Mobile', 'मोबाइल'), widget.bhamashah.mobileNumber ?? _text('Unavailable', 'उपलब्ध नहीं')),
+                  HonourDetailField(Icons.email_outlined, _text('Email', 'ईमेल'), (widget.bhamashah.email != null && widget.bhamashah.email!.isNotEmpty) ? widget.bhamashah.email! : _text('Unavailable', 'उपलब्ध नहीं')),
+                  HonourDetailField(Icons.check_circle_outline, _text('Status', 'स्थिति'), widget.bhamashah.status == 'approved' ? _text('Published', 'प्रकाशित') : _text('Under review', 'समीक्षा में')),
                 ],
               ),
             ),
@@ -208,7 +206,7 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
                         children: [
                           const Icon(Icons.cake_outlined, size: 16, color: ThemeConfig.textSecondary),
                           const SizedBox(width: 8),
-                          Text(_text('Date of birth: ${widget.bhamashah.dob}', 'जन्म तिथि: ${widget.bhamashah.dob}'), style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary)),
+                          Expanded(child: Text(_text('Date of birth: ${widget.bhamashah.dob}', 'जन्म तिथि: ${widget.bhamashah.dob}'), style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary))),
                         ],
                       ),
                     const SizedBox(height: 8),
@@ -231,28 +229,5 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
       ),
     );
     return PopScope(canPop: !_isDeleting, child: scaffold);
-  }
-
-  Widget _buildGridItem(IconData icon, String title, String value) {
-    return Expanded(
-      child: Column(
-        children: [
-          Icon(icon, color: ThemeConfig.primary, size: 24),
-          const SizedBox(height: 8),
-          Text(title, style: const TextStyle(fontSize: 11, color: Colors.black87, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-          const SizedBox(height: 4),
-          Text(value, style: const TextStyle(fontSize: 11, color: ThemeConfig.textSecondary), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildVerticalDivider() {
-    return Container(
-      height: 40,
-      width: 1,
-      color: Colors.orange.shade200,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-    );
   }
 }
