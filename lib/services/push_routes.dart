@@ -53,10 +53,10 @@ Widget? routeForPayload(Map<String, dynamic>? data) {
           ? const FormsScreen()
           : FormDetailScreen(
               formId: formId, title: title.isEmpty ? 'फॉर्म' : title);
-    case 'complaint_status':
+    case 'complaint_status' || 'admin_complaint':
       final complaintId =
           int.tryParse('${data['complaint_id'] ?? data['id'] ?? ''}');
-      target = complaintId == null
+      target = complaintId == null || complaintId <= 0
           ? const ComplaintsScreen()
           : ComplaintDetailScreen(complaintId: complaintId);
     case 'honour_status':
@@ -88,9 +88,6 @@ Widget? routeForPayload(Map<String, dynamic>? data) {
     // Admin-only queue alerts for new pending work.
     case 'admin_membership':
       target = const AdminApprovalsScreen();
-    case 'admin_complaint':
-      // ComplaintsScreen shows all complaints for admins.
-      target = const ComplaintsScreen();
     case 'admin_business':
       target = const PendingBusinessesScreen();
     case 'admin_scholarship_application':

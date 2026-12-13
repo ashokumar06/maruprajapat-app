@@ -4,15 +4,15 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
 import '../../models/complaint_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/complaint_provider.dart';
 import '../../services/api_error.dart';
 
 class ComplaintDetailScreen extends StatefulWidget {
   final int complaintId;
-  final bool isAdmin;
   final VoidCallback? onRefresh;
 
-  const ComplaintDetailScreen({super.key, required this.complaintId, this.isAdmin = false, this.onRefresh});
+  const ComplaintDetailScreen({super.key, required this.complaintId, this.onRefresh});
 
   @override
   State<ComplaintDetailScreen> createState() => _ComplaintDetailScreenState();
@@ -366,7 +366,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     final c = _complaint!;
     final sColor = _statusColor(c.status);
     final dateStr = c.createdAt != null ? DateFormat('dd MMM yyyy - hh:mm a').format(c.createdAt!.toLocal()) : '';
-    final canCancel = !widget.isAdmin && c.status == 'open';
+    final role = context.watch<AuthProvider>().currentUserModel?.role;
+    final isAdmin = role == 'admin' || role == 'superadmin';
+    final canCancel = !isAdmin && c.status == 'open';
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -376,7 +378,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
         actions: [
-          if (widget.isAdmin)
+          if (isAdmin)
             IconButton(
               icon: const Icon(Icons.edit_note, color: ThemeConfig.primary),
               onPressed: _isUpdatingStatus ? null : _showStatusUpdateDialog,
@@ -438,7 +440,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
             const SizedBox(height: 16),
 
             // Complainant Info (Admin view)
-            if (widget.isAdmin && c.userName != null)
+            if (isAdmin && c.userName != null)
               Container(
                 padding: const EdgeInsets.all(16),
                 margin: const EdgeInsets.only(bottom: 16),

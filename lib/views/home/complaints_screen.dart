@@ -355,7 +355,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
         borderRadius: BorderRadius.circular(14),
         onTap: () {
           Navigator.push(context, MaterialPageRoute(
-            builder: (_) => ComplaintDetailScreen(complaintId: c.id, isAdmin: isAdmin, onRefresh: _load),
+            builder: (_) => ComplaintDetailScreen(complaintId: c.id, onRefresh: _load),
           ));
         },
         child: Padding(
