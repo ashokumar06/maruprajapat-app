@@ -30,6 +30,7 @@ class ApplyHonourScreen extends StatefulWidget {
 }
 
 class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
+  final _stepScroll = ScrollController();
   int _currentStep = 0;
   final _formKey0 = GlobalKey<FormState>();
   final _formKey1 = GlobalKey<FormState>();
@@ -76,6 +77,18 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
   
   // Donation fields (Bhamashah)
   final _donationAmountCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _stepScroll.dispose();
+    super.dispose();
+  }
+
+  void _goToStep(int step) {
+    FocusScope.of(context).unfocus();
+    _stepScroll.jumpTo(0);
+    setState(() => _currentStep = step);
+  }
 
   @override
   void initState() {
@@ -347,6 +360,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         ),
         child: Stepper(
             type: StepperType.horizontal,
+            controller: _stepScroll,
             currentStep: _currentStep,
             onStepContinue: (_isUploading ||
                     _isSubmitting ||
@@ -365,7 +379,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                   }
 
                   if (_currentStep < 3) {
-                    setState(() => _currentStep += 1);
+                    _goToStep(_currentStep + 1);
                   } else {
                     _submit();
                   }
@@ -373,7 +387,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
             onStepCancel: _isSubmitting ? null : () {
               if (_isSubmitting) return;
               if (_currentStep > 0) {
-                setState(() => _currentStep -= 1);
+                _goToStep(_currentStep - 1);
               } else {
                 Navigator.pop(context);
               }
