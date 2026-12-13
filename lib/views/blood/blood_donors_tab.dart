@@ -69,7 +69,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
 
   String? _filterGroup;
   String _filterDistrict = '';
-  List<BloodDonor> _donors = [];
+  final _donors = <int, BloodDonor>{};
   bool _loading = false;
   String? _error;
   int _page = 1;
@@ -147,7 +147,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       _loading = true;
       _error = null;
       if (page == 1) {
-        _donors = [];
+        _donors.clear();
         _page = 1;
         _totalPages = 0;
       }
@@ -171,7 +171,10 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           .map((e) => BloodDonor.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
       setState(() {
-        _donors = page == 1 ? rows : [..._donors, ...rows];
+        // New listings can shift a donor onto the next offset page.
+        for (final donor in rows) {
+          _donors[donor.id] = donor;
+        }
         _page = page;
         _totalPages = data['total_pages'] as int;
       });
@@ -417,7 +420,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       ];
     }
     return [
-      for (final d in _donors)
+      for (final d in _donors.values)
         Card(
           margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
