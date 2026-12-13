@@ -107,7 +107,8 @@ class BloodRequestProvider extends ChangeNotifier {
               '${neededBy.year.toString().padLeft(4, '0')}-${neededBy.month.toString().padLeft(2, '0')}-${neededBy.day.toString().padLeft(2, '0')}',
       });
       if (response.statusCode != 201) return 'अनुरोध सहेजा नहीं जा सका।';
-      await setBloodGroup(_bloodGroup);
+      // Keep the all-groups view, but never filter out the new request.
+      await setBloodGroup(_bloodGroup == null ? null : bloodGroup);
       return null;
     } on DioException catch (error) {
       return apiErrorText(error);
