@@ -99,7 +99,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     } catch (error) {
       if (!mounted || requestId != _requestId) return;
       setState(() {
-        _loadError = apiErrorText(error);
+        _loadError = apiErrorText(error, isEnglish: _isEnglish);
         _retryRefresh = refresh;
       });
     } finally {
@@ -120,16 +120,21 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     _fetchPeople(refresh: true);
   }
 
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+
+  String _text(String english, String hindi) => _isEnglish ? english : hindi;
+
   String _getRoleLabel(String role) {
     switch (role) {
-      case 'admin':
       case 'superadmin':
-        return 'व्यवस्थापक';
+        return _text('Super admin', 'सुपर व्यवस्थापक');
+      case 'admin':
+        return _text('Admin', 'व्यवस्थापक');
       case 'member':
-        return 'सदस्य';
+        return _text('Member', 'सदस्य');
       case 'guest':
       default:
-        return 'अतिथि (Guest)';
+        return _text('Guest', 'अतिथि (Guest)');
     }
   }
 
@@ -177,12 +182,12 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       if (!mounted) return;
       _replacePerson(person, res.data);
       messenger.showSnackBar(
-        SnackBar(content: Text('भूमिका बदली गई: ${_getRoleLabel(role)}')),
+        SnackBar(content: Text('${_text('Role changed to', 'भूमिका बदली गई')}: ${_getRoleLabel(role)}')),
       );
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(_errorDetail(e, 'भूमिका बदलने में विफल'))),
+        SnackBar(content: Text(_errorDetail(e, _text('Could not change role.', 'भूमिका बदलने में विफल')))),
       );
     } finally {
       if (mounted) setState(() => _busyIds.remove(person.id));
@@ -195,16 +200,16 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ban ? 'उपयोगकर्ता को प्रतिबंधित करें?' : 'प्रतिबंध हटाएं?'),
-        content: Text(person.fullName.isNotEmpty ? person.fullName : 'अनाम'),
+        title: Text(ban ? _text('Ban this user?', 'उपयोगकर्ता को प्रतिबंधित करें?') : _text('Unban this user?', 'प्रतिबंध हटाएं?')),
+        content: Text(person.fullName.isNotEmpty ? person.fullName : _text('Unnamed', 'अनाम')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('रद्द करें'),
+            child: Text(_text('Cancel', 'रद्द करें')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(ban ? 'प्रतिबंधित करें' : 'प्रतिबंध हटाएं'),
+            child: Text(ban ? _text('Ban', 'प्रतिबंधित करें') : _text('Unban', 'प्रतिबंध हटाएं')),
           ),
         ],
       ),
@@ -220,12 +225,12 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       if (!mounted) return;
       _replacePerson(person, res.data);
       messenger.showSnackBar(
-        SnackBar(content: Text(ban ? 'उपयोगकर्ता प्रतिबंधित किया गया' : 'प्रतिबंध हटाया गया')),
+        SnackBar(content: Text(ban ? _text('User banned', 'उपयोगकर्ता प्रतिबंधित किया गया') : _text('User unbanned', 'प्रतिबंध हटाया गया'))),
       );
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(_errorDetail(e, 'प्रतिबंध बदलने में विफल'))),
+        SnackBar(content: Text(_errorDetail(e, _text('Could not update ban status.', 'प्रतिबंध बदलने में विफल')))),
       );
     } finally {
       if (mounted) setState(() => _busyIds.remove(person.id));
@@ -240,7 +245,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       );
     }
     return PopupMenuButton<String>(
-      tooltip: 'प्रबंधन',
+      tooltip: _text('Manage', 'प्रबंधन'),
       onSelected: (value) {
         if (value == 'ban') {
           _toggleBan(person);
@@ -253,12 +258,12 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
           CheckedPopupMenuItem<String>(
             value: r,
             checked: person.role == r,
-            child: Text(r == 'superadmin' ? 'सुपर व्यवस्थापक' : _getRoleLabel(r)),
+            child: Text(_getRoleLabel(r)),
           ),
         const PopupMenuDivider(),
         PopupMenuItem<String>(
           value: 'ban',
-          child: Text(person.isBanned ? 'प्रतिबंध हटाएं' : 'प्रतिबंधित करें'),
+          child: Text(person.isBanned ? _text('Unban', 'प्रतिबंध हटाएं') : _text('Ban', 'प्रतिबंधित करें')),
         ),
       ],
     );
@@ -271,7 +276,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text('सभी प्रोफाइल (All Profiles)', style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+        title: Text(_text('All Profiles', 'सभी प्रोफाइल (All Profiles)'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
@@ -285,7 +290,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
               controller: _searchController,
               onChanged: _onSearch,
               decoration: InputDecoration(
-                hintText: 'नाम या ईमेल खोजें...',
+                hintText: _text('Search by name or email...', 'नाम या ईमेल खोजें...'),
                 hintStyle: const TextStyle(color: ThemeConfig.textHint),
                 prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -321,7 +326,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(16),
                       children: [
-                        const Center(child: Text('कोई प्रोफाइल नहीं मिली।', style: TextStyle(color: ThemeConfig.textSecondary))),
+                        Center(child: Text(_text('No profiles found.', 'कोई प्रोफाइल नहीं मिली।'), style: const TextStyle(color: ThemeConfig.textSecondary))),
                       ],
                     )
                   : ListView.builder(
@@ -339,7 +344,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                               Text(error, textAlign: TextAlign.center),
                               TextButton(
                                 onPressed: () => _fetchPeople(refresh: _retryRefresh),
-                                child: const Text('फिर से कोशिश करें'),
+                                child: Text(_text('Try again', 'फिर से कोशिश करें')),
                               ),
                             ],
                           );
@@ -390,7 +395,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                                       Row(
                                         children: [
                                           Text(
-                                            person.fullName.isNotEmpty ? person.fullName : 'अनाम',
+                                            person.fullName.isNotEmpty ? person.fullName : _text('Unnamed', 'अनाम'),
                                             style: const TextStyle(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
@@ -412,18 +417,18 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                                         ],
                                       ),
                                       if (person.isBanned)
-                                        const Text(
-                                          'प्रतिबंधित',
-                                          style: TextStyle(fontSize: 11, color: ThemeConfig.error, fontWeight: FontWeight.bold),
+                                        Text(
+                                          _text('Banned', 'प्रतिबंधित'),
+                                          style: const TextStyle(fontSize: 11, color: ThemeConfig.error, fontWeight: FontWeight.bold),
                                         ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'गोत्र: ${person.gotra.isNotEmpty ? person.gotra : 'अप्राप्य'}',
+                                        '${_text('Gotra', 'गोत्र')}: ${person.gotra.isNotEmpty ? person.gotra : _text('Unavailable', 'अप्राप्य')}',
                                         style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        'स्थान: ${person.village.isNotEmpty ? person.village : 'अप्राप्य'}, ${person.district.isNotEmpty ? person.district : 'अप्राप्य'}',
+                                        '${_text('Location', 'स्थान')}: ${person.village.isNotEmpty ? person.village : _text('Unavailable', 'अप्राप्य')}, ${person.district.isNotEmpty ? person.district : _text('Unavailable', 'अप्राप्य')}',
                                         style: const TextStyle(fontSize: 12, color: ThemeConfig.textHint),
                                       ),
                                     ],
@@ -438,18 +443,20 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                                       final messenger = ScaffoldMessenger.of(context);
                                       messenger.showSnackBar(
                                         SnackBar(
-                                          content: Text('संपर्क नंबर: ${person.contactNumber}'),
+                                          content: Text('${_text('Contact number', 'संपर्क नंबर')}: ${person.contactNumber}'),
                                           action: SnackBarAction(
-                                            label: 'कॉपी करें',
+                                            label: _text('Copy', 'कॉपी करें'),
                                             textColor: Colors.white,
                                             onPressed: () async {
-                                              var message = 'नंबर कॉपी किया गया।';
+                                              if (!mounted) return;
+                                              final failure = _text('Could not copy number.', 'नंबर कॉपी नहीं हो सका।');
+                                              var message = _text('Number copied.', 'नंबर कॉपी किया गया।');
                                               try {
                                                 await Clipboard.setData(
                                                   ClipboardData(text: person.contactNumber),
                                                 );
                                               } on PlatformException {
-                                                message = 'नंबर कॉपी नहीं हो सका।';
+                                                message = failure;
                                               }
                                               if (messenger.mounted) {
                                                 messenger.showSnackBar(
