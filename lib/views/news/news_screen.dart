@@ -33,6 +33,7 @@ class NewsScreen extends StatefulWidget {
 class _NewsScreenState extends State<NewsScreen> {
   bool _showDrafts = false;
   List<PostModel> _drafts = [];
+  int _draftsVersion = 0;
   bool _isLoadingDrafts = false;
   final Set<int> _pendingBookmarks = {};
   final Set<int> _pendingPostMenuUpdates = {};
@@ -61,12 +62,14 @@ class _NewsScreenState extends State<NewsScreen> {
     setState(() => _isLoadingDrafts = true);
     try {
       final dio = ApiClient().dio;
+      final version = context.read<NewsProvider>().publicationVersion;
       final response = await dio.get('/api/v1/posts/drafts');
       if (!mounted) return;
       if (response.statusCode == 200 && response.data != null) {
         final List items = response.data['items'] ?? [];
         setState(() {
           _drafts = items.map((e) => PostModel.fromJson(e)).toList();
+          _draftsVersion = version;
         });
       }
     } catch (e) {
@@ -314,7 +317,10 @@ class _NewsScreenState extends State<NewsScreen> {
     }
 
     final news = context.watch<NewsProvider>();
-    final drafts = _drafts.where((post) => !news.isDeleted(post.id)).toList();
+    final drafts = _drafts
+        .where((post) => !news.isDeleted(post.id) &&
+            !news.publishedSince(post.id, _draftsVersion))
+        .toList();
     if (drafts.isEmpty) {
       return RefreshIndicator(
         onRefresh: _fetchDrafts,

@@ -202,6 +202,14 @@ class NewsProvider extends ChangeNotifier {
     return false;
   }
 
+  // Older list responses can still contain drafts after a successful PUT.
+  final Map<int, int> _publicationVersions = {};
+  int _publicationVersion = 0;
+  int get publicationVersion => _publicationVersion;
+
+  bool publishedSince(int postId, int version) =>
+      (_publicationVersions[postId] ?? 0) > version;
+
   Future<bool> updatePost(int postId, {
     String? text,
     String? mediaUrl,
@@ -229,6 +237,10 @@ class NewsProvider extends ChangeNotifier {
         'visibility': visibility,
       });
       if (response.statusCode == 200) {
+        if (isDraft == false) {
+          _publicationVersions[postId] = ++_publicationVersion;
+          notifyListeners();
+        }
         try {
           final edited = PostModel.fromJson(response.data);
           if (edited.id == postId &&

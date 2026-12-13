@@ -37,6 +37,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   late TabController _tabController;
   dynamic _community;
   List<PostModel> _posts = [];
+  int _postsVersion = 0;
   
   bool _isLoadingDetails = true;
   Object? _detailsError;
@@ -117,6 +118,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       _postsLoadFailed = false;
     });
     try {
+      final version = context.read<NewsProvider>().publicationVersion;
       final response = await ApiClient().dio.get('/api/v1/communities/${widget.communityId}/posts');
       if (!mounted || requestId != _postsRequestId) return;
       final newsProvider = context.read<NewsProvider>();
@@ -124,7 +126,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           .map((item) => PostModel.fromJson(item))
           .where((p) => !newsProvider.isBlocked(p.authorId))
           .toList();
-      setState(() => _posts = posts);
+      setState(() {
+        _posts = posts;
+        _postsVersion = version;
+      });
 
       try {
         final prefs = await SharedPreferences.getInstance();
@@ -383,6 +388,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final isCommunityAdmin = roleStr == 'admin' || roleStr == 'manager';
     final news = context.watch<NewsProvider>();
     final visiblePosts = _posts
+        .where((post) => !post.isDraft ||
+            !news.publishedSince(post.id, _postsVersion))
         .where((post) => !news.isDeleted(post.id) && !news.isBlocked(post.authorId))
         .toList(growable: false);
     final currentUser = context.read<AuthProvider>().currentUserModel;
