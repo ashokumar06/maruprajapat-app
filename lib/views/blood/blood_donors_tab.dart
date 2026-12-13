@@ -72,6 +72,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   final _donors = <int, BloodDonor>{};
   bool _loading = false;
   String? _error;
+  bool _refreshFailed = false;
   int _page = 1;
   int _totalPages = 0;
   int _token = 0;
@@ -84,7 +85,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
 
   Future<void> _refresh() async {
     await Future.wait([
-      _fetch(1),
+      _fetch(1, keepLoaded: true),
       if (!_formOpen && !_saving) _loadMine(),
     ]);
   }
@@ -156,12 +157,13 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     }
   }
 
-  Future<void> _fetch(int page) async {
+  Future<void> _fetch(int page, {bool keepLoaded = false}) async {
     final token = ++_token;
     setState(() {
       _loading = true;
       _error = null;
-      if (page == 1) {
+      _refreshFailed = false;
+      if (page == 1 && !keepLoaded) {
         _donors.clear();
         _page = 1;
         _totalPages = 0;
@@ -185,21 +187,34 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       final rows = (data['items'] as List)
           .map((e) => BloodDonor.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
+      final totalPages = data['total_pages'] as int;
       setState(() {
+        if (page == 1) _donors.clear();
         // New listings can shift a donor onto the next offset page.
         for (final donor in rows) {
           _donors[donor.id] = donor;
         }
         _page = page;
-        _totalPages = data['total_pages'] as int;
+        _totalPages = totalPages;
       });
     } catch (error) {
       if (token != _token || !mounted) return;
-      setState(
-        () => _error = error is DioException
+      setState(() {
+        if (keepLoaded && _donors.isNotEmpty) {
+          _refreshFailed =
+              error is DioException &&
+              const {
+                DioExceptionType.connectionError,
+                DioExceptionType.connectionTimeout,
+                DioExceptionType.sendTimeout,
+                DioExceptionType.receiveTimeout,
+              }.contains(error.type);
+          if (!_refreshFailed) _donors.clear();
+        }
+        _error = error is DioException
             ? apiErrorText(error)
-            : 'रक्तदाता लोड नहीं हो सके।',
-      );
+            : 'रक्तदाता लोड नहीं हो सके।';
+      });
     } finally {
       if (token == _token && mounted) setState(() => _loading = false);
     }
@@ -433,6 +448,11 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       ];
     }
     return [
+      if (_refreshFailed)
+        TextButton(
+          onPressed: () => _fetch(1, keepLoaded: true),
+          child: Text('$_error पुरानी सूची दिख रही है। पुनः प्रयास करें'),
+        ),
       for (final d in _donors.values)
         Card(
           margin: const EdgeInsets.only(bottom: 8),
@@ -468,14 +488,14 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           padding: EdgeInsets.all(16),
           child: Center(child: CircularProgressIndicator()),
         )
-      else if (_error != null)
+      else if (_error != null && !_refreshFailed)
         Center(
           child: TextButton(
             onPressed: () => _fetch(_page + 1),
             child: Text('$_error — पुनः प्रयास करें'),
           ),
         )
-      else if (_page < _totalPages)
+      else if (_error == null && _page < _totalPages)
         Center(
           child: TextButton(
             onPressed: () => _fetch(_page + 1),
