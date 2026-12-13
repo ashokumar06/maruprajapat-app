@@ -317,7 +317,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       controller: _scrollController,
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: _people.length + (_isLoading || _loadError != null ? 1 : 0),
+                      itemCount: _people.length + (_hasMore || _isLoading || _loadError != null ? 1 : 0),
                       itemBuilder: (context, index) {
                         final error = _loadError;
                         final showErrorFirst = error != null && _retryRefresh;
@@ -334,6 +334,15 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                           );
                         }
                         if (index == _people.length && !showErrorFirst) {
+                          if (!_isLoading) {
+                            final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+                            return Center(
+                              child: TextButton(
+                                onPressed: () => _fetchPeople(),
+                                child: Text(isEnglish ? 'Load more' : 'और लोड करें'),
+                              ),
+                            );
+                          }
                           return const Padding(
                             padding: EdgeInsets.all(16.0),
                             child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),

@@ -250,6 +250,15 @@ class _MembersListScreenState extends State<_MembersList> {
                       itemBuilder: (context, index) {
                         if (index == _members.length) {
                           if (_loadFailed) return _buildRetry(context);
+                          if (!_isLoading) {
+                            final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+                            return Center(
+                              child: TextButton(
+                                onPressed: () => _fetchMembers(),
+                                child: Text(isEnglish ? 'Load more' : 'और लोड करें'),
+                              ),
+                            );
+                          }
                           return const Padding(
                             padding: EdgeInsets.all(16.0),
                             child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
