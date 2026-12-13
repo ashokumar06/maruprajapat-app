@@ -11,3 +11,8 @@ Future<ShareResult> shareText(BuildContext context, String text) {
     ),
   );
 }
+
+String shareExcerpt(String text) {
+  final prefix = text.characters.take(300).toString();
+  return prefix.length < text.length ? '$prefix...' : prefix;
+}

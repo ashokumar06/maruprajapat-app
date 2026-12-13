@@ -74,8 +74,7 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
 
   void _share(NoticeModel notice, bool isEnglish) {
     final body = notice.content.trim();
-    final shortBody =
-        body.length > 300 ? '${body.substring(0, 300)}...' : body;
+    final shortBody = shareExcerpt(body);
     final textToShare = [
       notice.title,
       if (shortBody.isNotEmpty) shortBody,

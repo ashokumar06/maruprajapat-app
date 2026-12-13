@@ -71,8 +71,7 @@ class BusinessDetailScreen extends StatelessWidget {
     final english = Localizations.localeOf(context).languageCode == 'en';
     final b = business;
     final desc = b.description?.trim() ?? '';
-    final shortDesc =
-        desc.length > 300 ? '${desc.substring(0, 300)}...' : desc;
+    final shortDesc = shareExcerpt(desc);
     final textToShare = [
       b.businessName,
       if (shortDesc.isNotEmpty) shortDesc,
