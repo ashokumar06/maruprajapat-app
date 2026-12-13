@@ -227,11 +227,10 @@ class NewsProvider extends ChangeNotifier {
     return updatePost(postId, isDraft: false);
   }
 
-  /// Drops posts by [authorId] from loaded lists after the user blocks them.
+  /// Hides posts by [authorId] after the user blocks them.
   Future<void> removePostsByAuthor(int authorId) async {
     _blockedAuthorIds.add(authorId);
     _trendingPosts = _trendingPosts.where((p) => p.authorId != authorId).toList();
-    _savedPosts = _savedPosts.where((p) => p.authorId != authorId).toList();
     notifyListeners();
 
     // Disk may contain posts even when the feed has not loaded yet.
@@ -287,7 +286,9 @@ class NewsProvider extends ChangeNotifier {
   Future<SharedPreferences?>? _savedPostsLoad;
   Future<bool?> _savedPostsUpdate = Future.value(null);
 
-  List<PostModel> get savedPosts => _savedPosts;
+  // Filter only on read so unrelated writes preserve hidden bookmarks.
+  List<PostModel> get savedPosts =>
+      _savedPosts.where((post) => !isBlocked(post.authorId)).toList();
 
   Future<bool> loadSavedPosts() async {
     return await (_savedPostsLoad ??= _restoreSavedPosts()) != null;
@@ -301,7 +302,6 @@ class NewsProvider extends ChangeNotifier {
         final List decoded = json.decode(jsonStr);
         _savedPosts = decoded
             .map((e) => PostModel.fromJson(e))
-            .where((p) => !_blockedAuthorIds.contains(p.authorId))
             .toList();
         notifyListeners();
       }
@@ -357,7 +357,7 @@ class NewsProvider extends ChangeNotifier {
   }
 
   bool isPostSaved(int postId) {
-    return _savedPosts.any((p) => p.id == postId);
+    return _savedPosts.any((p) => p.id == postId && !isBlocked(p.authorId));
   }
 
   void decrementCommentCountLocally(int postId, int removedCount) {
