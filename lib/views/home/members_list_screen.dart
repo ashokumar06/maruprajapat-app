@@ -115,7 +115,8 @@ class _MembersListScreenState extends State<_MembersList> {
 
       setState(() {
         if (refresh) _members.clear();
-        _members.addAll(members);
+        final seen = _members.map((user) => user.id).toSet();
+        _members.addAll(members.where((user) => seen.add(user.id)));
         _page = page + 1;
         _hasMore = _page <= totalPages;
       });

@@ -82,7 +82,8 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       )).toList();
       setState(() {
         if (refresh) _people.clear();
-        _people.addAll(people);
+        final seen = _people.map((user) => user.id).toSet();
+        _people.addAll(people.where((user) => seen.add(user.id)));
         _page = page + 1;
         _hasMore = _page <= totalPages;
       });
