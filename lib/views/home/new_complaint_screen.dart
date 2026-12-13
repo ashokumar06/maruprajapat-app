@@ -9,6 +9,8 @@ import '../../config/theme_config.dart';
 import '../../providers/complaint_provider.dart';
 import '../../services/api_client.dart';
 
+enum ComplaintDestination { list, home }
+
 class NewComplaintScreen extends StatefulWidget {
   const NewComplaintScreen({super.key});
 
@@ -158,8 +160,12 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
       );
       if (!mounted) return;
       if (result != null) {
-        await _showSuccessDialog(result.complaintNumber ?? '#${result.id}');
-        if (mounted) Navigator.pop(context);
+        final destination = await _showSuccessDialog(
+          result.complaintNumber ?? '#${result.id}',
+        );
+        if (mounted) {
+          Navigator.pop(context, destination ?? ComplaintDestination.list);
+        }
       }
     } on DioException catch (e) {
       if (!mounted) return;
@@ -176,8 +182,8 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
     }
   }
 
-  Future<void> _showSuccessDialog(String number) {
-    return showDialog<void>(
+  Future<ComplaintDestination?> _showSuccessDialog(String number) {
+    return showDialog<ComplaintDestination>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
@@ -203,14 +209,14 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => Navigator.pop(ctx),
+                onPressed: () => Navigator.pop(ctx, ComplaintDestination.list),
                 style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.primary, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 child: Text(_t('मेरी शिकायतें देखें', 'View My Complaints'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             ),
             const SizedBox(height: 8),
             TextButton(
-              onPressed: () => Navigator.pop(ctx),
+              onPressed: () => Navigator.pop(ctx, ComplaintDestination.home),
               child: Text(_t('होम पर जाएं', 'Go Home'), style: const TextStyle(color: ThemeConfig.textSecondary)),
             ),
           ],

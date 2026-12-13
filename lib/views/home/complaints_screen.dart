@@ -8,6 +8,7 @@ import '../../providers/complaint_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_error.dart';
 
+import '../main/main_shell.dart';
 import 'new_complaint_screen.dart';
 import 'complaint_detail_screen.dart';
 
@@ -250,9 +251,19 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
           ),
           floatingActionButton: FloatingActionButton.extended(
             heroTag: null,
-            onPressed: () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const NewComplaintScreen()))
-                  .then((_) => _load());
+            onPressed: () async {
+              final destination = await Navigator.push<ComplaintDestination>(
+                context,
+                MaterialPageRoute(builder: (_) => const NewComplaintScreen()),
+              );
+              if (!context.mounted || destination == null) return;
+              if (destination == ComplaintDestination.home) {
+                MainShell.goHome(context);
+                return;
+              }
+              _searchCtrl.clear();
+              setState(() => _statusFilter = null);
+              await _load();
             },
             backgroundColor: ThemeConfig.primary,
             icon: const Icon(Icons.add, color: Colors.white),

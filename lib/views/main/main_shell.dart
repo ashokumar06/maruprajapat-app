@@ -20,6 +20,13 @@ class CreatePostScreen extends StatelessWidget {
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
+  static final _homeRequests = ValueNotifier<int>(0);
+
+  static void goHome(BuildContext context) {
+    Navigator.popUntil(context, (route) => route.isFirst);
+    _homeRequests.value++;
+  }
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -27,6 +34,25 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
   bool _showNavBar = true;
+
+  @override
+  void initState() {
+    super.initState();
+    MainShell._homeRequests.addListener(_selectHome);
+  }
+
+  @override
+  void dispose() {
+    MainShell._homeRequests.removeListener(_selectHome);
+    super.dispose();
+  }
+
+  void _selectHome() {
+    setState(() {
+      _currentIndex = 0;
+      _showNavBar = true;
+    });
+  }
 
   List<Widget> get _screens => [
     HomeScreen(onNavigateToNews: () => setState(() => _currentIndex = 2)),
