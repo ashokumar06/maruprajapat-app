@@ -141,7 +141,8 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
     TextEditingController controller,
     String label, {
     bool required = false,
-    int maxLength = 100,
+    int? maxLength,
+    int? databaseLimit,
     int maxLines = 1,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
@@ -164,7 +165,14 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         ),
-        validator: validator ?? (required ? _required : null),
+        validator: (value) {
+          // PostgreSQL counts code points, Flutter maxLength counts graphemes.
+          if (databaseLimit != null &&
+              (value?.trim().runes.length ?? 0) > databaseLimit) {
+            return 'अधिकतम $databaseLimit अक्षर';
+          }
+          return validator?.call(value) ?? (required ? _required(value) : null);
+        },
       ),
     );
   }
@@ -190,9 +198,12 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _field(_businessName, 'व्यवसाय का नाम', required: true),
-              _field(_ownerName, 'मालिक का नाम', required: true),
-              _field(_category, 'श्रेणी', required: true, maxLength: 50),
+              _field(_businessName, 'व्यवसाय का नाम',
+                  required: true, databaseLimit: 500),
+              _field(_ownerName, 'मालिक का नाम',
+                  required: true, databaseLimit: 255),
+              _field(_category, 'श्रेणी',
+                  required: true, databaseLimit: 100),
               _field(_description, 'विवरण', maxLength: 1000, maxLines: 4),
               _field(_address, 'पता', maxLength: 300, maxLines: 2),
               _field(_mobile, 'मोबाइल',
@@ -204,7 +215,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
                   keyboardType: TextInputType.phone,
                   validator: _phone),
               _field(_email, 'ईमेल',
-                  maxLength: 254,
+                  databaseLimit: 255,
                   keyboardType: TextInputType.emailAddress,
                   validator: _emailCheck),
               _field(_website, 'वेबसाइट',
