@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'community_validation.dart';
 import 'event_list_widget.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1734,12 +1735,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                     if (isSaving) return;
                     final name = nameController.text.trim();
                     final description = descController.text.trim();
-                    if (name.isEmpty || description.isEmpty) {
-                      setDialogState(() {
-                        saveError = isEnglish
-                            ? 'Enter a community name and description.'
-                            : 'समुदाय का नाम और विवरण भरें।';
-                      });
+                    final error = validateCommunityName(name, isEnglish) ??
+                        validateCommunityDescription(description, isEnglish);
+                    if (error != null) {
+                      setDialogState(() => saveError = error);
                       return;
                     }
 

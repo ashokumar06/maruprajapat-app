@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'community_validation.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
@@ -234,12 +235,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return isEnglish ? 'Name is required' : 'नाम दर्ज करना अनिवार्य है';
-                  }
-                  return null;
-                },
+                validator: (val) => validateCommunityName(val, isEnglish),
               ),
               const SizedBox(height: 16),
 
@@ -371,22 +367,14 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   counterText: "",
                 ),
                 onChanged: (val) => setState(() {}),
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return isEnglish ? 'Description is required' : 'विवरण दर्ज करना अनिवार्य है';
-                  }
-                  if (val.trim().length < 10) {
-                    return isEnglish ? 'Must be at least 10 characters' : 'कम से कम 10 वर्ण होने चाहिए';
-                  }
-                  return null;
-                },
+                validator: (val) => validateCommunityDescription(val, isEnglish),
               ),
               Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4.0),
                   child: Text(
-                    '${_descController.text.length}/300',
+                    '${_descController.text.trim().runes.length}/300',
                     style: const TextStyle(fontSize: 11, color: ThemeConfig.textHint),
                   ),
                 ),
