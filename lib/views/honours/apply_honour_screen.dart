@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
 import '../../config/theme_config.dart';
@@ -484,19 +485,33 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           controller: _dobCtrl,
           readOnly: true,
           onTap: () async {
+            final today = DateTime.now();
+            final first = DateTime(1900);
+            final format = DateFormat('dd/MM/yyyy', 'en');
+            final saved = format.tryParseStrict(_dobCtrl.text);
             final date = await showDatePicker(
               context: context,
-              initialDate: DateTime.now(),
-              firstDate: DateTime(1900),
-              lastDate: DateTime.now(),
+              initialDate: saved == null || saved.isBefore(first) || saved.isAfter(today)
+                  ? today
+                  : saved,
+              firstDate: first,
+              lastDate: today,
             );
-            if (date != null) {
-              setState(() {
-                _dobCtrl.text = "${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}";
-              });
+            if (mounted && date != null) {
+              setState(() => _dobCtrl.text = format.format(date));
             }
           },
-          decoration: const InputDecoration(labelText: 'जन्म तिथि (DD/MM/YYYY)', border: OutlineInputBorder(), suffixIcon: Icon(Icons.calendar_today)),
+          decoration: InputDecoration(
+            labelText: 'जन्म तिथि (DD/MM/YYYY)',
+            border: const OutlineInputBorder(),
+            suffixIcon: _dobCtrl.text.isEmpty
+                ? const Icon(Icons.calendar_today)
+                : IconButton(
+                    tooltip: 'जन्म तिथि हटाएँ',
+                    icon: const Icon(Icons.clear),
+                    onPressed: () => setState(_dobCtrl.clear),
+                  ),
+          ),
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -553,6 +568,8 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           controller: _yearCtrl,
           readOnly: true,
           onTap: () {
+            final today = DateTime.now();
+            final year = int.tryParse(_yearCtrl.text);
             showDialog(
               context: context,
               builder: (context) {
@@ -563,8 +580,10 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                     height: 300,
                     child: YearPicker(
                       firstDate: DateTime(1900),
-                      lastDate: DateTime.now(),
-                      selectedDate: DateTime.now(),
+                      lastDate: today,
+                      selectedDate: year != null && year >= 1900 && year <= today.year
+                          ? DateTime(year)
+                          : today,
                       onChanged: (DateTime date) {
                         setState(() {
                           _yearCtrl.text = date.year.toString();
