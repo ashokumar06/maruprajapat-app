@@ -43,6 +43,10 @@ class NewsProvider extends ChangeNotifier {
   final Set<int> _blockedAuthorIds = {};
   bool isBlocked(int authorId) => _blockedAuthorIds.contains(authorId);
 
+  void markAuthorUnblocked(int authorId) {
+    if (_blockedAuthorIds.remove(authorId)) notifyListeners();
+  }
+
   Future<({List<PostModel> posts, int totalPages})> _fetchPage(int page) async {
     final response = await ApiClient().dio.get(
       '/api/v1/posts/trending',

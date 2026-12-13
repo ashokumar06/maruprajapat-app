@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
+import '../../providers/news_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 
@@ -67,9 +69,11 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   Future<void> _unblock(int userId) async {
     if (_loading || _pending.contains(userId)) return;
     final messenger = ScaffoldMessenger.of(context);
+    final news = context.read<NewsProvider>();
     setState(() => _pending.add(userId));
     try {
       await ApiClient().dio.delete('/api/v1/users/$userId/block');
+      news.markAuthorUnblocked(userId);
       if (!mounted) return;
       setState(() => _users.removeWhere((u) => u['id'] == userId));
       messenger.showSnackBar(
