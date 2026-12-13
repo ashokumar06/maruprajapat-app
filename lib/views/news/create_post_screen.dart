@@ -57,10 +57,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   double? _longitude;
 
   // Poll options
-  final List<TextEditingController> _pollOptionControllers = [
-    TextEditingController(text: 'पूर्ण समर्थन'),
-    TextEditingController(text: 'आर्थिक सहयोग'),
-  ];
+  final List<TextEditingController> _pollOptionControllers = [];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_pollOptionControllers.isEmpty) {
+      _pollOptionControllers.addAll([
+        TextEditingController(text: _t(context, 'पूर्ण समर्थन', 'Full support')),
+        TextEditingController(text: _t(context, 'आर्थिक सहयोग', 'Financial support')),
+      ]);
+    }
+  }
 
   // Emoji/Feeling
   String? _selectedFeeling;
@@ -429,15 +437,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('लिंक जोड़ें'),
+          title: Text(_t(context, 'लिंक जोड़ें', 'Add link')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: linkTextController,
-                decoration: const InputDecoration(
-                  labelText: 'लिंक टेक्स्ट',
-                  hintText: 'उदा. समाज वेबसाइट',
+                decoration: InputDecoration(
+                  labelText: _t(context, 'लिंक टेक्स्ट', 'Link text'),
+                  hintText: _t(context, 'उदा. समाज वेबसाइट', 'e.g. Community website'),
                 ),
               ),
               const SizedBox(height: 12),
@@ -453,11 +461,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('रद्द करें'),
+              child: Text(_t(context, 'रद्द करें', 'Cancel')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('जोड़ें'),
+              child: Text(_t(context, 'जोड़ें', 'Add')),
             ),
           ],
         );
@@ -518,15 +526,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'स्थान जोड़ें (Add Location)',
+              Text(
+                _t(context, 'स्थान जोड़ें (Add Location)', 'Add location'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _locationController,
-                decoration: const InputDecoration(
-                  labelText: 'स्थान का नाम (उदा. Ramnagar, Barmer)',
+                decoration: InputDecoration(
+                  labelText: _t(context, 'स्थान का नाम (उदा. Ramnagar, Barmer)', 'Location name (e.g. Ramnagar, Barmer)'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -539,7 +547,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   longitude: _longitude,
                 ),
                 icon: const Icon(Icons.map),
-                label: const Text('मैप पर देखें'),
+                label: Text(_t(context, 'मैप पर देखें', 'View on map')),
               ),
               const SizedBox(height: 16),
               ElevatedButton(
@@ -550,8 +558,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ThemeConfig.primary,
                 ),
-                child: const Text(
-                  'सहेजें (Save)',
+                child: Text(
+                  _t(context, 'सहेजें (Save)', 'Save'),
                   style: TextStyle(color: Colors.white),
                 ),
               ),
@@ -572,15 +580,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     setState(() => _currentStep = 2);
   }
 
+  static const _feelings = {
+    '😊 खुश': '😊 Happy',
+    '😇 धन्य': '😇 Blessed',
+    '🎉 उत्साहित': '🎉 Excited',
+    '🤝 गर्व': '🤝 Proud',
+    '🙏 आभारी': '🙏 Grateful',
+    '💔 दुखी': '💔 Sad',
+  };
+
   void _showFeelingsDialog() {
-    final feelings = [
-      '😊 खुश',
-      '😇 धन्य',
-      '🎉 उत्साहित',
-      '🤝 गर्व',
-      '🙏 आभारी',
-      '💔 दुखी',
-    ];
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -592,17 +601,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'अपनी भावना चुनें',
+              Text(
+                _t(context, 'अपनी भावना चुनें', 'Choose a feeling'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
-                children: feelings.map((f) {
+                children: _feelings.keys.map((f) {
                   return ChoiceChip(
-                    label: Text(f),
+                    label: Text(_t(context, f, _feelings[f]!)),
                     selected: _selectedFeeling == f,
                     onSelected: (selected) {
                       setState(() {
@@ -1338,8 +1347,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'फोटो चुनें',
+        title: Text(
+          _t(context, 'फोटो चुनें', 'Select photo'),
           style: TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
@@ -1363,8 +1372,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   borderRadius: BorderRadius.circular(20),
                 ),
               ),
-              child: const Text(
-                'अगला',
+              child: Text(
+                _t(context, 'अगला', 'Next'),
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -1445,8 +1454,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            const Text(
-              'केवल एक फोटो या वीडियो चुन सकते हैं   1/1',
+            Text(
+              _t(context, 'केवल एक फोटो या वीडियो चुन सकते हैं   1/1', 'Choose only one photo or video   1/1'),
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: 12),
@@ -1463,25 +1472,25 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 controller: _photoDescController,
                 maxLength: 200,
                 onChanged: (val) => _saveLocalDraft(),
-                decoration: const InputDecoration(
-                  hintText: 'फोटो विवरण (वैकल्पिक)',
+                decoration: InputDecoration(
+                  hintText: _t(context, 'फोटो विवरण (वैकल्पिक)', 'Photo description (optional)'),
                   border: InputBorder.none,
                 ),
               ),
             ),
             const SizedBox(height: 16),
 
-            const Text(
-              'फोटो क्रॉप करें (वैकल्पिक)',
+            Text(
+              _t(context, 'फोटो क्रॉप करें (वैकल्पिक)', 'Crop photo (optional)'),
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: ['स्वतंत्र', '1:1', '16:9', '4:3', '3:4'].map((ratio) {
+              children: ['free', '1:1', '16:9', '4:3', '3:4'].map((ratio) {
                 final isSelected = _selectedAspectRatio == ratio;
                 return ChoiceChip(
-                  label: Text(ratio),
+                  label: Text(ratio == 'free' ? _t(context, 'स्वतंत्र', 'Free') : ratio),
                   selected: isSelected,
                   onSelected: (val) {
                     setState(() {
@@ -1503,8 +1512,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'YouTube लिंक जोड़ें',
+        title: Text(
+          _t(context, 'YouTube लिंक जोड़ें', 'Add YouTube link'),
           style: TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
@@ -1525,8 +1534,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: ThemeConfig.primary,
               ),
-              child: const Text(
-                'अगला',
+              child: Text(
+                _t(context, 'अगला', 'Next'),
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -1578,8 +1587,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             TextField(
               controller: _ytTitleController,
               onChanged: (val) => _saveLocalDraft(),
-              decoration: const InputDecoration(
-                labelText: 'वीडियो शीर्षक (वैकल्पिक)',
+              decoration: InputDecoration(
+                labelText: _t(context, 'वीडियो शीर्षक (वैकल्पिक)', 'Video title (optional)'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -1589,8 +1598,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               maxLines: 3,
               maxLength: 500,
               onChanged: (val) => _saveLocalDraft(),
-              decoration: const InputDecoration(
-                labelText: 'वीडियो विवरण (वैकल्पिक)',
+              decoration: InputDecoration(
+                labelText: _t(context, 'वीडियो विवरण (वैकल्पिक)', 'Video description (optional)'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -1605,8 +1614,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'पोल बनाएं',
+        title: Text(
+          _t(context, 'पोल बनाएं', 'Create poll'),
           style: TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
@@ -1627,8 +1636,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: ThemeConfig.primary,
               ),
-              child: const Text(
-                'अगला',
+              child: Text(
+                _t(context, 'अगला', 'Next'),
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -1643,8 +1652,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'पोल प्रश्न',
+            Text(
+              _t(context, 'पोल प्रश्न', 'Poll question'),
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
@@ -1652,15 +1661,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               controller: _pollQuestionController,
               maxLength: 200,
               onChanged: (val) => _saveLocalDraft(),
-              decoration: const InputDecoration(
-                hintText: 'आप समाज भवन निर्माण के लिए क्या समर्थन देंगे?',
+              decoration: InputDecoration(
+                hintText: _t(context, 'आप समाज भवन निर्माण के लिए क्या समर्थन देंगे?', 'How would you support building a community hall?'),
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
 
-            const Text(
-              'पोल विकल्प (अधिकतम 6)',
+            Text(
+              _t(context, 'पोल विकल्प (अधिकतम 6)', 'Poll options (up to 6)'),
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
@@ -1679,7 +1688,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         controller: _pollOptionControllers[idx],
                         onChanged: (val) => _saveLocalDraft(),
                         decoration: InputDecoration(
-                          hintText: 'विकल्प ${idx + 1}',
+                          hintText: _t(context, 'विकल्प ${idx + 1}', 'Option ${idx + 1}'),
                           border: const OutlineInputBorder(),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -1711,7 +1720,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   _saveLocalDraft();
                 }),
                 icon: const Icon(Icons.add),
-                label: const Text('विकल्प जोड़ें'),
+                label: Text(_t(context, 'विकल्प जोड़ें', 'Add option')),
               ),
             const SizedBox(height: 12),
 
@@ -1974,7 +1983,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 ),
                                 if (_selectedFeeling != null)
                                   Text(
-                                    _t(context, '• महसूस कर रहे हैं ${_selectedFeeling!}', '• Feeling ${_selectedFeeling!}'),
+                                    _t(context, '• महसूस कर रहे हैं ${_selectedFeeling!}', '• Feeling ${_feelings[_selectedFeeling] ?? _selectedFeeling!}'),
                                     style: const TextStyle(
                                       color: Colors.grey,
                                       fontSize: 12,
