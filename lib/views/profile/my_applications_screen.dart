@@ -15,6 +15,9 @@ class MyApplicationsScreen extends StatefulWidget {
 }
 
 class _MyApplicationsScreenState extends State<MyApplicationsScreen> with SingleTickerProviderStateMixin {
+  String _label(String english, String hindi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? english : hindi;
+
   late TabController _tabController;
   List<Map<String, dynamic>> _forms = [];
   bool _formsLoading = true;
@@ -65,9 +68,9 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'मेरे आवेदन',
-          style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+        title: Text(
+          _label('My applications', 'मेरे आवेदन'),
+          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -78,11 +81,11 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
           labelColor: ThemeConfig.primary,
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
-          tabs: const [
-            Tab(text: 'सदस्यता'),
-            Tab(text: 'फ़ॉर्म'),
-            Tab(text: 'सम्मान'),
-            Tab(text: 'छात्रवृत्ति'),
+          tabs: [
+            Tab(text: _label('Membership', 'सदस्यता')),
+            Tab(text: _label('Forms', 'फ़ॉर्म')),
+            Tab(text: _label('Honours', 'सम्मान')),
+            Tab(text: _label('Scholarships', 'छात्रवृत्ति')),
           ],
         ),
       ),
@@ -133,10 +136,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('सदस्यता आवेदन लोड नहीं हो सके।'),
+            Text(_label('Could not load membership applications.', 'सदस्यता आवेदन लोड नहीं हो सके।')),
             TextButton(
               onPressed: membershipProvider.fetchMyRequests,
-              child: const Text('फिर से कोशिश करें'),
+              child: Text(_label('Try again', 'फिर से कोशिश करें')),
             ),
           ],
         ),
@@ -161,15 +164,15 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                 child: const Icon(Icons.card_membership, size: 64, color: ThemeConfig.primary),
               ),
               const SizedBox(height: 24),
-              const Text(
-                'कोई सदस्यता आवेदन नहीं मिला',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+              Text(
+                _label('No membership application found', 'कोई सदस्यता आवेदन नहीं मिला'),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'आप अभी इस समाज के सत्यापित सदस्य नहीं हैं। सदस्यता के लिए आवेदन करें।',
+              Text(
+                _label('You are not yet a verified member of this community. Apply for membership to get verified.', 'आप अभी इस समाज के सत्यापित सदस्य नहीं हैं। सदस्यता के लिए आवेदन करें।'),
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: ThemeConfig.textSecondary),
+                style: const TextStyle(fontSize: 14, color: ThemeConfig.textSecondary),
               ),
               const SizedBox(height: 24),
               ElevatedButton.icon(
@@ -180,7 +183,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                   );
                 },
                 icon: const Icon(Icons.add, color: Colors.white),
-                label: const Text('आवेदन करें', style: TextStyle(color: Colors.white)),
+                label: Text(_label('Apply', 'आवेदन करें'), style: const TextStyle(color: Colors.white)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ThemeConfig.primary,
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -198,26 +201,26 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     }
 
     // Determine status text, color, and icons
-    String statusText = 'लंबित (Pending)';
+    String statusText = _label('Pending', 'लंबित');
     Color statusColor = ThemeConfig.warning;
     IconData statusIcon = Icons.hourglass_empty;
-    String remarks = 'आपके विवरण की व्यवस्थापक (Admin) द्वारा जाँच की जा रही है।';
+    String remarks = _label('An administrator is reviewing your details.', 'आपके विवरण की व्यवस्थापक द्वारा जाँच की जा रही है।');
 
     if (request.status == 'approved') {
-      statusText = 'स्वीकृत (Approved)';
+      statusText = _label('Approved', 'स्वीकृत');
       statusColor = ThemeConfig.success;
       statusIcon = Icons.check_circle_outline;
-      remarks = 'बधाई हो! आपका सदस्यता आवेदन स्वीकृत हो गया है।';
+      remarks = _label('Congratulations! Your membership application has been approved.', 'बधाई हो! आपका सदस्यता आवेदन स्वीकृत हो गया है।');
     } else if (request.status == 'correction_needed') {
-      statusText = 'सुधार आवश्यक (Correction Required)';
+      statusText = _label('Correction required', 'सुधार आवश्यक');
       statusColor = ThemeConfig.error;
       statusIcon = Icons.edit_note;
-      remarks = request.adminNote ?? 'कृपया विवरण अपडेट करें।';
+      remarks = request.adminNote ?? _label('Please update your details.', 'कृपया विवरण अपडेट करें।');
     } else if (request.status == 'rejected') {
-      statusText = 'अस्वीकृत (Rejected)';
+      statusText = _label('Rejected', 'अस्वीकृत');
       statusColor = ThemeConfig.error;
       statusIcon = Icons.cancel_outlined;
-      remarks = request.adminNote ?? 'आवेदन अस्वीकृत कर दिया गया है।';
+      remarks = request.adminNote ?? _label('Your application was rejected.', 'आवेदन अस्वीकृत कर दिया गया है।');
     }
 
     return SingleChildScrollView(
@@ -250,18 +253,18 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                   const SizedBox(height: 16),
                   const Divider(color: ThemeConfig.divider),
                   const SizedBox(height: 8),
-                  _buildDetailRow('आवेदक का नाम', request.fullName),
-                  _buildDetailRow('गाँव', request.village),
-                  _buildDetailRow('जिला', request.district),
+                  _buildDetailRow(_label('Applicant name', 'आवेदक का नाम'), request.fullName),
+                  _buildDetailRow(_label('Village', 'गाँव'), request.village),
+                  _buildDetailRow(_label('District', 'जिला'), request.district),
                   if (request.submittedAt != null)
                     _buildDetailRow(
-                      'जमा तिथि',
+                      _label('Submission date', 'जमा तिथि'),
                       '${request.submittedAt!.day}/${request.submittedAt!.month}/${request.submittedAt!.year}',
                     ),
                   const SizedBox(height: 8),
                   const Divider(color: ThemeConfig.divider),
                   const SizedBox(height: 8),
-                  const Text('व्यवस्थापक की टिप्पणी:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  Text(_label('Admin remarks', 'व्यवस्थापक की टिप्पणी:'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   const SizedBox(height: 4),
                   Text(
                     remarks,
@@ -285,7 +288,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
               child: Text(
-                request.status == 'correction_needed' ? 'आवेदन में सुधार करें' : 'पुनः आवेदन करें',
+                request.status == 'correction_needed' ? _label('Correct application', 'आवेदन में सुधार करें') : _label('Apply again', 'पुनः आवेदन करें'),
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
               ),
             )
@@ -342,7 +345,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       if (!mounted || request != _formsRequest) return;
       setState(() => _formsLoadingMore = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('और फ़ॉर्म लोड नहीं हो सके। Could not load more.')),
+        SnackBar(content: Text(_label('Could not load more forms.', 'और फ़ॉर्म लोड नहीं हो सके।'))),
       );
     }
   }
@@ -380,7 +383,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(message, textAlign: TextAlign.center),
-          TextButton(onPressed: onRetry, child: const Text('फिर से कोशिश करें')),
+          TextButton(onPressed: onRetry, child: Text(_label('Try again', 'फिर से कोशिश करें'))),
         ],
       ),
     );
@@ -432,7 +435,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
               Text(desc, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12)),
             ],
             const SizedBox(height: 8),
-            Text('जमा तिथि: $date', style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
+            Text(_label('Submitted on $date', 'जमा तिथि: $date'), style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
           ],
         ),
         trailing: Container(
@@ -451,12 +454,12 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Widget _buildFormsTab(bool loggedIn) {
-    const loadError = 'फ़ॉर्म आवेदन लोड नहीं हो सके।\nCould not load form submissions.';
+    final loadError = _label('Could not load form submissions.', 'फ़ॉर्म आवेदन लोड नहीं हो सके।');
     if (_forms.isEmpty) {
       if (_formsLoading) return const Center(child: CircularProgressIndicator());
       if (_formsError) return _buildRetry(loadError, _loadForms);
       return _buildEmpty(
-        'आपने अभी तक कोई फ़ॉर्म जमा नहीं किया है।\nNo form submissions yet.',
+        _label('No form submissions yet.', 'आपने अभी तक कोई फ़ॉर्म जमा नहीं किया है।'),
         onRefresh: loggedIn ? _loadForms : null,
       );
     }
@@ -479,7 +482,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                     )
                   : TextButton(
                       onPressed: _formsLoading ? null : _loadMoreForms,
-                      child: const Text('और देखें / Load more'),
+                      child: Text(_label('Load more', 'और देखें')),
                     ),
             );
           }
@@ -487,7 +490,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
           return _buildSubmissionCard(
             title: form['form_title']?.toString() ?? '-',
             date: _formatDate(form['submitted_at']),
-            status: 'प्राप्त हुआ',
+            status: _label('Received', 'प्राप्त हुआ'),
             color: ThemeConfig.info,
           );
         },
@@ -496,12 +499,12 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Widget _buildHonoursTab(bool loggedIn) {
-    const loadError = 'सम्मान आवेदन लोड नहीं हो सके।\nCould not load honour applications.';
+    final loadError = _label('Could not load honour applications.', 'सम्मान आवेदन लोड नहीं हो सके।');
     if (_honours.isEmpty) {
       if (_honoursLoading) return const Center(child: CircularProgressIndicator());
       if (_honoursError) return _buildRetry(loadError, _loadHonours);
       return _buildEmpty(
-        'आपका कोई सम्मान आवेदन नहीं है।\nNo honour applications yet.',
+        _label('No honour applications yet.', 'आपका कोई सम्मान आवेदन नहीं है।'),
         onRefresh: loggedIn ? _loadHonours : null,
       );
     }
@@ -519,12 +522,12 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
           final isBhamashah = honour['type'] == 'bhamashah';
           final status = honour['status']?.toString() ?? 'pending';
           final (label, color) = switch (status) {
-            'approved' => ('स्वीकृत', ThemeConfig.success),
-            'rejected' => ('अस्वीकृत', ThemeConfig.error),
-            _ => ('लंबित', ThemeConfig.warning),
+            'approved' => (_label('Approved', 'स्वीकृत'), ThemeConfig.success),
+            'rejected' => (_label('Rejected', 'अस्वीकृत'), ThemeConfig.error),
+            _ => (_label('Pending', 'लंबित'), ThemeConfig.warning),
           };
           return _buildSubmissionCard(
-            title: isBhamashah ? 'भामाशाह सम्मान आवेदन' : 'प्रतिभा सम्मान आवेदन',
+            title: isBhamashah ? _label('Bhamashah honour application', 'भामाशाह सम्मान आवेदन') : _label('Pratibha honour application', 'प्रतिभा सम्मान आवेदन'),
             desc: honour['name']?.toString(),
             date: _formatDate(honour['created_at']),
             status: label,
@@ -540,14 +543,14 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     if (loggedIn && provider.applicationsLoading && provider.applications.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    const loadError =
-        'छात्रवृत्ति आवेदन लोड नहीं हो सके।\nCould not load scholarship applications.';
+    final loadError =
+        _label('Could not load scholarship applications.', 'छात्रवृत्ति आवेदन लोड नहीं हो सके।');
     if (!loggedIn || provider.applications.isEmpty) {
       if (loggedIn && provider.applicationsError) {
         return _buildRetry(loadError, provider.fetchMyApplications);
       }
       return _buildEmpty(
-        'आपका कोई छात्रवृत्ति आवेदन नहीं है।\nNo scholarship applications yet.',
+        _label('No scholarship applications yet.', 'आपका कोई छात्रवृत्ति आवेदन नहीं है।'),
         onRefresh: loggedIn ? provider.fetchMyApplications : null,
       );
     }
@@ -581,20 +584,20 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                     : provider.loadMoreApplications,
                 child: Text(
                   provider.applicationsLoadMoreError
-                      ? 'और आवेदन लोड नहीं हो सके। फिर से कोशिश करें'
-                      : 'और देखें / Load more',
+                      ? _label('Could not load more applications. Try again', 'और आवेदन लोड नहीं हो सके। फिर से कोशिश करें')
+                      : _label('Load more', 'और देखें'),
                 ),
               ),
             );
           }
           final app = apps[appIndex];
           final (label, color) = switch (app.status) {
-            'approved' => ('स्वीकृत', ThemeConfig.success),
-            'rejected' => ('अस्वीकृत', ThemeConfig.error),
-            _ => ('लंबित', ThemeConfig.warning),
+            'approved' => (_label('Approved', 'स्वीकृत'), ThemeConfig.success),
+            'rejected' => (_label('Rejected', 'अस्वीकृत'), ThemeConfig.error),
+            _ => (_label('Pending', 'लंबित'), ThemeConfig.warning),
           };
           return _buildSubmissionCard(
-            title: app.scholarshipTitle ?? 'छात्रवृत्ति #${app.scholarshipId}',
+            title: app.scholarshipTitle ?? _label('Scholarship #${app.scholarshipId}', 'छात्रवृत्ति #${app.scholarshipId}'),
             date: _formatDate(app.appliedAt),
             status: label,
             color: color,
