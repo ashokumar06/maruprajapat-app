@@ -49,7 +49,8 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       body: NotificationListener<ScrollNotification>(
         onNotification: (ScrollNotification notification) {
-          if (notification is ScrollUpdateNotification) {
+          if (notification is ScrollUpdateNotification &&
+              notification.metrics.axis == Axis.vertical) {
             final delta = notification.scrollDelta;
             if (delta != null) {
               if (delta > 5 && _showNavBar) {
