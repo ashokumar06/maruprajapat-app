@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
@@ -252,7 +253,21 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
                   fillColor: Colors.white,
                 ),
                 maxLength: 200,
-                validator: (v) => v == null || v.trim().isEmpty ? _t('कृपया विषय लिखें', 'Please enter subject') : null,
+                maxLengthEnforcement: MaxLengthEnforcement.none,
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) {
+                    return _t('कृपया विषय लिखें', 'Please enter subject');
+                  }
+                  if (v.characters.length > 200) {
+                    return _t('अधिकतम 200 अक्षर लिखें', 'Use at most 200 characters');
+                  }
+                  // PostgreSQL stores at most 500 code points in the subject.
+                  if (v.trim().runes.length > 500) {
+                    return _t('विषय छोटा करें। कुछ अक्षर कई भागों से बने हैं।',
+                        'Shorten the subject. Some characters count as multiple parts.');
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 12),
 
@@ -269,7 +284,16 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
                 ),
                 maxLines: 5,
                 maxLength: 500,
-                validator: (v) => v == null || v.trim().isEmpty ? _t('कृपया विवरण लिखें', 'Please enter description') : null,
+                maxLengthEnforcement: MaxLengthEnforcement.none,
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) {
+                    return _t('कृपया विवरण लिखें', 'Please enter description');
+                  }
+                  if (v.characters.length > 500) {
+                    return _t('अधिकतम 500 अक्षर लिखें', 'Use at most 500 characters');
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 12),
 
