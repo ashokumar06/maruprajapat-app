@@ -1328,6 +1328,32 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     );
   }
 
+  Widget _postPhoto({double? height, bool thumbnail = false}) {
+    final ImageProvider photo = _selectedImage != null
+        ? FileImage(_selectedImage!)
+        : NetworkImage(_existingImageUrl!);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(thumbnail ? 6 : 12),
+      child: Image(
+        image: photo,
+        width: double.infinity,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          final label = _t(context, 'फ़ोटो नहीं दिख सकी', 'Photo unavailable');
+          return Container(
+            alignment: Alignment.center,
+            height: thumbnail ? null : height ?? 120,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: thumbnail
+                ? Icon(Icons.broken_image_outlined, semanticLabel: label)
+                : Text(label, textAlign: TextAlign.center),
+          );
+        },
+      ),
+    );
+  }
+
   // STEP 1: Photo config screen
   Widget _buildPhotoConfigScreen() {
     return Scaffold(
@@ -1377,22 +1403,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             if (_selectedImage != null || _existingImageUrl != null)
               Stack(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: _selectedImage != null
-                        ? Image.file(
-                            _selectedImage!,
-                            height: 260,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          )
-                        : Image.network(
-                            _existingImageUrl!,
-                            height: 260,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
-                  ),
+                  _postPhoto(height: 260),
                   Positioned(
                     top: 12,
                     right: 12,
@@ -1411,31 +1422,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             // Mock thumbnails
             Row(
               children: [
-                if (_selectedImage != null)
+                if (_selectedImage != null || _existingImageUrl != null)
                   Container(
                     width: 60,
                     height: 60,
                     decoration: BoxDecoration(
                       border: Border.all(color: ThemeConfig.primary, width: 2),
                       borderRadius: BorderRadius.circular(8),
-                      image: DecorationImage(
-                        image: FileImage(_selectedImage!),
-                        fit: BoxFit.cover,
-                      ),
                     ),
-                  )
-                else if (_existingImageUrl != null)
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: ThemeConfig.primary, width: 2),
-                      borderRadius: BorderRadius.circular(8),
-                      image: DecorationImage(
-                        image: NetworkImage(_existingImageUrl!),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+                    child: _postPhoto(thumbnail: true),
                   ),
               ],
             ),
@@ -1867,25 +1862,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ],
 
                     // Media photo
-                    if (_selectedImage != null) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.file(
-                          _selectedImage!,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ] else if (_existingImageUrl != null) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          _existingImageUrl!,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
+                    if (_selectedImage != null || _existingImageUrl != null) ...[
+                      _postPhoto(),
                       const SizedBox(height: 12),
                     ],
 
