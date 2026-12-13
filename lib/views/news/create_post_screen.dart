@@ -100,7 +100,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       _longitude = post.longitude;
       _youtubeController.text = post.youtubeUrl ?? '';
       _isPinned = post.isPinned;
-      _existingImageUrl = post.mediaUrl;
+      final imageUrl = post.mediaUrl?.trim();
+      _existingImageUrl = imageUrl == null || imageUrl.isEmpty ? null : imageUrl;
     } else {
       _loadLocalDraft();
     }
@@ -211,7 +212,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     await prefs.remove('draft_post_poll_options');
   }
 
-  bool get _hasImage => _selectedImage != null;
+  bool get _hasImage => _selectedImage != null || _existingImageUrl != null;
   bool get _hasYoutube => _youtubeController.text.trim().isNotEmpty;
   bool _isMemberOrAdmin(UserModel? user) {
     final role = user?.role;
@@ -321,6 +322,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   // Auto quality reduction (Max 10 KB limit)
   Future<void> _pickImage() async {
     if (_isPickingImage || _isSubmitting) return;
+
+    if (_hasImage) {
+      setState(() => _currentStep = 1);
+      return;
+    }
 
     if (_hasYoutube) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -554,11 +560,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   void _openYoutubeComposer() {
-    if (_hasImage || _existingImageUrl != null) {
-      setState(() {
-        _selectedImage = null;
-        _existingImageUrl = null;
-      });
+    if (_hasImage && !_hasYoutube) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_t(context, 'पहले फोटो हटाएँ।', 'Remove the photo before adding a YouTube link.')),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
     }
     setState(() => _currentStep = 2);
   }
@@ -739,7 +748,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
       String finalPostType = _selectedPostType;
       if (_selectedPostType == 'text') {
-        if (_selectedImage != null || _existingImageUrl != null) {
+        if (_hasImage) {
           finalPostType = 'image';
         } else if (ytUrl.isNotEmpty) {
           finalPostType = 'video';
@@ -754,9 +763,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ? await newsProvider.updatePost(
                 widget.postToEdit!.id,
                 text: effectiveText,
-                mediaUrl: resolvedMediaUrl,
+                // PUT ignores null. Clear only attachments present before editing.
+                mediaUrl: resolvedMediaUrl ?? (widget.postToEdit!.mediaUrl != null ? '' : null),
                 isDraft: isDraft,
-                youtubeUrl: resolvedYoutubeUrl,
+                youtubeUrl: resolvedYoutubeUrl ?? (widget.postToEdit!.youtubeUrl != null ? '' : null),
                 isPinned: _isPinned,
                 locationName: locationName.isNotEmpty ? locationName : null,
                 latitude: _latitude,
@@ -1400,7 +1410,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_selectedImage != null || _existingImageUrl != null)
+            if (_hasImage)
               Stack(
                 children: [
                   _postPhoto(height: 260),
@@ -1422,7 +1432,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             // Mock thumbnails
             Row(
               children: [
-                if (_selectedImage != null || _existingImageUrl != null)
+                if (_hasImage)
                   Container(
                     width: 60,
                     height: 60,
@@ -1862,7 +1872,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ],
 
                     // Media photo
-                    if (_selectedImage != null || _existingImageUrl != null) ...[
+                    if (_hasImage) ...[
                       _postPhoto(),
                       const SizedBox(height: 12),
                     ],
