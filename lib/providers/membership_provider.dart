@@ -51,7 +51,10 @@ class MembershipProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> applyForMembership(Map<String, dynamic> data) async {
+  Future<bool> applyForMembership(
+    Map<String, dynamic> data, {
+    bool isEnglish = false,
+  }) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -65,8 +68,7 @@ class MembershipProvider extends ChangeNotifier {
         return true;
       }
     } catch (e) {
-      _error = apiErrorText(e);
-      print(e);
+      _error = apiErrorText(e, isEnglish: isEnglish);
     } finally {
       _isLoading = false;
       notifyListeners();

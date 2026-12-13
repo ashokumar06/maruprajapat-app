@@ -14,6 +14,10 @@ class ApplyMembershipScreen extends StatefulWidget {
 }
 
 class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+
+  String _text(String english, String hindi) => _isEnglish ? english : hindi;
+
   final _formKey = GlobalKey<FormState>();
 
   late TextEditingController _fullNameController;
@@ -85,18 +89,18 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
         'profile_photo_url': user?.profilePhotoUrl ?? '',
         'aadhaar_front_url': null,
         'aadhaar_back_url': null,
-      });
+      }, isEnglish: _isEnglish);
 
       if (success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('सदस्यता आवेदन सफलतापूर्वक जमा हो गया है। व्यवस्थापक द्वारा समीक्षा की जाएगी।'),
+          SnackBar(
+            content: Text(_text('Membership application submitted for admin review.', 'सदस्यता आवेदन सफलतापूर्वक जमा हो गया है। व्यवस्थापक द्वारा समीक्षा की जाएगी।')),
             backgroundColor: ThemeConfig.success,
           ),
         );
         Navigator.pop(context);
       } else if (mounted) {
-        final errorMsg = context.read<MembershipProvider>().error ?? 'आवेदन जमा करने में विफल रहा।';
+        final errorMsg = context.read<MembershipProvider>().error ?? _text('Could not submit your application.', 'आवेदन जमा करने में विफल रहा।');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMsg),
@@ -126,8 +130,8 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting,
-        title: const Text(
-          'सदस्यता के लिए आवेदन',
+        title: Text(
+          _text('Apply for membership', 'सदस्यता के लिए आवेदन'),
           style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -149,13 +153,13 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: ThemeConfig.primary.withOpacity(0.2)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.info_outline, color: ThemeConfig.primary, size: 24),
                     SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'कृपया सभी जानकारी सही भरें। आपके विवरण की व्यवस्थापक (Admin) द्वारा जाँच की जाएगी, जिसके बाद आपकी सदस्यता स्वीकृत की जाएगी।',
+                        _text('Check your details before submitting. An admin will review your application before approving your membership.', 'कृपया सभी जानकारी सही भरें। आपके विवरण की व्यवस्थापक (Admin) द्वारा जाँच की जाएगी, जिसके बाद आपकी सदस्यता स्वीकृत की जाएगी।'),
                         style: TextStyle(
                           color: ThemeConfig.textPrimary,
                           fontSize: 13,
@@ -169,7 +173,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
               const SizedBox(height: 24),
 
               Text(
-                'व्यक्तिगत विवरण',
+                _text('Personal details', 'व्यक्तिगत विवरण'),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -177,19 +181,19 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _buildTextField('पूरा नाम (Full Name) *', _fullNameController, Icons.person, true),
+              _buildTextField(_text('Full name *', 'पूरा नाम (Full Name) *'), _fullNameController, Icons.person, true),
               const SizedBox(height: 16),
-              _buildTextField('पिता का नाम (Father\'s Name) *', _fatherNameController, Icons.person_outline, true),
+              _buildTextField(_text('Father’s name *', 'पिता का नाम (Father\'s Name) *'), _fatherNameController, Icons.person_outline, true),
               const SizedBox(height: 16),
-              _buildTextField('माता का नाम (Mother\'s Name) *', _motherNameController, Icons.person_outline, true),
+              _buildTextField(_text('Mother’s name *', 'माता का नाम (Mother\'s Name) *'), _motherNameController, Icons.person_outline, true),
               const SizedBox(height: 16),
-              _buildTextField('फोन नंबर (Phone Number) *', _phoneController, Icons.phone, true, TextInputType.phone),
+              _buildTextField(_text('Phone number *', 'फोन नंबर (Phone Number) *'), _phoneController, Icons.phone, true, TextInputType.phone),
               const SizedBox(height: 16),
-              _buildTextField('गोत्र (Gotra) *', _gotraController, Icons.groups_outlined, true),
+              _buildTextField(_text('Gotra *', 'गोत्र (Gotra) *'), _gotraController, Icons.groups_outlined, true),
 
               const SizedBox(height: 24),
               Text(
-                'पता (Address)',
+                _text('Address', 'पता (Address)'),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -197,13 +201,13 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _buildTextField('गाँव (Village) *', _villageController, Icons.home_outlined, true),
+              _buildTextField(_text('Village *', 'गाँव (Village) *'), _villageController, Icons.home_outlined, true),
               const SizedBox(height: 16),
-              _buildTextField('जिला (District) *', _districtController, Icons.location_city_outlined, true),
+              _buildTextField(_text('District *', 'जिला (District) *'), _districtController, Icons.location_city_outlined, true),
 
               const SizedBox(height: 24),
               Text(
-                'अन्य विवरण (Optional)',
+                _text('Other details (optional)', 'अन्य विवरण (Optional)'),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -211,11 +215,11 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _buildTextField('व्यवसाय (Occupation)', _occupationController, Icons.work_outline, false),
+              _buildTextField(_text('Occupation', 'व्यवसाय (Occupation)'), _occupationController, Icons.work_outline, false),
               const SizedBox(height: 16),
-              _buildTextField('शिक्षा (Education)', _educationController, Icons.school_outlined, false),
+              _buildTextField(_text('Education', 'शिक्षा (Education)'), _educationController, Icons.school_outlined, false),
               const SizedBox(height: 16),
-              _buildTextField('संदर्भ व्यक्ति (Reference Person) — समाज का कोई सदस्य', _referenceController, Icons.handshake_outlined, false),
+              _buildTextField(_text('Reference (community member)', 'संदर्भ व्यक्ति (Reference Person) — समाज का कोई सदस्य'), _referenceController, Icons.handshake_outlined, false),
 
               const SizedBox(height: 32),
               SizedBox(
@@ -228,8 +232,8 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
                   ),
                   child: _isSubmitting
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'आवेदन जमा करें',
+                      : Text(
+                          _text('Submit application', 'आवेदन जमा करें'),
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                 ),
@@ -263,7 +267,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
       ),
       validator: (value) {
         if (isRequired && (value == null || value.trim().isEmpty)) {
-          return '$label अनिवार्य है';
+          return _text('This field is required', '$label अनिवार्य है');
         }
         return null;
       },
