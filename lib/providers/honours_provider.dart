@@ -123,7 +123,14 @@ class HonourPages<T> {
   /// Optional status filter (honoured by the backend for admins only).
   final String? _status;
 
-  HonourPages(this._path, this._fromJson, [this._status]);
+  final int Function(T) _idOf;
+
+  HonourPages(this._path, this._fromJson, this._idOf, [this._status]);
+
+  List<T> _mergePage(List<T> rows) => <int, T>{
+    for (final item in _items) _idOf(item): item,
+    for (final item in rows) _idOf(item): item,
+  }.values.toList();
 
   List<T> get items => _items;
   bool get hasMore => _page < _totalPages;
@@ -156,12 +163,12 @@ class HonourPages<T> {
 }
 
 class HonoursProvider with ChangeNotifier {
-  final bhamashahPages = HonourPages('bhamashah', BhamashahModel.fromJson);
-  final pratibhaPages = HonourPages('pratibha', PratibhaModel.fromJson);
+  final bhamashahPages = HonourPages('bhamashah', BhamashahModel.fromJson, (BhamashahModel item) => item.id);
+  final pratibhaPages = HonourPages('pratibha', PratibhaModel.fromJson, (PratibhaModel item) => item.id);
   final pendingBhamashahPages =
-      HonourPages('bhamashah', BhamashahModel.fromJson, 'pending');
+      HonourPages('bhamashah', BhamashahModel.fromJson, (BhamashahModel item) => item.id, 'pending');
   final pendingPratibhaPages =
-      HonourPages('pratibha', PratibhaModel.fromJson, 'pending');
+      HonourPages('pratibha', PratibhaModel.fromJson, (PratibhaModel item) => item.id, 'pending');
   bool _pendingLoading = false;
   bool _hasPendingError = false;
   int _pendingRequest = 0;
@@ -226,7 +233,7 @@ class HonoursProvider with ChangeNotifier {
       final result = await pages._fetch(nextPage);
       if (request != _pendingRequest) return;
       pages
-        .._items = [...pages.items, ...result.items]
+        .._items = pages._mergePage(result.items)
         .._page = nextPage
         .._totalPages = result.totalPages;
     } catch (_) {
@@ -307,7 +314,7 @@ class HonoursProvider with ChangeNotifier {
       final result = await pages._fetch(nextPage, category: category);
       if (request != _honoursRequest) return;
       pages
-        .._items = [...pages.items, ...result.items]
+        .._items = pages._mergePage(result.items)
         .._page = nextPage
         .._totalPages = result.totalPages;
     } catch (_) {

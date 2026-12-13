@@ -64,7 +64,10 @@ class FormsProvider extends ChangeNotifier {
           .map((item) => FormModel.fromJson(item))
           .toList();
       final totalPages = data['total_pages'] as int;
-      _forms = page == 1 ? rows : [..._forms, ...rows];
+      _forms = <int, FormModel>{
+        if (page != 1) for (final form in _forms) form.id: form,
+        for (final form in rows) form.id: form,
+      }.values.toList();
       _nextPage = page < totalPages ? page + 1 : null;
       _failedPage = null;
     } catch (_) {
