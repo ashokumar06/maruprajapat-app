@@ -368,8 +368,9 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
   return showModalBottomSheet<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: ListView(
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
         children: [
           ListTile(title: Text(phone, style: const TextStyle(fontWeight: FontWeight.bold))),
           ListTile(
