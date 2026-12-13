@@ -8,7 +8,9 @@ import 'blood_donors_tab.dart';
 import 'create_blood_request_screen.dart';
 
 class BloodRequestsScreen extends StatefulWidget {
-  const BloodRequestsScreen({super.key});
+  const BloodRequestsScreen({super.key, this.showDonorsInitially = false});
+
+  final bool showDonorsInitially;
 
   @override
   State<BloodRequestsScreen> createState() => _BloodRequestsScreenState();
@@ -17,7 +19,11 @@ class BloodRequestsScreen extends StatefulWidget {
 class _BloodRequestsScreenState extends State<BloodRequestsScreen>
     with SingleTickerProviderStateMixin {
   final Set<int> _closingRequestIds = {};
-  late final TabController _tabs = TabController(length: 2, vsync: this)
+  late final TabController _tabs = TabController(
+    length: 2,
+    initialIndex: widget.showDonorsInitially ? 1 : 0,
+    vsync: this,
+  )
     ..addListener(() {
       if (mounted) setState(() {});
     });

@@ -146,7 +146,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         );
                       }),
                       _buildCategoryIcon(Icons.event_note, 'कार्यक्रम', Colors.orange.shade800, () => _push(const EventsScreen())),
-                      _buildCategoryIcon(Icons.bloodtype, 'रक्तदाता', ThemeConfig.error, () => _push(const BloodRequestsScreen())),
+                      _buildCategoryIcon(Icons.bloodtype, 'रक्तदाता', ThemeConfig.error, () => _push(const BloodRequestsScreen(showDonorsInitially: true))),
                       _buildCategoryIcon(Icons.school, 'शिक्षा', Colors.blue.shade700, () => _push(const SchemesScreen())),
                       _buildCategoryIcon(Icons.account_balance, 'मन्दिर/मठ', Colors.blue.shade700, () => _push(const TemplesScreen())),
                     ],
