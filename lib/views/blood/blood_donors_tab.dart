@@ -79,14 +79,25 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   @override
   void initState() {
     super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    await Future.wait([
+      _fetch(1),
+      if (!_formOpen && !_saving) _loadMine(),
+    ]);
+  }
+
+  void _resetRegistration() {
+    _registered = false;
+    _myGroup = null;
+    _lastDonationDate = null;
+    _available = true;
     final user = context.read<AuthProvider>().currentUserModel;
-    if (user != null) {
-      _mobileCtrl.text = user.contactNumber;
-      _districtCtrl.text = user.district;
-      _villageCtrl.text = user.village;
-    }
-    _loadMine();
-    _fetch(1);
+    _mobileCtrl.text = user?.contactNumber ?? '';
+    _districtCtrl.text = user?.district ?? '';
+    _villageCtrl.text = user?.village ?? '';
   }
 
   @override
@@ -111,7 +122,11 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           validateStatus: (status) => status == 200 || status == 404,
         ),
       );
-      if (!mounted || res.statusCode == 404) return;
+      if (!mounted) return;
+      if (res.statusCode == 404) {
+        setState(_resetRegistration);
+        return;
+      }
 
       final data = res.data as Map;
       final group = data['blood_group'] as String;
@@ -280,10 +295,8 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       await ApiClient().dio.delete('/api/v1/blood-donors/me');
       if (!mounted) return;
       setState(() {
-        _registered = false;
         _formOpen = false;
-        _myGroup = null;
-        _lastDonationDate = null;
+        _resetRegistration();
       });
       messenger.showSnackBar(
         const SnackBar(content: Text('आप रक्तदाता सूची से हटा दिए गए।')),
@@ -319,7 +332,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   Widget build(BuildContext context) {
     super.build(context);
     return RefreshIndicator(
-      onRefresh: () => _fetch(1),
+      onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
