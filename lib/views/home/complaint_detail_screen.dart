@@ -364,6 +364,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       );
     }
     final c = _complaint!;
+    final statusNote = c.resolutionNote?.trim() ?? '';
     final sColor = _statusColor(c.status);
     final dateStr = c.createdAt != null ? DateFormat('dd MMM yyyy - hh:mm a').format(c.createdAt!.toLocal()) : '';
     final role = context.watch<AuthProvider>().currentUserModel?.role;
@@ -523,9 +524,23 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               const SizedBox(height: 16),
             ],
 
-            // Status Timeline
-            Text(_t('स्थिति अपडेट', 'Status Updates'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: ThemeConfig.textPrimary)),
-            const SizedBox(height: 12),
+            if (statusNote.isNotEmpty) ...[
+              Text(
+                _t('स्थिति पर टिप्पणी', 'Status note'),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: ThemeConfig.textPrimary),
+              ),
+              const SizedBox(height: 8),
+              SelectableText(statusNote, style: const TextStyle(color: ThemeConfig.textSecondary)),
+              const SizedBox(height: 16),
+            ],
+
+            if (c.statusHistory.isNotEmpty) ...[
+              Text(
+                _t('स्थिति अपडेट', 'Status Updates'),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: ThemeConfig.textPrimary),
+              ),
+              const SizedBox(height: 12),
+            ],
             ...c.statusHistory.asMap().entries.map((entry) {
               final h = entry.value;
               final isLast = entry.key == c.statusHistory.length - 1;
