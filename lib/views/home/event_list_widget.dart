@@ -99,10 +99,17 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       if (items is! List || totalPages is! int) {
         throw const FormatException('Invalid events page');
       }
-      final parsedEvents = items.map((e) => EventModel.fromJson(e)).toList();
+      final eventsById = <int, EventModel>{
+        if (page > 1)
+          for (final event in _allEvents) event.id: event,
+      };
+      for (final item in items) {
+        final event = EventModel.fromJson(item);
+        eventsById[event.id] = event;
+      }
 
       setState(() {
-        _allEvents = page == 1 ? parsedEvents : [..._allEvents, ...parsedEvents];
+        _allEvents = eventsById.values.toList();
         _page = page;
         _totalPages = totalPages;
       });
