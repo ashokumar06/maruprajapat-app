@@ -49,9 +49,6 @@ class _PollViewState extends State<PollView> {
 
     String question = 'आपकी क्या राय है?';
 
-    final createdAt = post.createdAt ?? DateTime.now();
-    final expiryDate = createdAt.add(const Duration(days: 5));
-
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12),
       padding: const EdgeInsets.all(16),
@@ -225,50 +222,16 @@ class _PollViewState extends State<PollView> {
             }
           }),
           const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'कुल वोट: $totalVotes',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: ThemeConfig.textHint,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Text(
-                'समाप्ति: ${expiryDate.day} ${_getMonthName(expiryDate.month)} ${expiryDate.year}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: ThemeConfig.textHint,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
+          Text(
+            'कुल वोट: $totalVotes',
+            style: const TextStyle(
+              fontSize: 11,
+              color: ThemeConfig.textHint,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
     );
-  }
-
-  String _getMonthName(int month) {
-    const months = [
-      'जनवरी',
-      'फरवरी',
-      'मार्च',
-      'अप्रैल',
-      'मई',
-      'जून',
-      'जुलाई',
-      'अगस्त',
-      'सितंबर',
-      'अक्टूबर',
-      'नवंबर',
-      'दिसंबर'
-    ];
-    if (month >= 1 && month <= 12) {
-      return months[month - 1];
-    }
-    return '';
   }
 }
