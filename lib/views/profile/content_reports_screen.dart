@@ -12,17 +12,20 @@ class ContentReportsScreen extends StatefulWidget {
 }
 
 class _ContentReportsScreenState extends State<ContentReportsScreen> {
-  static const _reasonLabels = {
-    'spam': 'स्पैम',
-    'abuse': 'अपमानजनक',
-    'nudity': 'अश्लील',
-    'hate': 'नफरत',
-    'other': 'अन्य',
+  String _label(String english, String hindi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? english : hindi;
+
+  Map<String, String> get _reasonLabels => {
+    'spam': _label('Spam', 'स्पैम'),
+    'abuse': _label('Abuse', 'अपमानजनक'),
+    'nudity': _label('Nudity', 'अश्लील'),
+    'hate': _label('Hate', 'नफरत'),
+    'other': _label('Other', 'अन्य'),
   };
 
   List<Map<String, dynamic>> _reports = [];
-  bool _loading = true;
-  String? _error;
+  bool _loading = false;
+  Object? _error;
   final Set<int> _pending = {};
 
   @override
@@ -51,11 +54,11 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
     } catch (e) {
       if (!mounted) return;
       if (_reports.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorText(e))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
       } else {
-        setState(() => _error = apiErrorText(e));
+        setState(() => _error = e);
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -65,22 +68,29 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
   Future<void> _act(Map<String, dynamic> report, String action) async {
     final id = report['id'] as int;
     if (_loading || _pending.contains(id)) return;
-    final messenger = ScaffoldMessenger.of(context);
+
     setState(() => _pending.add(id));
     try {
       await ApiClient().dio.patch(
         '/api/v1/reports/$id',
         data: {'action': action},
       );
-      messenger.showSnackBar(
-        const SnackBar(content: Text('रिपोर्ट निपटा दी गई।')),
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_label('Report handled.', 'रिपोर्ट निपटा दी गई।')),
+        ),
       );
-      await _load();
+      setState(() => _reports.removeWhere((item) => item['id'] == id));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e))));
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
     } finally {
       if (mounted) setState(() => _pending.remove(id));
     }
+    if (mounted) await _load();
   }
 
   Widget _buildReport(Map<String, dynamic> report) {
@@ -96,20 +106,21 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${isComment ? 'टिप्पणी' : 'पोस्ट'} #${isComment ? report['comment_id'] : report['post_id']}'
+              '${isComment ? _label('Comment', 'टिप्पणी') : _label('Post', 'पोस्ट')} #${isComment ? report['comment_id'] : report['post_id']}'
               ' · ${_reasonLabels[report['reason']] ?? report['reason']}',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(
-              report['target_preview'] as String? ?? '(कोई टेक्स्ट नहीं)',
+              report['target_preview'] as String? ??
+                  _label('(No text)', '(कोई टेक्स्ट नहीं)'),
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
             ),
             if (note != null && note.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
-                'नोट: $note',
+                _label('Note: $note', 'नोट: $note'),
                 style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
             ],
@@ -119,18 +130,18 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
               children: [
                 TextButton(
                   onPressed: busy ? null : () => _act(report, 'resolve'),
-                  child: const Text('ठीक है (Resolve)'),
+                  child: Text(_label('Resolve', 'ठीक है (Resolve)')),
                 ),
                 if (!isComment)
                   TextButton(
                     onPressed: busy ? null : () => _act(report, 'hide'),
-                    child: const Text('छिपाएँ (Hide)'),
+                    child: Text(_label('Hide', 'छिपाएँ (Hide)')),
                   ),
                 TextButton(
                   onPressed: busy ? null : () => _act(report, 'delete'),
-                  child: const Text(
-                    'हटाएँ (Delete)',
-                    style: TextStyle(color: ThemeConfig.error),
+                  child: Text(
+                    _label('Delete', 'हटाएँ (Delete)'),
+                    style: const TextStyle(color: ThemeConfig.error),
                   ),
                 ),
               ],
@@ -158,14 +169,14 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _error!,
+                    apiErrorMessage(context, _error!),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: ThemeConfig.textSecondary),
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: _loading ? null : _load,
-                    child: const Text('पुनः प्रयास करें'),
+                    child: Text(_label('Retry', 'पुनः प्रयास करें')),
                   ),
                 ],
               ),
@@ -176,12 +187,12 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
     } else if (_reports.isEmpty) {
       body = ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        children: const [
-          SizedBox(height: 160),
+        children: [
+          const SizedBox(height: 160),
           Center(
             child: Text(
-              'कोई खुली रिपोर्ट नहीं है।',
-              style: TextStyle(color: ThemeConfig.textSecondary),
+              _label('No open reports.', 'कोई खुली रिपोर्ट नहीं है।'),
+              style: const TextStyle(color: ThemeConfig.textSecondary),
             ),
           ),
         ],
@@ -194,7 +205,9 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('रिपोर्ट की गई सामग्री')),
+      appBar: AppBar(
+        title: Text(_label('Reported content', 'रिपोर्ट की गई सामग्री')),
+      ),
       body: RefreshIndicator(onRefresh: _load, child: body),
     );
   }
