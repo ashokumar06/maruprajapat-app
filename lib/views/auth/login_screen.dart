@@ -116,6 +116,9 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  String _label(String english, String hindi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? english : hindi;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -207,9 +210,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 24),
 
                     // Main Heading
-                    const Text(
-                      'यहाँ लॉगिन करें',
-                      style: TextStyle(
+                    Text(
+                      _label('Sign in', 'यहाँ लॉगिन करें'),
+                      style: const TextStyle(
                         color: ThemeConfig.primary,
                         fontSize: 28.0,
                         fontWeight: FontWeight.bold,
@@ -219,10 +222,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
 
                     // Subtitle
-                    const Text(
-                      'मारू प्रजापत समुदाय में आपका स्वागत है',
+                    Text(
+                      _label('Welcome to the Maru Prajapat community', 'मारू प्रजापत समुदाय में आपका स्वागत है'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: ThemeConfig.textSecondary,
                         fontSize: 14.0,
                         fontWeight: FontWeight.w500,
@@ -265,16 +268,16 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Email Field
                     CustomTextField(
                       controller: _emailController,
-                      labelText: 'ईमेल',
-                      hintText: 'ईमेल दर्ज करें',
+                      labelText: _label('Email', 'ईमेल'),
+                      hintText: _label('Enter your email', 'ईमेल दर्ज करें'),
                       keyboardType: TextInputType.emailAddress,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'कृपया ईमेल दर्ज करें';
+                          return _label('Please enter your email', 'कृपया ईमेल दर्ज करें');
                         }
                         if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
                             .hasMatch(value)) {
-                          return 'कृपया सही ईमेल दर्ज करें';
+                          return _label('Please enter a valid email address', 'कृपया सही ईमेल दर्ज करें');
                         }
                         return null;
                       },
@@ -284,15 +287,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Password Field
                     CustomTextField(
                       controller: _passwordController,
-                      labelText: 'पासवर्ड',
-                      hintText: 'पासवर्ड दर्ज करें',
+                      labelText: _label('Password', 'पासवर्ड'),
+                      hintText: _label('Enter your password', 'पासवर्ड दर्ज करें'),
                       isPassword: true,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'कृपया पासवर्ड दर्ज करें';
+                          return _label('Please enter your password', 'कृपया पासवर्ड दर्ज करें');
                         }
                         if (value.length < 6) {
-                          return 'पासवर्ड कम से कम 6 अक्षरों का होना चाहिए';
+                          return _label('Password must be at least 6 characters long', 'पासवर्ड कम से कम 6 अक्षरों का होना चाहिए');
                         }
                         return null;
                       },
@@ -308,9 +311,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                         ),
-                        child: const Text(
-                          'पासवर्ड भूल गए?',
-                          style: TextStyle(
+                        child: Text(
+                          _label('Forgot password?', 'पासवर्ड भूल गए?'),
+                          style: const TextStyle(
                             color: ThemeConfig.primary,
                             fontWeight: FontWeight.w700,
                             fontSize: 13.0,
@@ -323,7 +326,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Login Button
                     CustomButton(
-                      text: 'लॉगिन करें',
+                      text: _label('Sign in', 'लॉगिन करें'),
                       onPressed: _handleLogin,
                       isLoading: _isLoading,
                       backgroundColor: ThemeConfig.primary,
@@ -341,16 +344,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         );
                       },
                       child: RichText(
-                        text: const TextSpan(
-                          text: 'नया खाता बनाना है? ',
-                          style: TextStyle(
+                        text: TextSpan(
+                          text: _label('Need an account? ', 'नया खाता बनाना है? '),
+                          style: const TextStyle(
                             color: ThemeConfig.textSecondary,
                             fontSize: 14.0,
                           ),
                           children: [
                             TextSpan(
-                              text: 'रजिस्टर करें',
-                              style: TextStyle(
+                              text: _label('Sign up', 'रजिस्टर करें'),
+                              style: const TextStyle(
                                 color: ThemeConfig.primary,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14.0,
@@ -372,11 +375,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: ThemeConfig.divider,
                           ),
                         ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16.0),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
                           child: Text(
-                            'अथवा',
-                            style: TextStyle(
+                            _label('or', 'अथवा'),
+                            style: const TextStyle(
                               color: ThemeConfig.textSecondary,
                               fontSize: 13.0,
                               fontWeight: FontWeight.w600,
@@ -432,9 +435,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 12),
-                                  const Text(
-                                    'गूगल से लॉगिन करें',
-                                    style: TextStyle(
+                                  Text(
+                                    _label('Sign in with Google', 'गूगल से लॉगिन करें'),
+                                    style: const TextStyle(
                                       color: ThemeConfig.textPrimary,
                                       fontSize: 15.0,
                                       fontWeight: FontWeight.w600,
@@ -473,9 +476,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                               )
-                            : const Text(
-                                'अतिथि के रूप में आगे बढ़ें',
-                                style: TextStyle(
+                            : Text(
+                                _label('Continue as guest', 'अतिथि के रूप में आगे बढ़ें'),
+                                style: const TextStyle(
                                   fontSize: 15.0,
                                   fontWeight: FontWeight.w600,
                                 ),

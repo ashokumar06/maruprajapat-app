@@ -48,8 +48,8 @@ class _SignupScreenState extends State<SignupScreen> {
       // Registration successful -> Show verification notice
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('पंजीकरण सफल! कृपया अपना ईमेल सत्यापित करें।'),
+        SnackBar(
+          content: Text(_label('Account created! Please verify your email.', 'पंजीकरण सफल! कृपया अपना ईमेल सत्यापित करें।')),
           backgroundColor: ThemeConfig.success,
         ),
       );
@@ -69,6 +69,9 @@ class _SignupScreenState extends State<SignupScreen> {
       }
     }
   }
+
+  String _label(String english, String hindi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? english : hindi;
 
   @override
   Widget build(BuildContext context) {
@@ -108,9 +111,9 @@ class _SignupScreenState extends State<SignupScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       // Header title
-                      const Text(
-                        'खाता बनाएं',
-                        style: TextStyle(
+                      Text(
+                        _label('Create an account', 'खाता बनाएं'),
+                        style: const TextStyle(
                           color: ThemeConfig.primary,
                           fontSize: 32.0,
                           fontWeight: FontWeight.bold,
@@ -120,10 +123,10 @@ class _SignupScreenState extends State<SignupScreen> {
                       const SizedBox(height: 12),
                       
                       // Subtitle
-                      const Text(
-                        'समुदाय का हिस्सा बनने के लिए रजिस्टर करें',
+                      Text(
+                        _label('Sign up to join the community', 'समुदाय का हिस्सा बनने के लिए रजिस्टर करें'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: ThemeConfig.textPrimary,
                           fontSize: 16.0,
                           fontWeight: FontWeight.w600,
@@ -154,11 +157,11 @@ class _SignupScreenState extends State<SignupScreen> {
                       // Input fields (No prefix icons, styled like the mockup)
                       CustomTextField(
                         controller: _nameController,
-                        labelText: 'पूरा नाम',
-                        hintText: 'अपना पूरा नाम दर्ज करें',
+                        labelText: _label('Full name', 'पूरा नाम'),
+                        hintText: _label('Enter your full name', 'अपना पूरा नाम दर्ज करें'),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'कृपया अपना पूरा नाम दर्ज करें';
+                            return _label('Please enter your full name', 'कृपया अपना पूरा नाम दर्ज करें');
                           }
                           return null;
                         },
@@ -167,16 +170,16 @@ class _SignupScreenState extends State<SignupScreen> {
 
                       CustomTextField(
                         controller: _emailController,
-                        labelText: 'ईमेल',
-                        hintText: 'ईमेल पता दर्ज करें',
+                        labelText: _label('Email', 'ईमेल'),
+                        hintText: _label('Enter your email address', 'ईमेल पता दर्ज करें'),
                         keyboardType: TextInputType.emailAddress,
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'कृपया ईमेल दर्ज करें';
+                            return _label('Please enter your email', 'कृपया ईमेल दर्ज करें');
                           }
                           if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
                               .hasMatch(value)) {
-                            return 'कृपया सही ईमेल दर्ज करें';
+                            return _label('Please enter a valid email address', 'कृपया सही ईमेल दर्ज करें');
                           }
                           return null;
                         },
@@ -185,15 +188,15 @@ class _SignupScreenState extends State<SignupScreen> {
 
                       CustomTextField(
                         controller: _passwordController,
-                        labelText: 'पासवर्ड',
-                        hintText: 'कम से कम 6 अक्षर का पासवर्ड',
+                        labelText: _label('Password', 'पासवर्ड'),
+                        hintText: _label('At least 6 characters', 'कम से कम 6 अक्षर का पासवर्ड'),
                         isPassword: true,
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'कृपया पासवर्ड दर्ज करें';
+                            return _label('Please enter your password', 'कृपया पासवर्ड दर्ज करें');
                           }
                           if (value.length < 6) {
-                            return 'पासवर्ड कम से कम 6 अक्षरों का होना चाहिए';
+                            return _label('Password must be at least 6 characters long', 'पासवर्ड कम से कम 6 अक्षरों का होना चाहिए');
                           }
                           return null;
                         },
@@ -202,15 +205,15 @@ class _SignupScreenState extends State<SignupScreen> {
 
                       CustomTextField(
                         controller: _confirmPasswordController,
-                        labelText: 'पासवर्ड की पुष्टि करें',
-                        hintText: 'पासवर्ड दोबारा दर्ज करें',
+                        labelText: _label('Confirm password', 'पासवर्ड की पुष्टि करें'),
+                        hintText: _label('Re-enter your password', 'पासवर्ड दोबारा दर्ज करें'),
                         isPassword: true,
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'कृपया पासवर्ड दोबारा दर्ज करें';
+                            return _label('Please re-enter your password', 'कृपया पासवर्ड दोबारा दर्ज करें');
                           }
                           if (value != _passwordController.text) {
-                            return 'पासवर्ड मेल नहीं खाते हैं';
+                            return _label('Passwords do not match', 'पासवर्ड मेल नहीं खाते हैं');
                           }
                           return null;
                         },
@@ -220,7 +223,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
                       // Solid Primary Sign Up Button
                       CustomButton(
-                        text: 'रजिस्टर करें',
+                        text: _label('Sign up', 'रजिस्टर करें'),
                         onPressed: _handleSignup,
                         isLoading: _isLoading,
                         backgroundColor: ThemeConfig.primary,
@@ -232,18 +235,18 @@ class _SignupScreenState extends State<SignupScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text(
-                            'पहले से खाता है? ',
-                            style: TextStyle(
+                          Text(
+                            _label('Already have an account? ', 'पहले से खाता है? '),
+                            style: const TextStyle(
                               color: ThemeConfig.textSecondary,
                               fontSize: 14.0,
                             ),
                           ),
                           GestureDetector(
                             onTap: () => Navigator.of(context).pop(),
-                            child: const Text(
-                              'लॉगिन करें',
-                              style: TextStyle(
+                            child: Text(
+                              _label('Sign in', 'लॉगिन करें'),
+                              style: const TextStyle(
                                 color: ThemeConfig.primary,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14.0,
