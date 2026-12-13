@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
 
@@ -66,8 +67,6 @@ class BusinessDetailScreen extends StatelessWidget {
   }
 
   void _share() {
-    const appUrl =
-        'https://play.google.com/store/apps/details?id=com.maruprajapat.app';
     final b = business;
     final desc = b.description?.trim() ?? '';
     final shortDesc =
@@ -78,7 +77,7 @@ class BusinessDetailScreen extends StatelessWidget {
       if (_has(b.mobile)) 'मोबाइल: ${b.mobile!.trim()}',
       if (_has(b.address)) 'पता: ${b.address!.trim()}',
       '',
-      'ऐप डाउनलोड करें: $appUrl',
+      'ऐप डाउनलोड करें: $playStoreUrl',
     ].join('\n');
     SharePlus.instance.share(ShareParams(text: textToShare));
   }

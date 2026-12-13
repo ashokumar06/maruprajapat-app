@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/notice_model.dart';
 import '../../services/api_client.dart';
@@ -71,8 +72,6 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
   }
 
   void _share(NoticeModel notice) {
-    const appUrl =
-        'https://play.google.com/store/apps/details?id=com.maruprajapat.app';
     final body = notice.content.trim();
     final shortBody =
         body.length > 300 ? '${body.substring(0, 300)}...' : body;
@@ -80,7 +79,7 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
       notice.title,
       if (shortBody.isNotEmpty) shortBody,
       '',
-      'ऐप डाउनलोड करें: $appUrl',
+      'ऐप डाउनलोड करें: $playStoreUrl',
     ].join('\n');
     SharePlus.instance.share(ShareParams(text: textToShare));
   }

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
+import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/post_model.dart';
 import '../../providers/news_provider.dart';
@@ -180,9 +181,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   void _sharePost() {
-    final appUrl = 'https://play.google.com/store/apps/details?id=com.maruprajapat.app';
     final postLink = 'maruprajapat://posts/${widget.postId}';
-    final textToShare = 'इस बेहतरीन पोस्ट को श्री मारू प्रजापत समाज ऐप पर देखें!\n\nपोस्ट लिंक: $postLink\nऐप डाउनलोड करें: $appUrl';
+    final textToShare = 'इस बेहतरीन पोस्ट को श्री मारू प्रजापत समाज ऐप पर देखें!\n\nपोस्ट लिंक: $postLink\nऐप डाउनलोड करें: $playStoreUrl';
     Share.share(textToShare);
   }
 

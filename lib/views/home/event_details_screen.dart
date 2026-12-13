@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/event_model.dart';
 import '../../services/api_client.dart';
@@ -56,8 +57,6 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   }
 
   void _showShareSheet() {
-    const appUrl =
-        'https://play.google.com/store/apps/details?id=com.maruprajapat.app';
     final dateTimeFormat = DateFormat('dd MMMM yyyy, hh:mm a');
     final start = event.startDate;
     final end = event.endDate;
@@ -75,7 +74,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       'दिनांक और समय: $schedule',
       if (location != null && location.isNotEmpty) 'स्थान: $location',
       '',
-      'ऐप डाउनलोड करें: $appUrl',
+      'ऐप डाउनलोड करें: $playStoreUrl',
     ].join('\n');
     Share.share(textToShare);
   }
