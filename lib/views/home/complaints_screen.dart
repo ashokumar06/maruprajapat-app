@@ -142,10 +142,14 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
                     _buildFilterChip(null, _t('सभी', 'All')),
-                    _buildFilterChip('open', _t('नई', 'Open')),
-                    _buildFilterChip('in_progress', _t('प्रक्रिया में', 'In Progress')),
-                    _buildFilterChip('resolved', _t('निस्तारित', 'Resolved')),
-                    if (isAdmin) _buildFilterChip('cancelled', _t('रद्द', 'Cancelled')),
+                    for (final status in const [
+                      'open',
+                      'assigned',
+                      'in_progress',
+                      'resolved',
+                      'closed',
+                    ])
+                      _buildFilterChip(status, _statusLabel(status)),
                   ],
                 ),
               ),
