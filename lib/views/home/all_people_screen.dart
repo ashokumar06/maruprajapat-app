@@ -120,6 +120,33 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     _fetchPeople(refresh: true);
   }
 
+  Future<void> _copyNumber(String number) async {
+    if (!mounted) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: number));
+    } on PlatformException {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(_text('Could not copy number.', 'नंबर कॉपी नहीं हो सका।')),
+          content: SelectableText(number),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(_text('Close', 'बंद करें')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_text('Number copied.', 'नंबर कॉपी किया गया।'))),
+    );
+  }
+
   bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
 
   String _text(String english, String hindi) => _isEnglish ? english : hindi;
@@ -447,23 +474,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                                           action: SnackBarAction(
                                             label: _text('Copy', 'कॉपी करें'),
                                             textColor: Colors.white,
-                                            onPressed: () async {
-                                              if (!mounted) return;
-                                              final failure = _text('Could not copy number.', 'नंबर कॉपी नहीं हो सका।');
-                                              var message = _text('Number copied.', 'नंबर कॉपी किया गया।');
-                                              try {
-                                                await Clipboard.setData(
-                                                  ClipboardData(text: person.contactNumber),
-                                                );
-                                              } on PlatformException {
-                                                message = failure;
-                                              }
-                                              if (messenger.mounted) {
-                                                messenger.showSnackBar(
-                                                  SnackBar(content: Text(message)),
-                                                );
-                                              }
-                                            },
+                                            onPressed: () => _copyNumber(person.contactNumber),
                                           ),
                                         ),
                                       );
