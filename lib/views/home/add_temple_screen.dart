@@ -89,17 +89,17 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
   String? _required(String? v, int max) {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return 'यह फ़ील्ड आवश्यक है';
-    if (t.length > max) return 'अधिकतम $max अक्षर';
+    if (t.runes.length > max) return 'अधिकतम $max अक्षर';
     return null;
   }
 
   String? _optional(String? v, int max) =>
-      (v?.trim().length ?? 0) > max ? 'अधिकतम $max अक्षर' : null;
+      (v?.trim().runes.length ?? 0) > max ? 'अधिकतम $max अक्षर' : null;
 
   String? _photo(String? v) {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return null;
-    if (t.length > 500) return 'अधिकतम 500 अक्षर';
+    if (t.runes.length > 500) return 'अधिकतम 500 अक्षर';
     final uri = Uri.tryParse(t);
     if (uri == null ||
         (uri.scheme != 'http' && uri.scheme != 'https') ||
