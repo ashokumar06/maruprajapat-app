@@ -238,7 +238,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
       BhamashahModel b => (
           b.id,
           b.name,
-          [b.district, if (b.donationAmount != null) '₹${b.donationAmount!.toStringAsFixed(0)}']
+          [b.district, if (b.donationAmount != null) '₹${b.donationAmount!.toStringAsFixed(2)}']
               .whereType<String>()
               .join(' • '),
           <String, String?>{
@@ -248,7 +248,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
             'जिला': b.district,
             'मोबाइल': b.mobileNumber,
             'ईमेल': b.email,
-            'दान राशि': b.donationAmount?.toStringAsFixed(0),
+            'दान राशि': b.donationAmount?.toStringAsFixed(2),
             'विवरण': b.details,
           },
         ),

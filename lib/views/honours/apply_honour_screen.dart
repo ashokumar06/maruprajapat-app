@@ -640,9 +640,12 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           validator: (value) {
             final text = value?.trim() ?? '';
             if (text.isEmpty) return 'राशि आवश्यक है';
-            final amount = double.tryParse(text);
-            if (amount == null || !amount.isFinite || amount <= 0) {
-              return 'शून्य से अधिक राशि दर्ज करें';
+            if (!RegExp(r'^(?:[0-9]+(?:\.[0-9]{0,2})?|\.[0-9]{1,2})$').hasMatch(text)) {
+              return 'राशि अंकों में लिखें, दशमलव के बाद अधिकतम दो अंक रखें';
+            }
+            final amount = double.parse(text);
+            if (amount <= 0 || amount > 99999999.99) {
+              return '₹0.01 से ₹9,99,99,999.99 तक की राशि दर्ज करें';
             }
             return null;
           },
