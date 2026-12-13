@@ -143,11 +143,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   Future<void> _toggleLike() async {
     if (_post == null || _likePending) return;
+    final post = _post!;
+    final newsProvider = context.read<NewsProvider>();
+    final homeProvider = context.read<HomeProvider>();
     setState(() => _likePending = true);
     try {
       final dio = ApiClient().dio;
-      final response = await dio.post('/api/v1/posts/${_post!.id}/like');
-      if (!mounted) return;
+      final response = await dio.post('/api/v1/posts/${post.id}/like');
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }
@@ -156,18 +158,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (likesCount == null || (action != 'liked' && action != 'unliked')) {
         throw const FormatException('Invalid like response');
       }
-      final post = _post!;
       final isLiked = action == 'liked';
+      newsProvider.toggleLikeLocally(
+        post.id, isLiked: isLiked, likesCount: likesCount,
+      );
+      homeProvider.toggleLikeLocally(
+        post.id, isLiked: isLiked, likesCount: likesCount,
+      );
+      if (!mounted) return;
       setState(() {
         post.isLiked = isLiked;
         post.likesCount = likesCount;
       });
-      context.read<NewsProvider>().toggleLikeLocally(
-        post.id, isLiked: isLiked, likesCount: likesCount,
-      );
-      context.read<HomeProvider>().toggleLikeLocally(
-        post.id, isLiked: isLiked, likesCount: likesCount,
-      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -204,23 +206,26 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       return;
     }
 
+    final postId = widget.postId;
+    final newsProvider = context.read<NewsProvider>();
+    final homeProvider = context.read<HomeProvider>();
     setState(() => _commentPending = true);
     try {
       final dio = ApiClient().dio;
       final response = await dio.post(
-        '/api/v1/posts/${widget.postId}/comments',
+        '/api/v1/posts/$postId/comments',
         data: {
           'content': text,
           if (_replyTo?['id'] is int) 'parent_comment_id': _replyTo['id'],
         },
       );
-      if (!mounted) return;
 
       if (response.statusCode == 201) {
+        newsProvider.incrementCommentCountLocally(postId);
+        homeProvider.incrementCommentCountLocally(postId);
+        if (!mounted) return;
         _commentController.clear();
         setState(() => _replyTo = null);
-        context.read<NewsProvider>().incrementCommentCountLocally(widget.postId);
-        context.read<HomeProvider>().incrementCommentCountLocally(widget.postId);
         await _fetchComments();
       }
     } catch (e) {
@@ -264,13 +269,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
+    final postId = widget.postId;
     setState(() => _deletingCommentId = commentId);
     try {
       await ApiClient().dio.delete(
-        '/api/v1/posts/${widget.postId}/comments/$commentId',
+        '/api/v1/posts/$postId/comments/$commentId',
       );
-      if (!mounted) return;
       final removed = commentWithReplyIds(_comments, commentId);
+      newsProvider.decrementCommentCountLocally(postId, removed.length);
+      homeProvider.decrementCommentCountLocally(postId, removed.length);
+      if (!mounted) return;
       setState(() {
         _comments =
             _comments.where((c) => !removed.contains(c['id'])).toList();
@@ -278,8 +286,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       });
       // Supersede any refresh that could still return the deleted thread.
       if (_isLoadingComments) _fetchComments();
-      newsProvider.decrementCommentCountLocally(widget.postId, removed.length);
-      homeProvider.decrementCommentCountLocally(widget.postId, removed.length);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
