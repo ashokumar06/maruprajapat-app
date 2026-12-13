@@ -381,11 +381,15 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  OverflowBar(
+                    alignment: c.complaintNumber == null
+                        ? MainAxisAlignment.end
+                        : MainAxisAlignment.spaceBetween,
+                    spacing: 8,
+                    overflowSpacing: 4,
                     children: [
                       if (c.complaintNumber != null)
                         Text('#${c.complaintNumber}', style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.primary, fontSize: 16)),
-                      const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                         decoration: BoxDecoration(color: sColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
@@ -400,7 +404,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     children: [
                       const Icon(Icons.calendar_today_outlined, size: 14, color: ThemeConfig.textHint),
                       const SizedBox(width: 4),
-                      Text(dateStr, style: const TextStyle(color: ThemeConfig.textHint, fontSize: 13)),
+                      Expanded(child: Text(dateStr, style: const TextStyle(color: ThemeConfig.textHint, fontSize: 13))),
                     ],
                   ),
                   if (c.location != null && c.location!.isNotEmpty) ...[
@@ -433,12 +437,14 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       child: c.userPhoto == null ? const Icon(Icons.person, color: ThemeConfig.textHint) : null,
                     ),
                     const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_t('शिकायतकर्ता', 'Complainant'), style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
-                        Text(c.userName!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_t('शिकायतकर्ता', 'Complainant'), style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
+                          Text(c.userName!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        ],
+                      ),
                     ),
                   ],
                 ),

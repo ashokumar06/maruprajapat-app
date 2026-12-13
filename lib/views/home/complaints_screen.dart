@@ -349,11 +349,15 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Header: Number + Status
-              Row(
+              OverflowBar(
+                alignment: c.complaintNumber == null
+                    ? MainAxisAlignment.end
+                    : MainAxisAlignment.spaceBetween,
+                spacing: 8,
+                overflowSpacing: 4,
                 children: [
                   if (c.complaintNumber != null)
                     Text('#${c.complaintNumber}', style: TextStyle(color: ThemeConfig.primary, fontWeight: FontWeight.bold, fontSize: 13)),
-                  const Spacer(),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
@@ -369,12 +373,19 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
               Text(c.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: ThemeConfig.textPrimary), maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 6),
               // Date and category
-              Row(
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Icon(Icons.calendar_today_outlined, size: 13, color: ThemeConfig.textHint),
-                  const SizedBox(width: 4),
-                  Text(dateStr, style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12)),
-                  const SizedBox(width: 12),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.calendar_today_outlined, size: 13, color: ThemeConfig.textHint),
+                      const SizedBox(width: 4),
+                      Flexible(child: Text(dateStr, style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12))),
+                    ],
+                  ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: ThemeConfig.background, borderRadius: BorderRadius.circular(4)),
@@ -389,7 +400,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                   children: [
                     const Icon(Icons.person_outline, size: 14, color: ThemeConfig.textHint),
                     const SizedBox(width: 4),
-                    Text(c.userName!, style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary)),
+                    Expanded(child: Text(c.userName!, style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary))),
                   ],
                 ),
               ],
