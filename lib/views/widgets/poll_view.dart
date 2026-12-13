@@ -167,12 +167,14 @@ class _PollViewState extends State<PollView> {
                           
                           final onVoted = widget.onVoted;
                           final updatedPost = await newsProvider.votePoll(post.id, index);
-                          if (updatedPost != null) onVoted?.call(updatedPost);
+                          if (updatedPost != null) {
+                            homeProvider.updatePollLocally(updatedPost);
+                            onVoted?.call(updatedPost);
+                          }
                           
                           if (!mounted) return;
                           
                           if (updatedPost != null) {
-                            homeProvider.updatePostLocally(updatedPost);
                             messenger.showSnackBar(
                               SnackBar(
                                 content: Text(

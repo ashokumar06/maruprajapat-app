@@ -55,10 +55,10 @@ class HomeProvider extends ChangeNotifier {
     }
   }
 
-  void updatePostLocally(PostModel updatedPost) {
+  void updatePollLocally(PostModel updatedPost) {
     final index = _posts.indexWhere((p) => p.id == updatedPost.id);
     if (index != -1) {
-      _posts[index] = updatedPost;
+      _posts[index] = _posts[index].withPollResults(updatedPost);
       notifyListeners();
     }
   }

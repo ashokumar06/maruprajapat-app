@@ -296,7 +296,7 @@ class NewsProvider extends ChangeNotifier {
         final updatedPost = PostModel.fromJson(response.data);
         final index = _trendingPosts.indexWhere((p) => p.id == postId);
         if (index != -1) {
-          _trendingPosts[index] = updatedPost;
+          _trendingPosts[index] = _trendingPosts[index].withPollResults(updatedPost);
           notifyListeners();
         }
         return updatedPost;

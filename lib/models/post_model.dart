@@ -86,6 +86,12 @@ class PostModel {
     );
   }
 
+  PostModel withPollResults(PostModel result) => PostModel.fromJson({
+    ...toJson(),
+    'poll_options': result.pollOptions,
+    'poll_votes': result.pollVotes,
+  });
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
