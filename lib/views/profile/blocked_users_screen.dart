@@ -7,11 +7,18 @@ import '../../services/api_error.dart';
 class BlockedUsersScreen extends StatefulWidget {
   const BlockedUsersScreen({super.key});
 
+  static String title(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'en'
+          ? 'Blocked Users'
+          : 'ब्लॉक किए गए उपयोगकर्ता';
+
   @override
   State<BlockedUsersScreen> createState() => _BlockedUsersScreenState();
 }
 
 class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+
   List<Map<String, dynamic>> _users = [];
   bool _loading = false;
   bool _hasLoaded = false;
@@ -44,13 +51,14 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      final message = apiErrorText(e, isEnglish: _isEnglish);
       if (_hasLoaded) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorText(e))),
+          SnackBar(content: Text(message)),
         );
       }
       setState(() {
-        if (!_hasLoaded) _error = apiErrorText(e);
+        if (!_hasLoaded) _error = message;
         _loading = false;
       });
     }
@@ -65,11 +73,17 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
       if (!mounted) return;
       setState(() => _users.removeWhere((u) => u['id'] == userId));
       messenger.showSnackBar(
-        const SnackBar(content: Text('उपयोगकर्ता अनब्लॉक कर दिया गया।')),
+        SnackBar(
+          content: Text(_isEnglish
+              ? 'User unblocked.'
+              : 'उपयोगकर्ता अनब्लॉक कर दिया गया।'),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(apiErrorText(e, isEnglish: _isEnglish))),
+      );
     } finally {
       if (mounted) setState(() => _pending.remove(userId));
     }
@@ -79,7 +93,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(title: const Text('ब्लॉक किए गए उपयोगकर्ता')),
+      appBar: AppBar(title: Text(BlockedUsersScreen.title(context))),
       body: _buildBody(),
     );
   }
@@ -95,7 +109,10 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
           children: [
             Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            TextButton(onPressed: _load, child: const Text('फिर से कोशिश करें')),
+            TextButton(
+              onPressed: _load,
+              child: Text(_isEnglish ? 'Try again' : 'फिर से कोशिश करें'),
+            ),
           ],
         ),
       );
@@ -103,12 +120,16 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     if (_users.isEmpty) {
       return RefreshIndicator(
         onRefresh: _load,
-        child: const CustomScrollView(
-          physics: AlwaysScrollableScrollPhysics(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: Text('आपने किसी को ब्लॉक नहीं किया है।')),
+              child: Center(
+                child: Text(_isEnglish
+                    ? "You haven't blocked anyone."
+                    : 'आपने किसी को ब्लॉक नहीं किया है।'),
+              ),
             ),
           ],
         ),
@@ -132,12 +153,13 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                   ? const Icon(Icons.person)
                   : null,
             ),
-            title: Text(user['name'] as String? ?? 'अज्ञात'),
+            title: Text(user['name'] as String? ??
+                (_isEnglish ? 'Unknown' : 'अज्ञात')),
             trailing: TextButton(
               onPressed: _loading || _pending.contains(id)
                   ? null
                   : () => _unblock(id),
-              child: const Text('अनब्लॉक'),
+              child: Text(_isEnglish ? 'Unblock' : 'अनब्लॉक'),
             ),
           );
         },

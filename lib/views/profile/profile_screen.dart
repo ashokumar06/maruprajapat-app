@@ -226,7 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     }),
                     _buildMenuDivider(),
                   ],
-                  _buildMenuItem(Icons.block, 'ब्लॉक किए गए उपयोगकर्ता', () {
+                  _buildMenuItem(Icons.block, BlockedUsersScreen.title(context), () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const BlockedUsersScreen()),
