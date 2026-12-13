@@ -177,6 +177,8 @@ class _MembersListScreenState extends State<_MembersList> {
 
   @override
   Widget build(BuildContext context) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final unavailable = isEnglish ? 'Unavailable' : 'अप्राप्य';
     final currentUser = context.read<AuthProvider>().currentUserModel;
     final isVerifiedMember = currentUser != null &&
         (currentUser.role == 'member' ||
@@ -186,7 +188,7 @@ class _MembersListScreenState extends State<_MembersList> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text('सदस्य सूची', style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+        title: Text(isEnglish ? 'Members' : 'सदस्य सूची', style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
@@ -200,7 +202,7 @@ class _MembersListScreenState extends State<_MembersList> {
               controller: _searchController,
               onChanged: _onSearch,
               decoration: InputDecoration(
-                hintText: 'सदस्य का नाम या गोत्र खोजें...',
+                hintText: isEnglish ? 'Search by name or gotra...' : 'सदस्य का नाम या गोत्र खोजें...',
                 hintStyle: const TextStyle(color: ThemeConfig.textHint),
                 prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -239,7 +241,7 @@ class _MembersListScreenState extends State<_MembersList> {
                         Center(
                           child: _loadFailed
                               ? _buildRetry(context)
-                              : const Text('कोई सदस्य नहीं मिला।', style: TextStyle(color: ThemeConfig.textSecondary)),
+                              : Text(isEnglish ? 'No members found.' : 'कोई सदस्य नहीं मिला।', style: const TextStyle(color: ThemeConfig.textSecondary)),
                         ),
                       ],
                     )
@@ -252,7 +254,6 @@ class _MembersListScreenState extends State<_MembersList> {
                         if (index == _members.length) {
                           if (_loadFailed) return _buildRetry(context);
                           if (!_isLoading) {
-                            final isEnglish = Localizations.localeOf(context).languageCode == 'en';
                             return Center(
                               child: TextButton(
                                 onPressed: () => _fetchMembers(),
@@ -294,7 +295,7 @@ class _MembersListScreenState extends State<_MembersList> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        member.fullName.isNotEmpty ? member.fullName : 'अनाम',
+                                        member.fullName.isNotEmpty ? member.fullName : (isEnglish ? 'Unnamed' : 'अनाम'),
                                         style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
@@ -303,12 +304,12 @@ class _MembersListScreenState extends State<_MembersList> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'गोत्र: ${member.gotra.isNotEmpty ? member.gotra : 'अप्राप्य'}',
+                                        '${isEnglish ? 'Gotra' : 'गोत्र'}: ${member.gotra.isNotEmpty ? member.gotra : unavailable}',
                                         style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        'स्थान: ${member.village.isNotEmpty ? member.village : 'अप्राप्य'}, ${member.district.isNotEmpty ? member.district : 'अप्राप्य'}',
+                                        '${isEnglish ? 'Location' : 'स्थान'}: ${member.village.isNotEmpty ? member.village : unavailable}, ${member.district.isNotEmpty ? member.district : unavailable}',
                                         style: const TextStyle(fontSize: 12, color: ThemeConfig.textHint),
                                       ),
                                     ],
@@ -336,6 +337,7 @@ class _MembersListScreenState extends State<_MembersList> {
 }
 
 Future<void> _showContactSheet(BuildContext context, String phone) {
+  final isEnglish = Localizations.localeOf(context).languageCode == 'en';
   final messenger = ScaffoldMessenger.of(context);
   var digits = phone.replaceAll(RegExp(r'\D'), '');
   if (digits.length > 10 && digits.startsWith('91')) digits = digits.substring(2);
@@ -349,16 +351,16 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
       ok = false;
     }
     if (!ok && messenger.mounted) {
-      messenger.showSnackBar(const SnackBar(content: Text('ऐप नहीं खुल सका।')));
+      messenger.showSnackBar(SnackBar(content: Text(isEnglish ? 'Could not open app.' : 'ऐप नहीं खुल सका।')));
     }
   }
 
   Future<void> copy() async {
-    var message = 'नंबर कॉपी किया गया।';
+    var message = isEnglish ? 'Number copied.' : 'नंबर कॉपी किया गया।';
     try {
       await Clipboard.setData(ClipboardData(text: phone));
     } on PlatformException {
-      message = 'नंबर कॉपी नहीं हो सका।';
+      message = isEnglish ? 'Could not copy number.' : 'नंबर कॉपी नहीं हो सका।';
     }
     if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
@@ -372,7 +374,7 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
           ListTile(title: Text(phone, style: const TextStyle(fontWeight: FontWeight.bold))),
           ListTile(
             leading: const Icon(Icons.call, color: ThemeConfig.success),
-            title: const Text('कॉल करें'),
+            title: Text(isEnglish ? 'Call' : 'कॉल करें'),
             onTap: () {
               Navigator.pop(sheetContext);
               open(Uri(scheme: 'tel', path: phone));
@@ -389,7 +391,7 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
             ),
           ListTile(
             leading: const Icon(Icons.copy),
-            title: const Text('नंबर कॉपी करें'),
+            title: Text(isEnglish ? 'Copy number' : 'नंबर कॉपी करें'),
             onTap: () {
               Navigator.pop(sheetContext);
               copy();
