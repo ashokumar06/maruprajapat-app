@@ -170,9 +170,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     await prefs.setString('draft_post_location', _locationController.text);
     if (_latitude != null) {
       await prefs.setDouble('draft_post_lat', _latitude!);
+    } else {
+      await prefs.remove('draft_post_lat');
     }
     if (_longitude != null) {
       await prefs.setDouble('draft_post_lng', _longitude!);
+    } else {
+      await prefs.remove('draft_post_lng');
     }
     await prefs.setString('draft_post_youtube', _youtubeController.text);
     await prefs.setString('draft_post_visibility', _selectedVisibility);
@@ -559,7 +563,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       },
     );
     if (!mounted || savedName == null) return;
-    setState(() => _locationController.text = savedName);
+    setState(() {
+      if (savedName.trim() != _locationController.text.trim()) {
+        _latitude = null;
+        _longitude = null;
+      }
+      _locationController.text = savedName.trim();
+    });
     await _saveLocalDraft();
   }
 
@@ -772,7 +782,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 isDraft: isDraft,
                 youtubeUrl: resolvedYoutubeUrl ?? (widget.postToEdit!.youtubeUrl != null ? '' : null),
                 isPinned: _isPinned,
-                locationName: locationName.isNotEmpty ? locationName : null,
+                locationName: locationName == (widget.postToEdit!.locationName ?? '').trim()
+                    ? null
+                    : locationName,
                 latitude: _latitude,
                 longitude: _longitude,
                 pollOptions: pollOptions,
