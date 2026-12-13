@@ -253,7 +253,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(_label('Delete comment?', 'टिप्पणी हटाएँ?')),
-        content: Text(_label('This comment will be deleted.', 'यह टिप्पणी हटा दी जाएगी।')),
+        content: Text(_label(
+          'This comment and all replies to it will be deleted.',
+          'यह टिप्पणी और इसके सभी जवाब हटा दिए जाएँगे।',
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),

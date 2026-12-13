@@ -1169,8 +1169,8 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         title: Text(_t(dialogContext, 'टिप्पणी हटाएँ?', 'Delete comment?')),
         content: Text(_t(
           dialogContext,
-          'यह टिप्पणी हटा दी जाएगी।',
-          'This comment will be removed.',
+          'यह टिप्पणी और इसके सभी जवाब हटा दिए जाएँगे।',
+          'This comment and all replies to it will be deleted.',
         )),
         actions: [
           TextButton(
