@@ -12,6 +12,9 @@ class AdminHonoursScreen extends StatefulWidget {
 }
 
 class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTickerProviderStateMixin {
+  String _text(String en, String hi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+
   late TabController _tabController;
 
   @override
@@ -36,7 +39,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('सम्मान रत्न (गौरव) - Admin', style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+        title: Text(_text('Honours - Admin', 'सम्मान रत्न (गौरव) - Admin'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
@@ -55,9 +58,9 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           labelColor: ThemeConfig.primary,
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
-          tabs: const [
-            Tab(text: 'भामाशाह'),
-            Tab(text: 'प्रतिभा'),
+          tabs: [
+            Tab(text: _text('Bhamashah', 'भामाशाह')),
+            Tab(text: _text('Pratibha', 'प्रतिभा')),
           ],
         ),
       ),
@@ -71,10 +74,10 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('सम्मान के आँकड़े लोड नहीं हो सके।'),
+                      Text(_text('Could not load honour statistics.', 'सम्मान के आँकड़े लोड नहीं हो सके।')),
                       TextButton(
                         onPressed: provider.fetchAdminDashboard,
-                        child: const Text('फिर से कोशिश करें'),
+                        child: Text(_text('Retry', 'फिर से कोशिश करें')),
                       ),
                     ],
                   ),
@@ -125,7 +128,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             icon: const Icon(Icons.add, color: Colors.white),
-            label: const Text('नया जोड़ें', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            label: Text(_text('Add new', 'नया जोड़ें'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
           ),
         ),
       ),
@@ -154,21 +157,21 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
       children: [
         Row(
           children: [
-            Expanded(child: _buildStatCard('कुल सूचीबद्ध', data['total_listed'].toString(), Colors.blue)),
+            Expanded(child: _buildStatCard(_text('Total listed', 'कुल सूचीबद्ध'), data['total_listed'].toString(), Colors.blue)),
             const SizedBox(width: 12),
-            Expanded(child: _buildStatCard('नए आवेदन', data['new_applications'].toString(), Colors.orange)),
+            Expanded(child: _buildStatCard(_text('New applications', 'नए आवेदन'), data['new_applications'].toString(), Colors.orange)),
           ],
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _buildStatCard('स्वीकृत', data['approved'].toString(), Colors.green)),
+            Expanded(child: _buildStatCard(_text('Approved', 'स्वीकृत'), data['approved'].toString(), Colors.green)),
             const SizedBox(width: 12),
-            Expanded(child: _buildStatCard('अस्वीकृत', data['rejected'].toString(), Colors.red)),
+            Expanded(child: _buildStatCard(_text('Rejected', 'अस्वीकृत'), data['rejected'].toString(), Colors.red)),
           ],
         ),
         const SizedBox(height: 24),
-        const Text('लंबित आवेदन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary)),
+        Text(_text('Pending applications', 'लंबित आवेदन'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary)),
         const SizedBox(height: 12),
         ..._buildPendingList(provider, pages, isBhamashah),
       ],
@@ -196,10 +199,10 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
         Center(
           child: Column(
             children: [
-              const Text('आवेदन लोड नहीं हो सके।'),
+              Text(_text('Could not load applications.', 'आवेदन लोड नहीं हो सके।')),
               TextButton(
                 onPressed: provider.fetchPending,
-                child: const Text('फिर से कोशिश करें'),
+                child: Text(_text('Retry', 'फिर से कोशिश करें')),
               ),
             ],
           ),
@@ -207,11 +210,11 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
       ];
     }
     if (pages.items.isEmpty) {
-      return const [
+      return [
         Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('कोई लंबित आवेदन नहीं है।', style: TextStyle(color: ThemeConfig.textSecondary)),
+            padding: const EdgeInsets.all(24),
+            child: Text(_text('No pending applications.', 'कोई लंबित आवेदन नहीं है।'), style: const TextStyle(color: ThemeConfig.textSecondary)),
           ),
         ),
       ];
@@ -228,7 +231,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           onPressed: () => isBhamashah
               ? provider.loadMorePending(provider.pendingBhamashahPages)
               : provider.loadMorePending(provider.pendingPratibhaPages),
-          child: const Text('और लोड करें'),
+          child: Text(_text('Load more', 'और लोड करें')),
         ),
     ];
   }
@@ -242,14 +245,14 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
               .whereType<String>()
               .join(' • '),
           <String, String?>{
-            'पिता/पति': b.fatherHusbandName,
-            'जन्म तिथि': b.dob,
-            'पता': b.address,
-            'जिला': b.district,
-            'मोबाइल': b.mobileNumber,
-            'ईमेल': b.email,
-            'दान राशि': b.donationAmount?.toStringAsFixed(2),
-            'विवरण': b.details,
+            _text('Father/Husband', 'पिता/पति'): b.fatherHusbandName,
+            _text('Date of birth', 'जन्म तिथि'): b.dob,
+            _text('Address', 'पता'): b.address,
+            _text('District', 'जिला'): b.district,
+            _text('Mobile', 'मोबाइल'): b.mobileNumber,
+            _text('Email', 'ईमेल'): b.email,
+            _text('Donation amount', 'दान राशि'): b.donationAmount?.toStringAsFixed(2),
+            _text('Details', 'विवरण'): b.details,
           },
         ),
       PratibhaModel p => (
@@ -257,17 +260,17 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           p.name,
           '${p.category} • ${p.achievement}',
           <String, String?>{
-            'पिता/पति': p.fatherHusbandName,
-            'जन्म तिथि': p.dob,
-            'श्रेणी': p.category,
-            'उपलब्धि': p.achievement,
-            'वर्ष': p.year,
-            'संस्थान/विभाग': p.instituteDept,
-            'रैंक/स्थान': p.rankPlace,
-            'स्थान': p.location,
-            'जिला': p.district,
-            'मोबाइल': p.mobileNumber,
-            'विवरण': p.details,
+            _text('Father/Husband', 'पिता/पति'): p.fatherHusbandName,
+            _text('Date of birth', 'जन्म तिथि'): p.dob,
+            _text('Category', 'श्रेणी'): p.category,
+            _text('Achievement', 'उपलब्धि'): p.achievement,
+            _text('Year', 'वर्ष'): p.year,
+            _text('Institute/Department', 'संस्थान/विभाग'): p.instituteDept,
+            _text('Rank/Place', 'रैंक/स्थान'): p.rankPlace,
+            _text('Location', 'स्थान'): p.location,
+            _text('District', 'जिला'): p.district,
+            _text('Mobile', 'मोबाइल'): p.mobileNumber,
+            _text('Details', 'विवरण'): p.details,
           },
         ),
       _ => (0, '', '', <String, String?>{}),
@@ -329,7 +332,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(sheetContext, 'rejected'),
                       style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
-                      child: const Text('अस्वीकार करें'),
+                      child: Text(_text('Reject', 'अस्वीकार करें')),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -337,7 +340,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(sheetContext, 'approved'),
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                      child: const Text('स्वीकार करें'),
+                      child: Text(_text('Approve', 'स्वीकार करें')),
                     ),
                   ),
                 ],
@@ -355,7 +358,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(error ??
-            (status == 'approved' ? 'आवेदन स्वीकृत किया गया' : 'आवेदन अस्वीकृत किया गया')),
+            (status == 'approved' ? _text('Application approved', 'आवेदन स्वीकृत किया गया') : _text('Application rejected', 'आवेदन अस्वीकृत किया गया'))),
       ),
     );
   }
