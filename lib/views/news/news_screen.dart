@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'post_deletion.dart';
 import '../../services/share_text.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -853,6 +854,10 @@ class _NewsScreenState extends State<NewsScreen> {
       setState(() => _pendingPostMenuUpdates.add(post.id));
       try {
         final isPublish = option == 'publish';
+        if (!isPublish) {
+          final confirmed = await confirmPostDeletion(context, isDraft: post.isDraft);
+          if (!mounted || !confirmed) return;
+        }
         final success = isPublish
             ? await newsProvider.publishDraft(post.id)
             : await newsProvider.deletePost(post.id);
@@ -864,9 +869,11 @@ class _NewsScreenState extends State<NewsScreen> {
               ? 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'
               : 'पोस्ट प्रकाशित नहीं हो सकी। फिर से कोशिश करें।';
         } else {
-          message = success
-              ? 'पोस्ट हटा दी गई है।'
-              : 'पोस्ट हटाई नहीं जा सकी। फिर से कोशिश करें।';
+          message = postDeletionMessage(
+            context,
+            isDraft: post.isDraft,
+            success: success,
+          );
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

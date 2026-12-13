@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../news/post_deletion.dart';
 import 'community_validation.dart';
 import 'event_list_widget.dart';
 import 'dart:convert';
@@ -1329,6 +1330,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       setState(() => _pendingPostMenuUpdates.add(post.id));
       try {
         final isPublish = option == 'publish';
+        if (!isPublish) {
+          final confirmed = await confirmPostDeletion(context, isDraft: post.isDraft);
+          if (!mounted || !confirmed) return;
+        }
         final success = isPublish
             ? await newsProvider.publishDraft(post.id)
             : await newsProvider.deletePost(post.id);
@@ -1340,9 +1345,11 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
               ? 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।'
               : 'पोस्ट प्रकाशित नहीं हो सकी। फिर से कोशिश करें।';
         } else {
-          message = success
-              ? 'पोस्ट हटा दी गई है।'
-              : 'पोस्ट हटाई नहीं जा सकी। फिर से कोशिश करें।';
+          message = postDeletionMessage(
+            context,
+            isDraft: post.isDraft,
+            success: success,
+          );
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
