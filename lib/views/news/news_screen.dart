@@ -1015,6 +1015,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   bool _commentPending = false;
   int _commentRequestId = 0;
   int? _deletingCommentId;
+  bool get _commentBusy => _commentPending || _deletingCommentId != null;
   dynamic _replyTo;
   String? _error;
   final _commentController = TextEditingController();
@@ -1082,7 +1083,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   }
 
   Future<void> _submitComment() async {
-    if (_commentPending) return;
+    if (_commentBusy) return;
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
@@ -1132,7 +1133,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
 
   Future<void> _confirmDeleteComment(dynamic item) async {
     final commentId = item['id'] as int?;
-    if (commentId == null || _deletingCommentId != null) return;
+    if (commentId == null || _commentBusy) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -1157,7 +1158,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _commentBusy) return;
 
     final messenger = ScaffoldMessenger.of(context);
     final failText = _t(context, 'टिप्पणी हटाने में त्रुटि', 'Could not delete comment');
@@ -1262,7 +1263,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                   return ListTile(
                     contentPadding: EdgeInsets.only(left: depth * 24.0),
                     enabled: !isDeleting,
-                    onLongPress: canDelete && _deletingCommentId == null
+                    onLongPress: canDelete && !_commentBusy
                         ? () => _confirmDeleteComment(item)
                         : null,
                     trailing: isDeleting
@@ -1289,7 +1290,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                             fontSize: 14,
                           ),
                         ),
-                        if (item['id'] is int && !hasHitLimit && !_commentPending)
+                        if (item['id'] is int && !hasHitLimit && !_commentBusy)
                           GestureDetector(
                             onTap: () => setState(() => _replyTo = item),
                             child: const Padding(
@@ -1357,7 +1358,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               IconButton(
                 icon: const Icon(Icons.send),
                 color: ThemeConfig.primary,
-                onPressed: hasHitLimit || _commentPending
+                onPressed: hasHitLimit || _commentBusy
                     ? null
                     : _submitComment,
               ),

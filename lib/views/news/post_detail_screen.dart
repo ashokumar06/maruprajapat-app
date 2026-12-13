@@ -38,6 +38,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   bool _commentPending = false;
   dynamic _replyTo;
   int? _deletingCommentId;
+  bool get _commentBusy => _commentPending || _deletingCommentId != null;
   final _commentController = TextEditingController();
 
   @override
@@ -187,7 +188,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _submitComment() async {
-    if (_commentPending) return;
+    if (_commentBusy) return;
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
@@ -237,7 +238,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   Future<void> _deleteComment(dynamic item) async {
     final commentId = item['id'] as int?;
-    if (commentId == null || _deletingCommentId != null) return;
+    if (commentId == null || _commentBusy) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -258,7 +259,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _commentBusy) return;
 
     final messenger = ScaffoldMessenger.of(context);
     final newsProvider = context.read<NewsProvider>();
@@ -298,7 +299,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       return;
     }
     if (value == 'reply') {
-      if (_commentPending) return;
+      if (_commentBusy) return;
       setState(() => _replyTo = item);
       return;
     }
@@ -681,14 +682,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       itemBuilder: (_) => [
                                         if (!hasHitLimit)
                                           PopupMenuItem(
-                                            enabled: !_commentPending,
+                                            enabled: !_commentBusy,
                                             value: 'reply',
                                             child: const Text('जवाब दें (Reply)'),
                                           ),
                                         if (canDelete)
-                                          const PopupMenuItem(
+                                          PopupMenuItem(
+                                            enabled: !_commentBusy,
                                             value: 'delete',
-                                            child: Text('हटाएँ (Delete)'),
+                                            child: const Text('हटाएँ (Delete)'),
                                           ),
                                         if (!isOwn) ...const [
                                           PopupMenuItem(
@@ -778,12 +780,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                         const SizedBox(width: 8),
                         CircleAvatar(
-                          backgroundColor: hasHitLimit || _commentPending
+                          backgroundColor: hasHitLimit || _commentBusy
                               ? Colors.grey
                               : ThemeConfig.primary,
                           child: IconButton(
                             icon: const Icon(Icons.send, color: Colors.white),
-                            onPressed: hasHitLimit || _commentPending
+                            onPressed: hasHitLimit || _commentBusy
                                 ? null
                                 : _submitComment,
                           ),
