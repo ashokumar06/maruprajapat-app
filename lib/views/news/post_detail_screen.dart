@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/post_model.dart';
+import 'post_date.dart';
 import '../../providers/news_provider.dart';
 import '../../providers/home_provider.dart';
 import 'package:provider/provider.dart';
@@ -460,12 +461,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                           fontSize: 15,
                                         ),
                                       ),
-                                      Text(
-                                        _label('Recently', 'हाल ही में'),
-                                        style: const TextStyle(
-                                          color: ThemeConfig.textHint,
-                                          fontSize: 11,
-                                        ),
+                                      PostDate(
+                                        _post!.createdAt,
+                                        draftLabel: _post!.isDraft
+                                            ? _label('Draft', 'ड्राफ्ट मोड')
+                                            : null,
                                       ),
                                     ],
                                   ),

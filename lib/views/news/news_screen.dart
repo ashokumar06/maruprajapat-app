@@ -9,6 +9,7 @@ import '../../config/theme_config.dart';
 import '../../providers/news_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/post_model.dart';
+import 'post_date.dart';
 import '../../services/api_client.dart';
 import 'comment_thread.dart';
 import '../../services/api_error.dart';
@@ -474,12 +475,11 @@ class _NewsScreenState extends State<NewsScreen> {
                           ],
                         ],
                       ),
-                      Text(
-                        post.isDraft ? 'ड्राफ्ट मोड' : 'हाल ही में',
-                        style: const TextStyle(
-                          color: ThemeConfig.textHint,
-                          fontSize: 11,
-                        ),
+                      PostDate(
+                        post.createdAt,
+                        draftLabel: post.isDraft
+                            ? _t(context, 'ड्राफ्ट मोड', 'Draft')
+                            : null,
                       ),
                     ],
                   ),
