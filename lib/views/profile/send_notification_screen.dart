@@ -26,12 +26,53 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
 
   Future<void> _send() async {
     if (_isSending || !_formKey.currentState!.validate()) return;
+    final title = _titleController.text.trim();
+    final body = _bodyController.text.trim();
     setState(() => _isSending = true);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        void close(bool result) {
+          if (ModalRoute.of(dialogContext)?.isCurrent == true) {
+            Navigator.pop(dialogContext, result);
+          }
+        }
+
+        return AlertDialog(
+          scrollable: true,
+          title: const Text('सभी उपयोगकर्ताओं को सूचना भेजें?'),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(dialogContext).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text(body),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => close(false),
+              child: const Text('वापस जाएँ'),
+            ),
+            FilledButton(
+              onPressed: () => close(true),
+              child: const Text('सभी को भेजें'),
+            ),
+          ],
+        );
+      },
+    );
+    if (!mounted) return;
+    if (confirmed != true) {
+      setState(() => _isSending = false);
+      return;
+    }
+
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ApiClient().dio.post('/api/v1/notifications/send', data: {
-        'title': _titleController.text.trim(),
-        'body': _bodyController.text.trim(),
+        'title': title,
+        'body': body,
         'topic': 'all_users',
       });
       if (!mounted) return;
@@ -90,7 +131,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
               onPressed: _isSending ? null : _send,
               child: _isSending
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('सभी को भेजें'),
+                  : const Text('सूचना की समीक्षा करें'),
             ),
           ],
         ),
