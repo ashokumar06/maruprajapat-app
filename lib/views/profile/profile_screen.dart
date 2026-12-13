@@ -80,6 +80,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final authProvider = Provider.of<AuthProvider>(context);
     final membershipProvider = Provider.of<MembershipProvider>(context);
     final user = authProvider.currentUserModel;
@@ -88,9 +89,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'प्रोफाइल',
-          style: TextStyle(
+        title: Text(
+          isEnglish ? 'Profile' : 'प्रोफाइल',
+          style: const TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
           ),
@@ -151,7 +152,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              user?.fullName.isNotEmpty == true ? user!.fullName : (firebaseUser?.displayName ?? 'अतिथि'),
+              user?.fullName.isNotEmpty == true ? user!.fullName : (firebaseUser?.displayName ?? (isEnglish ? 'Guest' : 'अतिथि')),
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -169,14 +170,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    _getRoleName(user?.role ?? 'guest'),
+                    _getRoleName(isEnglish, user?.role ?? 'guest'),
                     style: const TextStyle(color: ThemeConfig.success, fontSize: 12),
                   ),
                 ),
                 if (user != null && user.role != 'guest') ...[
                   const SizedBox(width: 8),
                   Text(
-                    'सदस्य ID: MP${user.uid.substring(0, 4).toUpperCase()}',
+                    isEnglish ? 'Member ID: MP${user.uid.substring(0, 4).toUpperCase()}' : 'सदस्य ID: MP${user.uid.substring(0, 4).toUpperCase()}',
                     style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12),
                   ),
                 ]
@@ -204,21 +205,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _buildMenuDivider(),
                   ],
                   if (user?.role == 'admin' || user?.role == 'superadmin') ...[
-                    _buildMenuItem(Icons.storefront_outlined, 'लंबित व्यवसाय', () {
+                    _buildMenuItem(Icons.storefront_outlined, isEnglish ? 'Pending businesses' : 'लंबित व्यवसाय', () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const PendingBusinessesScreen()),
                       );
                     }),
                     _buildMenuDivider(),
-                    _buildMenuItem(Icons.campaign_outlined, 'सूचना भेजें', () {
+                    _buildMenuItem(Icons.campaign_outlined, isEnglish ? 'Send notice' : 'सूचना भेजें', () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const SendNotificationScreen()),
                       );
                     }),
                     _buildMenuDivider(),
-                    _buildMenuItem(Icons.flag_outlined, 'रिपोर्ट की गई सामग्री', () {
+                    _buildMenuItem(Icons.flag_outlined, isEnglish ? 'Reported content' : 'रिपोर्ट की गई सामग्री', () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const ContentReportsScreen()),
@@ -233,14 +234,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     );
                   }),
                   _buildMenuDivider(),
-                  _buildMenuItem(Icons.store_mall_directory_outlined, 'मेरे व्यवसाय', () {
+                  _buildMenuItem(Icons.store_mall_directory_outlined, isEnglish ? 'My businesses' : 'मेरे व्यवसाय', () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const MyBusinessesScreen()),
                     );
                   }),
                   _buildMenuDivider(),
-                  _buildMenuItem(Icons.assignment_outlined, 'मेरे आवेदन', () {
+                  _buildMenuItem(Icons.assignment_outlined, isEnglish ? 'My applications' : 'मेरे आवेदन', () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const MyApplicationsScreen()),
@@ -251,11 +252,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedPostsScreen()));
                   }),
                   _buildMenuDivider(),
-                  _buildMenuItem(Icons.person_outline, 'मेरी जानकारी', () {
+                  _buildMenuItem(Icons.person_outline, isEnglish ? 'My details' : 'मेरी जानकारी', () {
                     _showMyInfoSheet(context, user);
                   }),
                   _buildMenuDivider(),
-                  _buildMenuItem(Icons.settings_outlined, 'सेटिंग्स', () {
+                  _buildMenuItem(Icons.settings_outlined, isEnglish ? 'Settings' : 'सेटिंग्स', () {
                     _showSettingsSheet(context);
                   }),
                 ],
@@ -282,7 +283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           valueColor: AlwaysStoppedAnimation<Color>(ThemeConfig.error),
                         ),
                       )
-                    : const Text('लॉगआउट', style: TextStyle(fontSize: 16)),
+                    : Text(isEnglish ? 'Log out' : 'लॉगआउट', style: const TextStyle(fontSize: 16)),
               ),
             ),
             if (user != null) ...[
@@ -294,7 +295,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ? null
                       : () => _handleDeleteAccount(context),
                   icon: const Icon(Icons.delete_forever_outlined),
-                  label: const Text('खाता हटाएँ'),
+                  label: Text(isEnglish ? 'Delete account' : 'खाता हटाएँ'),
                   style: TextButton.styleFrom(foregroundColor: ThemeConfig.error),
                 ),
               ),
@@ -306,16 +307,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  String _getRoleName(String role) {
+  String _getRoleName(bool isEnglish, String role) {
     switch (role) {
       case 'admin':
       case 'superadmin':
-        return 'व्यवस्थापक';
+        return isEnglish ? 'Administrator' : 'व्यवस्थापक';
       case 'member':
-        return 'सदस्य';
+        return isEnglish ? 'Member' : 'सदस्य';
       case 'guest':
       default:
-        return 'अतिथि';
+        return isEnglish ? 'Guest' : 'अतिथि';
     }
   }
 
@@ -745,6 +746,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
+        final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+        final unavailable = isEnglish ? 'Unavailable' : 'अप्राप्य';
         return Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(
@@ -754,9 +757,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'मेरी जानकारी (My Profile Info)',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                  Text(
+                    isEnglish ? 'My details' : 'मेरी जानकारी (My Profile Info)',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -767,13 +770,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 16),
               const Divider(color: ThemeConfig.divider),
               const SizedBox(height: 8),
-              _buildDetailRow('पूरा नाम', user.fullName.isNotEmpty ? user.fullName : 'अतिथि'),
-              _buildDetailRow('पिता का नाम', user.fatherName.isNotEmpty ? user.fatherName : 'अप्राप्य'),
-              _buildDetailRow('फोन नंबर', user.contactNumber.isNotEmpty ? user.contactNumber : 'अप्राप्य'),
-              _buildDetailRow('गाँव', user.village.isNotEmpty ? user.village : 'अप्राप्य'),
-              _buildDetailRow('जिला', user.district.isNotEmpty ? user.district : 'अप्राप्य'),
-              _buildDetailRow('गोत्र', user.gotra.isNotEmpty ? user.gotra : 'अप्राप्य'),
-              _buildDetailRow('भूमिका (Role)', _getRoleName(user.role)),
+              _buildDetailRow(isEnglish ? 'Full name' : 'पूरा नाम', user.fullName.isNotEmpty ? user.fullName : (isEnglish ? 'Guest' : 'अतिथि')),
+              _buildDetailRow(isEnglish ? 'Father’s name' : 'पिता का नाम', user.fatherName.isNotEmpty ? user.fatherName : unavailable),
+              _buildDetailRow(isEnglish ? 'Phone number' : 'फोन नंबर', user.contactNumber.isNotEmpty ? user.contactNumber : unavailable),
+              _buildDetailRow(isEnglish ? 'Village' : 'गाँव', user.village.isNotEmpty ? user.village : unavailable),
+              _buildDetailRow(isEnglish ? 'District' : 'जिला', user.district.isNotEmpty ? user.district : unavailable),
+              _buildDetailRow(isEnglish ? 'Gotra' : 'गोत्र', user.gotra.isNotEmpty ? user.gotra : unavailable),
+              _buildDetailRow(isEnglish ? 'Role' : 'भूमिका (Role)', _getRoleName(isEnglish, user.role)),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: () {
@@ -787,7 +790,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   backgroundColor: ThemeConfig.primary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                child: const Text('जानकारी संपादित करें (Edit Info)', style: TextStyle(color: Colors.white)),
+                child: Text(isEnglish ? 'Edit details' : 'जानकारी संपादित करें (Edit Info)', style: const TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -802,15 +805,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (context) {
         final currentLocale = Localizations.localeOf(context);
+        final isEnglish = currentLocale.languageCode == 'en';
         return Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'भाषा चुनें / Select Language',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Text(
+                isEnglish ? 'Select language' : 'भाषा चुनें / Select Language',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
@@ -836,7 +840,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.info_outline, color: ThemeConfig.primary),
-                title: const Text('ऐप जानकारी (App Info)', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(isEnglish ? 'App info' : 'ऐप जानकारी (App Info)', style: const TextStyle(fontWeight: FontWeight.bold)),
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.push(
