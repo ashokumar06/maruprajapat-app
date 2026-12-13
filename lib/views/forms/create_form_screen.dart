@@ -4,14 +4,6 @@ import 'form_validation.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 
-String? _validateFormText(String? value, String name) {
-  final text = value?.trim() ?? '';
-  if (text.isEmpty) return '$name आवश्यक है';
-  // Match API code points, including combining marks in Hindi.
-  if (text.runes.length > 500) return 'अधिकतम 500 अक्षर लिखें';
-  return null;
-}
-
 class _FieldDraft {
   final label = TextEditingController();
   final options = TextEditingController();
@@ -32,7 +24,18 @@ class CreateFormScreen extends StatefulWidget {
 }
 
 class _CreateFormScreenState extends State<CreateFormScreen> {
-  static const _types = {'text': 'टेक्स्ट', 'number': 'संख्या', 'select': 'चयन'};
+  String _t(String en, String hi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+
+  String? _validateFormText(String? value, String name) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return _t('$name is required', '$name आवश्यक है');
+    // Match API code points, including combining marks in Hindi.
+    if (text.runes.length > 500) return _t('Enter up to 500 characters', 'अधिकतम 500 अक्षर लिखें');
+    return null;
+  }
+
+  Map<String, String> get _types => {'text': _t('Text', 'टेक्स्ट'), 'number': _t('Number', 'संख्या'), 'select': _t('Dropdown', 'चयन')};
 
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -57,7 +60,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
     if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;
     final messenger = ScaffoldMessenger.of(context);
     if (_fields.isEmpty) {
-      messenger.showSnackBar(const SnackBar(content: Text('कम से कम एक फ़ील्ड जोड़ें')));
+      messenger.showSnackBar(SnackBar(content: Text(_t('Add at least one field', 'कम से कम एक फ़ील्ड जोड़ें'))));
       return;
     }
     setState(() => _isSubmitting = true);
@@ -79,7 +82,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
         ],
       });
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(content: Text('फॉर्म बनाया गया')));
+      messenger.showSnackBar(SnackBar(content: Text(_t('Form created', 'फॉर्म बनाया गया'))));
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
@@ -103,12 +106,12 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
                   child: TextFormField(
                     controller: f.label,
                     enabled: !_isSubmitting,
-                    decoration: InputDecoration(labelText: 'फ़ील्ड ${index + 1} लेबल'),
-                    validator: (v) => _validateFormText(v, 'लेबल'),
+                    decoration: InputDecoration(labelText: _t('Field ${index + 1} label', 'फ़ील्ड ${index + 1} लेबल')),
+                    validator: (v) => _validateFormText(v, _t('Label', 'लेबल')),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'हटाएं',
+                  tooltip: _t('Remove field', 'हटाएं'),
                   icon: const Icon(Icons.delete_outline),
                   onPressed: _isSubmitting
                       ? null
@@ -118,7 +121,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
             ),
             DropdownButtonFormField<String>(
               initialValue: f.type,
-              decoration: const InputDecoration(labelText: 'प्रकार'),
+              decoration: InputDecoration(labelText: _t('Type', 'प्रकार')),
               items: [
                 for (final e in _types.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
               ],
@@ -128,12 +131,12 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
               TextFormField(
                 controller: f.options,
                 enabled: !_isSubmitting,
-                decoration: const InputDecoration(labelText: 'विकल्प (कॉमा से अलग)'),
-                validator: (v) => _parseOptions(v ?? '').isEmpty ? 'कम से कम एक विकल्प दें' : null,
+                decoration: InputDecoration(labelText: _t('Options (comma-separated)', 'विकल्प (कॉमा से अलग)')),
+                validator: (v) => _parseOptions(v ?? '').isEmpty ? _t('Enter at least one option', 'कम से कम एक विकल्प दें') : null,
               ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('आवश्यक'),
+              title: Text(_t('Required', 'आवश्यक')),
               value: f.required,
               onChanged: _isSubmitting ? null : (v) => setState(() => f.required = v),
             ),
@@ -149,7 +152,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting,
-        title: const Text('नया फॉर्म', style: TextStyle(color: ThemeConfig.textPrimary)),
+        title: Text(_t('New form', 'नया फॉर्म'), style: const TextStyle(color: ThemeConfig.textPrimary)),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -163,8 +166,8 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
               TextFormField(
                 controller: _titleController,
                 enabled: !_isSubmitting,
-                decoration: const InputDecoration(labelText: 'शीर्षक'),
-                validator: (v) => _validateFormText(v, 'शीर्षक'),
+                decoration: InputDecoration(labelText: _t('Title', 'शीर्षक')),
+                validator: (v) => _validateFormText(v, _t('Title', 'शीर्षक')),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -172,21 +175,21 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
                 enabled: !_isSubmitting,
                 minLines: 2,
                 maxLines: 4,
-                decoration: const InputDecoration(labelText: 'विवरण (वैकल्पिक)'),
+                decoration: InputDecoration(labelText: _t('Description (optional)', 'विवरण (वैकल्पिक)')),
               ),
               const SizedBox(height: 16),
               for (var i = 0; i < _fields.length; i++) _buildField(i),
               OutlinedButton.icon(
                 onPressed: _isSubmitting ? null : () => setState(() => _fields.add(_FieldDraft())),
                 icon: const Icon(Icons.add),
-                label: const Text('फ़ील्ड जोड़ें'),
+                label: Text(_t('Add field', 'फ़ील्ड जोड़ें')),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _isSubmitting ? null : _submit,
                 child: _isSubmitting
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('फॉर्म बनाएं'),
+                    : Text(_t('Create form', 'फॉर्म बनाएं')),
               ),
             ],
           ),
