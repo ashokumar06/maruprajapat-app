@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../forms/form_validation.dart';
 
 class SendNotificationScreen extends StatefulWidget {
   const SendNotificationScreen({super.key});
@@ -25,7 +26,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
   }
 
   Future<void> _send() async {
-    if (_isSending || !_formKey.currentState!.validate()) return;
+    if (_isSending || !validateAndRevealError(_formKey.currentState!)) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final title = _titleController.text.trim();
     final body = _bodyController.text.trim();
@@ -111,69 +112,72 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _titleController,
-              enabled: !_isSending,
-              decoration: InputDecoration(
-                labelText: isEnglish ? 'Title' : 'शीर्षक',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _titleController,
+                enabled: !_isSending,
+                decoration: InputDecoration(
+                  labelText: isEnglish ? 'Title' : 'शीर्षक',
+                ),
+                buildCounter:
+                    (
+                      context, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) {
+                      final length = _titleController.text.trim().runes.length;
+                      return Text('$length/$_titleLimit');
+                    },
+                validator: (value) {
+                  final title = value?.trim() ?? '';
+                  if (title.isEmpty) {
+                    return isEnglish ? 'Title is required' : 'शीर्षक आवश्यक है';
+                  }
+                  if (title.runes.length > _titleLimit) {
+                    return isEnglish
+                        ? 'Title cannot exceed $_titleLimit characters'
+                        : 'शीर्षक अधिकतम $_titleLimit अक्षरों का हो सकता है';
+                  }
+                  return null;
+                },
               ),
-              buildCounter:
-                  (
-                    context, {
-                    required currentLength,
-                    required isFocused,
-                    maxLength,
-                  }) {
-                    final length = _titleController.text.trim().runes.length;
-                    return Text('$length/$_titleLimit');
-                  },
-              validator: (value) {
-                final title = value?.trim() ?? '';
-                if (title.isEmpty) {
-                  return isEnglish ? 'Title is required' : 'शीर्षक आवश्यक है';
-                }
-                if (title.runes.length > _titleLimit) {
-                  return isEnglish
-                      ? 'Title cannot exceed $_titleLimit characters'
-                      : 'शीर्षक अधिकतम $_titleLimit अक्षरों का हो सकता है';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _bodyController,
-              enabled: !_isSending,
-              minLines: 3,
-              maxLines: 6,
-              decoration: InputDecoration(
-                labelText: isEnglish ? 'Message' : 'संदेश',
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _bodyController,
+                enabled: !_isSending,
+                minLines: 3,
+                maxLines: 6,
+                decoration: InputDecoration(
+                  labelText: isEnglish ? 'Message' : 'संदेश',
+                ),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? isEnglish
+                          ? 'Message is required'
+                          : 'संदेश आवश्यक है'
+                    : null,
               ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? isEnglish
-                        ? 'Message is required'
-                        : 'संदेश आवश्यक है'
-                  : null,
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _isSending ? null : _send,
-              child: _isSending
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      isEnglish
-                          ? 'Review notification'
-                          : 'सूचना की समीक्षा करें',
-                    ),
-            ),
-          ],
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: _isSending ? null : _send,
+                child: _isSending
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        isEnglish
+                            ? 'Review notification'
+                            : 'सूचना की समीक्षा करें',
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

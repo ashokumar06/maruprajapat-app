@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/blood_request_provider.dart' show bloodGroups;
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../forms/form_validation.dart';
 
 class BloodDonor {
   final int id;
@@ -255,7 +256,9 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   }
 
   Future<void> _save() async {
-    if (_saving || !_formKey.currentState!.validate() || _myGroup == null) {
+    if (_saving ||
+        !validateAndRevealError(_formKey.currentState!) ||
+        _myGroup == null) {
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
