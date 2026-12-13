@@ -186,7 +186,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                       );
                     }
                     final list = isAdmin ? provider.allComplaints : provider.myComplaints;
-                    final query = _searchCtrl.text.toLowerCase();
+                    final query = _searchCtrl.text.trim().toLowerCase();
                     final filtered = list.where((c) {
                       if (query.isNotEmpty) {
                         return c.title.toLowerCase().contains(query) ||
@@ -201,7 +201,25 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                       child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
-                          if (filtered.isEmpty)
+                          if (query.isNotEmpty && provider.hasMore)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  filtered.isEmpty
+                                      ? _t(
+                                          'लोड की गई शिकायतों में कोई मिलान नहीं मिला। और शिकायतें लोड करके खोज जारी रखें।',
+                                          'No matches in loaded complaints. Load more to keep searching.',
+                                        )
+                                      : _t(
+                                          'खोज में केवल लोड की गई शिकायतें शामिल हैं।',
+                                          'Search covers only loaded complaints.',
+                                        ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          if (filtered.isEmpty && !provider.hasMore)
                             SliverToBoxAdapter(
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 40),
@@ -226,8 +244,8 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                                   ),
                                 ),
                               ),
-                            )
-                          else
+                            ),
+                          if (filtered.isNotEmpty)
                             SliverPadding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                               sliver: SliverList.builder(
