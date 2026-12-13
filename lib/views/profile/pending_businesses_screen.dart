@@ -13,6 +13,8 @@ class PendingBusinessesScreen extends StatefulWidget {
 }
 
 class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+
   static const int _perPage = 20;
 
   final List<BusinessModel> _items = [];
@@ -109,11 +111,11 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
       if (response.statusCode == 200) {
         setState(() => _items.removeWhere((b) => b.id == business.id));
         messenger.showSnackBar(
-          SnackBar(content: Text('"${business.businessName}" अनुमोदित किया गया')),
+          SnackBar(content: Text(_english ? 'Approved "${business.businessName}"' : '"${business.businessName}" अनुमोदित किया गया')),
         );
       } else {
         messenger.showSnackBar(
-          const SnackBar(content: Text('अनुमोदन नहीं हो सका। कृपया पुनः प्रयास करें।')),
+          SnackBar(content: Text(_english ? 'Could not approve. Please try again.' : 'अनुमोदन नहीं हो सका। कृपया पुनः प्रयास करें।')),
         );
       }
     } catch (e) {
@@ -130,31 +132,31 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('व्यवसाय अस्वीकृत करें?'),
+        title: Text(_english ? 'Reject business?' : 'व्यवसाय अस्वीकृत करें?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('"${business.businessName}" लंबित सूची से हट जाएगा।'),
+            Text(_english ? '"${business.businessName}" will be removed from the pending list.' : '"${business.businessName}" लंबित सूची से हट जाएगा।'),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               maxLength: 500,
               maxLines: 3,
               minLines: 1,
-              decoration: const InputDecoration(labelText: 'कारण (वैकल्पिक)'),
+              decoration: InputDecoration(labelText: _english ? 'Reason (optional)' : 'कारण (वैकल्पिक)'),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('रद्द करें'),
+            child: Text(_english ? 'Cancel' : 'रद्द करें'),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('अस्वीकृत करें'),
+            child: Text(_english ? 'Reject' : 'अस्वीकृत करें'),
           ),
         ],
       ),
@@ -178,11 +180,11 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
       if (response.statusCode == 200) {
         setState(() => _items.removeWhere((b) => b.id == business.id));
         messenger.showSnackBar(
-          SnackBar(content: Text('"${business.businessName}" अस्वीकृत किया गया')),
+          SnackBar(content: Text(_english ? 'Rejected "${business.businessName}"' : '"${business.businessName}" अस्वीकृत किया गया')),
         );
       } else {
         messenger.showSnackBar(
-          const SnackBar(content: Text('अस्वीकृत नहीं हो सका। कृपया पुनः प्रयास करें।')),
+          SnackBar(content: Text(_english ? 'Could not reject. Please try again.' : 'अस्वीकृत नहीं हो सका। कृपया पुनः प्रयास करें।')),
         );
       }
     } catch (e) {
@@ -199,9 +201,9 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'लंबित व्यवसाय',
-          style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+        title: Text(
+          _english ? 'Pending businesses' : 'लंबित व्यवसाय',
+          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -228,7 +230,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
                 style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
               const SizedBox(height: 12),
-              ElevatedButton(onPressed: _load, child: const Text('पुनः प्रयास करें')),
+              ElevatedButton(onPressed: _load, child: Text(_english ? 'Retry' : 'पुनः प्रयास करें')),
             ],
           ),
         ),
@@ -240,12 +242,12 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 160),
+          children: [
+            const SizedBox(height: 160),
             Center(
               child: Text(
-                'कोई लंबित व्यवसाय नहीं है।',
-                style: TextStyle(color: ThemeConfig.textSecondary),
+                _english ? 'No businesses pending approval.' : 'कोई लंबित व्यवसाय नहीं है।',
+                style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
             ),
           ],
@@ -270,7 +272,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
                       onPressed: _isLoading || _approving.isNotEmpty
                           ? null
                           : _loadMore,
-                      child: const Text('और देखें'),
+                      child: Text(_english ? 'Show more' : 'और देखें'),
                     ),
             );
           }
@@ -329,7 +331,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
                       : () => _reject(business),
                   style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
                   icon: const Icon(Icons.close),
-                  label: const Text('अस्वीकृत करें'),
+                  label: Text(_english ? 'Reject' : 'अस्वीकृत करें'),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
@@ -343,7 +345,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.check),
-                  label: const Text('अनुमोदित करें'),
+                  label: Text(_english ? 'Approve' : 'अनुमोदित करें'),
                 ),
               ],
             ),

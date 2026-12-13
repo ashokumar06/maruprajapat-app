@@ -16,6 +16,8 @@ class MyBusinessesScreen extends StatefulWidget {
 }
 
 class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+
   static const int _perPage = 20;
 
   final List<BusinessModel> _items = [];
@@ -121,7 +123,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
         });
       } else {
         messenger.showSnackBar(
-          const SnackBar(content: Text('बदलाव नहीं हो सका। कृपया पुनः प्रयास करें।')),
+          SnackBar(content: Text(_english ? 'Could not update visibility. Please try again.' : 'बदलाव नहीं हो सका। कृपया पुनः प्रयास करें।')),
         );
       }
     } catch (e) {
@@ -141,9 +143,9 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   }
 
   ({String label, Color color}) _status(BusinessModel b) {
-    if (b.isRejected) return (label: 'अस्वीकृत', color: Colors.red);
-    if (b.isApproved) return (label: 'स्वीकृत', color: Colors.green);
-    return (label: 'लंबित', color: Colors.orange);
+    if (b.isRejected) return (label: _english ? 'Rejected' : 'अस्वीकृत', color: Colors.red);
+    if (b.isApproved) return (label: _english ? 'Approved' : 'स्वीकृत', color: Colors.green);
+    return (label: _english ? 'Pending' : 'लंबित', color: Colors.orange);
   }
 
   @override
@@ -151,9 +153,9 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'मेरे व्यवसाय',
-          style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+        title: Text(
+          _english ? 'My businesses' : 'मेरे व्यवसाय',
+          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -180,7 +182,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
                 style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
               const SizedBox(height: 12),
-              ElevatedButton(onPressed: _load, child: const Text('पुनः प्रयास करें')),
+              ElevatedButton(onPressed: _load, child: Text(_english ? 'Retry' : 'पुनः प्रयास करें')),
             ],
           ),
         ),
@@ -191,12 +193,12 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 160),
+          children: [
+            const SizedBox(height: 160),
             Center(
               child: Text(
-                'आपने अभी कोई व्यवसाय नहीं जोड़ा है।',
-                style: TextStyle(color: ThemeConfig.textSecondary),
+                _english ? 'You haven’t added any businesses yet.' : 'आपने अभी कोई व्यवसाय नहीं जोड़ा है।',
+                style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
             ),
           ],
@@ -220,7 +222,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
                     )
                   : TextButton(
                       onPressed: _isLoading ? null : _loadMore,
-                      child: const Text('और देखें'),
+                      child: Text(_english ? 'Show more' : 'और देखें'),
                     ),
             );
           }
@@ -267,9 +269,9 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
                 ),
                 if (business.isHidden) ...[
                   const SizedBox(width: 4),
-                  const Chip(
-                    avatar: Icon(Icons.visibility_off, size: 16),
-                    label: Text('छिपा'),
+                  Chip(
+                    avatar: const Icon(Icons.visibility_off, size: 16),
+                    label: Text(_english ? 'Hidden' : 'छिपा'),
                     visualDensity: VisualDensity.compact,
                   ),
                 ],
@@ -283,7 +285,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
             if (business.isRejected) ...[
               const SizedBox(height: 8),
               Text(
-                reason != null && reason.isNotEmpty ? 'कारण: $reason' : 'कोई कारण नहीं बताया गया',
+                reason != null && reason.isNotEmpty ? (_english ? 'Reason: $reason' : 'कारण: $reason') : (_english ? 'No reason provided' : 'कोई कारण नहीं बताया गया'),
                 style: const TextStyle(color: Colors.red),
               ),
             ],
@@ -294,7 +296,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
                   child: SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    title: const Text('सूची में छिपाएं'),
+                    title: Text(_english ? 'Hide from listings' : 'सूची में छिपाएं'),
                     value: business.isHidden,
                     onChanged: isBusy ? null : (v) => _setHidden(business, v),
                   ),
@@ -302,7 +304,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
                 OutlinedButton.icon(
                   onPressed: isBusy ? null : () => _edit(business),
                   icon: const Icon(Icons.edit),
-                  label: const Text('संपादित करें'),
+                  label: Text(_english ? 'Edit' : 'संपादित करें'),
                 ),
               ],
             ),
