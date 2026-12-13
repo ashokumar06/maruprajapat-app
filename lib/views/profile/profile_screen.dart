@@ -177,10 +177,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: const TextStyle(color: ThemeConfig.success, fontSize: 12),
                   ),
                 ),
-                if (user != null && user.role != 'guest') ...[
+                if (user != null && user.role != 'guest' && user.id > 0) ...[
                   const SizedBox(width: 8),
                   Text(
-                    isEnglish ? 'Member ID: MP${user.uid.substring(0, 4).toUpperCase()}' : 'सदस्य ID: MP${user.uid.substring(0, 4).toUpperCase()}',
+                    "${isEnglish ? 'Member ID' : 'सदस्य ID'}: MP${user.id}",
                     style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12),
                   ),
                 ]
