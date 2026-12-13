@@ -289,6 +289,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       );
       await _fetch(1);
     } catch (error) {
+      if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -352,6 +353,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       );
       await _fetch(1);
     } catch (error) {
+      if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
