@@ -52,6 +52,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   final _formKey = GlobalKey<FormState>();
 
   String? _myGroup;
+  String? _lastDonationDate;
   bool _available = true;
   bool _registered = false;
   bool _loadingMine = false;
@@ -116,11 +117,13 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       final group = data['blood_group'] as String;
       final district = data['district'] as String;
       final village = data['village'] as String?;
+      final lastDonationDate = data['last_donation_date'] as String?;
       final mobile = data['mobile'] as String;
       final available = data['is_available'] as bool;
       setState(() {
         _registered = true;
         _myGroup = group;
+        _lastDonationDate = lastDonationDate;
         _districtCtrl.text = district;
         _villageCtrl.text = village ?? '';
         _mobileCtrl.text = mobile;
@@ -222,6 +225,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           'district': _districtCtrl.text.trim(),
           'village': _villageCtrl.text.trim(),
           'mobile': _mobileCtrl.text.trim(),
+          'last_donation_date': _lastDonationDate,
           'is_available': _available,
         },
       );
@@ -276,6 +280,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         _registered = false;
         _formOpen = false;
         _myGroup = null;
+        _lastDonationDate = null;
       });
       messenger.showSnackBar(
         const SnackBar(content: Text('आप रक्तदाता सूची से हटा दिए गए।')),
