@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'pratibha_category.dart';
 import 'package:provider/provider.dart';
 import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
@@ -170,7 +171,7 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  _buildGridItem(Icons.school_outlined, _text('Category', 'श्रेणी'), widget.pratibha.category),
+                  _buildGridItem(Icons.school_outlined, _text('Category', 'श्रेणी'), pratibhaCategoryLabel(context, widget.pratibha.category)),
                   _buildVerticalDivider(),
                   _buildGridItem(Icons.location_on_outlined, _text('Location', 'स्थान'), widget.pratibha.location ?? _text('Unavailable', 'उपलब्ध नहीं')),
                   _buildVerticalDivider(),

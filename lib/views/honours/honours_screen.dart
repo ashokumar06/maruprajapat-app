@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'pratibha_category.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
@@ -20,15 +21,15 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
   final TextEditingController _searchCtrl = TextEditingController();
   
   static const _filters = [
-    (id: null, label: 'सभी'),
-    (id: 'Shiksha', label: 'शिक्षा'),
-    (id: 'Seva', label: 'सेवा'),
-    (id: 'Sarkari Seva', label: 'सरकारी सेवा'),
-    (id: 'Pratiyogi Pariksha', label: 'प्रतियोगी परीक्षा'),
-    (id: 'Khel', label: 'खेल'),
-    (id: 'Kala', label: 'कला'),
-    (id: 'Vyavsay', label: 'व्यवसाय'),
-    (id: 'Anya', label: 'अन्य'),
+    null,
+    'Shiksha',
+    'Seva',
+    'Sarkari Seva',
+    'Pratiyogi Pariksha',
+    'Khel',
+    'Kala',
+    'Vyavsay',
+    'Anya',
   ];
   String? _selectedCategory;
 
@@ -158,11 +159,11 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                       itemCount: _filters.length,
                       itemBuilder: (context, index) {
                         final filter = _filters[index];
-                        final isSelected = _selectedCategory == filter.id;
+                        final isSelected = _selectedCategory == filter;
                         return GestureDetector(
                           onTap: () {
                             setState(() {
-                              _selectedCategory = filter.id;
+                              _selectedCategory = filter;
                             });
                             _fetchData();
                           },
@@ -175,7 +176,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                               border: Border.all(color: isSelected ? ThemeConfig.primary : ThemeConfig.border),
                             ),
                             child: Text(
-                              filter.label,
+                              pratibhaCategoryLabel(context, filter),
                               style: TextStyle(
                                 color: isSelected ? Colors.white : ThemeConfig.textPrimary,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,

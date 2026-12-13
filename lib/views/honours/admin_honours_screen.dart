@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'pratibha_category.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/honours_provider.dart';
@@ -258,11 +259,11 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
       PratibhaModel p => (
           p.id,
           p.name,
-          '${p.category} • ${p.achievement}',
+          '${pratibhaCategoryLabel(context, p.category)} • ${p.achievement}',
           <String, String?>{
             _text('Father/Husband', 'पिता/पति'): p.fatherHusbandName,
             _text('Date of birth', 'जन्म तिथि'): p.dob,
-            _text('Category', 'श्रेणी'): p.category,
+            _text('Category', 'श्रेणी'): pratibhaCategoryLabel(context, p.category),
             _text('Achievement', 'उपलब्धि'): p.achievement,
             _text('Year', 'वर्ष'): p.year,
             _text('Institute/Department', 'संस्थान/विभाग'): p.instituteDept,

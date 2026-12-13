@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'pratibha_category.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
@@ -43,15 +44,15 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
 
   // Category (Only for Pratibha)
   String _selectedCategory = 'Anya';
-  List<Map<String, dynamic>> get _categories => [
-    {'id': 'Shiksha', 'icon': Icons.school, 'color': Colors.blue, 'label': label('शिक्षा', 'Education')},
-    {'id': 'Sarkari Seva', 'icon': Icons.account_balance, 'color': Colors.red, 'label': label('सरकारी सेवा', 'Government service')},
-    {'id': 'Pratiyogi Pariksha', 'icon': Icons.military_tech, 'color': Colors.orange, 'label': label('प्रतियोगी परीक्षा', 'Competitive exams')},
-    {'id': 'Khel', 'icon': Icons.emoji_events, 'color': Colors.yellow.shade700, 'label': label('खेल', 'Sports')},
-    {'id': 'Seva', 'icon': Icons.favorite, 'color': Colors.pink, 'label': label('सेवा / समाज', 'Community service')},
-    {'id': 'Kala', 'icon': Icons.palette, 'color': Colors.deepOrange, 'label': label('कला / संस्कृति', 'Arts and culture')},
-    {'id': 'Vyavsay', 'icon': Icons.business_center, 'color': Colors.brown, 'label': label('व्यवसाय', 'Business')},
-    {'id': 'Anya', 'icon': Icons.more_horiz, 'color': Colors.grey, 'label': label('अन्य', 'Other')},
+  static final List<Map<String, dynamic>> _categories = [
+    {'id': 'Shiksha', 'icon': Icons.school, 'color': Colors.blue},
+    {'id': 'Sarkari Seva', 'icon': Icons.account_balance, 'color': Colors.red},
+    {'id': 'Pratiyogi Pariksha', 'icon': Icons.military_tech, 'color': Colors.orange},
+    {'id': 'Khel', 'icon': Icons.emoji_events, 'color': Colors.yellow.shade700},
+    {'id': 'Seva', 'icon': Icons.favorite, 'color': Colors.pink},
+    {'id': 'Kala', 'icon': Icons.palette, 'color': Colors.deepOrange},
+    {'id': 'Vyavsay', 'icon': Icons.business_center, 'color': Colors.brown},
+    {'id': 'Anya', 'icon': Icons.more_horiz, 'color': Colors.grey},
   ];
 
   // Info fields
@@ -496,7 +497,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                     children: [
                       Icon(cat['icon'], color: cat['color'], size: 32),
                       const SizedBox(height: 8),
-                      Text(cat['label'], textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      Text(pratibhaCategoryLabel(context, cat['id']), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -826,7 +827,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                   _buildReviewRow(label('योगदान राशि:', 'Amount:'), '₹${_donationAmountCtrl.text}')
                 else ...[
                   _buildReviewRow(label('श्रेणी:', 'Category:'),
-                      _categories.where((cat) => cat['id'] == _selectedCategory).firstOrNull?['label'] ?? _selectedCategory),
+                      pratibhaCategoryLabel(context, _selectedCategory)),
                   _buildReviewRow(label('उपलब्धि:', 'Achievement:'), _achievementCtrl.text),
                   _buildReviewRow(label('वर्ष:', 'Year:'), _yearCtrl.text),
                   _buildReviewRow(label('संस्थान / विभाग:', 'Institution / department:'), _instituteCtrl.text),
