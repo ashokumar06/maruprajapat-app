@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'pratibha_category.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -135,6 +137,36 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       );
       if (!mounted || pickedFile == null) return;
       _photoReplacementPending = _photoUrl?.trim().isNotEmpty == true;
+
+      final file = File(pickedFile.path);
+      final size = await file.length();
+      if (!mounted) return;
+      if (size > 5 * 1024 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(label(
+            'फोटो 5 MB से बड़ी है। छोटी फोटो चुनें।',
+            'Photo exceeds 5 MB. Choose a smaller photo.',
+          ))),
+        );
+        return;
+      }
+
+      var readable = true;
+      await precacheImage(
+        ResizeImage(FileImage(file), width: 200, allowUpscaling: false),
+        context,
+        onError: (error, stackTrace) => readable = false,
+      );
+      if (!mounted) return;
+      if (!readable) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(label(
+            'फोटो खुल नहीं सकी। दूसरी फोटो चुनें।',
+            'Cannot open photo. Choose another photo.',
+          ))),
+        );
+        return;
+      }
 
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(pickedFile.path),
