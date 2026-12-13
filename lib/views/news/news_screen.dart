@@ -1289,7 +1289,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                             fontSize: 14,
                           ),
                         ),
-                        if (item['id'] is int && !hasHitLimit)
+                        if (item['id'] is int && !hasHitLimit && !_commentPending)
                           GestureDetector(
                             onTap: () => setState(() => _replyTo = item),
                             child: const Padding(
@@ -1329,7 +1329,9 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
           if (_replyTo != null)
             ReplyingToChip(
               name: (_replyTo['author_name'] ?? 'अज्ञात').toString(),
-              onCancel: () => setState(() => _replyTo = null),
+              onCancel: _commentPending
+                  ? null
+                  : () => setState(() => _replyTo = null),
             ),
           // Comment input
           Row(

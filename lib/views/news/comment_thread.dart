@@ -63,7 +63,7 @@ Set<int> commentWithReplyIds(List<dynamic> comments, int commentId) {
 /// "Replying to X" chip with a cancel button.
 class ReplyingToChip extends StatelessWidget {
   final String name;
-  final VoidCallback onCancel;
+  final VoidCallback? onCancel;
   const ReplyingToChip({super.key, required this.name, required this.onCancel});
 
   @override

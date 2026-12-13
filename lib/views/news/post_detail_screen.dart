@@ -298,6 +298,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       return;
     }
     if (value == 'reply') {
+      if (_commentPending) return;
       setState(() => _replyTo = item);
       return;
     }
@@ -679,9 +680,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       ),
                                       itemBuilder: (_) => [
                                         if (!hasHitLimit)
-                                          const PopupMenuItem(
+                                          PopupMenuItem(
+                                            enabled: !_commentPending,
                                             value: 'reply',
-                                            child: Text('जवाब दें (Reply)'),
+                                            child: const Text('जवाब दें (Reply)'),
                                           ),
                                         if (canDelete)
                                           const PopupMenuItem(
@@ -747,7 +749,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     if (_replyTo != null)
                       ReplyingToChip(
                         name: (_replyTo['author_name'] ?? 'अज्ञात').toString(),
-                        onCancel: () => setState(() => _replyTo = null),
+                        onCancel: _commentPending
+                            ? null
+                            : () => setState(() => _replyTo = null),
                       ),
                     Row(
                       children: [
