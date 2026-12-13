@@ -190,9 +190,9 @@ class _NewsScreenState extends State<NewsScreen> {
               onPressed: () => _openEditor(),
               backgroundColor: ThemeConfig.primary,
               icon: const Icon(Icons.add, color: Colors.white, size: 18),
-              label: const Text(
-                'पोस्ट',
-                style: TextStyle(color: Colors.white, fontSize: 13),
+              label: Text(
+                _t(context, 'पोस्ट', 'Post'),
+                style: const TextStyle(color: Colors.white, fontSize: 13),
               ),
             );
           }
@@ -257,10 +257,10 @@ class _NewsScreenState extends State<NewsScreen> {
                 if (hasError)
                   _buildFeedError(context, newsProvider)
                 else
-                  const Center(
+                  Center(
                     child: Text(
-                      'कोई पोस्ट नहीं मिली।',
-                      style: TextStyle(color: ThemeConfig.textSecondary),
+                      _t(context, 'कोई पोस्ट नहीं मिली।', 'No posts found.'),
+                      style: const TextStyle(color: ThemeConfig.textSecondary),
                     ),
                   ),
               ],
@@ -349,12 +349,12 @@ class _NewsScreenState extends State<NewsScreen> {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(24),
-          children: const [
-            SizedBox(height: 160),
+          children: [
+            const SizedBox(height: 160),
             Center(
               child: Text(
-                'कोई ड्राफ्ट पोस्ट नहीं मिली।',
-                style: TextStyle(color: ThemeConfig.textSecondary),
+                _t(context, 'कोई ड्राफ्ट पोस्ट नहीं मिली।', 'No drafts found.'),
+                style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
             ),
           ],
@@ -1050,7 +1050,11 @@ class _NewsScreenState extends State<NewsScreen> {
 
   void _sharePost(int postId) {
     final postLink = 'maruprajapat://posts/$postId';
-    final textToShare = 'इस बेहतरीन पोस्ट को श्री मारू प्रजापत समाज ऐप पर देखें!\n\nपोस्ट लिंक: $postLink\nऐप डाउनलोड करें: $playStoreUrl';
+    final textToShare = _t(
+      context,
+      'इस बेहतरीन पोस्ट को श्री मारू प्रजापत समाज ऐप पर देखें!\n\nपोस्ट लिंक: $postLink\nऐप डाउनलोड करें: $playStoreUrl',
+      'Check out this post on the Shri Maru Prajapat Samaj app!\n\nPost link: $postLink\nDownload the app: $playStoreUrl',
+    );
     shareText(context, textToShare);
   }
 
