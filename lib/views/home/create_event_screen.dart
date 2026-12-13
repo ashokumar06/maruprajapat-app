@@ -195,6 +195,15 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     }
   }
 
+  String? _validateEventField(String? value, String label) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'कृपया कार्यक्रम का $label लिखें';
+    if (text.runes.length > 500) {
+      return 'कार्यक्रम का $label 500 अक्षरों तक लिखें';
+    }
+    return null;
+  }
+
   Future<void> _submit() async {
     if (_isLoading || _isPickingImage || !validateAndRevealError(_formKey.currentState!)) {
       return;
@@ -516,7 +525,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                         const SizedBox(height: 6),
                         TextFormField(
                           controller: _titleController,
-                          validator: (v) => v == null || v.trim().isEmpty ? 'कृपया कार्यक्रम का नाम लिखें' : null,
+                          validator: (v) => _validateEventField(v, 'नाम'),
                           decoration: InputDecoration(
                             hintText: 'कार्यक्रम का नाम लिखें',
                             hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
@@ -648,7 +657,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                         const SizedBox(height: 6),
                         TextFormField(
                           controller: _locController,
-                          validator: (v) => v == null || v.trim().isEmpty ? 'कृपया कार्यक्रम का स्थान लिखें' : null,
+                          validator: (v) => _validateEventField(v, 'स्थान'),
                           decoration: InputDecoration(
                             hintText: 'स्थान लिखें',
                             hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
