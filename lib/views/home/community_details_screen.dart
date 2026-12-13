@@ -1015,7 +1015,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
             ],
 
             if (post.postType == 'poll') ...[
-              PollView(post: post),
+              PollView(post: post, onVoted: _applyPollVote),
               const SizedBox(height: 12),
             ],
 
@@ -1222,6 +1222,16 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           ],
         ),
       );
+  }
+
+  void _applyPollVote(PostModel updated) {
+    if (!mounted) return;
+    final index = _posts.indexWhere((post) => post.id == updated.id);
+    if (index == -1) return;
+
+    final data = _posts[index].toJson();
+    data['poll_votes'] = updated.pollVotes;
+    setState(() => _posts[index] = PostModel.fromJson(data));
   }
 
   final Set<int> _pendingLikes = {};

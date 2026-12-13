@@ -9,7 +9,8 @@ import '../../providers/auth_provider.dart';
 
 class PollView extends StatefulWidget {
   final PostModel post;
-  const PollView({super.key, required this.post});
+  final ValueChanged<PostModel>? onVoted;
+  const PollView({super.key, required this.post, this.onVoted});
 
   @override
   State<PollView> createState() => _PollViewState();
@@ -164,7 +165,9 @@ class _PollViewState extends State<PollView> {
                           final newsProvider = context.read<NewsProvider>();
                           final homeProvider = context.read<HomeProvider>();
                           
+                          final onVoted = widget.onVoted;
                           final updatedPost = await newsProvider.votePoll(post.id, index);
+                          if (updatedPost != null) onVoted?.call(updatedPost);
                           
                           if (!mounted) return;
                           
