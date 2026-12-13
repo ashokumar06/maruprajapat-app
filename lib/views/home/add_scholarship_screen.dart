@@ -59,8 +59,14 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
     return '${d.year}-${two(d.month)}-${two(d.day)}';
   }
 
+  // API deadlines use Indian calendar dates. Picker expects local date fields.
+  DateTime _todayInIndia() {
+    final india = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    return DateTime(india.year, india.month, india.day);
+  }
+
   Future<void> _pickDeadline() async {
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = _todayInIndia();
     final lastDate = DateTime(today.year + 5);
     final deadline = _deadline;
     final initialDate =
@@ -80,11 +86,19 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
 
   Future<void> _submit() async {
     if (_submitting || !_formKey.currentState!.validate()) return;
+    final existing = widget.existing;
+    final changes = existing == null ? null : _changes(existing);
+    final sendsDeadline = changes == null || changes.containsKey('application_deadline');
+    if (sendsDeadline && (_deadline?.isBefore(_todayInIndia()) ?? false)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('अंतिम तिथि बीत चुकी है। नई तिथि चुनें या तिथि हटाएँ।')),
+      );
+      return;
+    }
     setState(() => _submitting = true);
     final provider = context.read<ScholarshipProvider>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final existing = widget.existing;
     final error = existing == null
         ? await provider.createScholarship(
             title: _titleController.text,
@@ -94,7 +108,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
             applicationDeadline: _deadlineIso,
             externalLink: _linkController.text,
           )
-        : await provider.updateScholarship(existing.id, _changes(existing));
+        : await provider.updateScholarship(existing.id, changes!);
     if (!mounted) return;
     setState(() => _submitting = false);
     if (error != null) {
