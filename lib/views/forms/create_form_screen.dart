@@ -43,6 +43,39 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
   final List<_FieldDraft> _fields = [_FieldDraft()];
   bool _isSubmitting = false;
 
+  bool get _hasDraft =>
+      _titleController.text.isNotEmpty ||
+      _descController.text.isNotEmpty ||
+      _fields.length != 1 ||
+      _fields.single.label.text.isNotEmpty ||
+      _fields.single.options.text.isNotEmpty ||
+      _fields.single.type != 'text' ||
+      _fields.single.required;
+
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop || _isSubmitting || ModalRoute.of(context)?.isCurrent != true) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Discard this form?', 'यह फ़ॉर्म छोड़ें?')),
+        content: Text(_t('Your changes will be lost.', 'आपके बदलाव मिट जाएंगे।')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_t('Keep editing', 'बदलाव जारी रखें')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(_t('Discard', 'छोड़ें')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true && !_isSubmitting && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   void dispose() {
     _titleController.dispose();
@@ -105,6 +138,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
                 Expanded(
                   child: TextFormField(
                     controller: f.label,
+                    onChanged: (_) => setState(() {}),
                     enabled: !_isSubmitting,
                     decoration: InputDecoration(labelText: _t('Field ${index + 1} label', 'फ़ील्ड ${index + 1} लेबल')),
                     validator: (v) => _validateFormText(v, _t('Label', 'लेबल')),
@@ -130,6 +164,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
             if (f.type == 'select')
               TextFormField(
                 controller: f.options,
+                onChanged: (_) => setState(() {}),
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(labelText: _t('Options (comma-separated)', 'विकल्प (कॉमा से अलग)')),
                 validator: (v) => _parseOptions(v ?? '').isEmpty ? _t('Enter at least one option', 'कम से कम एक विकल्प दें') : null,
@@ -165,6 +200,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
             children: [
               TextFormField(
                 controller: _titleController,
+                onChanged: (_) => setState(() {}),
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(labelText: _t('Title', 'शीर्षक')),
                 validator: (v) => _validateFormText(v, _t('Title', 'शीर्षक')),
@@ -172,6 +208,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _descController,
+                onChanged: (_) => setState(() {}),
                 enabled: !_isSubmitting,
                 minLines: 2,
                 maxLines: 4,
@@ -196,6 +233,10 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_isSubmitting, child: scaffold);
+    return PopScope<Object?>(
+      canPop: !_isSubmitting && !_hasDraft,
+      onPopInvokedWithResult: _onPop,
+      child: scaffold,
+    );
   }
 }
