@@ -4,6 +4,7 @@ import '../../models/post_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../news/post_detail_screen.dart';
+import '../widgets/poll_view.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_image_fallback.dart';
 
@@ -179,6 +180,13 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     );
   }
 
+  void _applyPollVote(PostModel updated) {
+    if (!mounted) return;
+    final index = _posts.indexWhere((post) => post.id == updated.id);
+    if (index < 0) return;
+    setState(() => _posts[index] = updated);
+  }
+
   Widget _buildPostCard(PostModel post) {
     final text = post.textContent;
     final hasImage = post.postType == 'image' &&
@@ -229,6 +237,12 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                 ),
                 const SizedBox(height: 12),
               ],
+              if (post.postType == 'poll')
+                PollView(
+                  key: ValueKey(post.id),
+                  post: post,
+                  onVoted: _applyPollVote,
+                ),
               if (hasImage) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
