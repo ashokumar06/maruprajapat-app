@@ -721,6 +721,8 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
   bool _isLoading = false;
   bool _isAdding = false;
 
+  int _page = 0;
+  bool _hasMore = false;
   bool _searchFailed = false;
   String _query = '';
   int _searchRequest = 0;
@@ -731,10 +733,16 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
     _search("");
   }
 
-  Future<void> _search(String input) async {
+  Future<void> _search(String input, {int page = 1}) async {
+    if (page > 1 && (_isLoading || !_hasMore || page != _page + 1)) return;
     final query = input.trim();
     final request = ++_searchRequest;
     setState(() {
+      if (page == 1) {
+        _users = [];
+        _page = 0;
+        _hasMore = false;
+      }
       _query = query;
       _isLoading = true;
       _searchFailed = false;
@@ -743,13 +751,17 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
       final response = await ApiClient().dio.get(
         '/api/v1/users/',
         queryParameters: {
+          'page': page,
           if (query.isNotEmpty) 'search': query,
         },
       );
       if (!mounted || request != _searchRequest) return;
       final users = response.data['items'] as List<dynamic>;
+      final totalPages = response.data['total_pages'] as int;
       setState(() {
-        _users = users;
+        _users.addAll(users);
+        _page = page;
+        _hasMore = page < totalPages;
         _isLoading = false;
       });
     } catch (_) {
@@ -769,7 +781,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
             ? 'Could not load users.'
             : 'उपयोगकर्ताओं को लोड नहीं किया जा सका।'),
         TextButton(
-          onPressed: () => _search(_query),
+          onPressed: () => _search(_query, page: _page + 1),
           child: Text(widget.isEnglish ? 'Retry' : 'फिर कोशिश करें'),
         ),
       ],
@@ -830,9 +842,9 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: _isLoading
+              child: _isLoading && _users.isEmpty
                   ? const Center(child: CircularProgressIndicator())
-                  : _searchFailed || _users.isEmpty
+                  : _users.isEmpty
                       ? Center(
                           child: _searchFailed
                               ? _buildSearchError()
@@ -841,8 +853,16 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
                                   : 'कोई उपयोगकर्ता नहीं मिला।'),
                         )
                       : ListView.builder(
-                          itemCount: _users.length,
+                          itemCount: _users.length + (_hasMore ? 1 : 0),
                           itemBuilder: (context, index) {
+                            if (index == _users.length) {
+                              if (_searchFailed) return _buildSearchError();
+                              if (_isLoading) return const LinearProgressIndicator();
+                              return TextButton(
+                                onPressed: () => _search(_query, page: _page + 1),
+                                child: Text(widget.isEnglish ? 'Load more' : 'और दिखाएँ'),
+                              );
+                            }
                             final u = _users[index];
                             final isAlreadyMember = widget.existingMembers.any((m) => m['user_id'] == u['id']);
 
