@@ -205,7 +205,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                 ? 'dd/mm/yyyy'
                 : DateFormat('dd/MM/yyyy').format(draftToDate!);
 
-            return Padding(
+            return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.of(context).viewInsets.bottom + 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -293,6 +293,24 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                       ),
                     ],
                   ),
+                  if (draftFromDate != null || draftToDate != null)
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        if (draftFromDate != null)
+                          TextButton.icon(
+                            onPressed: () => setSheetState(() => draftFromDate = null),
+                            icon: const Icon(Icons.clear, size: 16),
+                            label: const Text('आरंभ तिथि हटाएँ'),
+                          ),
+                        if (draftToDate != null)
+                          TextButton.icon(
+                            onPressed: () => setSheetState(() => draftToDate = null),
+                            icon: const Icon(Icons.clear, size: 16),
+                            label: const Text('अंतिम तिथि हटाएँ'),
+                          ),
+                      ],
+                    ),
                   const SizedBox(height: 20),
 
                   const Text('कार्यक्रम प्रकार', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
