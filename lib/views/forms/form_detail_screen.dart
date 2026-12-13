@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
+import 'form_validation.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
@@ -287,7 +288,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   Future<void> _submit() async {
     if (_isSubmitting || _uploading.isNotEmpty) return;
     setState(() => _submitError = null);
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final form = _formKey.currentState;
+    if (form == null || !validateAndRevealError(form)) return;
 
     setState(() => _isSubmitting = true);
     final messenger = ScaffoldMessenger.of(context);

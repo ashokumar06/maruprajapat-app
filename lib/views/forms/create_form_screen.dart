@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
+import 'form_validation.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 
@@ -45,7 +46,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
       raw.split(',').map((o) => o.trim()).where((o) => o.isNotEmpty).toList();
 
   Future<void> _submit() async {
-    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;
     final messenger = ScaffoldMessenger.of(context);
     if (_fields.isEmpty) {
       messenger.showSnackBar(const SnackBar(content: Text('कम से कम एक फ़ील्ड जोड़ें')));
@@ -147,38 +148,41 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _titleController,
-              enabled: !_isSubmitting,
-              decoration: const InputDecoration(labelText: 'शीर्षक'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'शीर्षक आवश्यक है' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _descController,
-              enabled: !_isSubmitting,
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(labelText: 'विवरण (वैकल्पिक)'),
-            ),
-            const SizedBox(height: 16),
-            for (var i = 0; i < _fields.length; i++) _buildField(i),
-            OutlinedButton.icon(
-              onPressed: _isSubmitting ? null : () => setState(() => _fields.add(_FieldDraft())),
-              icon: const Icon(Icons.add),
-              label: const Text('फ़ील्ड जोड़ें'),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _isSubmitting ? null : _submit,
-              child: _isSubmitting
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('फॉर्म बनाएं'),
-            ),
-          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _titleController,
+                enabled: !_isSubmitting,
+                decoration: const InputDecoration(labelText: 'शीर्षक'),
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'शीर्षक आवश्यक है' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _descController,
+                enabled: !_isSubmitting,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'विवरण (वैकल्पिक)'),
+              ),
+              const SizedBox(height: 16),
+              for (var i = 0; i < _fields.length; i++) _buildField(i),
+              OutlinedButton.icon(
+                onPressed: _isSubmitting ? null : () => setState(() => _fields.add(_FieldDraft())),
+                icon: const Icon(Icons.add),
+                label: const Text('फ़ील्ड जोड़ें'),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: _isSubmitting ? null : _submit,
+                child: _isSubmitting
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('फॉर्म बनाएं'),
+              ),
+            ],
+          ),
         ),
       ),
     );
