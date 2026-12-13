@@ -110,6 +110,23 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         return;
       }
 
+      var readable = true;
+      await precacheImage(
+        FileImage(file),
+        context,
+        onError: (error, stackTrace) => readable = false,
+      );
+      if (!mounted) return;
+      if (!readable) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('फ़ोटो खुल नहीं सकी। दूसरी फ़ोटो चुनें।'),
+            backgroundColor: ThemeConfig.error,
+          ),
+        );
+        return;
+      }
+
       setState(() => _selectedImage = file);
     } catch (_) {
       if (!mounted) return;
