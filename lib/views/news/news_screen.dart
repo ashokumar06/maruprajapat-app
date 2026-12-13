@@ -952,27 +952,34 @@ class _NewsScreenState extends State<NewsScreen> {
         if (mounted) setState(() => _pendingPostMenuUpdates.remove(post.id));
       }
     } else if (option == 'pin') {
+      setState(() => _pendingPostMenuUpdates.add(post.id));
       try {
-        final dio = ApiClient().dio;
-        final response = await dio.put(
-          '/api/v1/posts/${post.id}',
-          data: {'is_pinned': !post.isPinned},
-        );
-        if (response.statusCode == 200 && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                post.isPinned
-                    ? _t(context, 'पोस्ट को अनपिन कर दिया गया है।', 'Post unpinned.')
-                    : _t(context, 'पोस्ट को पिन कर दिया गया है।', 'Post pinned.'),
-              ),
-              backgroundColor: ThemeConfig.success,
-            ),
+        bool success;
+        try {
+          final response = await ApiClient().dio.put(
+            '/api/v1/posts/${post.id}',
+            data: {'is_pinned': !post.isPinned},
           );
-          _onTabChanged(_showDrafts);
+          success = response.statusCode == 200;
+        } catch (_) {
+          success = false;
         }
-      } catch (e) {
-        print('Error toggling pin status: $e');
+        if (!mounted) return;
+        final message = switch ((success, post.isPinned)) {
+          (true, true) => _t(context, 'पोस्ट को अनपिन कर दिया गया है।', 'Post unpinned.'),
+          (true, false) => _t(context, 'पोस्ट को पिन कर दिया गया है।', 'Post pinned.'),
+          (false, true) => _t(context, 'पोस्ट अनपिन नहीं हो सकी।', 'Could not unpin post.'),
+          (false, false) => _t(context, 'पोस्ट पिन नहीं हो सकी।', 'Could not pin post.'),
+        };
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: success ? ThemeConfig.success : ThemeConfig.error,
+          ),
+        );
+        if (success) await _onTabChanged(_showDrafts);
+      } finally {
+        if (mounted) setState(() => _pendingPostMenuUpdates.remove(post.id));
       }
     } else if (option == 'edit') {
       Navigator.push(
