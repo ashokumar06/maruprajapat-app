@@ -47,9 +47,13 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     super.dispose();
   }
 
+  // Preserve PATCH responses that arrive after the active directory read starts.
+  final Map<int, UserModel> _editsDuringFetch = {};
+
   Future<void> _fetchPeople({bool refresh = false}) async {
     if (_isLoading && !refresh) return;
     final requestId = ++_requestId;
+    _editsDuringFetch.clear();
     final page = refresh ? 1 : _page;
     setState(() {
       _isLoading = true;
@@ -83,7 +87,11 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       setState(() {
         if (refresh) _people.clear();
         final seen = _people.map((user) => user.id).toSet();
-        _people.addAll(people.where((user) => seen.add(user.id)));
+        for (final user in people) {
+          if (seen.add(user.id)) {
+            _people.add(_editsDuringFetch[user.id] ?? user);
+          }
+        }
         _page = page + 1;
         _hasMore = _page <= totalPages;
       });
@@ -95,6 +103,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       });
     } finally {
       if (mounted && requestId == _requestId) {
+        _editsDuringFetch.clear();
         setState(() => _isLoading = false);
       }
     }
@@ -142,6 +151,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   void _replacePerson(UserModel old, dynamic json) {
     if (json is! Map) throw StateError('Bad response');
     final updated = UserModel.fromJson(Map<String, dynamic>.from(json), old.uid);
+    if (_isLoading) _editsDuringFetch[old.id] = updated;
     final i = _people.indexWhere((p) => p.id == old.id);
     if (i >= 0) setState(() => _people[i] = updated);
   }
