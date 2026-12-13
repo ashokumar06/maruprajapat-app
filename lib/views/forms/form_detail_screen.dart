@@ -132,7 +132,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         } else {
           answers[key] = List<String>.from(_values[f.id] as List? ?? const []);
         }
-      } else if (_isSingleChoice(f) || f.type == 'date') {
+      } else if (_isSingleChoice(f)) {
         final v = _values[f.id];
         if (v != null) answers[key] = v;
       } else {
@@ -392,7 +392,13 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         decoration: InputDecoration(
           labelText: _labelText(f),
           border: const OutlineInputBorder(),
-          suffixIcon: const Icon(Icons.calendar_today),
+          suffixIcon: !f.isRequired && controller.text.isNotEmpty
+              ? IconButton(
+                  tooltip: 'तिथि हटाएँ',
+                  icon: const Icon(Icons.clear),
+                  onPressed: _isSubmitting ? null : () => setState(controller.clear),
+                )
+              : const Icon(Icons.calendar_today),
         ),
         validator: (v) => f.isRequired && (v == null || v.isEmpty) ? 'यह आवश्यक है' : null,
         onTap: _isSubmitting
@@ -401,14 +407,13 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
                 final now = DateTime.now();
                 final picked = await showDatePicker(
                   context: context,
-                  initialDate: now,
+                  initialDate: DateTime.tryParse(controller.text) ?? now,
                   firstDate: DateTime(1900),
                   lastDate: DateTime(now.year + 10),
                 );
                 if (picked == null || !mounted) return;
                 final iso = picked.toIso8601String().substring(0, 10);
-                _values[f.id] = iso;
-                controller.text = iso;
+                setState(() => controller.text = iso);
               },
       );
     }
