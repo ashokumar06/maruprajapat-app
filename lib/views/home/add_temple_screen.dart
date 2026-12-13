@@ -24,6 +24,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
   final _contactController = TextEditingController();
   bool _submitting = false;
 
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
   bool get _isEdit => widget.temple != null;
 
   @override
@@ -61,6 +62,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
     final error = temple != null
         ? await provider.updateTemple(
             temple.id,
+            isEnglish: _english,
             name: _nameController.text,
             city: _cityController.text,
             address: _addressController.text,
@@ -69,6 +71,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
             contact: _contactController.text,
           )
         : await provider.createTemple(
+            isEnglish: _english,
             name: _nameController.text,
             city: _cityController.text,
             address: _addressController.text,
@@ -82,29 +85,39 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    messenger.showSnackBar(SnackBar(content: Text(_isEdit ? 'मन्दिर अपडेट किया गया।' : 'मन्दिर जोड़ा गया।')));
+    final message = _english
+        ? (_isEdit ? 'Temple updated.' : 'Temple added.')
+        : (_isEdit ? 'मन्दिर अपडेट किया गया।' : 'मन्दिर जोड़ा गया।');
+    messenger.showSnackBar(SnackBar(content: Text(message)));
     navigator.pop(true);
   }
 
+  String _lengthError(int max) =>
+      _english ? 'Maximum $max characters' : 'अधिकतम $max अक्षर';
+
   String? _required(String? v, int max) {
     final t = v?.trim() ?? '';
-    if (t.isEmpty) return 'यह फ़ील्ड आवश्यक है';
-    if (t.runes.length > max) return 'अधिकतम $max अक्षर';
+    if (t.isEmpty) {
+      return _english ? 'This field is required' : 'यह फ़ील्ड आवश्यक है';
+    }
+    if (t.runes.length > max) return _lengthError(max);
     return null;
   }
 
   String? _optional(String? v, int max) =>
-      (v?.trim().runes.length ?? 0) > max ? 'अधिकतम $max अक्षर' : null;
+      (v?.trim().runes.length ?? 0) > max ? _lengthError(max) : null;
 
   String? _photo(String? v) {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return null;
-    if (t.runes.length > 500) return 'अधिकतम 500 अक्षर';
+    if (t.runes.length > 500) return _lengthError(500);
     final uri = Uri.tryParse(t);
     if (uri == null ||
         (uri.scheme != 'http' && uri.scheme != 'https') ||
         uri.host.isEmpty) {
-      return 'http:// या https:// वाला पूरा फोटो लिंक लिखें';
+      return _english
+          ? 'Enter a full photo URL starting with http:// or https://'
+          : 'http:// या https:// वाला पूरा फोटो लिंक लिखें';
     }
     return null;
   }
@@ -121,10 +134,15 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
       child: TextFormField(
         controller: controller,
         enabled: !_submitting,
-        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
         keyboardType: keyboardType,
         maxLines: maxLines,
-        textInputAction: maxLines == 1 ? TextInputAction.next : TextInputAction.newline,
+        textInputAction: maxLines == 1
+            ? TextInputAction.next
+            : TextInputAction.newline,
         validator: validator,
       ),
     );
@@ -135,7 +153,11 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
     final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !_submitting,
-        title: Text(_isEdit ? 'मन्दिर संपादित करें' : 'मन्दिर जोड़ें'),
+        title: Text(
+          _english
+              ? (_isEdit ? 'Edit temple' : 'Add temple')
+              : (_isEdit ? 'मन्दिर संपादित करें' : 'मन्दिर जोड़ें'),
+        ),
       ),
       body: Form(
         key: _formKey,
@@ -145,19 +167,51 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _field(_nameController, 'मन्दिर का नाम', (v) => _required(v, 200)),
-              _field(_cityController, 'शहर', (v) => _required(v, 100)),
-              _field(_addressController, 'पता (वैकल्पिक)', (v) => _optional(v, 500)),
-              _field(_descriptionController, 'विवरण (वैकल्पिक)', (v) => _optional(v, 1000), maxLines: 4),
-              _field(_photoController, 'फोटो लिंक (वैकल्पिक)', _photo, keyboardType: TextInputType.url),
-              _field(_contactController, 'संपर्क नंबर (वैकल्पिक)', (v) => _optional(v, 20),
-                  keyboardType: TextInputType.phone),
+              _field(
+                _nameController,
+                _english ? 'Temple name' : 'मन्दिर का नाम',
+                (v) => _required(v, 200),
+              ),
+              _field(
+                _cityController,
+                _english ? 'City' : 'शहर',
+                (v) => _required(v, 100),
+              ),
+              _field(
+                _addressController,
+                _english ? 'Address (optional)' : 'पता (वैकल्पिक)',
+                (v) => _optional(v, 500),
+              ),
+              _field(
+                _descriptionController,
+                _english ? 'Description (optional)' : 'विवरण (वैकल्पिक)',
+                (v) => _optional(v, 1000),
+                maxLines: 4,
+              ),
+              _field(
+                _photoController,
+                _english ? 'Photo URL (optional)' : 'फोटो लिंक (वैकल्पिक)',
+                _photo,
+                keyboardType: TextInputType.url,
+              ),
+              _field(
+                _contactController,
+                _english
+                    ? 'Contact number (optional)'
+                    : 'संपर्क नंबर (वैकल्पिक)',
+                (v) => _optional(v, 20),
+                keyboardType: TextInputType.phone,
+              ),
               const SizedBox(height: 8),
               ElevatedButton(
                 onPressed: _submitting ? null : _submit,
                 child: _submitting
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('सहेजें'),
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(_english ? 'Save' : 'सहेजें'),
               ),
             ],
           ),

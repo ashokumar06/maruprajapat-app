@@ -97,6 +97,7 @@ class TempleProvider extends ChangeNotifier {
     String? description,
     String? photoUrl,
     String? contact,
+    bool isEnglish = false,
   }) async {
     String? opt(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
     try {
@@ -108,10 +109,12 @@ class TempleProvider extends ChangeNotifier {
         if (opt(photoUrl) != null) 'photo_url': opt(photoUrl),
         if (opt(contact) != null) 'contact': opt(contact),
       });
-      if (response.statusCode != 201) return 'मन्दिर जोड़ा नहीं जा सका।';
+      if (response.statusCode != 201) {
+        return isEnglish ? 'Could not add temple.' : 'मन्दिर जोड़ा नहीं जा सका।';
+      }
       return null;
     } catch (error) {
-      return apiErrorText(error);
+      return apiErrorText(error, isEnglish: isEnglish);
     }
   }
 
@@ -124,6 +127,7 @@ class TempleProvider extends ChangeNotifier {
     String? description,
     String? photoUrl,
     String? contact,
+    bool isEnglish = false,
   }) async {
     String? opt(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
     try {
@@ -135,10 +139,12 @@ class TempleProvider extends ChangeNotifier {
         'photo_url': opt(photoUrl),
         'contact': opt(contact),
       });
-      if (response.statusCode != 200) return 'मन्दिर अपडेट नहीं हो सका।';
+      if (response.statusCode != 200) {
+        return isEnglish ? 'Could not update temple.' : 'मन्दिर अपडेट नहीं हो सका।';
+      }
       return null;
     } catch (error) {
-      return apiErrorText(error);
+      return apiErrorText(error, isEnglish: isEnglish);
     }
   }
 
