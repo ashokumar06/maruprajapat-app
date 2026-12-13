@@ -217,7 +217,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
       ];
     }
     return [
-      for (final item in pages.items) _buildPendingTile(item, isBhamashah),
+      for (final item in pages.items) _buildPendingTile(provider, item, isBhamashah),
       if (pages.loadingMore)
         const Padding(
           padding: EdgeInsets.all(16),
@@ -233,7 +233,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
     ];
   }
 
-  Widget _buildPendingTile(Object item, bool isBhamashah) {
+  Widget _buildPendingTile(HonoursProvider provider, Object item, bool isBhamashah) {
     final (id, name, subtitle, details) = switch (item) {
       BhamashahModel b => (
           b.id,
@@ -272,13 +272,21 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
         ),
       _ => (0, '', '', <String, String?>{}),
     };
+    final deciding = provider.isDeciding(isBhamashah, id);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: subtitle.isEmpty ? null : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => _showReviewSheet(id, name, details, isBhamashah),
+        trailing: deciding
+            ? const SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.chevron_right),
+        onTap: deciding || provider.pendingLoading
+            ? null
+            : () => _showReviewSheet(id, name, details, isBhamashah),
       ),
     );
   }

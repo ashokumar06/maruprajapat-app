@@ -169,6 +169,11 @@ class HonoursProvider with ChangeNotifier {
       HonourPages('bhamashah', BhamashahModel.fromJson, (BhamashahModel item) => item.id, 'pending');
   final pendingPratibhaPages =
       HonourPages('pratibha', PratibhaModel.fromJson, (PratibhaModel item) => item.id, 'pending');
+  final _decisions = <(bool, int)>{};
+
+  bool isDeciding(bool isBhamashah, int id) =>
+      _decisions.contains((isBhamashah, id));
+
   bool _pendingLoading = false;
   bool _hasPendingError = false;
   int _pendingRequest = 0;
@@ -250,13 +255,29 @@ class HonoursProvider with ChangeNotifier {
     int id,
     String status,
   ) async {
-    final error = isBhamashah
-        ? await updateBhamashah(id, {'status': status})
-        : await updatePratibha(id, {'status': status});
-    if (error == null) {
-      await Future.wait([fetchPending(), fetchAdminDashboard()]);
+    final key = (isBhamashah, id);
+    if (_pendingLoading || _hasPendingError) {
+      return 'आवेदन सूची अपडेट होने के बाद फिर प्रयास करें।';
     }
-    return error;
+    final pending = isBhamashah
+        ? pendingBhamashahPages.items.any((item) => item.id == id)
+        : pendingPratibhaPages.items.any((item) => item.id == id);
+    if (!pending) return 'आवेदन अब इस सूची में नहीं है।';
+    if (!_decisions.add(key)) return 'इस आवेदन पर कार्रवाई जारी है।';
+
+    try {
+      notifyListeners();
+      final error = isBhamashah
+          ? await updateBhamashah(id, {'status': status})
+          : await updatePratibha(id, {'status': status});
+      if (error == null) {
+        await Future.wait([fetchPending(), fetchAdminDashboard()]);
+      }
+      return error;
+    } finally {
+      _decisions.remove(key);
+      notifyListeners();
+    }
   }
 
   Future<void> refreshHonours() => fetchHonours(category: _category);
