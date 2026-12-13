@@ -164,12 +164,15 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     }
   }
 
+  String label(String hi, String en) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+
   Future<void> _submit() async {
     if (_isSubmitting || _isUploading || _photoReplacementPending) return;
 
     // Validation is done per step.
     if (_photoUrl?.trim().isNotEmpty != true) {
-       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फोटो अपलोड करें')));
+       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(label('कृपया फोटो अपलोड करें', 'Please upload a photo.'))));
        return;
     }
     
@@ -249,40 +252,58 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     if (saveError == null) {
       var shareFeedback = '';
       if (widget.isAdminOrMember && !_isEditMode) {
+        final content = widget.isBhamashah
+            ? 'समाज को गर्व है! नए भामाशाह श्री ${_nameCtrl.text} जी ने ₹${_donationAmountCtrl.text} का योगदान दिया है।\nविवरण: ${_detailsCtrl.text}'
+            : 'समाज को गर्व है! नई प्रतिभा ${_nameCtrl.text} ने ${_achievementCtrl.text} में सफलता प्राप्त की है।\nविवरण: ${_detailsCtrl.text}';
         final wantToPost = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('न्यूज़ फीड में पोस्ट करें?'),
-            content: const Text('क्या आप इसे न्यूज़ फीड में भी शेयर करना चाहते हैं?'),
+            scrollable: true,
+            title: Text(label('न्यूज़ फीड में पोस्ट करें?', 'Post to the news feed?')),
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label(
+                  'आपकी अपलोड की गई फोटो के साथ यह संदेश शेयर होगा।',
+                  'This message will be shared with the uploaded photo.',
+                )),
+                const SizedBox(height: 12),
+                Text(content),
+              ],
+            ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('नहीं')),
-              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('हाँ, पोस्ट करें')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(label('नहीं', 'Skip')),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(label('हाँ, पोस्ट करें', 'Post')),
+              ),
             ],
           ),
         );
         if (wantToPost == true && mounted) {
-          final content = widget.isBhamashah 
-              ? 'समाज को गर्व है! नए भामाशाह श्री ${_nameCtrl.text} जी ने ₹${_donationAmountCtrl.text} का योगदान दिया है।\nविवरण: ${_detailsCtrl.text}'
-              : 'समाज को गर्व है! नई प्रतिभा ${_nameCtrl.text} ने ${_achievementCtrl.text} में सफलता प्राप्त की है।\nविवरण: ${_detailsCtrl.text}';
           final shared = await context.read<NewsProvider>().createPost(
             text: content,
             mediaUrl: _photoUrl,
             postType: _photoUrl != null ? 'image' : 'text',
           );
+          if (!mounted) return;
           shareFeedback = shared
-              ? ' पोस्ट शेयर कर दी गई है।'
-              : ' न्यूज़ फीड में पोस्ट शेयर नहीं हो सकी।';
+              ? label(' पोस्ट शेयर कर दी गई है।', ' Shared to the news feed.')
+              : label(' न्यूज़ फीड में पोस्ट शेयर नहीं हो सकी।', ' Could not share to the news feed.');
         }
       }
 
       if (mounted) {
         final saveFeedback = _isEditMode
-            ? 'बदलाव सफलतापूर्वक सहेजे गए हैं।'
+            ? label('बदलाव सफलतापूर्वक सहेजे गए हैं।', 'Changes saved.')
             : widget.isAdminOrMember
                 ? (widget.isBhamashah
-                    ? 'भामाशाह सफलतापूर्वक जोड़ दिया गया है।'
-                    : 'प्रतिभा सफलतापूर्वक जोड़ दी गई है।')
-                : 'आवेदन सफलतापूर्वक जमा कर दिया गया है।';
+                    ? label('भामाशाह सफलतापूर्वक जोड़ दिया गया है।', 'Bhamashah added.')
+                    : label('प्रतिभा सफलतापूर्वक जोड़ दी गई है।', 'Pratibha added.'))
+                : label('आवेदन सफलतापूर्वक जमा कर दिया गया है।', 'Application submitted.');
         final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context, true);
         messenger.showSnackBar(
@@ -337,7 +358,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                     if (!validateAndRevealError(_formKey1.currentState!)) return;
                   } else if (_currentStep == 2) {
                     if (_photoUrl?.trim().isNotEmpty != true) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फोटो अपलोड करें')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(label('कृपया फोटो अपलोड करें', 'Please upload a photo.'))));
                       return;
                     }
                   }
