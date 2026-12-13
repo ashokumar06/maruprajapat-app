@@ -10,6 +10,7 @@ import '../../providers/news_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/user_model.dart';
 import '../../models/post_model.dart';
+import 'poll_validation.dart';
 import '../../services/api_client.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
@@ -649,6 +650,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             .where((t) => t.isNotEmpty)
             .toList();
     }
+
+    if (hasDuplicatePollOptions(context, pollOptions)) return;
 
       if (!isDraft) {
       if (!_isMemberOrAdmin(authUser)) {

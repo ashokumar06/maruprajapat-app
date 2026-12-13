@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../news/post_deletion.dart';
+import '../news/poll_validation.dart';
 import 'community_validation.dart';
 import 'event_list_widget.dart';
 import 'dart:convert';
@@ -1331,6 +1332,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       try {
         final isPublish = option == 'publish';
         if (isPublish) {
+          if (post.postType == 'poll' &&
+              hasDuplicatePollOptions(context, post.pollOptions)) return;
           final confirmed = await confirmDraftPublication(context);
           if (!mounted || !confirmed) return;
         } else {
