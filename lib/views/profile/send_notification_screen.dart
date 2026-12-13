@@ -11,6 +11,7 @@ class SendNotificationScreen extends StatefulWidget {
 }
 
 class _SendNotificationScreenState extends State<SendNotificationScreen> {
+  static const _titleLimit = 200;
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
@@ -61,9 +62,19 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
             TextFormField(
               controller: _titleController,
               enabled: !_isSending,
-              maxLength: 200,
               decoration: const InputDecoration(labelText: 'शीर्षक'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'शीर्षक आवश्यक है' : null,
+              buildCounter: (context, {required currentLength, required isFocused, maxLength}) {
+                final length = _titleController.text.trim().runes.length;
+                return Text('$length/$_titleLimit');
+              },
+              validator: (value) {
+                final title = value?.trim() ?? '';
+                if (title.isEmpty) return 'शीर्षक आवश्यक है';
+                if (title.runes.length > _titleLimit) {
+                  return 'शीर्षक अधिकतम $_titleLimit अक्षरों का हो सकता है';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(
