@@ -23,6 +23,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   bool _isSaving = false;
 
+  String _label(String english, String hindi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? english : hindi;
+
   @override
   void initState() {
     super.initState();
@@ -62,7 +65,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('प्रोफाइल सफलतापूर्वक अपडेट हो गई')),
+          SnackBar(content: Text(_label('Profile updated successfully', 'प्रोफाइल सफलतापूर्वक अपडेट हो गई'))),
         );
         Navigator.pop(context);
       }
@@ -83,7 +86,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSaving,
-        title: const Text('प्रोफाइल एडिट करें', style: TextStyle(color: ThemeConfig.textPrimary)),
+        title: Text(_label('Edit profile', 'प्रोफाइल एडिट करें'), style: const TextStyle(color: ThemeConfig.textPrimary)),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
@@ -94,17 +97,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           key: _formKey,
           child: Column(
             children: [
-              _buildTextField('पूरा नाम', _nameController, Icons.person, true),
+              _buildTextField(_label('Full name', 'पूरा नाम'), _nameController, Icons.person, true),
               const SizedBox(height: 16),
-              _buildTextField('पिता का नाम', _fatherNameController, Icons.person_outline, false),
+              _buildTextField(_label('Father’s name', 'पिता का नाम'), _fatherNameController, Icons.person_outline, false),
               const SizedBox(height: 16),
-              _buildTextField('फोन नंबर', _phoneController, Icons.phone, false, TextInputType.phone),
+              _buildTextField(_label('Phone number', 'फोन नंबर'), _phoneController, Icons.phone, false, TextInputType.phone),
               const SizedBox(height: 16),
-              _buildTextField('गाँव', _villageController, Icons.home, false),
+              _buildTextField(_label('Village', 'गाँव'), _villageController, Icons.home, false),
               const SizedBox(height: 16),
-              _buildTextField('जिला', _districtController, Icons.location_city, false),
+              _buildTextField(_label('District', 'जिला'), _districtController, Icons.location_city, false),
               const SizedBox(height: 16),
-              _buildTextField('गोत्र', _gotraController, Icons.groups, false),
+              _buildTextField(_label('Gotra', 'गोत्र'), _gotraController, Icons.groups, false),
               const SizedBox(height: 32),
               SizedBox(
                 width: double.infinity,
@@ -117,7 +120,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   child: _isSaving
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text('सुरक्षित करें', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                      : Text(_label('Save', 'सुरक्षित करें'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
             ],
@@ -142,7 +145,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
       validator: (value) {
         if (isRequired && (value == null || value.trim().isEmpty)) {
-          return '$label अनिवार्य है';
+          return _label('$label is required', '$label अनिवार्य है');
         }
         return null;
       },
