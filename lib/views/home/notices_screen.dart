@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/theme_config.dart';
 import '../../models/notice_model.dart';
+import 'notice_categories.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
@@ -324,6 +325,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
     NoticeModel notice,
     bool isAdmin,
   ) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final createdAt = notice.createdAt;
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -359,7 +361,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      notice.category.replaceAll('_', ' '),
+                      noticeCategoryLabel(notice.category, isEnglish),
                       style: const TextStyle(
                         color: ThemeConfig.primary,
                         fontSize: 10,
@@ -379,13 +381,13 @@ class _NoticesScreenState extends State<NoticesScreen> {
                     ),
                   if (isAdmin)
                     IconButton(
-                      tooltip: 'संपादित करें / Edit',
+                      tooltip: isEnglish ? 'Edit' : 'संपादित करें',
                       icon: const Icon(Icons.edit_outlined, size: 20),
                       onPressed: _busy ? null : () => _editNotice(notice),
                     ),
                   if (isAdmin)
                     IconButton(
-                      tooltip: 'हटाएं / Delete',
+                      tooltip: isEnglish ? 'Delete' : 'हटाएं',
                       icon: const Icon(Icons.delete_outline, size: 20),
                       onPressed: _busy ? null : () => _deleteNotice(notice),
                     ),

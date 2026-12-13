@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/notice_model.dart';
+import 'notice_categories.dart';
 import '../../services/api_client.dart';
 import 'notices_screen.dart';
 
@@ -64,14 +65,14 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
     }
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('लिंक नहीं खुल सका / Could not open link'),
+        SnackBar(
+          content: Text(Localizations.localeOf(context).languageCode == 'en' ? 'Could not open link' : 'लिंक नहीं खुल सका'),
         ),
       );
     }
   }
 
-  void _share(NoticeModel notice) {
+  void _share(NoticeModel notice, bool isEnglish) {
     final body = notice.content.trim();
     final shortBody =
         body.length > 300 ? '${body.substring(0, 300)}...' : body;
@@ -79,7 +80,7 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
       notice.title,
       if (shortBody.isNotEmpty) shortBody,
       '',
-      'ऐप डाउनलोड करें: $playStoreUrl',
+      isEnglish ? 'Download the app: $playStoreUrl' : 'ऐप डाउनलोड करें: $playStoreUrl',
     ].join('\n');
     shareText(context, textToShare);
   }
@@ -96,7 +97,7 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
             IconButton(
               icon: const Icon(Icons.share_outlined),
               tooltip: isEnglish ? 'Share' : 'शेयर करें',
-              onPressed: () => _share(notice),
+              onPressed: () => _share(notice, isEnglish),
             ),
         ],
       ),
@@ -117,7 +118,7 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        notice.category.replaceAll('_', ' '),
+                        noticeCategoryLabel(notice.category, isEnglish),
                         style: const TextStyle(
                           color: ThemeConfig.primary,
                           fontSize: 11,

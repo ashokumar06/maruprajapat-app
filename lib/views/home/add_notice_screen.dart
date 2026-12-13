@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/notice_model.dart';
+import 'notice_categories.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../forms/form_validation.dart';
@@ -24,29 +25,19 @@ class AddNoticeScreen extends StatefulWidget {
 class _AddNoticeScreenState extends State<AddNoticeScreen> {
   static const _maxTitleLength = 500;
 
-  /// Backend NoticeCategory values with Hindi labels.
-  static const _categories = <String, String>{
-    'general': 'सामान्य',
-    'exam': 'परीक्षा',
-    'scholarship': 'छात्रवृत्ति',
-    'admission': 'प्रवेश',
-    'job': 'नौकरी',
-    'meeting': 'बैठक',
-    'achievement': 'उपलब्धि',
-    'condolence': 'शोक संदेश',
-    'blood_request': 'रक्त अनुरोध',
-    'emergency': 'आपातकाल',
-    'lost_found': 'खोया-पाया',
-  };
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
 
   final _formKey = GlobalKey<FormState>();
-  late final _titleController =
-      TextEditingController(text: widget.initial?.title ?? '');
-  late final _contentController =
-      TextEditingController(text: widget.initial?.content ?? '');
-  late String _category = _categories.containsKey(
-    widget.initial?.category ?? widget.initialCategory,
-  )
+  late final _titleController = TextEditingController(
+    text: widget.initial?.title ?? '',
+  );
+  late final _contentController = TextEditingController(
+    text: widget.initial?.content ?? '',
+  );
+  late String _category =
+      noticeCategories.containsKey(
+        widget.initial?.category ?? widget.initialCategory,
+      )
       ? (widget.initial?.category ?? widget.initialCategory)!
       : 'general';
   late bool _isPinned = widget.initial?.isPinned ?? false;
@@ -65,6 +56,7 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
     if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
     setState(() => _submitting = true);
     final navigator = Navigator.of(context);
+    final english = _english;
     final messenger = ScaffoldMessenger.of(context);
     String? error;
     try {
@@ -84,11 +76,18 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
             )
           : await client.post<dynamic>(noticesApiPath(client), data: data);
       if (response.statusCode != (_isEdit ? 200 : 201)) {
-        error = apiServerErrorText(response.data) ??
-            (_isEdit ? 'सूचना अपडेट नहीं हो सकी।' : 'सूचना जोड़ी नहीं जा सकी।');
+        error =
+            apiServerErrorText(response.data) ??
+            (english
+                ? (_isEdit
+                      ? 'Could not update notice.'
+                      : 'Could not add notice.')
+                : _isEdit
+                ? 'सूचना अपडेट नहीं हो सकी।'
+                : 'सूचना जोड़ी नहीं जा सकी।');
       }
     } catch (e) {
-      error = apiErrorText(e);
+      error = apiErrorText(e, isEnglish: english);
     }
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -96,20 +95,33 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    messenger.showSnackBar(SnackBar(
-      content: Text(_isEdit ? 'सूचना अपडेट की गई।' : 'सूचना जोड़ी गई।'),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          english
+              ? (_isEdit ? 'Notice updated.' : 'Notice added.')
+              : _isEdit
+              ? 'सूचना अपडेट की गई।'
+              : 'सूचना जोड़ी गई।',
+        ),
+      ),
+    );
     navigator.pop(true);
   }
 
-  String? _required(String? v) =>
-      (v?.trim().isEmpty ?? true) ? 'यह फ़ील्ड आवश्यक है' : null;
+  String? _required(String? v) => (v?.trim().isEmpty ?? true)
+      ? _english
+            ? 'This field is required'
+            : 'यह फ़ील्ड आवश्यक है'
+      : null;
 
   String? _validateTitle(String? value) {
     final title = value?.trim() ?? '';
     if (title.isEmpty) return _required(title);
     if (title.runes.length > _maxTitleLength) {
-      return 'शीर्षक में अधिकतम $_maxTitleLength अक्षर हो सकते हैं।';
+      return _english
+          ? 'Title cannot exceed $_maxTitleLength characters.'
+          : 'शीर्षक में अधिकतम $_maxTitleLength अक्षर हो सकते हैं।';
     }
     return null;
   }
@@ -119,7 +131,13 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
     final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !_submitting,
-        title: Text(_isEdit ? 'सूचना संपादित करें' : 'सूचना जोड़ें'),
+        title: Text(
+          _english
+              ? (_isEdit ? 'Edit notice' : 'Add notice')
+              : _isEdit
+              ? 'सूचना संपादित करें'
+              : 'सूचना जोड़ें',
+        ),
       ),
       body: Form(
         key: _formKey,
@@ -132,9 +150,9 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
               TextFormField(
                 controller: _titleController,
                 enabled: !_submitting,
-                decoration: const InputDecoration(
-                  labelText: 'शीर्षक',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: _english ? 'Title' : 'शीर्षक',
+                  border: const OutlineInputBorder(),
                 ),
                 textInputAction: TextInputAction.next,
                 validator: _validateTitle,
@@ -143,9 +161,9 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
               TextFormField(
                 controller: _contentController,
                 enabled: !_submitting,
-                decoration: const InputDecoration(
-                  labelText: 'विवरण',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: _english ? 'Description' : 'विवरण',
+                  border: const OutlineInputBorder(),
                 ),
                 maxLines: 6,
                 validator: _required,
@@ -153,13 +171,16 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _category,
-                decoration: const InputDecoration(
-                  labelText: 'श्रेणी',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: _english ? 'Category' : 'श्रेणी',
+                  border: const OutlineInputBorder(),
                 ),
                 items: [
-                  for (final entry in _categories.entries)
-                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                  for (final key in noticeCategories.keys)
+                    DropdownMenuItem(
+                      value: key,
+                      child: Text(noticeCategoryLabel(key, _english)),
+                    ),
                 ],
                 onChanged: _submitting
                     ? null
@@ -167,10 +188,15 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('महत्वपूर्ण (ऊपर पिन करें)'),
+                title: Text(
+                  _english
+                      ? 'Important (pin to top)'
+                      : 'महत्वपूर्ण (ऊपर पिन करें)',
+                ),
                 value: _isPinned,
-                onChanged:
-                    _submitting ? null : (v) => setState(() => _isPinned = v),
+                onChanged: _submitting
+                    ? null
+                    : (v) => setState(() => _isPinned = v),
               ),
               const SizedBox(height: 8),
               ElevatedButton(
@@ -181,7 +207,7 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('सहेजें'),
+                    : Text(_english ? 'Save' : 'सहेजें'),
               ),
             ],
           ),
