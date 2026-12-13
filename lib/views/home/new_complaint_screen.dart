@@ -145,11 +145,15 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
       }
       if (!mounted) return;
       final provider = context.read<ComplaintProvider>();
+      // ComplaintCreate stores only the description for free-form details.
+      final description = _descCtrl.text.trim();
+      final location = _locationCtrl.text.trim();
       final result = await provider.submitComplaint(
         title: _titleCtrl.text.trim(),
-        description: _descCtrl.text.trim(),
+        description: location.isEmpty
+            ? description
+            : "$description\n\n${_t('स्थान', 'Location')}: $location",
         category: _category,
-        location: _locationCtrl.text.trim().isEmpty ? null : _locationCtrl.text.trim(),
         imageUrls: imageUrls.isEmpty ? null : imageUrls,
       );
       if (!mounted) return;
