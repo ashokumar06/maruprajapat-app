@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -725,7 +726,13 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
   bool _hasMore = false;
   bool _searchFailed = false;
   String _query = '';
-  int _searchRequest = 0;
+  CancelToken? _activeSearch;
+
+  @override
+  void dispose() {
+    _activeSearch?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -733,10 +740,17 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
     _search("");
   }
 
-  Future<void> _search(String input, {int page = 1}) async {
+  Future<void> _search(
+    String input, {
+    int page = 1,
+    bool debounce = false,
+  }) async {
     if (page > 1 && (_isLoading || !_hasMore || page != _page + 1)) return;
     final query = input.trim();
-    final request = ++_searchRequest;
+    if (debounce && query == _query) return;
+    _activeSearch?.cancel();
+    final token = CancelToken();
+    _activeSearch = token;
     setState(() {
       if (page == 1) {
         _users = [];
@@ -747,15 +761,20 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
       _isLoading = true;
       _searchFailed = false;
     });
+    if (debounce && query.isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      if (!mounted || token.isCancelled) return;
+    }
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/users/',
+        cancelToken: token,
         queryParameters: {
           'page': page,
           if (query.isNotEmpty) 'search': query,
         },
       );
-      if (!mounted || request != _searchRequest) return;
+      if (!mounted || token.isCancelled) return;
       final users = response.data['items'] as List<dynamic>;
       final totalPages = response.data['total_pages'] as int;
       setState(() {
@@ -765,7 +784,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
         _isLoading = false;
       });
     } catch (_) {
-      if (!mounted || request != _searchRequest) return;
+      if (!mounted || token.isCancelled) return;
       setState(() {
         _searchFailed = true;
         _isLoading = false;
@@ -838,7 +857,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
               ),
               enabled: !_isAdding,
-              onChanged: _search,
+              onChanged: (input) => _search(input, debounce: true),
             ),
             const SizedBox(height: 12),
             Expanded(
