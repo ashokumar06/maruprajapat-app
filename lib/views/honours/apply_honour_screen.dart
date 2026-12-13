@@ -235,7 +235,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         'address': _addressCtrl.text,
         'district': _districtCtrl.text,
         'mobile_number': _mobileCtrl.text,
-        'email': _emailCtrl.text,
+        'email': _emailCtrl.text.trim(),
         'photo_url': _photoUrl,
         'donation_amount': double.tryParse(_donationAmountCtrl.text),
         'details': _detailsCtrl.text,
@@ -248,7 +248,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'address': _addressCtrl.text,
           'district': _districtCtrl.text,
           'mobile_number': _mobileCtrl.text,
-          'email': _emailCtrl.text,
+          'email': _emailCtrl.text.trim(),
           'photo_url': _photoUrl,
           'donation_amount': double.tryParse(_donationAmountCtrl.text),
           'details': _detailsCtrl.text,
@@ -263,7 +263,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'address': _addressCtrl.text,
           'district': _districtCtrl.text,
           'mobile_number': _mobileCtrl.text,
-          'email': _emailCtrl.text,
+          'email': _emailCtrl.text.trim(),
           'photo_url': _photoUrl,
           'category': _selectedCategory,
           'achievement': _achievementCtrl.text,
@@ -281,7 +281,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'address': _addressCtrl.text,
           'district': _districtCtrl.text,
           'mobile_number': _mobileCtrl.text,
-          'email': _emailCtrl.text,
+          'email': _emailCtrl.text.trim(),
           'photo_url': _photoUrl,
           'category': _selectedCategory,
           'achievement': _achievementCtrl.text,
@@ -636,7 +636,15 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _emailCtrl,
-          validator: (v) => _validateText(v, 100),
+          validator: (value) {
+            final email = value?.trim() ?? '';
+            final error = _validateText(email, 100);
+            if (error != null || email.isEmpty) return error;
+            if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+              return label('मान्य ईमेल दर्ज करें', 'Enter a valid email address');
+            }
+            return null;
+          },
           decoration: InputDecoration(labelText: label('ईमेल (वैकल्पिक)', 'Email (optional)'), border: const OutlineInputBorder()),
           keyboardType: TextInputType.emailAddress,
         ),
