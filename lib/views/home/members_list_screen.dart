@@ -339,9 +339,13 @@ class _MembersListScreenState extends State<_MembersList> {
 Future<void> _showContactSheet(BuildContext context, String phone) {
   final isEnglish = Localizations.localeOf(context).languageCode == 'en';
   final messenger = ScaffoldMessenger.of(context);
-  var digits = phone.replaceAll(RegExp(r'\D'), '');
-  if (digits.length > 10 && digits.startsWith('91')) digits = digits.substring(2);
-  digits = digits.replaceFirst(RegExp(r'^0+'), '');
+  final number = phone.replaceAll(RegExp(r'[\s().-]'), '');
+  String? whatsapp;
+  if (RegExp(r'^(?:0|91)?[1-9]\d{9}$').hasMatch(number)) {
+    whatsapp = '91${number.substring(number.length - 10)}';
+  } else {
+    whatsapp = RegExp(r'^(?:\+|00)([1-9]\d{7,14})$').firstMatch(number)?.group(1);
+  }
 
   Future<void> open(Uri uri) async {
     var ok = false;
@@ -356,11 +360,25 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
   }
 
   Future<void> copy() async {
-    var message = isEnglish ? 'Number copied.' : 'नंबर कॉपी किया गया।';
+    final message = isEnglish ? 'Number copied.' : 'नंबर कॉपी किया गया।';
     try {
       await Clipboard.setData(ClipboardData(text: phone));
     } on PlatformException {
-      message = isEnglish ? 'Could not copy number.' : 'नंबर कॉपी नहीं हो सका।';
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(isEnglish ? 'Could not copy number.' : 'नंबर कॉपी नहीं हो सका।'),
+          content: SelectableText(phone),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(isEnglish ? 'Close' : 'बंद करें'),
+            ),
+          ],
+        ),
+      );
+      return;
     }
     if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
@@ -381,13 +399,13 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
               open(Uri(scheme: 'tel', path: phone));
             },
           ),
-          if (digits.length == 10)
+          if (whatsapp != null)
             ListTile(
               leading: const Icon(Icons.chat, color: ThemeConfig.success),
               title: const Text('WhatsApp'),
               onTap: () {
                 Navigator.pop(sheetContext);
-                open(Uri.parse('https://wa.me/91$digits'));
+                open(Uri.parse('https://wa.me/$whatsapp'));
               },
             ),
           ListTile(
