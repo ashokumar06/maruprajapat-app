@@ -1252,15 +1252,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
-          child: CommentsSheetContent(
-            post: post,
-            onCommentAdded: () {
-              this.context.read<HomeProvider>().incrementCommentCountLocally(post.id);
-            },
-            onCommentDeleted: (count) {
-              this.context.read<HomeProvider>().decrementCommentCountLocally(post.id, count);
-            },
-          ),
+          child: CommentsSheetContent(post: post),
         );
       },
     );

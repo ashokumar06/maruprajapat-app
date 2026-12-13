@@ -1011,11 +1011,7 @@ class _NewsScreenState extends State<NewsScreen> {
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
-          child: CommentsSheetContent(
-            post: post,
-            onCommentAdded: () { context.read<NewsProvider>().incrementCommentCountLocally(post.id); },
-            onCommentDeleted: (count) { context.read<NewsProvider>().decrementCommentCountLocally(post.id, count); },
-          ),
+          child: CommentsSheetContent(post: post),
         );
       },
     );
@@ -1025,13 +1021,11 @@ class _NewsScreenState extends State<NewsScreen> {
 // Comments sheet dialog view
 class CommentsSheetContent extends StatefulWidget {
   final PostModel post;
-  final VoidCallback onCommentAdded;
-  final ValueChanged<int>? onCommentDeleted;
+  final VoidCallback? onCommentsChanged;
   const CommentsSheetContent({
     super.key,
     required this.post,
-    required this.onCommentAdded,
-    this.onCommentDeleted,
+    this.onCommentsChanged,
   });
 
   @override
@@ -1132,24 +1126,29 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       return;
     }
 
+    final news = context.read<NewsProvider>();
+    final home = context.read<HomeProvider>();
+    final postId = widget.post.id;
+    final onChanged = widget.onCommentsChanged;
     setState(() => _commentPending = true);
     try {
       final dio = ApiClient().dio;
       final response = await dio.post(
-        '/api/v1/posts/${widget.post.id}/comments',
+        '/api/v1/posts/$postId/comments',
         data: {
           'content': text,
           if (_replyTo?['id'] is int) 'parent_comment_id': _replyTo['id'],
         },
       );
 
-      if (!mounted) return;
-
       if (response.statusCode == 201) {
+        news.incrementCommentCountLocally(postId);
+        home.incrementCommentCountLocally(postId);
+        onChanged?.call();
+        if (!mounted) return;
         _commentController.clear();
         setState(() => _replyTo = null);
         _fetchComments();
-        widget.onCommentAdded(); // Handled locally now
       }
     } catch (e) {
       if (!mounted) return;
@@ -1195,20 +1194,26 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
 
     final messenger = ScaffoldMessenger.of(context);
     final failText = _t(context, 'टिप्पणी हटाने में त्रुटि', 'Could not delete comment');
+    final news = context.read<NewsProvider>();
+    final home = context.read<HomeProvider>();
+    final postId = widget.post.id;
+    final onChanged = widget.onCommentsChanged;
     setState(() => _deletingCommentId = commentId);
     try {
       await ApiClient().dio.delete(
-        '/api/v1/posts/${widget.post.id}/comments/$commentId',
+        '/api/v1/posts/$postId/comments/$commentId',
       );
-      if (!mounted) return;
       final removed = commentWithReplyIds(_comments, commentId);
+      news.decrementCommentCountLocally(postId, removed.length);
+      home.decrementCommentCountLocally(postId, removed.length);
+      onChanged?.call();
+      if (!mounted) return;
       setState(() {
         _comments.removeWhere((c) => removed.contains(c['id']));
         if (removed.contains(_replyTo?['id'])) _replyTo = null;
       });
       // Supersede any refresh that could still return the deleted thread.
       if (_isLoading) _fetchComments();
-      widget.onCommentDeleted?.call(removed.length);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(

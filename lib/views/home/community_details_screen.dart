@@ -1348,8 +1348,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           ),
           child: CommentsSheetContent(
             post: post,
-            onCommentAdded: () => _fetchPosts(),
-            onCommentDeleted: (_) => _fetchPosts(),
+            onCommentsChanged: () {
+              if (mounted) _fetchPosts();
+            },
           ),
         );
       },
