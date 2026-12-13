@@ -312,9 +312,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     if (_hasYoutube) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'यूट्यूब वीडियो लिंक होने पर फोटो अपलोड नहीं की जा सकती।',
+            _t(context, 'यूट्यूब वीडियो लिंक होने पर फोटो अपलोड नहीं की जा सकती।', 'Remove the YouTube link before adding a photo.'),
           ),
           backgroundColor: Colors.orange,
         ),
@@ -343,8 +343,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('फोटो चुनने में त्रुटि'),
+          SnackBar(
+            content: Text(_t(context, 'फोटो चुनने में त्रुटि', 'Could not select photo.')),
             backgroundColor: ThemeConfig.error,
           ),
         );
@@ -733,8 +733,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         if (uploadedUrl == null) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('फोटो अपलोड नहीं हो सका। कृपया फिर से कोशिश करें।'),
+              SnackBar(
+                content: Text(_t(context, 'फोटो अपलोड नहीं हो सका। कृपया फिर से कोशिश करें।', 'Photo upload failed. Please try again.')),
                 backgroundColor: ThemeConfig.error,
               ),
             );
@@ -795,8 +795,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             SnackBar(
               content: Text(
                 isDraft
-                    ? 'ड्राफ्ट सहेज लिया गया है।'
-                    : 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।',
+                    ? _t(context, 'ड्राफ्ट सहेज लिया गया है।', 'Draft saved.')
+                    : _t(context, 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।', 'Post published.'),
               ),
               backgroundColor: ThemeConfig.success,
             ),
@@ -805,8 +805,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         } else {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('पोस्ट सहेजने/प्रकाशित करने में विफल।'),
+              SnackBar(
+                content: Text(_t(context, 'पोस्ट सहेजने/प्रकाशित करने में विफल।', 'Could not save or publish post.')),
                 backgroundColor: ThemeConfig.error,
               ),
             );
@@ -816,8 +816,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('कोई त्रुटि आई।'),
+          SnackBar(
+            content: Text(_t(context, 'कोई त्रुटि आई।', 'Something went wrong.')),
             backgroundColor: ThemeConfig.error,
           ),
         );
@@ -832,13 +832,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   // --- Step Screen Layouts ---
 
   // STEP 0: Main Compose Screen
+  String _authorName(UserModel? user) {
+    final name = user?.fullName.trim() ?? '';
+    return name.isEmpty ? _t(context, 'आप', 'You') : name;
+  }
+
+  String _authorRole(UserModel? user) => user?.role == 'admin'
+      ? _t(context, 'एडमिन', 'Admin')
+      : _t(context, 'सदस्य', 'Member');
+
   Widget _buildMainFormScreen(UserModel? user, bool isAdmin) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'पोस्ट बनाएं',
-          style: TextStyle(
+        title: Text(
+          _t(context, 'पोस्ट बनाएं', 'Create Post'),
+          style: const TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 18,
@@ -865,9 +874,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
-              child: const Text(
-                'अगला (Preview)',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              child: Text(
+                _t(context, 'अगला (Preview)', 'Preview'),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
               ),
             ),
           ),
@@ -908,7 +917,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             Row(
                               children: [
                                 Text(
-                                  user?.fullName ?? 'गजेंद्र कुमार प्रजापत',
+                                  _authorName(user),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
@@ -925,7 +934,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
-                                    user?.role == 'admin' ? 'एडमिन' : 'सदस्य',
+                                    _authorRole(user),
                                     style: TextStyle(
                                       fontSize: 10,
                                       color: Colors.orange.shade800,
@@ -985,9 +994,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               const Divider(height: 1, color: ThemeConfig.divider),
               const SizedBox(height: 14),
 
-              const Text(
-                'आप क्या साझा करना चाहते हैं?',
-                style: TextStyle(
+              Text(
+                _t(context, 'आप क्या साझा करना चाहते हैं?', 'What would you like to share?'),
+                style: const TextStyle(
                   fontSize: 13,
                   color: Colors.grey,
                   fontWeight: FontWeight.bold,
@@ -1000,16 +1009,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    _buildTypeTab('text', Icons.article_outlined, 'समाचार'),
+                    _buildTypeTab('text', Icons.article_outlined, _t(context, 'समाचार', 'News')),
                     _buildTypeTab(
                       'achievement',
                       Icons.campaign_outlined,
-                      'घोषणा',
+                      _t(context, 'घोषणा', 'Announcement'),
                     ),
                     _buildTypeTab(
                       'event',
                       Icons.calendar_month_outlined,
-                      'कार्यक्रम',
+                      _t(context, 'कार्यक्रम', 'Event'),
                     ),
                   ],
                 ),
@@ -1031,8 +1040,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   controller: _titleController,
                   maxLength: 100,
                   onChanged: (val) => _saveLocalDraft(),
-                  decoration: const InputDecoration(
-                    hintText: 'शीर्षक (वैकल्पिक)',
+                  decoration: InputDecoration(
+                    hintText: _t(context, 'शीर्षक (वैकल्पिक)', 'Title (optional)'),
                     hintStyle: TextStyle(color: ThemeConfig.textHint),
                     border: InputBorder.none,
                   ),
@@ -1060,8 +1069,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       maxLines: 10,
                       maxLength: 2000,
                       onChanged: (val) => _saveLocalDraft(),
-                      decoration: const InputDecoration(
-                        hintText: 'विवरण लिखें... (bold, list, link support)',
+                      decoration: InputDecoration(
+                        hintText: _t(context, 'विवरण लिखें... (bold, list, link support)', 'Write a description... (bold, lists, links)'),
                         border: InputBorder.none,
                         hintStyle: TextStyle(color: ThemeConfig.textHint),
                       ),
@@ -1113,9 +1122,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               const SizedBox(height: 16),
 
               // Media Picker Section Title
-              const Text(
-                'मीडिया (एक चुनें)',
-                style: TextStyle(
+              Text(
+                _t(context, 'मीडिया (एक चुनें)', 'Media (choose one)'),
+                style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                   color: ThemeConfig.textSecondary,
@@ -1127,7 +1136,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               Row(
                 children: [
                   _buildMediaBox(
-                    'फोटो',
+                    _t(context, 'फोटो', 'Photo'),
                     Icons.photo_outlined,
                     Colors.orange,
                     _pickImage,
@@ -1146,9 +1155,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               const SizedBox(height: 16),
 
               // Other Options Pills
-              const Text(
-                'अन्य विकल्प',
-                style: TextStyle(
+              Text(
+                _t(context, 'अन्य विकल्प', 'More options'),
+                style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                   color: ThemeConfig.textSecondary,
@@ -1159,14 +1168,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               Row(
                 children: [
                   _buildOtherOptionButton(
-                    'स्थान जोड़ें',
+                    _t(context, 'स्थान जोड़ें', 'Add location'),
                     Icons.location_on_outlined,
                     Colors.blue,
                     _showLocationDialog,
                   ),
                   const SizedBox(width: 8),
                   _buildOtherOptionButton(
-                    'पोल जोड़ें',
+                    _t(context, 'पोल जोड़ें', 'Add poll'),
                     Icons.poll_outlined,
                     Colors.orange,
                     () {
@@ -1179,7 +1188,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   ),
                   const SizedBox(width: 8),
                   _buildOtherOptionButton(
-                    'भावना',
+                    _t(context, 'भावना', 'Feeling'),
                     Icons.sentiment_satisfied_alt,
                     Colors.green,
                     _showFeelingsDialog,
@@ -1190,9 +1199,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               // Render Poll Preview if selected type is poll
               if (_selectedPostType == 'poll') ...[
                 const SizedBox(height: 16),
-                const Text(
-                  'पोल पूर्वावलोकन (Poll Preview)',
-                  style: TextStyle(
+                Text(
+                  _t(context, 'पोल पूर्वावलोकन (Poll Preview)', 'Poll preview'),
+                  style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                     color: ThemeConfig.textSecondary,
@@ -1212,7 +1221,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       Text(
                         _pollQuestionController.text.isNotEmpty
                             ? _pollQuestionController.text
-                            : 'आपकी क्या राय है?',
+                            : _t(context, 'आपकी क्या राय है?', 'What do you think?'),
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
@@ -1236,7 +1245,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    ctrl.text.isNotEmpty ? ctrl.text : 'विकल्प',
+                                    ctrl.text.isNotEmpty ? ctrl.text : _t(context, 'विकल्प', 'Option'),
                                     style: const TextStyle(fontSize: 13, color: ThemeConfig.textPrimary),
                                   ),
                                 ),
@@ -1253,7 +1262,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             setState(() => _currentStep = 3);
                           },
                           icon: const Icon(Icons.edit, size: 14),
-                          label: const Text('बदलाव करें (Edit Poll)', style: TextStyle(fontSize: 12)),
+                          label: Text(_t(context, 'बदलाव करें (Edit Poll)', 'Edit poll'), style: const TextStyle(fontSize: 12)),
                         ),
                       ),
                     ],
@@ -1272,16 +1281,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     border: Border.all(color: Colors.grey.shade200),
                   ),
                   child: SwitchListTile(
-                    title: const Text(
-                      'पोस्ट पिन करें (Pin Post)',
-                      style: TextStyle(
+                    title: Text(
+                      _t(context, 'पोस्ट पिन करें (Pin Post)', 'Pin post'),
+                      style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                       ),
                     ),
-                    subtitle: const Text(
-                      'यह पोस्ट हमेशा सबसे ऊपर रहेगी',
-                      style: TextStyle(fontSize: 12),
+                    subtitle: Text(
+                      _t(context, 'यह पोस्ट हमेशा सबसे ऊपर रहेगी', 'Keep this post at the top'),
+                      style: const TextStyle(fontSize: 12),
                     ),
                     value: _isPinned,
                     onChanged: (val) {
@@ -1312,7 +1321,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text('ड्राफ्ट सहेजें (Save Draft)'),
+                      child: Text(_t(context, 'ड्राफ्ट सहेजें (Save Draft)', 'Save draft')),
                     ),
                   ),
                 ],
@@ -1800,7 +1809,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             Row(
                               children: [
                                 Text(
-                                  user?.fullName ?? 'गजेंद्र कुमार प्रजापत',
+                                  _authorName(user),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -1816,7 +1825,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
-                                    'सदस्य',
+                                    _authorRole(user),
                                     style: TextStyle(
                                       fontSize: 10,
                                       color: Colors.orange.shade800,
@@ -1896,9 +1905,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     // Poll choices layout
                     if (_selectedPostType == 'poll') ...[
                       const Divider(height: 24, color: ThemeConfig.divider),
-                      const Text(
-                        'आपकी क्या राय है?',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      Text(
+                        _t(context, 'आपकी क्या राय है?', 'What do you think?'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                       if (pollQuestion.isNotEmpty) ...[
@@ -1965,7 +1974,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 ),
                                 if (_selectedFeeling != null)
                                   Text(
-                                    '• महसूस कर रहे हैं ${_selectedFeeling!}',
+                                    _t(context, '• महसूस कर रहे हैं ${_selectedFeeling!}', '• Feeling ${_selectedFeeling!}'),
                                     style: const TextStyle(
                                       color: Colors.grey,
                                       fontSize: 12,
@@ -1988,17 +1997,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         TextButton.icon(
                           onPressed: null,
                           icon: const Icon(Icons.thumb_up_outlined),
-                          label: const Text('लाइक'),
+                          label: Text(_t(context, 'लाइक', 'Like')),
                         ),
                         TextButton.icon(
                           onPressed: null,
                           icon: const Icon(Icons.chat_bubble_outline),
-                          label: const Text('टिप्पणी'),
+                          label: Text(_t(context, 'टिप्पणी', 'Comment')),
                         ),
                         TextButton.icon(
                           onPressed: null,
                           icon: const Icon(Icons.share_outlined),
-                          label: const Text('शेयर'),
+                          label: Text(_t(context, 'शेयर', 'Share')),
                         ),
                       ],
                     ),
@@ -2018,9 +2027,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'प्रकाशित करें (Publish)',
-                style: TextStyle(
+              child: Text(
+                _t(context, 'प्रकाशित करें (Publish)', 'Publish'),
+                style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                 ),
