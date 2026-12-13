@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
 import '../../providers/explore_provider.dart';
+import '../forms/form_validation.dart';
 
 class CreateBusinessScreen extends StatefulWidget {
   const CreateBusinessScreen({super.key, this.existing});
@@ -98,7 +99,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;
     FocusScope.of(context).unfocus();
     setState(() => _isSubmitting = true);
     final messenger = ScaffoldMessenger.of(context);

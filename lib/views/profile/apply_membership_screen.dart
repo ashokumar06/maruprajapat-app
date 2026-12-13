@@ -4,6 +4,7 @@ import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/membership_provider.dart';
 import '../../services/api_error.dart';
+import '../forms/form_validation.dart';
 
 class ApplyMembershipScreen extends StatefulWidget {
   const ApplyMembershipScreen({super.key});
@@ -62,7 +63,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
   }
 
   Future<void> _submitApplication() async {
-    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;
 
     FocusScope.of(context).unfocus();
 

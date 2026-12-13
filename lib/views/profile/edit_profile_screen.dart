@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_error.dart';
+import '../forms/form_validation.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -46,7 +47,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
-    if (_isSaving || !_formKey.currentState!.validate()) return;
+    if (_isSaving || !validateAndRevealError(_formKey.currentState!)) return;
     setState(() => _isSaving = true);
 
     try {
