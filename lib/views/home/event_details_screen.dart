@@ -29,6 +29,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   EventModel get event => widget.event;
 
   Future<void> _openMap(String location) async {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final messenger = ScaffoldMessenger.of(context);
     final uri = Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': location});
     try {
@@ -36,7 +37,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     } on PlatformException {
       // No app available to handle this link.
     }
-    messenger.showSnackBar(const SnackBar(content: Text('लिंक नहीं खुल सका।')));
+    messenger.showSnackBar(SnackBar(content: Text(english ? 'Could not open link.' : 'लिंक नहीं खुल सका।')));
   }
 
   IconData _getEventTypeIcon(String type) {
@@ -57,6 +58,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   }
 
   void _showShareSheet() {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final dateTimeFormat = DateFormat('dd MMMM yyyy, hh:mm a');
     final start = event.startDate;
     final end = event.endDate;
@@ -67,33 +69,34 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
             ? DateFormat('hh:mm a').format(end)
             : dateTimeFormat.format(end);
     final schedule =
-        endLabel == null ? startLabel : '$startLabel से $endLabel तक';
+        endLabel == null ? startLabel : english ? '$startLabel to $endLabel' : '$startLabel से $endLabel तक';
     final location = event.location?.trim();
     final textToShare = [
       event.title,
-      'दिनांक और समय: $schedule',
-      if (location != null && location.isNotEmpty) 'स्थान: $location',
+      english ? 'Date and time: $schedule' : 'दिनांक और समय: $schedule',
+      if (location != null && location.isNotEmpty) english ? 'Location: $location' : 'स्थान: $location',
       '',
-      'ऐप डाउनलोड करें: $playStoreUrl',
+      english ? 'Download the app: $playStoreUrl' : 'ऐप डाउनलोड करें: $playStoreUrl',
     ].join('\n');
     shareText(context, textToShare);
   }
 
   Future<void> _deleteEvent() async {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     if (_isDeleting) return;
 
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('इवेंट डिलीट करें'),
-        content: const Text(
-          'क्या आप वाकई इस इवेंट को डिलीट करना चाहते हैं? इसे वापस नहीं लाया जा सकता।',
+        title: Text(english ? 'Delete event' : 'इवेंट डिलीट करें'),
+        content: Text(
+          english ? 'Delete this event? This cannot be undone.' : 'क्या आप वाकई इस इवेंट को डिलीट करना चाहते हैं? इसे वापस नहीं लाया जा सकता।',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('रद्द करें')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(english ? 'Cancel' : 'रद्द करें')),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('डिलीट करें', style: TextStyle(color: Colors.red)),
+            child: Text(english ? 'Delete' : 'डिलीट करें', style: const TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -109,7 +112,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       setState(() => _isDeleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(apiErrorText(error)),
+          content: Text(apiErrorText(error, isEnglish: english)),
         ),
       );
       return;
@@ -117,13 +120,14 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('इवेंट डिलीट कर दिया गया है')),
+      SnackBar(content: Text(english ? 'Event deleted' : 'इवेंट डिलीट कर दिया गया है')),
     );
     Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final typeIcon = _getEventTypeIcon(event.eventType);
     final dateFormat = DateFormat('dd MMMM yyyy');
     final timeFormat = DateFormat('hh:mm a');
@@ -145,9 +149,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'इवेंट विवरण',
-          style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+        title: Text(
+          english ? 'Event details' : 'इवेंट विवरण',
+          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -160,11 +164,11 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           PopupMenuButton<String>(
             enabled: !_isDeleting,
             icon: _isDeleting
-                ? const SizedBox.square(
+                ? SizedBox.square(
                     dimension: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      semanticsLabel: 'इवेंट डिलीट हो रहा है',
+                      semanticsLabel: english ? 'Deleting event' : 'इवेंट डिलीट हो रहा है',
                     ),
                   )
                 : const Icon(Icons.more_vert, color: ThemeConfig.textPrimary),
@@ -179,8 +183,8 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               }
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(value: 'edit', child: Text('एडिट करें')),
-              const PopupMenuItem(value: 'delete', child: Text('डिलीट करें', style: TextStyle(color: Colors.red))),
+              PopupMenuItem(value: 'edit', child: Text(english ? 'Edit' : 'एडिट करें')),
+              PopupMenuItem(value: 'delete', child: Text(english ? 'Delete' : 'डिलीट करें', style: const TextStyle(color: Colors.red))),
             ],
           ),
         ],
@@ -231,7 +235,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      isPast ? 'बीता' : 'आगामी',
+                      isPast ? (english ? 'Past' : 'बीता') : (english ? 'Upcoming' : 'आगामी'),
                       style: TextStyle(
                         color: isPast
                             ? ThemeConfig.textSecondary
@@ -253,8 +257,8 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   Expanded(
                     child: Text(
                       endLabel == null
-                          ? '$startLabel से'
-                          : '$startLabel से $endLabel तक',
+                          ? english ? 'From $startLabel' : '$startLabel से'
+                          : english ? '$startLabel to $endLabel' : '$startLabel से $endLabel तक',
                       style: const TextStyle(
                         fontSize: 13,
                         color: ThemeConfig.textSecondary,
@@ -288,10 +292,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 children: [
                   const Icon(Icons.business_center_outlined, color: ThemeConfig.primary, size: 18),
                   const SizedBox(width: 10),
-                  const Text(
-                    'आयोजक: मारू प्रजापत समाज समिति',
-                    style: TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
-                  ),
+                  Expanded(child: Text(
+                    english ? 'Organizer: Maru Prajapat Samaj Samiti' : 'आयोजक: मारू प्रजापत समाज समिति',
+                    style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
+                  )),
                 ],
               ),
               const SizedBox(height: 16),
@@ -299,13 +303,13 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               const SizedBox(height: 16),
 
               // Description section
-              const Text(
-                'कार्यक्रम का विवरण',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+              Text(
+                english ? 'Description' : 'कार्यक्रम का विवरण',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
               ),
               const SizedBox(height: 8),
               HtmlWidget(
-                event.description ?? 'कोई विवरण प्रदान नहीं किया गया है।',
+                event.description ?? (english ? 'No description provided.' : 'कोई विवरण प्रदान नहीं किया गया है।'),
                 textStyle: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, height: 1.45),
               ),
 
@@ -328,9 +332,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   elevation: 0,
                 ),
                 icon: const Icon(Icons.share, color: ThemeConfig.primary, size: 20),
-                label: const Text(
-                  'शेयर करें',
-                  style: TextStyle(color: ThemeConfig.primary, fontSize: 14, fontWeight: FontWeight.bold),
+                label: Text(
+                  english ? 'Share' : 'शेयर करें',
+                  style: const TextStyle(color: ThemeConfig.primary, fontSize: 14, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
