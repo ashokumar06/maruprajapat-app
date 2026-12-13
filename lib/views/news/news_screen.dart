@@ -35,6 +35,11 @@ class _NewsScreenState extends State<NewsScreen> {
   List<PostModel> _drafts = [];
   int _draftsVersion = 0;
   bool _isLoadingDrafts = false;
+  int _draftRequest = 0;
+  int _draftPage = 0;
+  bool _moreDrafts = false;
+  bool _loadingMoreDrafts = false;
+  bool? _failedDraftAppend;
   final Set<int> _pendingBookmarks = {};
   final Set<int> _pendingPostMenuUpdates = {};
 
@@ -58,30 +63,55 @@ class _NewsScreenState extends State<NewsScreen> {
     });
   }
 
-  Future<void> _fetchDrafts() async {
-    setState(() => _isLoadingDrafts = true);
+  Future<void> _fetchDrafts({bool append = false}) async {
+    if (append && (_isLoadingDrafts || _loadingMoreDrafts || !_moreDrafts)) {
+      return;
+    }
+    final request = ++_draftRequest;
+    final page = append ? _draftPage + 1 : 1;
+    final version = context.read<NewsProvider>().publicationVersion;
+    setState(() {
+      _isLoadingDrafts = !append;
+      _loadingMoreDrafts = append;
+      _failedDraftAppend = null;
+    });
     try {
-      final dio = ApiClient().dio;
-      final version = context.read<NewsProvider>().publicationVersion;
-      final response = await dio.get('/api/v1/posts/drafts');
-      if (!mounted) return;
-      if (response.statusCode == 200 && response.data != null) {
-        final List items = response.data['items'] ?? [];
-        setState(() {
-          _drafts = items.map((e) => PostModel.fromJson(e)).toList();
-          _draftsVersion = version;
-        });
+      final response = await ApiClient().dio.get(
+        '/api/v1/posts/drafts',
+        queryParameters: {'page': page},
+      );
+      if (!mounted || request != _draftRequest) return;
+      final items = response.data['items'] as List;
+      final pages = response.data['total_pages'] as int;
+      final posts = <int, PostModel>{
+        if (append) for (final post in _drafts) post.id: post,
+      };
+      for (final item in items) {
+        final post = PostModel.fromJson(item);
+        posts[post.id] = post;
       }
-    } catch (e) {
-      if (!mounted) return;
+      setState(() {
+        _drafts = posts.values.toList();
+        if (!append) _draftsVersion = version;
+        _draftPage = page;
+        _moreDrafts = page < pages;
+      });
+    } catch (_) {
+      if (!mounted || request != _draftRequest) return;
+      setState(() => _failedDraftAppend = append);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('ड्राफ्ट लोड करने में विफल'),
+        SnackBar(
+          content: Text(_t(context, 'ड्राफ्ट लोड नहीं हो सके।', 'Could not load drafts.')),
           backgroundColor: ThemeConfig.error,
         ),
       );
     } finally {
-      if (mounted) setState(() => _isLoadingDrafts = false);
+      if (mounted && request == _draftRequest) {
+        setState(() {
+          _isLoadingDrafts = false;
+          _loadingMoreDrafts = false;
+        });
+      }
     }
   }
 
@@ -321,7 +351,7 @@ class _NewsScreenState extends State<NewsScreen> {
         .where((post) => !news.isDeleted(post.id) &&
             !news.publishedSince(post.id, _draftsVersion))
         .toList();
-    if (drafts.isEmpty) {
+    if (drafts.isEmpty && !_moreDrafts && _failedDraftAppend == null) {
       return RefreshIndicator(
         onRefresh: _fetchDrafts,
         child: ListView(
@@ -345,8 +375,21 @@ class _NewsScreenState extends State<NewsScreen> {
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 80),
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: drafts.length,
+        itemCount: drafts.length + (_moreDrafts || _failedDraftAppend != null ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index == drafts.length) {
+            if (_loadingMoreDrafts) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return Center(
+              child: TextButton(
+                onPressed: () => _fetchDrafts(append: _failedDraftAppend ?? true),
+                child: Text(_failedDraftAppend != null
+                    ? _t(context, 'फिर से कोशिश करें', 'Retry')
+                    : _t(context, 'और ड्राफ्ट देखें', 'Load more drafts')),
+              ),
+            );
+          }
           final post = drafts[index];
           return _buildPostCard(post, isTrending: false);
         },
