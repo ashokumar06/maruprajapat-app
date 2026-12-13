@@ -90,8 +90,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
         builder: (context, provider, child) {
           final error = provider.error;
 
-          return CustomScrollView(
+          final directory = CustomScrollView(
             controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               // 1. Search Bar
               SliverToBoxAdapter(
@@ -244,6 +245,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
               const SliverToBoxAdapter(child: SizedBox(height: 80)),
             ],
+          );
+          return RefreshIndicator(
+            onRefresh: () => provider.fetchBusinesses(
+              category: provider.category,
+              search: provider.search,
+            ),
+            child: directory,
           );
         },
       ),
