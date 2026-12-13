@@ -116,7 +116,13 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
 
   void _showCancelDialog() {
     if (_isCancelling) return;
-    final reasonCtrl = TextEditingController();
+    final detailsKey = GlobalKey<FormFieldState<String>>();
+    String? selectedReason;
+    final reasons = {
+      'duplicate': _t('डुप्लीकेट शिकायत', 'Duplicate complaint'),
+      'resolved_self': _t('समस्या स्वयं हल हो गई', 'Issue resolved by itself'),
+      'wrong': _t('गलती से दर्ज हुई', 'Submitted by mistake'),
+    };
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -146,25 +152,31 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               DropdownButtonFormField<String>(
                 decoration: InputDecoration(filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border))),
                 items: [
-                  DropdownMenuItem(value: 'duplicate', child: Text(_t('डुप्लीकेट शिकायत', 'Duplicate complaint'))),
-                  DropdownMenuItem(value: 'resolved_self', child: Text(_t('समस्या स्वयं हल हो गई', 'Issue resolved by itself'))),
-                  DropdownMenuItem(value: 'wrong', child: Text(_t('गलती से दर्ज हुई', 'Submitted by mistake'))),
+                  for (final entry in reasons.entries)
+                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
                   DropdownMenuItem(value: 'other', child: Text(_t('अन्य', 'Other'))),
                 ],
-                onChanged: (v) {
-                  if (v == 'other') {
-                    reasonCtrl.clear();
-                  } else {
-                    final labels = {'duplicate': 'डुप्लीकेट शिकायत', 'resolved_self': 'समस्या स्वयं हल हो गई', 'wrong': 'गलती से दर्ज हुई'};
-                    reasonCtrl.text = labels[v] ?? v ?? '';
+                onChanged: (value) {
+                  selectedReason = value;
+                  if (detailsKey.currentState?.hasError ?? false) {
+                    detailsKey.currentState?.validate();
                   }
                 },
               ),
               const SizedBox(height: 12),
-              Text(_t('विवरण (ऐच्छिक)', 'Details (Optional)'), style: const TextStyle(fontWeight: FontWeight.w600, color: ThemeConfig.textPrimary, fontSize: 14)),
+              Text(_t('विवरण (अन्य के लिए ज़रूरी)', 'Details (required for Other)'), style: const TextStyle(fontWeight: FontWeight.w600, color: ThemeConfig.textPrimary, fontSize: 14)),
               const SizedBox(height: 8),
               TextFormField(
-                controller: reasonCtrl,
+                key: detailsKey,
+                validator: (value) {
+                  if (reasons.containsKey(selectedReason) ||
+                      (value ?? '').trim().isNotEmpty) {
+                    return null;
+                  }
+                  return selectedReason == 'other'
+                      ? _t('कृपया कारण लिखें', 'Please enter a reason')
+                      : _t('कारण चुनें या लिखें', 'Select or enter a reason');
+                },
                 maxLines: 3,
                 maxLength: 300,
                 decoration: InputDecoration(
@@ -179,11 +191,14 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 child: ElevatedButton(
                   onPressed: () async {
                     if (_isCancelling) return;
-                    final reason = reasonCtrl.text.trim();
-                    if (reason.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('कृपया कारण चुनें', 'Please select a reason')), backgroundColor: ThemeConfig.error));
-                      return;
-                    }
+                    final field = detailsKey.currentState!;
+                    if (!field.validate()) return;
+                    final preset = reasons[selectedReason];
+                    final details = (field.value ?? '').trim();
+                    final reason = [
+                      ?preset,
+                      if (details.isNotEmpty) details,
+                    ].join(' — ');
                     setState(() => _isCancelling = true);
                     Navigator.pop(ctx);
                     final refreshList = widget.onRefresh;
