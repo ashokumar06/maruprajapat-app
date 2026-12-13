@@ -133,7 +133,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         final id = int.tryParse(comment['author_id'].toString());
         return id != null && newsProvider.isBlocked(id);
       });
-      setState(() => _comments = comments);
+      setState(() {
+        _comments = comments;
+        if (_replyTo != null &&
+            !_comments.any((comment) => comment['id'] == _replyTo['id'])) {
+          _replyTo = null;
+        }
+      });
     } catch (_) {
       if (mounted && requestId == _commentsRequestId) {
         setState(() => _commentsLoadFailed = true);
@@ -314,7 +320,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       return;
     }
     if (value == 'reply') {
-      if (_commentBusy) return;
+      if (_commentBusy || !_comments.any((c) => c['id'] == item['id'])) {
+        return;
+      }
       setState(() => _replyTo = item);
       return;
     }

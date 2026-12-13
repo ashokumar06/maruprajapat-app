@@ -1097,6 +1097,10 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         _comments
           ..clear()
           ..addAll(comments);
+        if (_replyTo != null &&
+            !_comments.any((comment) => comment['id'] == _replyTo['id'])) {
+          _replyTo = null;
+        }
       });
     } catch (error) {
       if (!mounted || requestId != _commentRequestId) return;
