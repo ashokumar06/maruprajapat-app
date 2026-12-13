@@ -374,10 +374,23 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     }
 
     if (_isSingleChoice(f)) {
+      final selected = _values[f.id] as String?;
       return DropdownButtonFormField<String>(
-        initialValue: _values[f.id] as String?,
+        initialValue: selected,
         isExpanded: true,
-        decoration: InputDecoration(labelText: _labelText(f), border: const OutlineInputBorder()),
+        decoration: InputDecoration(
+          labelText: _labelText(f),
+          border: const OutlineInputBorder(),
+          suffixIcon: !f.isRequired && selected != null
+              ? IconButton(
+                  tooltip: 'चयन हटाएँ',
+                  icon: const Icon(Icons.clear),
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => setState(() => _values.remove(f.id)),
+                )
+              : null,
+        ),
         items: f.options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
         validator: (v) => f.isRequired && (v == null || v.isEmpty) ? 'यह आवश्यक है' : null,
         onChanged: _isSubmitting ? null : (v) => setState(() => _values[f.id] = v),
