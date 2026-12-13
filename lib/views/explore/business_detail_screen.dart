@@ -12,18 +12,39 @@ class BusinessDetailScreen extends StatelessWidget {
 
   static bool _has(String? v) => v != null && v.trim().isNotEmpty;
 
-  Future<void> _open(BuildContext context, Uri uri, {String? copyText}) async {
+  Future<void> _open(BuildContext context, Uri? uri, {String? copyText}) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+      if (uri != null &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return;
+      }
     } on PlatformException {
       // No app available to handle this link.
     }
-    if (copyText != null) {
-      await Clipboard.setData(ClipboardData(text: copyText));
-      messenger.showSnackBar(const SnackBar(content: Text('कॉपी किया गया।')));
-    } else {
+    if (!context.mounted) return;
+    if (copyText == null) {
       messenger.showSnackBar(const SnackBar(content: Text('लिंक नहीं खुल सका।')));
+      return;
+    }
+    try {
+      await Clipboard.setData(ClipboardData(text: copyText));
+    } on PlatformException {
+      if (!context.mounted) return;
+      messenger.showSnackBar(SnackBar(
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('कॉपी नहीं हो सका।'),
+            SelectableText(copyText),
+          ],
+        ),
+      ));
+      return;
+    }
+    if (context.mounted) {
+      messenger.showSnackBar(const SnackBar(content: Text('कॉपी किया गया।')));
     }
   }
 
@@ -33,9 +54,15 @@ class BusinessDetailScreen extends StatelessWidget {
     return Uri.parse('https://wa.me/$digits');
   }
 
-  Uri _webUri(String url) {
+  Uri? _webUri(String url) {
     final u = url.trim();
-    return Uri.parse(u.startsWith('http://') || u.startsWith('https://') ? u : 'https://$u');
+    final hasScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(u);
+    final uri = Uri.tryParse(hasScheme ? u : 'https://$u');
+    if (uri == null || !['http', 'https'].contains(uri.scheme) ||
+        uri.host.isEmpty || uri.host.contains('%20')) {
+      return null;
+    }
+    return uri;
   }
 
   void _share() {
