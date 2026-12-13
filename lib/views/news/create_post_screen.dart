@@ -61,8 +61,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     TextEditingController(text: 'पूर्ण समर्थन'),
     TextEditingController(text: 'आर्थिक सहयोग'),
   ];
-  bool _pollAllowMultiple = false;
-  DateTime _pollExpiryDate = DateTime.now().add(const Duration(days: 5));
 
   // Emoji/Feeling
   String? _selectedFeeling;
@@ -1743,44 +1741,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
             const SizedBox(height: 12),
 
-            SwitchListTile(
-              title: const Text('एकाधिक चयन अनुमति दें'),
-              value: _pollAllowMultiple,
-              onChanged: (val) {
-                setState(() => _pollAllowMultiple = val);
-                _saveLocalDraft();
-              },
-              activeColor: ThemeConfig.primary,
-            ),
-
-            const SizedBox(height: 16),
-            const Text(
-              'पोल समाप्ति तिथि',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.calendar_today,
-                color: ThemeConfig.primary,
+            Text(
+              _t(
+                context,
+                'हर व्यक्ति एक विकल्प चुन सकता है। पोल अपने आप बंद नहीं होता।',
+                'Each voter can select one option. The poll stays open indefinitely.',
               ),
-              title: Text(
-                '${_pollExpiryDate.day} जून ${_pollExpiryDate.year}, 11:59 PM',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () async {
-                final picked = await showDatePicker(
-                  context: context,
-                  initialDate: _pollExpiryDate,
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime.now().add(const Duration(days: 30)),
-                );
-                if (picked != null) {
-                  setState(() {
-                    _pollExpiryDate = picked;
-                  });
-                  _saveLocalDraft();
-                }
-              },
             ),
           ],
         ),
