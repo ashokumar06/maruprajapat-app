@@ -66,6 +66,23 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
         ));
         return;
       }
+      var readable = true;
+      await precacheImage(
+        FileImage(file),
+        context,
+        onError: (error, stackTrace) => readable = false,
+      );
+      if (!mounted) return;
+      if (!readable) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(_t(
+            'फ़ोटो खुल नहीं सकी। दूसरी फ़ोटो चुनें।',
+            'Could not open this photo. Choose another photo.',
+          )),
+          backgroundColor: ThemeConfig.error,
+        ));
+        return;
+      }
       setState(() {
         _images.clear();
         _images.add(file);
@@ -335,7 +352,18 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.file(entry.value, width: 80, height: 80, fit: BoxFit.cover),
+                          child: SizedBox.square(
+                            dimension: 80,
+                            child: Image.file(
+                              entry.value,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) => Icon(
+                                Icons.broken_image_outlined,
+                                color: ThemeConfig.error,
+                                semanticLabel: _t('फ़ोटो उपलब्ध नहीं है', 'Photo unavailable'),
+                              ),
+                            ),
+                          ),
                         ),
                         Positioned(
                           top: 2,
