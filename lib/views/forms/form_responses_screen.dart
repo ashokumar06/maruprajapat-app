@@ -16,6 +16,9 @@ class FormResponsesScreen extends StatefulWidget {
 }
 
 class _FormResponsesScreenState extends State<FormResponsesScreen> {
+  String _label(String en, String hi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+
   static const int _perPage = 20;
 
   List<Map<String, dynamic>> _items = [];
@@ -133,15 +136,15 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              (name == null || name.isEmpty) ? 'उपयोगकर्ता #$userId' : '$name (#$userId)',
+              (name == null || name.isEmpty) ? _label('User #$userId', 'उपयोगकर्ता #$userId') : '$name (#$userId)',
               style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
             ),
             const SizedBox(height: 4),
-            Text('जमा तिथि: ${_formatDate(item['submitted_at'])}',
+            Text('${_label('Submitted', 'जमा तिथि')}: ${_formatDate(item['submitted_at'])}',
                 style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
             const Divider(color: ThemeConfig.divider),
             if (answers.isEmpty && files.isEmpty)
-              const Text('कोई जवाब नहीं', style: TextStyle(color: ThemeConfig.textSecondary)),
+              Text(_label('No answers', 'कोई जवाब नहीं'), style: const TextStyle(color: ThemeConfig.textSecondary)),
             for (final entry in [...answers.entries, ...files.entries])
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -172,7 +175,7 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(_error!, textAlign: TextAlign.center),
-              TextButton(onPressed: _load, child: const Text('फिर से कोशिश करें')),
+              TextButton(onPressed: _load, child: Text(_label('Retry', 'फिर से कोशिश करें'))),
             ],
           ),
         ),
@@ -181,16 +184,16 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
     if (_items.isEmpty) {
       return RefreshIndicator(
         onRefresh: _load,
-        child: const CustomScrollView(
-          physics: AlwaysScrollableScrollPhysics(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
                 child: Text(
-                  'अभी तक कोई जवाब नहीं आया।\nNo responses yet.',
+                  _label('No responses yet.', 'अभी तक कोई जवाब नहीं आया।'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 15, color: ThemeConfig.textSecondary),
+                  style: const TextStyle(fontSize: 15, color: ThemeConfig.textSecondary),
                 ),
               ),
             ),
@@ -212,7 +215,7 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
               return Column(
                 children: [
                   Text(error, textAlign: TextAlign.center),
-                  TextButton(onPressed: _load, child: const Text('फिर से कोशिश करें')),
+                  TextButton(onPressed: _load, child: Text(_label('Retry', 'फिर से कोशिश करें'))),
                 ],
               );
             }
@@ -235,8 +238,8 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
                 TextButton(
                   onPressed: _loadMore,
                   child: Text(loadMoreError == null
-                      ? 'और देखें / Load more'
-                      : 'फिर से कोशिश करें / Retry'),
+                      ? _label('Load more', 'और देखें')
+                      : _label('Retry', 'फिर से कोशिश करें')),
                 ),
               ],
             );

@@ -15,6 +15,9 @@ class FormsScreen extends StatefulWidget {
 }
 
 class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStateMixin {
+  String _label(String en, String hi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+
   late TabController _tabController;
 
   @override
@@ -40,7 +43,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
       backgroundColor: ThemeConfig.background,
       floatingActionButton: isAdmin
           ? FloatingActionButton(
-              tooltip: 'नया फॉर्म',
+              tooltip: _label('New form', 'नया फॉर्म'),
               onPressed: () async {
                 final forms = context.read<FormsProvider>();
                 final created = await Navigator.push<bool>(
@@ -53,9 +56,9 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
             )
           : null,
       appBar: AppBar(
-        title: const Text(
-          'फॉर्म',
-          style: TextStyle(
+        title: Text(
+          _label('Forms', 'फॉर्म'),
+          style: const TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
           ),
@@ -67,10 +70,10 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
           labelColor: ThemeConfig.primary,
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
-          tabs: const [
-            Tab(text: 'सभी फॉर्म'),
-            Tab(text: 'सक्रिय'),
-            Tab(text: 'पुराने'),
+          tabs: [
+            Tab(text: _label('All forms', 'सभी फॉर्म')),
+            Tab(text: _label('Active', 'सक्रिय')),
+            Tab(text: _label('Closed', 'पुराने')),
           ],
         ),
       ),
@@ -118,8 +121,8 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
           if (showEmpty) {
             return Text(
               provider.forms.isEmpty
-                  ? 'कोई फॉर्म उपलब्ध नहीं है।'
-                  : 'इस श्रेणी में कोई फॉर्म नहीं है।',
+                  ? _label('No forms available.', 'कोई फॉर्म उपलब्ध नहीं है।')
+                  : _label('No forms in this category.', 'इस श्रेणी में कोई फॉर्म नहीं है।'),
               textAlign: TextAlign.center,
             );
           }
@@ -133,7 +136,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
               if (error != null) Text(error, textAlign: TextAlign.center),
               TextButton(
                 onPressed: provider.loadMore,
-                child: Text(error == null ? 'और फॉर्म देखें' : 'फिर से कोशिश करें'),
+                child: Text(error == null ? _label('Load more forms', 'और फॉर्म देखें') : _label('Retry', 'फिर से कोशिश करें')),
               ),
             ],
           );
@@ -148,7 +151,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
     final error = await provider.setFormActive(form.id, !form.isActive);
     if (!mounted) return;
     messenger.showSnackBar(SnackBar(
-      content: Text(error ?? (form.isActive ? 'फॉर्म बंद किया गया।' : 'फॉर्म फिर से खोला गया।')),
+      content: Text(error ?? (form.isActive ? _label('Form closed.', 'फॉर्म बंद किया गया।') : _label('Form reopened.', 'फॉर्म फिर से खोला गया।'))),
     ));
   }
 
@@ -193,7 +196,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
-                form.isActive ? 'सक्रिय' : 'बंद',
+                form.isActive ? _label('Active', 'सक्रिय') : _label('Closed', 'बंद'),
                 style: TextStyle(color: form.isActive ? ThemeConfig.success : ThemeConfig.error, fontSize: 10),
               ),
             ),
@@ -204,7 +207,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
                 child: IconButton(
                   padding: EdgeInsets.zero,
                   iconSize: 20,
-                  tooltip: form.isActive ? 'फॉर्म बंद करें' : 'फॉर्म फिर से खोलें',
+                  tooltip: form.isActive ? _label('Close form', 'फॉर्म बंद करें') : _label('Reopen form', 'फॉर्म फिर से खोलें'),
                   icon: Icon(
                     form.isActive ? Icons.lock_outline : Icons.lock_open,
                     color: ThemeConfig.textSecondary,
@@ -219,7 +222,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
         onTap: () {
           if (!form.isActive && !isAdmin) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('यह फॉर्म अब सक्रिय नहीं है।')),
+              SnackBar(content: Text(_label('This form is no longer active.', 'यह फॉर्म अब सक्रिय नहीं है।'))),
             );
             return;
           }
