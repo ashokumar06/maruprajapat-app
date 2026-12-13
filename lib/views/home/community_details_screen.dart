@@ -378,6 +378,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final isMember = roleInCommunity != null && roleStr != 'pending';
     final isPending = roleStr == 'pending';
     final isCommunityAdmin = roleStr == 'admin' || roleStr == 'manager';
+    final news = context.watch<NewsProvider>();
+    final visiblePosts = _posts
+        .where((post) => !news.isBlocked(post.authorId))
+        .toList(growable: false);
     final currentUser = context.read<AuthProvider>().currentUserModel;
     final isArchived = _community['is_archived'] == true;
     final isGlobalAdmin = currentUser != null &&
@@ -690,14 +694,14 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           body: TabBarView(
             controller: _tabController,
             children: [
-              _buildPostsList(isEnglish),
+              _buildPostsList(isEnglish, visiblePosts),
               EventListWidget(
                 key: ValueKey(_eventsReloadKey),
                 onEventCreated: _fetchPosts,
                 communityId: widget.communityId,
                 canCreate: roleStr == 'admin' || roleStr == 'manager' || roleStr == 'member',
               ),
-              _buildGalleryTab(isEnglish),
+              _buildGalleryTab(isEnglish, visiblePosts),
             ],
           ),
         ),
@@ -751,14 +755,14 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     );
   }
 
-  Widget _buildPostsList(bool isEnglish) {
-    if (_isLoadingPosts && _posts.isEmpty) {
+  Widget _buildPostsList(bool isEnglish, List<PostModel> posts) {
+    if (_isLoadingPosts && posts.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_posts.isEmpty && _postsLoadFailed) {
+    if (posts.isEmpty && _postsLoadFailed) {
       return Center(child: _buildPostsRetry(isEnglish));
     }
-    if (_posts.isEmpty) {
+    if (posts.isEmpty) {
       return SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Container(
@@ -778,12 +782,12 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final retryOffset = _postsLoadFailed ? 1 : 0;
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: _posts.length + retryOffset,
+      itemCount: posts.length + retryOffset,
       itemBuilder: (context, index) {
         if (_postsLoadFailed && index == 0) {
           return _buildPostsRetry(isEnglish);
         }
-        return _buildPostCard(_posts[index - retryOffset], isEnglish);
+        return _buildPostCard(posts[index - retryOffset], isEnglish);
       },
     );
   }
@@ -1430,8 +1434,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     }
   }
 
-  Widget _buildGalleryTab(bool isEnglish) {
-    final images = _posts
+  Widget _buildGalleryTab(bool isEnglish, List<PostModel> posts) {
+    final images = posts
         .where((p) =>
             p.postType != 'video' &&
             p.mediaUrl != null &&
