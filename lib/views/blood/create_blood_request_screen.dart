@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/blood_request_provider.dart';
+import '../forms/form_validation.dart';
 
 class CreateBloodRequestScreen extends StatefulWidget {
   const CreateBloodRequestScreen({super.key});
@@ -42,7 +43,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
   }
 
   Future<void> _submit() async {
-    if (_submitting || !_formKey.currentState!.validate()) return;
+    if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
     if (_neededBy?.isBefore(DateUtils.dateOnly(DateTime.now())) ?? false) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('आवश्यकता तिथि बीत चुकी है। नई तिथि चुनें या तिथि हटाएँ।')),
@@ -83,69 +84,72 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            DropdownButtonFormField<String>(
-              initialValue: _bloodGroup,
-              decoration: const InputDecoration(labelText: 'रक्त समूह', border: OutlineInputBorder()),
-              items: [for (final g in bloodGroups) DropdownMenuItem(value: g, child: Text(g))],
-              onChanged: _submitting
-                  ? null
-                  : (v) => setState(() => _bloodGroup = v),
-              validator: (v) => v == null ? 'रक्त समूह चुनें' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _cityController,
-              enabled: !_submitting,
-              decoration: const InputDecoration(labelText: 'शहर', border: OutlineInputBorder()),
-              textInputAction: TextInputAction.next,
-              validator: (v) => _lengthValidator(v, 2, 100),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _hospitalController,
-              enabled: !_submitting,
-              decoration: const InputDecoration(labelText: 'अस्पताल', border: OutlineInputBorder()),
-              textInputAction: TextInputAction.next,
-              validator: (v) => _lengthValidator(v, 2, 200),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phoneController,
-              enabled: !_submitting,
-              decoration: const InputDecoration(labelText: 'संपर्क नंबर', border: OutlineInputBorder()),
-              keyboardType: TextInputType.phone,
-              validator: (v) => RegExp(r'^\+?[0-9]{10,15}$').hasMatch(v?.trim() ?? '')
-                  ? null
-                  : 'मान्य मोबाइल नंबर लिखें',
-            ),
-            const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.calendar_today),
-              title: Text(_neededBy == null
-                  ? 'आवश्यकता तिथि (वैकल्पिक)'
-                  : '${_neededBy!.day.toString().padLeft(2, '0')}/${_neededBy!.month.toString().padLeft(2, '0')}/${_neededBy!.year}'),
-              trailing: _neededBy == null
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: _submitting
-                          ? null
-                          : () => setState(() => _neededBy = null),
-                    ),
-              onTap: _submitting ? null : _pickDate,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('अनुरोध भेजें'),
-            ),
-          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: _bloodGroup,
+                decoration: const InputDecoration(labelText: 'रक्त समूह', border: OutlineInputBorder()),
+                items: [for (final g in bloodGroups) DropdownMenuItem(value: g, child: Text(g))],
+                onChanged: _submitting
+                    ? null
+                    : (v) => setState(() => _bloodGroup = v),
+                validator: (v) => v == null ? 'रक्त समूह चुनें' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _cityController,
+                enabled: !_submitting,
+                decoration: const InputDecoration(labelText: 'शहर', border: OutlineInputBorder()),
+                textInputAction: TextInputAction.next,
+                validator: (v) => _lengthValidator(v, 2, 100),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _hospitalController,
+                enabled: !_submitting,
+                decoration: const InputDecoration(labelText: 'अस्पताल', border: OutlineInputBorder()),
+                textInputAction: TextInputAction.next,
+                validator: (v) => _lengthValidator(v, 2, 200),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phoneController,
+                enabled: !_submitting,
+                decoration: const InputDecoration(labelText: 'संपर्क नंबर', border: OutlineInputBorder()),
+                keyboardType: TextInputType.phone,
+                validator: (v) => RegExp(r'^\+?[0-9]{10,15}$').hasMatch(v?.trim() ?? '')
+                    ? null
+                    : 'मान्य मोबाइल नंबर लिखें',
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.calendar_today),
+                title: Text(_neededBy == null
+                    ? 'आवश्यकता तिथि (वैकल्पिक)'
+                    : '${_neededBy!.day.toString().padLeft(2, '0')}/${_neededBy!.month.toString().padLeft(2, '0')}/${_neededBy!.year}'),
+                trailing: _neededBy == null
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: _submitting
+                            ? null
+                            : () => setState(() => _neededBy = null),
+                      ),
+                onTap: _submitting ? null : _pickDate,
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _submitting ? null : _submit,
+                child: _submitting
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('अनुरोध भेजें'),
+              ),
+            ],
+          ),
         ),
       ),
     );
