@@ -52,7 +52,15 @@ class BusinessDetailScreen extends StatelessWidget {
 
   Uri _whatsappUri(String number) {
     var digits = number.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.length == 10) digits = '91$digits';
+    if (!number.startsWith('+')) {
+      if (digits.startsWith('00')) {
+        digits = digits.substring(2);
+      } else if (digits.length == 11 && digits.startsWith('0')) {
+        digits = '91${digits.substring(1)}';
+      } else if (digits.length == 10) {
+        digits = '91$digits';
+      }
+    }
     return Uri.parse('https://wa.me/$digits');
   }
 
