@@ -249,6 +249,24 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
 
   Future<void> _remove() async {
     if (_saving) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('रक्तदाता सूची से हटें?'),
+        content: const Text('आपका नाम और संपर्क विवरण सूची में नहीं दिखेंगे।'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('रद्द करें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('सूची से हटें', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _saving) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     try {
@@ -512,7 +530,9 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 value: _available,
                 onChanged: _saving ? null : (v) => setState(() => _available = v),
               ),
-              Row(
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
                 children: [
                   if (_registered)
                     TextButton(
@@ -522,7 +542,6 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                         style: TextStyle(color: Colors.red),
                       ),
                     ),
-                  const Spacer(),
                   TextButton(
                     onPressed: _saving ? null : _cancelEdit,
                     child: const Text('रद्द करें'),
