@@ -1027,26 +1027,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   horizontal: 16,
                   vertical: 4,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _titleController,
-                        maxLength: 100,
-                        onChanged: (val) => _saveLocalDraft(),
-                        decoration: const InputDecoration(
-                          hintText: 'शीर्षक (वैकल्पिक)',
-                          hintStyle: TextStyle(color: ThemeConfig.textHint),
-                          border: InputBorder.none,
-                          counterText: '',
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${_titleController.text.length}/100',
-                      style: const TextStyle(fontSize: 11, color: Colors.grey),
-                    ),
-                  ],
+                child: TextField(
+                  controller: _titleController,
+                  maxLength: 100,
+                  onChanged: (val) => _saveLocalDraft(),
+                  decoration: const InputDecoration(
+                    hintText: 'शीर्षक (वैकल्पिक)',
+                    hintStyle: TextStyle(color: ThemeConfig.textHint),
+                    border: InputBorder.none,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -1075,20 +1064,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         hintText: 'विवरण लिखें... (bold, list, link support)',
                         border: InputBorder.none,
                         hintStyle: TextStyle(color: ThemeConfig.textHint),
-                        counterText: '',
                       ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${_contentController.text.length}/2000',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
                     ),
                     const Divider(height: 1),
                     // Formatting Toolbar
@@ -1474,25 +1450,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 border: Border.all(color: Colors.grey.shade200),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _photoDescController,
-                      maxLength: 200,
-                      onChanged: (val) => _saveLocalDraft(),
-                      decoration: const InputDecoration(
-                        hintText: 'फोटो विवरण (वैकल्पिक)',
-                        border: InputBorder.none,
-                        counterText: '',
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${_photoDescController.text.length}/200',
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  ),
-                ],
+              child: TextField(
+                controller: _photoDescController,
+                maxLength: 200,
+                onChanged: (val) => _saveLocalDraft(),
+                decoration: const InputDecoration(
+                  hintText: 'फोटो विवरण (वैकल्पिक)',
+                  border: InputBorder.none,
+                ),
               ),
             ),
             const SizedBox(height: 16),
