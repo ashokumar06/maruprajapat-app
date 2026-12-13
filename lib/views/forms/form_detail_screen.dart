@@ -149,7 +149,17 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   }
 
   Future<void> _pickAndUpload(_FormField f, FormFieldState<String> state) async {
-    if (_uploading.contains(f.id) || _isSubmitting) return;
+    if (!mounted || !state.mounted || _isSubmitting || _attachUrls.containsKey(f.id)) return;
+    if (_uploading.contains(f.id)) return;
+    setState(() => _uploading.add(f.id));
+    try {
+      await _selectAndUpload(f, state);
+    } finally {
+      if (mounted) setState(() => _uploading.remove(f.id));
+    }
+  }
+
+  Future<void> _selectAndUpload(_FormField f, FormFieldState<String> state) async {
     final messenger = ScaffoldMessenger.of(context);
     String? path;
     String? name;
@@ -177,7 +187,6 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     if (path == null || !mounted) return;
     final pickedPath = path;
     final pickedName = (name == null || name.isEmpty) ? pickedPath.split('/').last : name;
-    setState(() => _uploading.add(f.id));
     try {
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(pickedPath, filename: pickedName),
@@ -196,12 +205,10 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       setState(() {
         _attachUrls[f.id] = url;
         _attachNames[f.id] = pickedName;
-        _uploading.remove(f.id);
       });
       state.didChange(url);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _uploading.remove(f.id));
       messenger.showSnackBar(SnackBar(
         content: Text('${_text('Upload failed', 'अपलोड विफल')}: ${apiErrorText(e)}'),
         backgroundColor: ThemeConfig.error,
