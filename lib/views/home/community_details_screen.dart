@@ -129,7 +129,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       try {
         final prefs = await SharedPreferences.getInstance();
         if (!mounted || requestId != _postsRequestId) return;
-        final jsonStr = json.encode(posts.map((post) => post.toJson()).toList());
+        final jsonStr = json.encode(posts
+            .where((post) => !newsProvider.isDeleted(post.id))
+            .map((post) => post.toJson())
+            .toList());
         await prefs.setString('cached_community_posts_${widget.communityId}', jsonStr);
       } catch (e) {
         debugPrint('Error caching community posts: $e');
@@ -380,7 +383,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final isCommunityAdmin = roleStr == 'admin' || roleStr == 'manager';
     final news = context.watch<NewsProvider>();
     final visiblePosts = _posts
-        .where((post) => !news.isBlocked(post.authorId))
+        .where((post) => !news.isDeleted(post.id) && !news.isBlocked(post.authorId))
         .toList(growable: false);
     final currentUser = context.read<AuthProvider>().currentUserModel;
     final isArchived = _community['is_archived'] == true;
@@ -1286,7 +1289,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       try {
         final prefs = await SharedPreferences.getInstance();
         if (!mounted) return;
-        final jsonStr = json.encode(_posts.map((post) => post.toJson()).toList());
+        final jsonStr = json.encode(_posts
+            .where((post) => !newsProvider.isDeleted(post.id))
+            .map((post) => post.toJson())
+            .toList());
         await prefs.setString('cached_community_posts_${widget.communityId}', jsonStr);
       } catch (e) {
         debugPrint('Error updating cached community posts: $e');
@@ -1376,7 +1382,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         final homeProvider = context.read<HomeProvider>();
         final success = isPublish
             ? await newsProvider.publishDraft(post.id)
-            : await newsProvider.deletePost(post.id);
+            : await newsProvider.deletePost(post.id, communityId: widget.communityId);
         if (success && !isPublish) homeProvider.removePostLocally(post.id);
         if (!mounted) return;
 

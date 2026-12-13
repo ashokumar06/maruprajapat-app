@@ -313,7 +313,9 @@ class _NewsScreenState extends State<NewsScreen> {
       );
     }
 
-    if (_drafts.isEmpty) {
+    final news = context.watch<NewsProvider>();
+    final drafts = _drafts.where((post) => !news.isDeleted(post.id)).toList();
+    if (drafts.isEmpty) {
       return RefreshIndicator(
         onRefresh: _fetchDrafts,
         child: ListView(
@@ -337,9 +339,9 @@ class _NewsScreenState extends State<NewsScreen> {
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 80),
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: _drafts.length,
+        itemCount: drafts.length,
         itemBuilder: (context, index) {
-          final post = _drafts[index];
+          final post = drafts[index];
           return _buildPostCard(post, isTrending: false);
         },
       ),
@@ -874,7 +876,7 @@ class _NewsScreenState extends State<NewsScreen> {
         final homeProvider = context.read<HomeProvider>();
         final success = isPublish
             ? await newsProvider.publishDraft(post.id)
-            : await newsProvider.deletePost(post.id);
+            : await newsProvider.deletePost(post.id, communityId: post.communityId);
         if (success && !isPublish) homeProvider.removePostLocally(post.id);
         if (!mounted) return;
 

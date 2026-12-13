@@ -16,7 +16,7 @@ class NewsProvider extends ChangeNotifier {
         final List decoded = json.decode(jsonStr);
         _trendingPosts = decoded
             .map((e) => PostModel.fromJson(e))
-            .where((post) => !_blockedAuthorIds.contains(post.authorId))
+            .where((post) => !isDeleted(post.id) && !_blockedAuthorIds.contains(post.authorId))
             .toList();
         notifyListeners();
       }
@@ -83,7 +83,7 @@ class NewsProvider extends ChangeNotifier {
     }
     final posts = (data['items'] as List)
         .map((item) => PostModel.fromJson(item))
-        .where((p) => !_blockedAuthorIds.contains(p.authorId))
+        .where((p) => !isDeleted(p.id) && !_blockedAuthorIds.contains(p.authorId))
         .toList();
     return (
       posts: posts,
@@ -268,11 +268,38 @@ class NewsProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> deletePost(int postId) async {
+  final Set<int> _deletedPostIds = {};
+
+  bool isDeleted(int postId) => _deletedPostIds.contains(postId);
+
+  Future<void> _pruneDeletedPosts(String key) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString(key);
+      if (cached == null) return;
+      final rows = json.decode(cached) as List;
+      final before = rows.length;
+      rows.removeWhere((row) => _deletedPostIds.contains(row['id']));
+      if (rows.length != before) {
+        await prefs.setString(key, json.encode(rows));
+      }
+    } catch (_) {
+      debugPrint('Could not prune deleted posts from cache');
+    }
+  }
+
+  Future<bool> deletePost(int postId, {int? communityId}) async {
     try {
       final client = ApiClient().dio;
       final response = await client.delete('/api/v1/posts/$postId');
       if (response.statusCode == 200) {
+        _deletedPostIds.add(postId);
+        _trendingPosts = _trendingPosts.where((p) => p.id != postId).toList();
+        notifyListeners();
+        await _pruneDeletedPosts('cached_trending_posts');
+        if (communityId != null) {
+          await _pruneDeletedPosts('cached_community_posts_$communityId');
+        }
         if (await _updateSavedPosts(postId) == null) {
           debugPrint('Could not remove deleted post from saved posts');
         }
