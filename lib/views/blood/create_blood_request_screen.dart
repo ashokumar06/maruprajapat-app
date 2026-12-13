@@ -27,19 +27,28 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final lastDate = DateUtils.addDaysToDate(today, 90);
+    final selected = _neededBy;
     final picked = await showDatePicker(
       context: context,
-      initialDate: _neededBy ?? today,
+      initialDate: selected == null || selected.isBefore(today) || selected.isAfter(lastDate)
+          ? today
+          : selected,
       firstDate: today,
-      lastDate: today.add(const Duration(days: 90)),
+      lastDate: lastDate,
     );
     if (picked != null && mounted) setState(() => _neededBy = picked);
   }
 
   Future<void> _submit() async {
     if (_submitting || !_formKey.currentState!.validate()) return;
+    if (_neededBy?.isBefore(DateUtils.dateOnly(DateTime.now())) ?? false) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('आवश्यकता तिथि बीत चुकी है। नई तिथि चुनें या तिथि हटाएँ।')),
+      );
+      return;
+    }
     setState(() => _submitting = true);
     final provider = context.read<BloodRequestProvider>();
     final navigator = Navigator.of(context);
