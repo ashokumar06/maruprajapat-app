@@ -100,9 +100,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   child: TextField(
                     controller: _searchController,
                     textInputAction: TextInputAction.search,
+                    onChanged: (value) {
+                      if (value.trim().isEmpty && provider.search != null) {
+                        provider.fetchBusinesses();
+                      }
+                    },
                     onSubmitted: (value) => provider.fetchBusinesses(search: value),
                     decoration: InputDecoration(
-                      hintText: 'खोजें व्यवसाय, सदस्य, सेवाएँ...',
+                      hintText: 'व्यवसाय के नाम से खोजें',
                       hintStyle: const TextStyle(color: ThemeConfig.textHint),
                       prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
                       filled: true,
@@ -157,20 +162,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'लोकप्रिय व्यवसाय',
+                        provider.search == null ? 'लोकप्रिय व्यवसाय' : 'खोज परिणाम',
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
                         ),
                       ),
-                      const Text(
-                        'सभी देखें >',
-                        style: TextStyle(
-                          color: Colors.deepOrange, // Matches mockup
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
+                      if (provider.search != null)
+                        TextButton(
+                          onPressed: _showAllBusinesses,
+                          child: const Text('सभी देखें'),
                         ),
-                      ),
                     ],
                   ),
                 ),
