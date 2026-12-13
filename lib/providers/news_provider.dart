@@ -13,7 +13,10 @@ class NewsProvider extends ChangeNotifier {
       final jsonStr = prefs.getString('cached_trending_posts');
       if (jsonStr != null && requestId == _feedRequestId && !_isLoading) {
         final List decoded = json.decode(jsonStr);
-        _trendingPosts = decoded.map((e) => PostModel.fromJson(e)).toList();
+        _trendingPosts = decoded
+            .map((e) => PostModel.fromJson(e))
+            .where((post) => !_blockedAuthorIds.contains(post.authorId))
+            .toList();
         notifyListeners();
       }
     } catch (e) {
@@ -211,11 +214,19 @@ class NewsProvider extends ChangeNotifier {
   }
 
   /// Drops posts by [authorId] from loaded lists after the user blocks them.
-  void removePostsByAuthor(int authorId) {
+  Future<void> removePostsByAuthor(int authorId) async {
     _blockedAuthorIds.add(authorId);
     _trendingPosts = _trendingPosts.where((p) => p.authorId != authorId).toList();
     _savedPosts = _savedPosts.where((p) => p.authorId != authorId).toList();
     notifyListeners();
+
+    // Disk may contain posts even when the feed has not loaded yet.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('cached_trending_posts');
+    } catch (e) {
+      debugPrint('Error clearing news cache after block: $e');
+    }
   }
 
   Future<bool> deletePost(int postId) async {
