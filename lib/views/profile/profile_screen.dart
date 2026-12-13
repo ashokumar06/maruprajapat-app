@@ -52,23 +52,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  static const _deleteConfirmWord = 'हटाएँ';
-
   Future<void> _handleDeleteAccount(BuildContext context) async {
     final authProvider = context.read<AuthProvider>();
     final scholarshipProvider = context.read<ScholarshipProvider>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => const _DeleteAccountDialog(confirmWord: _deleteConfirmWord),
+      builder: (_) => const _DeleteAccountDialog(),
     );
     if (confirmed != true) return;
     final ok = await authProvider.deleteAccount();
     if (!mounted) return;
     if (!ok) {
       messenger.showSnackBar(
-        SnackBar(content: Text(authProvider.error ?? 'खाता हटाया नहीं जा सका')),
+        SnackBar(
+          content: Text(isEnglish
+              ? 'Could not delete your account. Please try again.'
+              : (authProvider.error ?? 'खाता हटाया नहीं जा सका')),
+        ),
       );
       return;
     }
@@ -325,6 +328,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _pickAndUploadPhoto(BuildContext context) async {
     if (_isUploadingPhoto) return;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     setState(() => _isUploadingPhoto = true);
 
     try {
@@ -341,9 +345,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (length > _maxPhotoSizeMb * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'फ़ोटो $_maxPhotoSizeMb MB से बड़ी है। कृपया छोटी फ़ोटो चुनें।',
+              isEnglish
+                  ? 'Photo exceeds $_maxPhotoSizeMb MB. Choose a smaller photo.'
+                  : 'फ़ोटो $_maxPhotoSizeMb MB से बड़ी है। कृपया छोटी फ़ोटो चुनें।',
             ),
             backgroundColor: ThemeConfig.error,
           ),
@@ -377,16 +383,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('प्रोफ़ाइल फ़ोटो सफलतापूर्वक अपडेट हो गई है।'),
+        SnackBar(
+          content: Text(isEnglish
+              ? 'Profile photo updated.'
+              : 'प्रोफ़ाइल फ़ोटो सफलतापूर्वक अपडेट हो गई है।'),
           backgroundColor: ThemeConfig.success,
         ),
       );
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('प्रोफ़ाइल फ़ोटो अपडेट नहीं हो सकी। फिर से कोशिश करें।'),
+        SnackBar(
+          content: Text(isEnglish
+              ? 'Could not update your profile photo. Please try again.'
+              : 'प्रोफ़ाइल फ़ोटो अपडेट नहीं हो सकी। फिर से कोशिश करें।'),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -872,9 +882,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 
 class _DeleteAccountDialog extends StatefulWidget {
-  const _DeleteAccountDialog({required this.confirmWord});
-
-  final String confirmWord;
+  const _DeleteAccountDialog();
 
   @override
   State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
@@ -891,18 +899,26 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final confirmWord = isEnglish ? 'DELETE' : 'हटाएँ';
     return AlertDialog(
-      title: const Text('खाता हटाएँ'),
+      scrollable: true,
+      title: Text(isEnglish ? 'Delete account' : 'खाता हटाएँ'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'आपकी प्रोफाइल जानकारी स्थायी रूप से हटा दी जाएगी और आप लॉगआउट हो जाएँगे। '
-            'आपकी पोस्ट और शिकायतें बिना नाम के बनी रहेंगी।',
+          Text(
+            isEnglish
+                ? 'Your profile information will be permanently deleted and you will be signed out. '
+                    'Your posts and complaints will remain anonymous.'
+                : 'आपकी प्रोफाइल जानकारी स्थायी रूप से हटा दी जाएगी और आप लॉगआउट हो जाएँगे। '
+                    'आपकी पोस्ट और शिकायतें बिना नाम के बनी रहेंगी।',
           ),
           const SizedBox(height: 12),
-          Text('पुष्टि के लिए "${widget.confirmWord}" लिखें'),
+          Text(isEnglish
+              ? 'Type "$confirmWord" to confirm'
+              : 'पुष्टि के लिए "$confirmWord" लिखें'),
           const SizedBox(height: 8),
           TextField(
             controller: _controller,
@@ -914,14 +930,14 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('रद्द करें'),
+          child: Text(isEnglish ? 'Cancel' : 'रद्द करें'),
         ),
         TextButton(
-          onPressed: _controller.text.trim() == widget.confirmWord
+          onPressed: _controller.text.trim() == confirmWord
               ? () => Navigator.of(context).pop(true)
               : null,
           style: TextButton.styleFrom(foregroundColor: ThemeConfig.error),
-          child: const Text('हटाएँ'),
+          child: Text(isEnglish ? 'Delete' : 'हटाएँ'),
         ),
       ],
     );
