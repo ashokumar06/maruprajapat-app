@@ -14,6 +14,7 @@ import 'poll_validation.dart';
 import '../../services/api_client.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/editor_format.dart';
 import '../widgets/post_location_link.dart';
 
 class CreatePostScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class CreatePostScreen extends StatefulWidget {
 class _CreatePostScreenState extends State<CreatePostScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
+  final _contentFocus = FocusNode();
   final _contentController = TextEditingController();
   final _youtubeController = TextEditingController();
   final _locationController = TextEditingController();
@@ -107,6 +109,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   void dispose() {
     _titleController.dispose();
+    _contentFocus.dispose();
     _contentController.dispose();
     _youtubeController.dispose();
     _locationController.dispose();
@@ -400,28 +403,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   void _insertFormat(String formatStart, [String formatEnd = '']) {
-    final text = _contentController.text;
-    final selection = _contentController.selection;
-    if (!selection.isValid) {
-      _contentController.text = text + formatStart + formatEnd;
-      _saveLocalDraft();
-      return;
-    }
-
-    final start = selection.start;
-    final end = selection.end;
-    final selectedText = text.substring(start, end);
-    final newText = text.replaceRange(
-      start,
-      end,
-      '$formatStart$selectedText$formatEnd',
-    );
-
-    _contentController.text = newText;
-    _contentController.selection = TextSelection.collapsed(
-      offset:
-          start + formatStart.length + selectedText.length + formatEnd.length,
-    );
+    insertEditorFormat(_contentController, _contentFocus, formatStart, formatEnd);
     _saveLocalDraft();
   }
 
@@ -1076,6 +1058,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     TextFormField(
+                      focusNode: _contentFocus,
                       controller: _contentController,
                       minLines: 5,
                       maxLines: 10,

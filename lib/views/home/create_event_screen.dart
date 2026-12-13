@@ -9,6 +9,7 @@ import '../../providers/news_provider.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
+import '../widgets/editor_format.dart';
 import '../../models/event_model.dart';
 
 
@@ -30,27 +31,11 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   static const _maxCoverSizeMb = 5;
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
+  final _descFocus = FocusNode();
   final _descController = TextEditingController();
 
   void _insertHtmlTag(String startTag, String endTag) {
-    final text = _descController.text;
-    final selection = _descController.selection;
-    if (selection.isValid && selection.start >= 0 && selection.end >= 0) {
-      final start = selection.start;
-      final end = selection.end;
-      final selectedText = text.substring(start, end);
-      final newText = text.replaceRange(start, end, '$startTag$selectedText$endTag');
-      _descController.value = TextEditingValue(
-        text: newText,
-        selection: TextSelection.collapsed(offset: start + startTag.length + selectedText.length + endTag.length),
-      );
-    } else {
-      final newText = text + '$startTag$endTag';
-      _descController.value = TextEditingValue(
-        text: newText,
-        selection: TextSelection.collapsed(offset: newText.length),
-      );
-    }
+    insertEditorFormat(_descController, _descFocus, startTag, endTag);
   }
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
@@ -91,6 +76,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   @override
   void dispose() {
     _titleController.dispose();
+    _descFocus.dispose();
     _descController.dispose();
     _locController.dispose();
     super.dispose();
@@ -743,6 +729,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                                 ),
                               ),
                               TextFormField(
+                                focusNode: _descFocus,
                                 controller: _descController,
                                 validator: (v) => v == null || v.trim().isEmpty ? 'कृपया कार्यक्रम का विवरण लिखें' : null,
                                 maxLines: 5,
