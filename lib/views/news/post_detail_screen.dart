@@ -23,7 +23,8 @@ import '../widgets/post_image_fallback.dart';
 
 class PostDetailScreen extends StatefulWidget {
   final int postId;
-  const PostDetailScreen({super.key, required this.postId});
+  final VoidCallback? onPostChanged;
+  const PostDetailScreen({super.key, required this.postId, this.onPostChanged});
 
   @override
   State<PostDetailScreen> createState() => _PostDetailScreenState();
@@ -156,6 +157,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   Future<void> _toggleLike() async {
     if (_post == null || _likePending) return;
     final post = _post!;
+    final onPostChanged = widget.onPostChanged;
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
     setState(() => _likePending = true);
@@ -177,6 +179,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       homeProvider.toggleLikeLocally(
         post.id, isLiked: isLiked, likesCount: likesCount,
       );
+      onPostChanged?.call();
       if (!mounted || _post?.id != post.id) return;
       setState(() {
         _post!.isLiked = isLiked;
@@ -219,6 +222,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
 
     final postId = widget.postId;
+    final onPostChanged = widget.onPostChanged;
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
     setState(() => _commentPending = true);
@@ -235,6 +239,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (response.statusCode == 201) {
         newsProvider.incrementCommentCountLocally(postId);
         homeProvider.incrementCommentCountLocally(postId);
+        onPostChanged?.call();
         if (!mounted) return;
         _commentController.clear();
         setState(() => _replyTo = null);
@@ -282,6 +287,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (confirmed != true || !mounted || _commentBusy) return;
 
     final messenger = ScaffoldMessenger.of(context);
+    final onPostChanged = widget.onPostChanged;
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
     final postId = widget.postId;
@@ -293,6 +299,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       final removed = commentWithReplyIds(_comments, commentId);
       newsProvider.decrementCommentCountLocally(postId, removed.length);
       homeProvider.decrementCommentCountLocally(postId, removed.length);
+      onPostChanged?.call();
       if (!mounted) return;
       setState(() {
         _comments =
@@ -397,6 +404,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     final hasHitLimit = _comments.length >= 100;
     final currentUser = context.read<AuthProvider>().currentUserModel;
+    final onPostChanged = widget.onPostChanged;
     final currentUserId = currentUser?.id;
     final canModerate =
         currentUser?.role == 'admin' || currentUser?.role == 'superadmin';
@@ -516,6 +524,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               PollView(
                                 post: _post!,
                                 onVoted: (updated) {
+                                  onPostChanged?.call();
                                   final current = _post;
                                   if (!mounted || current == null ||
                                       current.id != updated.id) {

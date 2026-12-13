@@ -180,10 +180,29 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     );
   }
 
-  void _applyPollVote(PostModel updated) {
+  final Map<int, Object> _pendingUpdates = {};
+
+  Future<void> _refreshPost(int id) async {
+    if (!mounted) return;
+    final request = Object();
+    _pendingUpdates[id] = request;
+    try {
+      final response = await ApiClient().dio.get('/api/v1/posts/$id');
+      if (!mounted || _pendingUpdates[id] != request) return;
+      final updated = PostModel.fromJson(response.data);
+      if (updated.id == id) _applyPost(updated);
+    } catch (_) {
+      // Keep the cached card until the next pull-to-refresh.
+    } finally {
+      if (_pendingUpdates[id] == request) _pendingUpdates.remove(id);
+    }
+  }
+
+  void _applyPost(PostModel updated) {
     if (!mounted) return;
     final index = _posts.indexWhere((post) => post.id == updated.id);
     if (index < 0) return;
+    _pendingUpdates.remove(updated.id);
     setState(() => _posts[index] = updated);
   }
 
@@ -206,7 +225,10 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => PostDetailScreen(postId: post.id),
+              builder: (_) => PostDetailScreen(
+                postId: post.id,
+                onPostChanged: () => _refreshPost(post.id),
+              ),
             ),
           );
         },
@@ -241,7 +263,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                 PollView(
                   key: ValueKey(post.id),
                   post: post,
-                  onVoted: _applyPollVote,
+                  onVoted: _applyPost,
                 ),
               if (hasImage) ...[
                 ClipRRect(
