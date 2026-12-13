@@ -276,11 +276,13 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       }
 
       if (mounted) {
-        final saveFeedback = widget.isAdminOrMember
-            ? (widget.isBhamashah
-                ? 'भामाशाह सफलतापूर्वक जोड़ दिया गया है।'
-                : 'प्रतिभा सफलतापूर्वक जोड़ दी गई है।')
-            : 'आवेदन सफलतापूर्वक जमा कर दिया गया है।';
+        final saveFeedback = _isEditMode
+            ? 'बदलाव सफलतापूर्वक सहेजे गए हैं।'
+            : widget.isAdminOrMember
+                ? (widget.isBhamashah
+                    ? 'भामाशाह सफलतापूर्वक जोड़ दिया गया है।'
+                    : 'प्रतिभा सफलतापूर्वक जोड़ दी गई है।')
+                : 'आवेदन सफलतापूर्वक जमा कर दिया गया है।';
         final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context, true);
         messenger.showSnackBar(
@@ -382,7 +384,9 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                           _isSubmitting
                               ? 'कृपया प्रतीक्षा करें…'
                               : _currentStep == 3
-                                  ? (widget.isAdminOrMember ? 'प्रकाशित करें' : 'जमा करें')
+                                  ? (_isEditMode
+                                      ? 'बदलाव सहेजें'
+                                      : widget.isAdminOrMember ? 'प्रकाशित करें' : 'जमा करें')
                                   : 'आगे बढ़ें',
                           style: const TextStyle(color: Colors.white),
                         ),
@@ -412,7 +416,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                 state: _currentStep > 2 ? StepState.complete : StepState.indexed,
               ),
               Step(
-                title: Text(widget.isAdminOrMember ? 'प्रकाशित' : 'समीक्षा', style: const TextStyle(fontSize: 10)),
+                title: const Text('समीक्षा', style: TextStyle(fontSize: 10)),
                 content: _buildStep4Review(),
                 isActive: _currentStep >= 3,
               ),
@@ -430,7 +434,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (!widget.isBhamashah) ...[
-          const Text('किस श्रेणी में आवेदन करना चाहते हैं?', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(_isEditMode ? 'श्रेणी चुनें' : 'किस श्रेणी में आवेदन करना चाहते हैं?', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 16),
           GridView.builder(
             shrinkWrap: true,
