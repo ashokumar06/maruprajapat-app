@@ -624,6 +624,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           controller: _detailsCtrl,
           decoration: const InputDecoration(labelText: 'विवरण *', hintText: 'संक्षिप्त विवरण लिखें...', border: OutlineInputBorder()),
           maxLines: 4,
+          validator: (v) => (v?.trim().isEmpty ?? true) ? 'विवरण आवश्यक है' : null,
         ),
       ],
     ));
