@@ -389,7 +389,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         schedule = '$startTime से $endLabel तक';
       }
       final postText = [
-        '📢 नवीन कार्यक्रम घोषणा: $title',
+        if (widget.existingEvent == null)
+          '📢 नवीन कार्यक्रम घोषणा: $title'
+        else
+          '📢 कार्यक्रम में बदलाव: $title',
         '📅 तिथि: ${dateFormat.format(startDate)}',
         '⏰ समय: $schedule',
         '📍 स्थान: $location',
@@ -773,9 +776,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 2,
                         ),
-                        child: const Text(
-                          'कार्यक्रम जोड़ें',
-                          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                        child: Text(
+                          widget.existingEvent == null ? 'कार्यक्रम जोड़ें' : 'कार्यक्रम अपडेट करें',
+                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
