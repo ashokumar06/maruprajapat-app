@@ -17,6 +17,7 @@ import 'comment_thread.dart';
 import 'report_content_sheet.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_content_view.dart';
+import '../widgets/poll_view.dart';
 import '../widgets/post_location_link.dart';
 import '../widgets/post_image_fallback.dart';
 
@@ -169,10 +170,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       homeProvider.toggleLikeLocally(
         post.id, isLiked: isLiked, likesCount: likesCount,
       );
-      if (!mounted) return;
+      if (!mounted || _post?.id != post.id) return;
       setState(() {
-        post.isLiked = isLiked;
-        post.likesCount = likesCount;
+        _post!.isLiked = isLiked;
+        _post!.likesCount = likesCount;
       });
     } catch (_) {
       if (!mounted) return;
@@ -485,6 +486,20 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               ),
                               const SizedBox(height: 12),
                             ],
+                            if (_post!.postType == 'poll')
+                              PollView(
+                                post: _post!,
+                                onVoted: (updated) {
+                                  final current = _post;
+                                  if (!mounted || current == null ||
+                                      current.id != updated.id) {
+                                    return;
+                                  }
+                                  updated.isLiked = current.isLiked;
+                                  updated.likesCount = current.likesCount;
+                                  setState(() => _post = updated);
+                                },
+                              ),
                             if (_post!.youtubeUrl != null &&
                                 _post!.youtubeUrl!.isNotEmpty) ...[
                               InlineYoutubePlayer(videoUrl: _post!.youtubeUrl!),
