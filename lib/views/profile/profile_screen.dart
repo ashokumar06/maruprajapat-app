@@ -752,14 +752,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (user == null) return;
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
         final isEnglish = Localizations.localeOf(context).languageCode == 'en';
         final unavailable = isEnglish ? 'Unavailable' : 'अप्राप्य';
-        return Padding(
-          padding: const EdgeInsets.all(24.0),
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.paddingOf(context).bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -767,9 +769,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    isEnglish ? 'My details' : 'मेरी जानकारी (My Profile Info)',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                  Expanded(
+                    child: Text(
+                      isEnglish ? 'My details' : 'मेरी जानकारी (My Profile Info)',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -812,12 +816,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showSettingsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (context) {
         final currentLocale = Localizations.localeOf(context);
         final isEnglish = currentLocale.languageCode == 'en';
-        return Padding(
-          padding: const EdgeInsets.all(24.0),
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.paddingOf(context).bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -872,8 +878,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 14)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary, fontSize: 14)),
+          Flexible(
+            child: Text(label, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 14)),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary, fontSize: 14),
+            ),
+          ),
         ],
       ),
     );
