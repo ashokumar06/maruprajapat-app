@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../providers/honours_provider.dart';
 import '../../providers/news_provider.dart';
 import '../../services/api_client.dart';
+import '../forms/form_validation.dart';
 
 
 class ApplyHonourScreen extends StatefulWidget {
@@ -329,9 +330,9 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                 ? null
                 : () {
                   if (_currentStep == 0) {
-                    if (!_formKey0.currentState!.validate()) return;
+                    if (!validateAndRevealError(_formKey0.currentState!)) return;
                   } else if (_currentStep == 1) {
-                    if (!_formKey1.currentState!.validate()) return;
+                    if (!validateAndRevealError(_formKey1.currentState!)) return;
                   } else if (_currentStep == 2) {
                     if (_photoUrl?.trim().isNotEmpty != true) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फोटो अपलोड करें')));
@@ -472,13 +473,13 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         TextFormField(
           controller: _nameCtrl,
           decoration: const InputDecoration(labelText: 'पूर्ण नाम *', border: OutlineInputBorder()),
-          validator: (v) => v!.isEmpty ? 'नाम आवश्यक है' : null,
+          validator: (v) => (v?.trim().isEmpty ?? true) ? 'नाम आवश्यक है' : null,
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _fatherNameCtrl,
           decoration: const InputDecoration(labelText: 'पिता / पति का नाम *', border: OutlineInputBorder()),
-          validator: (v) => v!.isEmpty ? 'यह जानकारी आवश्यक है' : null,
+          validator: (v) => (v?.trim().isEmpty ?? true) ? 'यह जानकारी आवश्यक है' : null,
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -518,7 +519,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           controller: _addressCtrl,
           decoration: const InputDecoration(labelText: 'पता *', border: OutlineInputBorder()),
           maxLines: 2,
-          validator: (v) => v!.isEmpty ? 'पता आवश्यक है' : null,
+          validator: (v) => (v?.trim().isEmpty ?? true) ? 'पता आवश्यक है' : null,
         ),
         const SizedBox(height: 16),
         Row(
@@ -527,7 +528,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               child: TextFormField(
                 controller: _districtCtrl,
                 decoration: const InputDecoration(labelText: 'ज़िला *', border: OutlineInputBorder()),
-                validator: (v) => v!.isEmpty ? 'ज़िला आवश्यक है' : null,
+                validator: (v) => (v?.trim().isEmpty ?? true) ? 'ज़िला आवश्यक है' : null,
               ),
             ),
             const SizedBox(width: 12),
@@ -561,7 +562,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         TextFormField(
           controller: _achievementCtrl,
           decoration: const InputDecoration(labelText: 'परीक्षा / पद / उपलब्धि का नाम *', hintText: 'जैसे - RAS, REET, राज्य टॉपर आदि', border: OutlineInputBorder()),
-          validator: (v) => v!.isEmpty ? 'उपलब्धि आवश्यक है' : null,
+          validator: (v) => (v?.trim().isEmpty ?? true) ? 'उपलब्धि आवश्यक है' : null,
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -597,7 +598,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
             );
           },
           decoration: const InputDecoration(labelText: 'वर्ष *', border: OutlineInputBorder(), suffixIcon: Icon(Icons.calendar_today)),
-          validator: (v) => v!.isEmpty ? 'वर्ष आवश्यक है' : null,
+          validator: (v) => (v?.trim().isEmpty ?? true) ? 'वर्ष आवश्यक है' : null,
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -635,15 +636,23 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         TextFormField(
           controller: _donationAmountCtrl,
           decoration: const InputDecoration(labelText: 'योगदान राशि (₹) *', hintText: 'जैसे - 51000', border: OutlineInputBorder()),
-          keyboardType: TextInputType.number,
-          validator: (v) => v!.isEmpty ? 'राशि आवश्यक है' : null,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (text.isEmpty) return 'राशि आवश्यक है';
+            final amount = double.tryParse(text);
+            if (amount == null || !amount.isFinite || amount <= 0) {
+              return 'शून्य से अधिक राशि दर्ज करें';
+            }
+            return null;
+          },
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _detailsCtrl,
           decoration: const InputDecoration(labelText: 'योगदान का उद्देश्य / विवरण *', hintText: 'जैसे - समाज भवन निर्माण हेतु...', border: OutlineInputBorder()),
           maxLines: 4,
-          validator: (v) => v!.isEmpty ? 'विवरण आवश्यक है' : null,
+          validator: (v) => (v?.trim().isEmpty ?? true) ? 'विवरण आवश्यक है' : null,
         ),
       ],
     ));
