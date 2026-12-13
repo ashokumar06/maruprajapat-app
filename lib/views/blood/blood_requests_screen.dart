@@ -81,7 +81,26 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
     } on PlatformException {
       // Some platforms throw when no app can handle the phone number.
     }
-    await Clipboard.setData(ClipboardData(text: phone));
+    if (!mounted) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: phone));
+    } on PlatformException {
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('नंबर कॉपी नहीं हो सका।'),
+          content: SelectableText(phone),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('बंद करें'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     if (mounted) {
       messenger.showSnackBar(const SnackBar(content: Text('नंबर कॉपी किया गया।')));
     }
