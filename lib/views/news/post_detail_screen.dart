@@ -377,6 +377,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
     }
 
+    final authorId = _post!.authorId;
+    if (context.select<NewsProvider, bool>((news) => news.isBlocked(authorId))) {
+      return Scaffold(
+        appBar: AppBar(title: Text(_label('Post details', 'पोस्ट विवरण'))),
+        body: Center(
+          child: Text(_label('You blocked this author.', 'आपने इस लेखक को ब्लॉक किया है।')),
+        ),
+      );
+    }
+
     final hasHitLimit = _comments.length >= 100;
     final currentUser = context.read<AuthProvider>().currentUserModel;
     final currentUserId = currentUser?.id;
