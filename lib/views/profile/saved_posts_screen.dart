@@ -24,7 +24,7 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
   @override
   void initState() {
     super.initState();
-    _restore = context.read<NewsProvider>().loadSavedPosts();
+    _restore = context.read<NewsProvider>().loadVisibleSavedPosts();
   }
 
   @override
@@ -62,7 +62,7 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
                       setState(() {
                         _restore = context
                             .read<NewsProvider>()
-                            .loadSavedPosts();
+                            .loadVisibleSavedPosts();
                       });
                     },
                     child: Text(english ? 'Retry' : 'फिर से कोशिश करें'),

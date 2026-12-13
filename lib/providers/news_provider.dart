@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,7 +44,31 @@ class NewsProvider extends ChangeNotifier {
   final Set<int> _blockedAuthorIds = {};
   bool isBlocked(int authorId) => _blockedAuthorIds.contains(authorId);
 
+  int _blockRevision = 0;
+
+  Future<void> _updateCachedBlock(int authorId, bool blocked) async {
+    _blockRevision++;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'blocked_authors_$uid';
+      final cached = prefs.getStringList(key)?.toSet();
+      // A single change cannot establish a complete offline snapshot.
+      if (cached == null) return;
+      if (blocked) {
+        cached.add('$authorId');
+      } else {
+        cached.remove('$authorId');
+      }
+      await prefs.setStringList(key, cached.toList());
+    } catch (_) {
+      debugPrint('Could not update cached author blocks');
+    }
+  }
+
   void markAuthorUnblocked(int authorId) {
+    _updateCachedBlock(authorId, false);
     if (_blockedAuthorIds.remove(authorId)) notifyListeners();
   }
 
@@ -229,6 +254,7 @@ class NewsProvider extends ChangeNotifier {
 
   /// Hides posts by [authorId] after the user blocks them.
   Future<void> removePostsByAuthor(int authorId) async {
+    _updateCachedBlock(authorId, true);
     _blockedAuthorIds.add(authorId);
     _trendingPosts = _trendingPosts.where((p) => p.authorId != authorId).toList();
     notifyListeners();
@@ -289,6 +315,44 @@ class NewsProvider extends ChangeNotifier {
   // Filter only on read so unrelated writes preserve hidden bookmarks.
   List<PostModel> get savedPosts =>
       _savedPosts.where((post) => !isBlocked(post.authorId)).toList();
+
+  // Gate the saved screen only. Feed bookmark toggles stay local.
+  Future<bool> loadVisibleSavedPosts() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return false;
+    final revision = _blockRevision;
+    final prefs = await (_savedPostsLoad ??= _restoreSavedPosts());
+    if (prefs == null) return false;
+    if (_savedPosts.isEmpty) return true;
+
+    final key = 'blocked_authors_$uid';
+    Set<int> ids;
+    try {
+      final response = await ApiClient().dio.get('/api/v1/users/blocked');
+      final data = response.data;
+      if (data['success'] != true) throw const FormatException();
+      ids = (data['items'] as List).map((item) => item['id'] as int).toSet();
+    } catch (_) {
+      final cached = prefs.getStringList(key);
+      if (cached == null) return false;
+      ids = cached.map(int.parse).toSet();
+    }
+
+    // A concurrent block or account change makes this snapshot stale.
+    if (revision != _blockRevision || FirebaseAuth.instance.currentUser?.uid != uid) {
+      return false;
+    }
+    _blockedAuthorIds
+      ..clear()
+      ..addAll(ids);
+    notifyListeners();
+    try {
+      await prefs.setStringList(key, ids.map((id) => '$id').toList());
+    } catch (_) {
+      debugPrint('Could not cache author blocks');
+    }
+    return true;
+  }
 
   Future<bool> loadSavedPosts() async {
     return await (_savedPostsLoad ??= _restoreSavedPosts()) != null;
