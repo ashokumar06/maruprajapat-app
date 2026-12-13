@@ -32,6 +32,7 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
   }
 
   Future<void> _load() async {
+    if (_loading || _pending.isNotEmpty) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -49,7 +50,13 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
       setState(() => _reports = items);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = apiErrorText(e));
+      if (_reports.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(apiErrorText(e))),
+        );
+      } else {
+        setState(() => _error = apiErrorText(e));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -57,7 +64,7 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
 
   Future<void> _act(Map<String, dynamic> report, String action) async {
     final id = report['id'] as int;
-    if (_pending.contains(id)) return;
+    if (_loading || _pending.contains(id)) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _pending.add(id));
     try {
@@ -141,27 +148,47 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
       body = const Center(child: CircularProgressIndicator());
     } else if (_error != null && _reports.isEmpty) {
       body = ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(_error!, textAlign: TextAlign.center),
+          const SizedBox(height: 120),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: ThemeConfig.textSecondary),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: _loading ? null : _load,
+                    child: const Text('पुनः प्रयास करें'),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       );
     } else if (_reports.isEmpty) {
       body = ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         children: const [
-          Padding(
-            padding: EdgeInsets.all(24),
+          SizedBox(height: 160),
+          Center(
             child: Text(
               'कोई खुली रिपोर्ट नहीं है।',
-              textAlign: TextAlign.center,
+              style: TextStyle(color: ThemeConfig.textSecondary),
             ),
           ),
         ],
       );
     } else {
       body = ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         children: [for (final r in _reports) _buildReport(r)],
       );
