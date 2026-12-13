@@ -52,6 +52,9 @@ class FormDetailScreen extends StatefulWidget {
 }
 
 class _FormDetailScreenState extends State<FormDetailScreen> {
+  String _text(String en, String hi) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+
   final _formKey = GlobalKey<FormState>();
   final Map<int, TextEditingController> _controllers = {};
   final Map<int, dynamic> _values = {};
@@ -165,8 +168,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       }
     } catch (_) {
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(
-        content: Text('फ़ाइल नहीं चुनी जा सकी। फिर से कोशिश करें।'),
+      messenger.showSnackBar(SnackBar(
+        content: Text(_text('Could not select the file. Try again.', 'फ़ाइल नहीं चुनी जा सकी। फिर से कोशिश करें।')),
         backgroundColor: ThemeConfig.error,
       ));
       return;
@@ -200,10 +203,10 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       if (!mounted) return;
       setState(() => _uploading.remove(f.id));
       messenger.showSnackBar(SnackBar(
-        content: Text('अपलोड विफल: ${apiErrorText(e)}'),
+        content: Text('${_text('Upload failed', 'अपलोड विफल')}: ${apiErrorText(e)}'),
         backgroundColor: ThemeConfig.error,
         action: SnackBarAction(
-          label: 'फिर से',
+          label: _text('Retry', 'फिर से'),
           textColor: Colors.white,
           onPressed: () => _pickAndUpload(f, state),
         ),
@@ -215,8 +218,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     return FormField<String>(
       initialValue: _attachUrls[f.id],
       validator: (v) {
-        if (_uploading.contains(f.id)) return 'अपलोड पूरा होने दें';
-        return f.isRequired && (v == null || v.isEmpty) ? 'फ़ाइल लगाना ज़रूरी है' : null;
+        if (_uploading.contains(f.id)) return _text('Wait for the upload to finish', 'अपलोड पूरा होने दें');
+        return f.isRequired && (v == null || v.isEmpty) ? _text('Attach a file', 'फ़ाइल लगाना ज़रूरी है') : null;
       },
       builder: (state) {
         final url = _attachUrls[f.id];
@@ -228,11 +231,11 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
             Text(_labelText(f), style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             if (uploading)
-              const Row(
+              Row(
                 children: [
-                  SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                  SizedBox(width: 12),
-                  Text('अपलोड हो रहा है...'),
+                  const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: 12),
+                  Text(_text('Uploading...', 'अपलोड हो रहा है...')),
                 ],
               )
             else if (url != null)
@@ -254,7 +257,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
                   const SizedBox(width: 12),
                   Expanded(child: Text(name ?? url, maxLines: 2, overflow: TextOverflow.ellipsis)),
                   IconButton(
-                    tooltip: 'हटाएं',
+                    tooltip: _text('Remove', 'हटाएं'),
                     icon: const Icon(Icons.close),
                     onPressed: _isSubmitting
                         ? null
@@ -272,7 +275,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
               OutlinedButton.icon(
                 onPressed: _isSubmitting ? null : () => _pickAndUpload(f, state),
                 icon: Icon(f.isImage ? Icons.image : Icons.attach_file),
-                label: Text(f.isImage ? 'फ़ोटो चुनें' : 'फ़ाइल चुनें'),
+                label: Text(f.isImage ? _text('Choose photo', 'फ़ोटो चुनें') : _text('Choose file', 'फ़ाइल चुनें')),
               ),
             if (state.hasError)
               Padding(
@@ -299,12 +302,14 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         '/api/v1/forms/${widget.formId}/responses',
         data: {'answers': _collectAnswers()},
       );
-      final data = response.data;
-      final message = data is Map && data['message'] is String
-          ? data['message'] as String
-          : 'फॉर्म सफलतापूर्वक जमा हो गया';
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+      final data = response.data;
+      final message = data is Map ? data['message'] : null;
+      const defaultMessage = 'फॉर्म सफलतापूर्वक जमा हो गया';
+      final feedback = message is String && message != defaultMessage
+          ? message
+          : _text('Form submitted successfully', defaultMessage);
+      messenger.showSnackBar(SnackBar(content: Text(feedback)));
       navigator.pop(true);
     } catch (e) {
       if (!mounted) return;
@@ -324,7 +329,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       if (f.options.isEmpty) {
         return FormField<bool>(
           initialValue: _values[f.id] == true,
-          validator: (v) => f.isRequired && v != true ? 'यह आवश्यक है' : null,
+          validator: (v) => f.isRequired && v != true ? _text('Required', 'यह आवश्यक है') : null,
           builder: (state) => CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: state.value ?? false,
@@ -343,7 +348,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       }
       return FormField<List<String>>(
         initialValue: List<String>.from(_values[f.id] as List? ?? const []),
-        validator: (v) => f.isRequired && (v == null || v.isEmpty) ? 'कम से कम एक चुनें' : null,
+        validator: (v) => f.isRequired && (v == null || v.isEmpty) ? _text('Select at least one option', 'कम से कम एक चुनें') : null,
         builder: (state) {
           final selected = state.value ?? const <String>[];
           return Column(
@@ -385,7 +390,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
           border: const OutlineInputBorder(),
           suffixIcon: !f.isRequired && selected != null
               ? IconButton(
-                  tooltip: 'चयन हटाएँ',
+                  tooltip: _text('Clear selection', 'चयन हटाएँ'),
                   icon: const Icon(Icons.clear),
                   onPressed: _isSubmitting
                       ? null
@@ -394,7 +399,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
               : null,
         ),
         items: f.options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
-        validator: (v) => f.isRequired && (v == null || v.isEmpty) ? 'यह आवश्यक है' : null,
+        validator: (v) => f.isRequired && (v == null || v.isEmpty) ? _text('Required', 'यह आवश्यक है') : null,
         onChanged: _isSubmitting ? null : (v) => setState(() => _values[f.id] = v),
       );
     }
@@ -409,13 +414,13 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
           border: const OutlineInputBorder(),
           suffixIcon: !f.isRequired && controller.text.isNotEmpty
               ? IconButton(
-                  tooltip: 'तिथि हटाएँ',
+                  tooltip: _text('Clear date', 'तिथि हटाएँ'),
                   icon: const Icon(Icons.clear),
                   onPressed: _isSubmitting ? null : () => setState(controller.clear),
                 )
               : const Icon(Icons.calendar_today),
         ),
-        validator: (v) => f.isRequired && (v == null || v.isEmpty) ? 'यह आवश्यक है' : null,
+        validator: (v) => f.isRequired && (v == null || v.isEmpty) ? _text('Required', 'यह आवश्यक है') : null,
         onTap: _isSubmitting
             ? null
             : () async {
@@ -449,12 +454,12 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       decoration: InputDecoration(labelText: _labelText(f), border: const OutlineInputBorder()),
       validator: (v) {
         final text = v?.trim() ?? '';
-        if (text.isEmpty) return f.isRequired ? 'यह आवश्यक है' : null;
+        if (text.isEmpty) return f.isRequired ? _text('Required', 'यह आवश्यक है') : null;
         if (f.type == 'number' && num.tryParse(text)?.isFinite != true) {
-          return 'मान्य संख्या दर्ज करें';
+          return _text('Enter a valid number', 'मान्य संख्या दर्ज करें');
         }
         if (f.type == 'email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
-          return 'मान्य ईमेल दर्ज करें';
+          return _text('Enter a valid email address', 'मान्य ईमेल दर्ज करें');
         }
         return null;
       },
@@ -471,7 +476,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(_loadError!, textAlign: TextAlign.center),
-              TextButton(onPressed: _load, child: const Text('फिर से कोशिश करें')),
+              TextButton(onPressed: _load, child: Text(_text('Try again', 'फिर से कोशिश करें'))),
             ],
           ),
         ),
@@ -488,7 +493,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
               Text(_description!, style: const TextStyle(color: ThemeConfig.textSecondary)),
               const SizedBox(height: 16),
             ],
-            if (_fields.isEmpty) const Text('इस फॉर्म में कोई प्रश्न नहीं है।'),
+            if (_fields.isEmpty) Text(_text('This form has no questions.', 'इस फॉर्म में कोई प्रश्न नहीं है।')),
             ..._fields.map((f) => Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: _buildField(f),
@@ -498,7 +503,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
               const SizedBox(height: 12),
             ],
             if (!_isActive)
-              const Text('यह फॉर्म अब सक्रिय नहीं है।', style: TextStyle(color: ThemeConfig.error))
+              Text(_text('This form is no longer active.', 'यह फॉर्म अब सक्रिय नहीं है।'), style: const TextStyle(color: ThemeConfig.error))
             else
               SizedBox(
                 height: 48,
@@ -510,7 +515,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('जमा करें'),
+                      : Text(_text('Submit', 'जमा करें')),
                 ),
               ),
           ],
@@ -533,7 +538,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         actions: [
           if (isAdmin)
             IconButton(
-              tooltip: 'जवाब / Responses',
+              tooltip: _text('Responses', 'जवाब'),
               icon: const Icon(Icons.list_alt, color: ThemeConfig.textPrimary),
               onPressed: _isSubmitting
                   ? null
