@@ -355,9 +355,9 @@ class _NewsScreenState extends State<NewsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(switch (isSaved) {
-            true => 'पोस्ट सेव की गई।',
-            false => 'पोस्ट सेव की गई सूची से हटाई गई।',
-            null => 'सेव की गई पोस्ट अपडेट नहीं हो सकी।',
+            true => _t(context, 'पोस्ट सेव की गई।', 'Post saved.'),
+            false => _t(context, 'पोस्ट सेव की गई सूची से हटाई गई।', 'Post removed from saved posts.'),
+            null => _t(context, 'सेव की गई पोस्ट अपडेट नहीं हो सकी।', 'Could not update saved posts.'),
           }),
           duration: const Duration(seconds: 1),
         ),
@@ -394,7 +394,7 @@ class _NewsScreenState extends State<NewsScreen> {
                   const Icon(Icons.push_pin, color: Colors.orange, size: 14),
                   const SizedBox(width: 4),
                   Text(
-                    'पिन की गई पोस्ट',
+                    _t(context, 'पिन की गई पोस्ट', 'Pinned post'),
                     style: TextStyle(
                       color: Colors.orange.shade800,
                       fontWeight: FontWeight.bold,
@@ -405,17 +405,17 @@ class _NewsScreenState extends State<NewsScreen> {
               ),
               const SizedBox(height: 10),
             ] else if (isTrending) ...[
-              const Row(
+              Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.local_fire_department,
                     color: ThemeConfig.error,
                     size: 16,
                   ),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   Text(
-                    'लोकप्रिय पोस्ट',
-                    style: TextStyle(
+                    _t(context, 'लोकप्रिय पोस्ट', 'Trending post'),
+                    style: const TextStyle(
                       color: ThemeConfig.error,
                       fontWeight: FontWeight.bold,
                       fontSize: 11,
@@ -447,7 +447,7 @@ class _NewsScreenState extends State<NewsScreen> {
                         children: [
                           Flexible(
                             child: Text(
-                              post.authorName ?? 'अज्ञात',
+                              post.authorName ?? _t(context, 'अज्ञात', 'Unknown'),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
@@ -500,41 +500,41 @@ class _NewsScreenState extends State<NewsScreen> {
                         ),
                         itemBuilder: (context) => [
                           if (post.isDraft && isAuthor)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'publish',
-                              child: Text('प्रकाशित करें (Publish)'),
+                              child: Text(_t(context, 'प्रकाशित करें', 'Publish')),
                             ),
                           if (isAuthor)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'edit',
-                              child: Text('संपादित करें (Edit)'),
+                              child: Text(_t(context, 'संपादित करें', 'Edit')),
                             ),
                           if (isAdmin)
                             PopupMenuItem(
                               value: 'pin',
                               child: Text(
                                 post.isPinned
-                                    ? 'अनपिन करें (Unpin)'
-                                    : 'पिन करें (Pin)',
+                                    ? _t(context, 'अनपिन करें', 'Unpin')
+                                    : _t(context, 'पिन करें', 'Pin'),
                               ),
                             ),
                           if (isAuthor || isAdmin)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'delete',
                               child: Text(
-                                'हटाएं (Delete)',
-                                style: TextStyle(color: ThemeConfig.error),
+                                _t(context, 'हटाएं', 'Delete'),
+                                style: const TextStyle(color: ThemeConfig.error),
                               ),
                             ),
                           if (!isAuthor)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'report',
-                              child: Text('रिपोर्ट करें (Report)'),
+                              child: Text(_t(context, 'रिपोर्ट करें', 'Report')),
                             ),
                           if (!isAuthor)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'block',
-                              child: Text('ब्लॉक करें (Block user)'),
+                              child: Text(_t(context, 'ब्लॉक करें', 'Block user')),
                             ),
                         ],
                       );
@@ -745,7 +745,11 @@ class _NewsScreenState extends State<NewsScreen> {
                   ],
                 ),
                 Text(
-                  '${post.commentsCount} टिप्पणियाँ',
+                  _t(
+                    context,
+                    '${post.commentsCount} टिप्पणियाँ',
+                    post.commentsCount == 1 ? '1 comment' : '${post.commentsCount} comments',
+                  ),
                   style: const TextStyle(
                     color: ThemeConfig.textSecondary,
                     fontSize: 12,
@@ -770,7 +774,7 @@ class _NewsScreenState extends State<NewsScreen> {
                     size: 18,
                   ),
                   label: Text(
-                    'लाइक',
+                    _t(context, 'लाइक', 'Like'),
                     style: TextStyle(
                       color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
                       fontSize: 11,
@@ -786,9 +790,9 @@ class _NewsScreenState extends State<NewsScreen> {
                     color: ThemeConfig.textSecondary,
                     size: 18,
                   ),
-                  label: const Text(
-                    'टिप्पणी',
-                    style: TextStyle(
+                  label: Text(
+                    _t(context, 'टिप्पणी', 'Comment'),
+                    style: const TextStyle(
                       color: ThemeConfig.textSecondary,
                       fontSize: 12,
                     ),
@@ -802,9 +806,9 @@ class _NewsScreenState extends State<NewsScreen> {
                     color: ThemeConfig.textSecondary,
                     size: 18,
                   ),
-                  label: const Text(
-                    'शेयर',
-                    style: TextStyle(
+                  label: Text(
+                    _t(context, 'शेयर', 'Share'),
+                    style: const TextStyle(
                       color: ThemeConfig.textSecondary,
                       fontSize: 11,
                     ),
@@ -823,7 +827,9 @@ class _NewsScreenState extends State<NewsScreen> {
                     size: 18,
                   ),
                   label: Text(
-                    isBookmarked ? 'सेव से हटाएँ' : 'सेव करें',
+                    isBookmarked
+                        ? _t(context, 'सेव से हटाएँ', 'Unsave')
+                        : _t(context, 'सेव करें', 'Save'),
                     style: const TextStyle(fontSize: 11),
                   ),
                 ),
@@ -903,8 +909,8 @@ class _NewsScreenState extends State<NewsScreen> {
             SnackBar(
               content: Text(
                 post.isPinned
-                    ? 'पोस्ट को अनपिन कर दिया गया है।'
-                    : 'पोस्ट को पिन कर दिया गया है।',
+                    ? _t(context, 'पोस्ट को अनपिन कर दिया गया है।', 'Post unpinned.')
+                    : _t(context, 'पोस्ट को पिन कर दिया गया है।', 'Post pinned.'),
               ),
               backgroundColor: ThemeConfig.success,
             ),
@@ -965,8 +971,8 @@ class _NewsScreenState extends State<NewsScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
+        SnackBar(
+          content: Text(_t(context, 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।', 'Could not update like. Try again.')),
           backgroundColor: ThemeConfig.error,
         ),
       );
