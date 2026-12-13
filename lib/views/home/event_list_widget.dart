@@ -236,70 +236,98 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
 
                   Text(english ? 'Filter by date' : 'तिथि के अनुसार', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: draftFromDate ?? draftToDate ?? today,
-                              firstDate: firstFilterDate,
-                              lastDate: draftToDate ?? lastFilterDate,
-                            );
-                            if (context.mounted && picked != null) {
-                              setSheetState(() => draftFromDate = picked);
-                            }
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: ThemeConfig.background,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: ThemeConfig.border),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(fromText, style: TextStyle(color: draftFromDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary, fontSize: 13)),
-                                const Icon(Icons.calendar_today, size: 14, color: ThemeConfig.textSecondary),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: draftToDate ?? draftFromDate ?? today,
-                              firstDate: draftFromDate ?? firstFilterDate,
-                              lastDate: lastFilterDate,
-                            );
-                            if (context.mounted && picked != null) {
-                              setSheetState(() => draftToDate = picked);
-                            }
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: ThemeConfig.background,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: ThemeConfig.border),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(toText, style: TextStyle(color: draftToDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary, fontSize: 13)),
-                                const Icon(Icons.calendar_today, size: 14, color: ThemeConfig.textSecondary),
-                              ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final scaledSize = MediaQuery.textScalerOf(context).scale(13);
+                      final halfWidth = (constraints.maxWidth - 12) / 2;
+                      final width = halfWidth >= 48 + 7 * scaledSize
+                          ? halfWidth
+                          : constraints.maxWidth;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          SizedBox(
+                            width: width,
+                            child: InkWell(
+                              onTap: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: draftFromDate ?? draftToDate ?? today,
+                                  firstDate: firstFilterDate,
+                                  lastDate: draftToDate ?? lastFilterDate,
+                                );
+                                if (context.mounted && picked != null) {
+                                  setSheetState(() => draftFromDate = picked);
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: ThemeConfig.background,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: ThemeConfig.border),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Flexible(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(english ? 'Start date' : 'आरंभ तिथि'),
+                                          Text(fromText, style: TextStyle(color: draftFromDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary, fontSize: 13)),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(Icons.calendar_today, size: 14, color: ThemeConfig.textSecondary),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    ],
+                          SizedBox(
+                            width: width,
+                            child: InkWell(
+                              onTap: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: draftToDate ?? draftFromDate ?? today,
+                                  firstDate: draftFromDate ?? firstFilterDate,
+                                  lastDate: lastFilterDate,
+                                );
+                                if (context.mounted && picked != null) {
+                                  setSheetState(() => draftToDate = picked);
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: ThemeConfig.background,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: ThemeConfig.border),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Flexible(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(english ? 'End date' : 'अंतिम तिथि'),
+                                          Text(toText, style: TextStyle(color: draftToDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary, fontSize: 13)),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(Icons.calendar_today, size: 14, color: ThemeConfig.textSecondary),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   if (draftFromDate != null || draftToDate != null)
                     Wrap(
