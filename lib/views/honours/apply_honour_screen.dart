@@ -746,24 +746,31 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         border: Border.all(color: ThemeConfig.border),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: ThemeConfig.primary.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-            child: const Icon(Icons.file_copy_outlined, color: ThemeConfig.primary),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: ThemeConfig.primary.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                child: const Icon(Icons.file_copy_outlined, color: ThemeConfig.primary),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    const SizedBox(height: 4),
+                    Text(subtitle, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12)),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                const SizedBox(height: 4),
-                Text(subtitle, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12)),
-              ],
-            ),
-          ),
+          const SizedBox(height: 8),
           TextButton(
             onPressed: _isUploading ? null : _pickImage,
             child: _isUploading
