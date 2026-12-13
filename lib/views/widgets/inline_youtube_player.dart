@@ -66,6 +66,8 @@ class _InlineYoutubePlayerState extends State<InlineYoutubePlayer> {
     super.dispose();
   }
 
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+
   Future<void> _openOnYouTube() async {
     final url = Uri.tryParse(widget.videoUrl.trim());
     try {
@@ -81,7 +83,7 @@ class _InlineYoutubePlayerState extends State<InlineYoutubePlayer> {
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('YouTube लिंक नहीं खुल सका')),
+      SnackBar(content: Text(_isEnglish ? 'Could not open YouTube link' : 'YouTube लिंक नहीं खुल सका')),
     );
   }
 
@@ -119,9 +121,9 @@ class _InlineYoutubePlayerState extends State<InlineYoutubePlayer> {
           child: TextButton.icon(
             onPressed: _openOnYouTube,
             icon: const Icon(Icons.open_in_new, size: 16, color: ThemeConfig.primary),
-            label: const Text(
-              'YouTube पर देखें',
-              style: TextStyle(fontSize: 12, color: ThemeConfig.primary, fontWeight: FontWeight.bold),
+            label: Text(
+              _isEnglish ? 'Watch on YouTube' : 'YouTube पर देखें',
+              style: const TextStyle(fontSize: 12, color: ThemeConfig.primary, fontWeight: FontWeight.bold),
             ),
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

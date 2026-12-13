@@ -41,7 +41,8 @@ Future<void> openLocation(
   }
 
   if (!context.mounted) return;
+  final isEnglish = Localizations.localeOf(context).languageCode == 'en';
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('मैप नहीं खुल सका।')),
+    SnackBar(content: Text(isEnglish ? 'Could not open map.' : 'मैप नहीं खुल सका।')),
   );
 }

@@ -47,7 +47,8 @@ class _PollViewState extends State<PollView> {
 
     final hasVoted = votedOptionIndexStr != null;
 
-    String question = 'आपकी क्या राय है?';
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final question = isEnglish ? 'What do you think?' : 'आपकी क्या राय है?';
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12),
@@ -148,8 +149,10 @@ class _PollViewState extends State<PollView> {
                       : () async {
                           if (currentUserIdStr == null) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('वोट करने के लिए लॉगिन आवश्यक है।'),
+                              SnackBar(
+                                content: Text(
+                                  isEnglish ? 'Sign in to vote.' : 'वोट करने के लिए लॉगिन आवश्यक है।',
+                                ),
                                 backgroundColor: ThemeConfig.error,
                               ),
                             );
@@ -168,16 +171,20 @@ class _PollViewState extends State<PollView> {
                           if (updatedPost != null) {
                             homeProvider.updatePostLocally(updatedPost);
                             messenger.showSnackBar(
-                              const SnackBar(
-                                content: Text('आपका मत सफलतापूर्वक दर्ज हुआ।'),
+                              SnackBar(
+                                content: Text(
+                                  isEnglish ? 'Vote recorded.' : 'आपका मत सफलतापूर्वक दर्ज हुआ।',
+                                ),
                                 backgroundColor: ThemeConfig.success,
-                                duration: Duration(seconds: 1),
+                                duration: const Duration(seconds: 1),
                               ),
                             );
                           } else {
                             messenger.showSnackBar(
-                              const SnackBar(
-                                content: Text('मत दर्ज करने में त्रुटि।'),
+                              SnackBar(
+                                content: Text(
+                                  isEnglish ? 'Could not record your vote.' : 'मत दर्ज करने में त्रुटि।',
+                                ),
                                 backgroundColor: ThemeConfig.error,
                               ),
                             );
@@ -223,7 +230,7 @@ class _PollViewState extends State<PollView> {
           }),
           const SizedBox(height: 8),
           Text(
-            'कुल वोट: $totalVotes',
+            isEnglish ? 'Total votes: $totalVotes' : 'कुल वोट: $totalVotes',
             style: const TextStyle(
               fontSize: 11,
               color: ThemeConfig.textHint,
