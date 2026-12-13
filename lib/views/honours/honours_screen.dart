@@ -255,6 +255,13 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
     return Center(
       child: Column(
         children: [
+          if (_searchCtrl.text.trim().isNotEmpty)
+            Text(
+              isEnglish
+                  ? 'Search covers loaded entries only. Load more to search further.'
+                  : 'खोज केवल लोड हुई सूची में हुई है। आगे खोजने के लिए और देखें।',
+              textAlign: TextAlign.center,
+            ),
           if (pages.hasMoreError)
             Text(isEnglish
                 ? 'Could not load more honours.'
@@ -272,7 +279,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
 
   Widget _buildBhamashahTab(HonoursProvider provider, bool isAdmin, bool isEnglish) {
     final pages = provider.bhamashahPages;
-    final query = _searchCtrl.text.toLowerCase();
+    final query = _searchCtrl.text.trim().toLowerCase();
     final filtered = pages.items.where((i) => i.name.toLowerCase().contains(query)).toList();
 
     return ListView(
@@ -282,7 +289,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
           child: Text(isEnglish ? 'Eminent Bhamashahs' : 'प्रतिष्ठित भामाशाह', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         ),
-        if (filtered.isEmpty)
+        if (filtered.isEmpty && !pages.hasMore)
           Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(isEnglish ? 'No Bhamashah found.' : 'कोई भामाशाह नहीं मिला।', style: const TextStyle(color: ThemeConfig.textSecondary))))
         else
           ...filtered.map((item) => Card(
@@ -369,7 +376,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
 
   Widget _buildPratibhaTab(HonoursProvider provider, bool isAdmin, bool isEnglish) {
     final pages = provider.pratibhaPages;
-    final query = _searchCtrl.text.toLowerCase();
+    final query = _searchCtrl.text.trim().toLowerCase();
     final filtered = pages.items.where((i) => i.name.toLowerCase().contains(query)).toList();
 
     return ListView(
@@ -379,7 +386,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
           child: Text(isEnglish ? 'Eminent Talents' : 'प्रतिष्ठित प्रतिभाएं', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         ),
-        if (filtered.isEmpty)
+        if (filtered.isEmpty && !pages.hasMore)
           Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(isEnglish ? 'No talent found.' : 'कोई प्रतिभा नहीं मिली।', style: const TextStyle(color: ThemeConfig.textSecondary))))
         else
           ...filtered.map((item) => Card(
