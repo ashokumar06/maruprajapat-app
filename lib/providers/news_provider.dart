@@ -234,6 +234,9 @@ class NewsProvider extends ChangeNotifier {
       final client = ApiClient().dio;
       final response = await client.delete('/api/v1/posts/$postId');
       if (response.statusCode == 200) {
+        if (await _updateSavedPosts(postId) == null) {
+          debugPrint('Could not remove deleted post from saved posts');
+        }
         await fetchNewsFeed();
         return true;
       }
@@ -296,22 +299,24 @@ class NewsProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool?> toggleSavePost(PostModel post) => _updateSavedPosts(post);
+  Future<bool?> toggleSavePost(PostModel post) =>
+      _updateSavedPosts(post.id, toggle: post);
 
   Future<bool?> removeSavedPost(PostModel post) =>
-      _updateSavedPosts(post, removeOnly: true);
+      _updateSavedPosts(post.id);
 
-  Future<bool?> _updateSavedPosts(PostModel post, {bool removeOnly = false}) {
+  // Without a toggle target, only remove an existing bookmark.
+  Future<bool?> _updateSavedPosts(int postId, {PostModel? toggle}) {
     _savedPostsUpdate = _savedPostsUpdate.then((_) async {
       final prefs = await (_savedPostsLoad ??= _restoreSavedPosts());
       if (prefs == null) return null;
 
       final updated = List<PostModel>.of(_savedPosts);
-      final index = updated.indexWhere((p) => p.id == post.id);
-      if (removeOnly && index == -1) return false;
+      final index = updated.indexWhere((p) => p.id == postId);
       final isSaved = index == -1;
       if (isSaved) {
-        updated.add(post);
+        if (toggle == null) return false;
+        updated.add(toggle);
       } else {
         updated.removeAt(index);
       }
