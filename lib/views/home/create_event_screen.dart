@@ -458,18 +458,26 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       return pickerPrompt;
     }
 
+    final previewError = Center(
+      child: Text(
+        selectedImage != null
+            ? 'चुनी हुई फ़ोटो दिख नहीं रही है।\nबदलने के लिए टैप करें।'
+            : 'मौजूदा फ़ोटो दिख नहीं रही है।\nबदलने के लिए टैप करें।',
+        textAlign: TextAlign.center,
+      ),
+    );
     return ClipRRect(
       borderRadius: BorderRadius.circular(15),
       child: selectedImage != null
           ? Image.file(
               selectedImage,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => pickerPrompt,
+              errorBuilder: (context, error, stackTrace) => previewError,
             )
           : Image.network(
               savedCoverUrl!,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => pickerPrompt,
+              errorBuilder: (context, error, stackTrace) => previewError,
             ),
     );
   }
@@ -521,6 +529,14 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                             child: _buildCoverPreview(),
                           ),
                         ),
+                        if (_selectedImage != null)
+                          TextButton.icon(
+                            onPressed: _isPickingImage
+                                ? null
+                                : () => setState(() => _selectedImage = null),
+                            icon: const Icon(Icons.undo),
+                            label: const Text('नई फ़ोटो का चयन हटाएँ'),
+                          ),
                         const SizedBox(height: 20),
 
                         // Input Fields
