@@ -247,7 +247,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     );
                   }),
                   _buildMenuDivider(),
-                  _buildMenuItem(Icons.bookmark_border, 'सेव की गई पोस्ट', () {
+                  _buildMenuItem(Icons.bookmark_border, SavedPostsScreen.title(context), () {
                     Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedPostsScreen()));
                   }),
                   _buildMenuDivider(),

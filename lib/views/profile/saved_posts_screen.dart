@@ -8,6 +8,11 @@ import '../news/post_detail_screen.dart';
 class SavedPostsScreen extends StatefulWidget {
   const SavedPostsScreen({super.key});
 
+  static String title(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'en'
+      ? 'Saved Posts'
+      : 'सेव की गई पोस्ट';
+
   @override
   State<SavedPostsScreen> createState() => _SavedPostsScreenState();
 }
@@ -24,12 +29,13 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'सेव की गई पोस्ट',
-          style: TextStyle(color: ThemeConfig.textPrimary),
+        title: Text(
+          SavedPostsScreen.title(context),
+          style: const TextStyle(color: ThemeConfig.textPrimary),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -46,7 +52,11 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('सेव की गई पोस्ट लोड नहीं हो सकीं।'),
+                  Text(
+                    english
+                        ? 'Could not load saved posts.'
+                        : 'सेव की गई पोस्ट लोड नहीं हो सकीं।',
+                  ),
                   TextButton(
                     onPressed: () {
                       setState(() {
@@ -55,13 +65,13 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
                             .loadSavedPosts();
                       });
                     },
-                    child: const Text('फिर से कोशिश करें'),
+                    child: Text(english ? 'Retry' : 'फिर से कोशिश करें'),
                   ),
                 ],
               ),
             );
           }
-          return _buildSavedPosts();
+          return _buildSavedPosts(english);
         },
       ),
     );
@@ -76,23 +86,30 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
     setState(() => _removingPostIds.remove(post.id));
 
     if (result == null) {
+      final english = Localizations.localeOf(context).languageCode == 'en';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('सेव की गई पोस्ट अपडेट नहीं हो सकी।')),
+        SnackBar(
+          content: Text(
+            english
+                ? 'Could not remove the saved post.'
+                : 'सेव की गई पोस्ट अपडेट नहीं हो सकी।',
+          ),
+        ),
       );
     }
   }
 
-  Widget _buildSavedPosts() {
+  Widget _buildSavedPosts(bool english) {
     return Consumer<NewsProvider>(
       builder: (context, newsProvider, child) {
         final posts = newsProvider.savedPosts
             .where((post) => !newsProvider.isBlocked(post.authorId))
             .toList();
         if (posts.isEmpty) {
-          return const Center(
+          return Center(
             child: Text(
-              'कोई सेव की गई पोस्ट नहीं है',
-              style: TextStyle(color: ThemeConfig.textSecondary),
+              english ? 'No saved posts' : 'कोई सेव की गई पोस्ट नहीं है',
+              style: const TextStyle(color: ThemeConfig.textSecondary),
             ),
           );
         }
@@ -102,19 +119,30 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
             final post = posts[index];
             final removing = _removingPostIds.contains(post.id);
             return ListTile(
-              title: Text(post.textContent ?? 'पोस्ट'),
-              subtitle: Text(post.authorName ?? 'अज्ञात'),
+              title: Text(post.textContent ?? (english ? 'Post' : 'पोस्ट')),
+              subtitle: Text(
+                post.authorName ?? (english ? 'Unknown' : 'अज्ञात'),
+              ),
               trailing: IconButton(
-                tooltip: removing ? null : 'सेव की गई पोस्ट हटाएँ',
+                tooltip: removing
+                    ? null
+                    : english
+                    ? 'Remove from saved posts'
+                    : 'सेव की गई पोस्ट हटाएँ',
                 icon: removing
-                    ? const SizedBox.square(
+                    ? SizedBox.square(
                         dimension: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          semanticsLabel: 'पोस्ट हटाई जा रही है',
+                          semanticsLabel: english
+                              ? 'Removing from saved posts'
+                              : 'पोस्ट हटाई जा रही है',
                         ),
                       )
-                    : const Icon(Icons.delete_outline, color: ThemeConfig.error),
+                    : const Icon(
+                        Icons.delete_outline,
+                        color: ThemeConfig.error,
+                      ),
                 onPressed: removing
                     ? null
                     : () => _removeSavedPost(newsProvider, post),
