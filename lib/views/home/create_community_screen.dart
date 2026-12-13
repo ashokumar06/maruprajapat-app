@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'community_validation.dart';
 import 'package:provider/provider.dart';
+import '../forms/form_validation.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../providers/auth_provider.dart';
@@ -96,7 +97,8 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
   Future<void> _submitForm() async {
     if (_isSubmitting) return;
 
-    if (!_formKey.currentState!.validate() || _selectedCategory == null) {
+    if (!validateAndRevealError(_formKey.currentState!) ||
+        _selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(Localizations.localeOf(context).languageCode == 'en'
             ? 'Please fill all mandatory fields!'

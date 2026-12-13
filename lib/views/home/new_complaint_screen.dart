@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
+import '../forms/form_validation.dart';
 import '../../config/theme_config.dart';
 import '../../providers/complaint_provider.dart';
 import '../../services/api_client.dart';
@@ -104,7 +105,9 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || _isPickingPhoto || !_formKey.currentState!.validate()) {
+    if (_isSubmitting ||
+        _isPickingPhoto ||
+        !validateAndRevealError(_formKey.currentState!)) {
       return;
     }
     setState(() => _isSubmitting = true);
