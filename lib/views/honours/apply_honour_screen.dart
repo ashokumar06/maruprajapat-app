@@ -427,6 +427,14 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     return PopScope(canPop: !_isSubmitting, child: scaffold);
   }
 
+  // PostgreSQL varchar limits count code points in the untrimmed payload.
+  String? _validateText(String? value, int limit, {String? requiredError}) {
+    final text = value ?? '';
+    if (requiredError != null && text.trim().isEmpty) return requiredError;
+    if (text.runes.length > limit) return 'अधिकतम $limit अक्षर लिखें';
+    return null;
+  }
+
   Widget _buildStep1Info() {
     return Form(
       key: _formKey0,
@@ -477,13 +485,13 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         TextFormField(
           controller: _nameCtrl,
           decoration: const InputDecoration(labelText: 'पूर्ण नाम *', border: OutlineInputBorder()),
-          validator: (v) => (v?.trim().isEmpty ?? true) ? 'नाम आवश्यक है' : null,
+          validator: (v) => _validateText(v, 100, requiredError: 'नाम आवश्यक है'),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _fatherNameCtrl,
           decoration: const InputDecoration(labelText: 'पिता / पति का नाम *', border: OutlineInputBorder()),
-          validator: (v) => (v?.trim().isEmpty ?? true) ? 'यह जानकारी आवश्यक है' : null,
+          validator: (v) => _validateText(v, 100, requiredError: 'यह जानकारी आवश्यक है'),
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -523,7 +531,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           controller: _addressCtrl,
           decoration: const InputDecoration(labelText: 'पता *', border: OutlineInputBorder()),
           maxLines: 2,
-          validator: (v) => (v?.trim().isEmpty ?? true) ? 'पता आवश्यक है' : null,
+          validator: (v) => _validateText(v, 200, requiredError: 'पता आवश्यक है'),
         ),
         const SizedBox(height: 16),
         Row(
@@ -532,13 +540,14 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               child: TextFormField(
                 controller: _districtCtrl,
                 decoration: const InputDecoration(labelText: 'ज़िला *', border: OutlineInputBorder()),
-                validator: (v) => (v?.trim().isEmpty ?? true) ? 'ज़िला आवश्यक है' : null,
+                validator: (v) => _validateText(v, 100, requiredError: 'ज़िला आवश्यक है'),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: TextFormField(
                 controller: _mobileCtrl,
+                validator: (v) => _validateText(v, 20),
                 decoration: const InputDecoration(labelText: 'मोबाइल नंबर', border: OutlineInputBorder()),
                 keyboardType: TextInputType.phone,
               ),
@@ -548,6 +557,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _emailCtrl,
+          validator: (v) => _validateText(v, 100),
           decoration: const InputDecoration(labelText: 'ईमेल (वैकल्पिक)', border: OutlineInputBorder()),
           keyboardType: TextInputType.emailAddress,
         ),
@@ -566,7 +576,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         TextFormField(
           controller: _achievementCtrl,
           decoration: const InputDecoration(labelText: 'परीक्षा / पद / उपलब्धि का नाम *', hintText: 'जैसे - RAS, REET, राज्य टॉपर आदि', border: OutlineInputBorder()),
-          validator: (v) => (v?.trim().isEmpty ?? true) ? 'उपलब्धि आवश्यक है' : null,
+          validator: (v) => _validateText(v, 200, requiredError: 'उपलब्धि आवश्यक है'),
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -607,16 +617,19 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _instituteCtrl,
+          validator: (v) => _validateText(v, 150),
           decoration: const InputDecoration(labelText: 'संस्थान / विभाग', hintText: 'संस्थान / विभाग का नाम', border: OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _rankCtrl,
+          validator: (v) => _validateText(v, 100),
           decoration: const InputDecoration(labelText: 'प्राप्त स्थान / रैंक (यदि लागू हो)', hintText: 'जैसे - AIR 145, राज्य में प्रथम आदि', border: OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _locationCtrl,
+          validator: (v) => _validateText(v, 100),
           decoration: const InputDecoration(labelText: 'स्थल / ज़िला', hintText: 'चुनें', border: OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
