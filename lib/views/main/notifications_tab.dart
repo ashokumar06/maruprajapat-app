@@ -63,6 +63,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
   static const int _pageSize = 20;
 
   final List<NotificationItem> _items = [];
+  int _nextSkip = 0;
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
@@ -91,10 +92,9 @@ class _NotificationsTabState extends State<NotificationsTab> {
   Future<void> _refresh() async {
     final gen = ++_generation;
     setState(() {
-      _isLoading = _items.isEmpty;
+      _isLoading = true;
       _hasError = false;
       _isLoadingMore = false;
-      _hasMore = true;
     });
     try {
       final page = await _fetch(0);
@@ -103,6 +103,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
         _items
           ..clear()
           ..addAll(page);
+        _nextSkip = page.length;
         _hasMore = page.length == _pageSize;
         _isLoading = false;
       });
@@ -138,10 +139,13 @@ class _NotificationsTabState extends State<NotificationsTab> {
     final gen = _generation;
     setState(() => _isLoadingMore = true);
     try {
-      final page = await _fetch(_items.length);
+      final page = await _fetch(_nextSkip);
       if (!mounted || gen != _generation) return;
       setState(() {
-        _items.addAll(page);
+        // New arrivals can shift older rows onto the next offset page.
+        _nextSkip += page.length;
+        final seen = _items.map((item) => item.id).toSet();
+        _items.addAll(page.where((item) => seen.add(item.id)));
         _hasMore = page.length == _pageSize;
         _isLoadingMore = false;
       });
@@ -180,7 +184,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
   }
 
   Widget _buildBody(bool isEnglish) {
-    if (_isLoading) {
+    if (_isLoading && _items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
     if (_hasError) {
