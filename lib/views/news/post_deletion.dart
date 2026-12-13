@@ -35,6 +35,35 @@ Future<bool> confirmPostDeletion(
   return confirmed == true;
 }
 
+Future<bool> confirmDraftPublication(BuildContext context) async {
+  final english = Localizations.localeOf(context).languageCode == 'en';
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(english ? 'Publish draft?' : 'ड्राफ्ट प्रकाशित करें?'),
+      content: Text(
+        english
+            ? 'This will make your post visible to everyone.'
+            : 'यह आपकी पोस्ट को सभी के लिए दृश्यमान बना देगा।',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(english ? 'Cancel' : 'रद्द करें'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(
+            english ? 'Publish' : 'प्रकाशित करें',
+            style: const TextStyle(color: ThemeConfig.primary),
+          ),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
+
 String postDeletionMessage(
   BuildContext context, {
   required bool isDraft,

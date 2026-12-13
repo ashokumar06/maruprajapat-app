@@ -854,7 +854,10 @@ class _NewsScreenState extends State<NewsScreen> {
       setState(() => _pendingPostMenuUpdates.add(post.id));
       try {
         final isPublish = option == 'publish';
-        if (!isPublish) {
+        if (isPublish) {
+          final confirmed = await confirmDraftPublication(context);
+          if (!mounted || !confirmed) return;
+        } else {
           final confirmed = await confirmPostDeletion(context, isDraft: post.isDraft);
           if (!mounted || !confirmed) return;
         }
