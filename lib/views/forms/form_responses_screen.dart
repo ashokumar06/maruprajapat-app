@@ -8,8 +8,14 @@ import '../../services/api_error.dart';
 class FormResponsesScreen extends StatefulWidget {
   final int formId;
   final String title;
+  final Map<String, String> fieldLabels;
 
-  const FormResponsesScreen({super.key, required this.formId, required this.title});
+  const FormResponsesScreen({
+    super.key,
+    required this.formId,
+    required this.title,
+    required this.fieldLabels,
+  });
 
   @override
   State<FormResponsesScreen> createState() => _FormResponsesScreenState();
@@ -151,7 +157,12 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(entry.key, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12)),
+                    Text(
+                      widget.fieldLabels.containsKey(entry.key)
+                          ? '${widget.fieldLabels[entry.key]} (#${entry.key})'
+                          : entry.key,
+                      style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12),
+                    ),
                     SelectableText(_formatValue(entry.value),
                         style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 14)),
                   ],

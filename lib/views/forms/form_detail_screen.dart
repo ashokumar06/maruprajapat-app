@@ -552,12 +552,20 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
             IconButton(
               tooltip: _text('Responses', 'जवाब'),
               icon: const Icon(Icons.list_alt, color: ThemeConfig.textPrimary),
-              onPressed: _isSubmitting
+              onPressed: _isSubmitting || _isLoading
                   ? null
                   : () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => FormResponsesScreen(formId: widget.formId, title: widget.title),
+                          builder: (_) => FormResponsesScreen(
+                            formId: widget.formId,
+                            title: widget.title,
+                            fieldLabels: {
+                              for (final field in _fields)
+                                if (field.label.trim().isNotEmpty)
+                                  field.id.toString(): field.label.trim(),
+                            },
+                          ),
                         ),
                       ),
             ),
