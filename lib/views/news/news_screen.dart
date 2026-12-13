@@ -187,15 +187,7 @@ class _NewsScreenState extends State<NewsScreen> {
           final role = authProvider.currentUserModel?.role;
           if (role == 'member' || role == 'admin' || role == 'superadmin') {
             return FloatingActionButton.extended(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CreatePostScreen()),
-                ).then((_) {
-                  // Refresh active list
-                  _onTabChanged(_showDrafts);
-                });
-              },
+              onPressed: () => _openEditor(),
               backgroundColor: ThemeConfig.primary,
               icon: const Icon(Icons.add, color: Colors.white, size: 18),
               label: const Text(
@@ -982,13 +974,18 @@ class _NewsScreenState extends State<NewsScreen> {
         if (mounted) setState(() => _pendingPostMenuUpdates.remove(post.id));
       }
     } else if (option == 'edit') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => CreatePostScreen(postToEdit: post),
-        ),
-      );
+      await _openEditor(post);
     }
+  }
+
+  Future<void> _openEditor([PostModel? post]) async {
+    final published = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => CreatePostScreen(postToEdit: post)),
+    );
+    // Both save paths refresh the public feed in NewsProvider.
+    if (!mounted || published == null || !_showDrafts) return;
+    if (!published || post?.isDraft == true) await _fetchDrafts();
   }
 
   final Set<int> _pendingLikes = {};
