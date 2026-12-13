@@ -299,8 +299,14 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       var shareFeedback = '';
       if (widget.isAdminOrMember && !_isEditMode) {
         final content = widget.isBhamashah
-            ? 'समाज को गर्व है! नए भामाशाह श्री ${_nameCtrl.text} जी ने ₹${_donationAmountCtrl.text} का योगदान दिया है।\nविवरण: ${_detailsCtrl.text}'
-            : 'समाज को गर्व है! नई प्रतिभा ${_nameCtrl.text} ने ${_achievementCtrl.text} में सफलता प्राप्त की है।\nविवरण: ${_detailsCtrl.text}';
+            ? label(
+                'समाज को गर्व है! नए भामाशाह श्री ${_nameCtrl.text} जी ने ₹${_donationAmountCtrl.text} का योगदान दिया है।\nविवरण: ${_detailsCtrl.text}',
+                'Thank you to ${_nameCtrl.text} for contributing ₹${_donationAmountCtrl.text} to our community.\nDetails: ${_detailsCtrl.text}',
+              )
+            : label(
+                'समाज को गर्व है! नई प्रतिभा ${_nameCtrl.text} ने ${_achievementCtrl.text} में सफलता प्राप्त की है।\nविवरण: ${_detailsCtrl.text}',
+                'Congratulations to ${_nameCtrl.text} on this achievement: ${_achievementCtrl.text}\nDetails: ${_detailsCtrl.text}',
+              );
         final wantToPost = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
