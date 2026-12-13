@@ -379,7 +379,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Widget _buildApprovedMembersTab(bool isEnglish) {
-    final query = _searchController.text.toLowerCase();
+    final query = _searchController.text.trim().toLowerCase();
     final visibleMembers = query.isEmpty
         ? _members
         : _members.where((member) {
@@ -731,7 +731,8 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
     _search("");
   }
 
-  Future<void> _search(String query) async {
+  Future<void> _search(String input) async {
+    final query = input.trim();
     final request = ++_searchRequest;
     setState(() {
       _query = query;
@@ -742,7 +743,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
       final response = await ApiClient().dio.get(
         '/api/v1/users/',
         queryParameters: {
-          if (query.isNotEmpty) 'query': query,
+          if (query.isNotEmpty) 'search': query,
         },
       );
       if (!mounted || request != _searchRequest) return;
