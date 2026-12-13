@@ -9,7 +9,7 @@ const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 class BloodRequestProvider extends ChangeNotifier {
   List<BloodRequestModel> _requests = [];
   bool _isLoading = false;
-  String? _error;
+  Object? _error;
   int? _nextPage;
   int? _failedPage;
   String? _bloodGroup;
@@ -17,7 +17,14 @@ class BloodRequestProvider extends ChangeNotifier {
 
   List<BloodRequestModel> get requests => _requests;
   bool get isLoading => _isLoading;
-  String? get error => _error;
+  String? get error => errorMessage();
+
+  String? errorMessage({bool isEnglish = false}) {
+    if (_error == null) return null;
+    if (_error is DioException) return apiErrorText(_error!, isEnglish: isEnglish);
+    return isEnglish ? 'Could not load blood donation requests.' : 'रक्तदान अनुरोध लोड नहीं हो सके।';
+  }
+
   bool get refreshFailed => _error != null && _failedPage == 1;
   bool get hasMore => _nextPage != null;
   String? get bloodGroup => _bloodGroup;
@@ -76,9 +83,7 @@ class BloodRequestProvider extends ChangeNotifier {
       _failedPage = null;
     } catch (error) {
       if (token != _requestToken) return;
-      _error = error is DioException
-          ? apiErrorText(error)
-          : 'रक्तदान अनुरोध लोड नहीं हो सके।';
+      _error = error;
       _failedPage = page;
     } finally {
       if (token == _requestToken) {
@@ -95,7 +100,9 @@ class BloodRequestProvider extends ChangeNotifier {
     required String hospital,
     required String contactPhone,
     DateTime? neededBy,
+    bool isEnglish = false,
   }) async {
+    final failure = isEnglish ? 'Could not save the request.' : 'अनुरोध सहेजा नहीं जा सका।';
     try {
       final response = await ApiClient().dio.post('/api/v1/blood-requests/', data: {
         'blood_group': bloodGroup,
@@ -106,30 +113,31 @@ class BloodRequestProvider extends ChangeNotifier {
           'needed_by':
               '${neededBy.year.toString().padLeft(4, '0')}-${neededBy.month.toString().padLeft(2, '0')}-${neededBy.day.toString().padLeft(2, '0')}',
       });
-      if (response.statusCode != 201) return 'अनुरोध सहेजा नहीं जा सका।';
+      if (response.statusCode != 201) return failure;
       // Keep the all-groups view, but never filter out the new request.
       await setBloodGroup(_bloodGroup == null ? null : bloodGroup);
       return null;
     } on DioException catch (error) {
-      return apiErrorText(error);
+      return apiErrorText(error, isEnglish: isEnglish);
     } catch (_) {
-      return 'अनुरोध सहेजा नहीं जा सका।';
+      return failure;
     }
   }
 
   /// Returns null on success, else an error message.
-  Future<String?> closeRequest(int id) async {
+  Future<String?> closeRequest(int id, {bool isEnglish = false}) async {
+    final failure = isEnglish ? 'Could not close the request.' : 'अनुरोध बंद नहीं हो सका।';
     try {
       final response = await ApiClient().dio.patch('/api/v1/blood-requests/$id/close');
-      if (response.statusCode != 200) return 'अनुरोध बंद नहीं हो सका।';
+      if (response.statusCode != 200) return failure;
       _requests = _requests.where((r) => r.id != id).toList();
       // Closing a request shifts the offsets of the remaining open requests.
       await fetchRequests();
       return null;
     } on DioException catch (error) {
-      return apiErrorText(error);
+      return apiErrorText(error, isEnglish: isEnglish);
     } catch (_) {
-      return 'अनुरोध बंद नहीं हो सका।';
+      return failure;
     }
   }
 }

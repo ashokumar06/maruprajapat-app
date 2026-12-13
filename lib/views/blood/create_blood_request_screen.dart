@@ -19,6 +19,10 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
   DateTime? _neededBy;
   bool _submitting = false;
 
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+
+  String _text(String english, String hindi) => _english ? english : hindi;
+
   @override
   void dispose() {
     _cityController.dispose();
@@ -46,7 +50,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
     if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
     if (_neededBy?.isBefore(DateUtils.dateOnly(DateTime.now())) ?? false) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('आवश्यकता तिथि बीत चुकी है। नई तिथि चुनें या तिथि हटाएँ।')),
+        SnackBar(content: Text(_text('The selected date has passed. Choose another date or clear it.', 'आवश्यकता तिथि बीत चुकी है। नई तिथि चुनें या तिथि हटाएँ।'))),
       );
       return;
     }
@@ -60,6 +64,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
       hospital: _hospitalController.text,
       contactPhone: _phoneController.text,
       neededBy: _neededBy,
+      isEnglish: _english,
     );
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -72,15 +77,15 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
 
   String? _lengthValidator(String? v, int min, int max) {
     final length = v?.trim().runes.length ?? 0;
-    if (length < min) return 'कम से कम $min अक्षर लिखें';
-    if (length > max) return 'अधिकतम $max अक्षर';
+    if (length < min) return _text('Enter at least $min characters', 'कम से कम $min अक्षर लिखें');
+    if (length > max) return _text('Maximum $max characters', 'अधिकतम $max अक्षर');
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final scaffold = Scaffold(
-      appBar: AppBar(title: const Text('रक्तदान अनुरोध जोड़ें')),
+      appBar: AppBar(title: Text(_text('Add blood donation request', 'रक्तदान अनुरोध जोड़ें'))),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -91,18 +96,18 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
             children: [
               DropdownButtonFormField<String>(
                 initialValue: _bloodGroup,
-                decoration: const InputDecoration(labelText: 'रक्त समूह', border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: _text('Blood group', 'रक्त समूह'), border: const OutlineInputBorder()),
                 items: [for (final g in bloodGroups) DropdownMenuItem(value: g, child: Text(g))],
                 onChanged: _submitting
                     ? null
                     : (v) => setState(() => _bloodGroup = v),
-                validator: (v) => v == null ? 'रक्त समूह चुनें' : null,
+                validator: (v) => v == null ? _text('Select a blood group', 'रक्त समूह चुनें') : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _cityController,
                 enabled: !_submitting,
-                decoration: const InputDecoration(labelText: 'शहर', border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: _text('City', 'शहर'), border: const OutlineInputBorder()),
                 textInputAction: TextInputAction.next,
                 validator: (v) => _lengthValidator(v, 2, 100),
               ),
@@ -110,7 +115,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
               TextFormField(
                 controller: _hospitalController,
                 enabled: !_submitting,
-                decoration: const InputDecoration(labelText: 'अस्पताल', border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: _text('Hospital', 'अस्पताल'), border: const OutlineInputBorder()),
                 textInputAction: TextInputAction.next,
                 validator: (v) => _lengthValidator(v, 2, 200),
               ),
@@ -118,18 +123,18 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
               TextFormField(
                 controller: _phoneController,
                 enabled: !_submitting,
-                decoration: const InputDecoration(labelText: 'संपर्क नंबर', border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: _text('Contact number', 'संपर्क नंबर'), border: const OutlineInputBorder()),
                 keyboardType: TextInputType.phone,
                 validator: (v) => RegExp(r'^\+?[0-9]{10,15}$').hasMatch(v?.trim() ?? '')
                     ? null
-                    : 'मान्य मोबाइल नंबर लिखें',
+                    : _text('Enter a valid phone number', 'मान्य मोबाइल नंबर लिखें'),
               ),
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.calendar_today),
                 title: Text(_neededBy == null
-                    ? 'आवश्यकता तिथि (वैकल्पिक)'
+                    ? _text('Needed by (optional)', 'आवश्यकता तिथि (वैकल्पिक)')
                     : '${_neededBy!.day.toString().padLeft(2, '0')}/${_neededBy!.month.toString().padLeft(2, '0')}/${_neededBy!.year}'),
                 trailing: _neededBy == null
                     ? null
@@ -146,7 +151,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
                 onPressed: _submitting ? null : _submit,
                 child: _submitting
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('अनुरोध भेजें'),
+                    : Text(_text('Submit request', 'अनुरोध भेजें')),
               ),
             ],
           ),
