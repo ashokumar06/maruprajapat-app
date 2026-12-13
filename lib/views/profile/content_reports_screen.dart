@@ -71,6 +71,43 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
 
     setState(() => _pending.add(id));
     try {
+      if (action == 'delete') {
+        final commentId = report['comment_id'];
+        final postId = report['post_id'];
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(
+              commentId != null
+                  ? _label(
+                      'Delete comment #$commentId?',
+                      'टिप्पणी #$commentId हटाएँ?',
+                    )
+                  : _label('Delete post #$postId?', 'पोस्ट #$postId हटाएँ?'),
+            ),
+            content: Text(
+              _label(
+                'This removes the reported content for everyone.',
+                'रिपोर्ट की गई सामग्री सभी के लिए हट जाएगी।',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(_label('Cancel', 'रद्द करें')),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(
+                  _label('Delete', 'हटाएँ'),
+                  style: const TextStyle(color: ThemeConfig.error),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || confirmed != true) return;
+      }
       await ApiClient().dio.patch(
         '/api/v1/reports/$id',
         data: {'action': action},
