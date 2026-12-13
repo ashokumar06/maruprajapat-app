@@ -54,7 +54,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
   }
 
   List<String> _parseOptions(String raw) =>
-      raw.split(',').map((o) => o.trim()).where((o) => o.isNotEmpty).toList();
+      raw.split(',').map((o) => o.trim()).where((o) => o.isNotEmpty).toSet().toList();
 
   Future<void> _submit() async {
     if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;

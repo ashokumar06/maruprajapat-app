@@ -32,7 +32,7 @@ class _FormField {
       label: json['label']?.toString() ?? '',
       type: (json['field_type']?.toString() ?? 'text').toLowerCase(),
       isRequired: json['is_required'] == true,
-      options: rawOptions is List ? rawOptions.map((e) => e.toString()).toList() : const [],
+      options: rawOptions is List ? rawOptions.map((e) => e.toString()).toSet().toList() : const [],
     );
   }
 
