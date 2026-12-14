@@ -121,6 +121,16 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   bool _isSingleChoice(_FormField f) =>
       (f.type == 'select' || f.type == 'dropdown' || f.type == 'radio') && f.options.isNotEmpty;
 
+  num? _parseNumber(String text) {
+    const digits = '०१२३४५६७८९';
+    final normalized = text.replaceAllMapped(
+      RegExp('[०-९]'),
+      (match) => digits.indexOf(match[0]!).toString(),
+    );
+    final value = num.tryParse(normalized);
+    return value != null && value.isFinite ? value : null;
+  }
+
   Map<String, dynamic> _collectAnswers() {
     final answers = <String, dynamic>{};
     for (final f in _fields) {
@@ -142,7 +152,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       } else {
         final text = _controllerFor(f.id).text.trim();
         if (text.isEmpty) continue;
-        answers[key] = f.type == 'number' ? num.parse(text) : text;
+        answers[key] = f.type == 'number' ? _parseNumber(text)! : text;
       }
     }
     return answers;
@@ -487,7 +497,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       validator: (v) {
         final text = v?.trim() ?? '';
         if (text.isEmpty) return f.isRequired ? _text('Required', 'यह आवश्यक है') : null;
-        if (f.type == 'number' && num.tryParse(text)?.isFinite != true) {
+        if (f.type == 'number' && _parseNumber(text) == null) {
           return _text('Enter a valid number', 'मान्य संख्या दर्ज करें');
         }
         if (f.type == 'email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
