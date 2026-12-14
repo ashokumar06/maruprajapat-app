@@ -98,12 +98,14 @@ class AppInfoScreen extends StatelessWidget {
                     children: [
                       Icon(Icons.gavel, color: ThemeConfig.primary),
                       const SizedBox(width: 8),
-                      const Text(
-                        'निर्माता एवं कानूनी सूचना',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: ThemeConfig.textPrimary,
+                      const Expanded(
+                        child: Text(
+                          'निर्माता एवं कानूनी सूचना',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: ThemeConfig.textPrimary,
+                          ),
                         ),
                       ),
                     ],
