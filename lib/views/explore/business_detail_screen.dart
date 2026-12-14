@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
+import '../forms/form_validation.dart' show normalizeDevanagariDigits;
 
 class BusinessDetailScreen extends StatelessWidget {
   final BusinessModel business;
@@ -96,8 +97,8 @@ class BusinessDetailScreen extends StatelessWidget {
     final english = Localizations.localeOf(context).languageCode == 'en';
     final b = business;
     final images = (b.images ?? const <String>[]).where((e) => e.isNotEmpty).toList();
-    final phone = _has(b.mobile) ? b.mobile!.trim() : null;
-    final wa = _has(b.whatsapp) ? b.whatsapp!.trim() : phone;
+    final phone = _has(b.mobile) ? normalizeDevanagariDigits(b.mobile!.trim()) : null;
+    final wa = _has(b.whatsapp) ? normalizeDevanagariDigits(b.whatsapp!.trim()) : phone;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
