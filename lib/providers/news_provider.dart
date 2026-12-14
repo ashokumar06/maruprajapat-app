@@ -12,12 +12,34 @@ class NewsProvider extends ChangeNotifier {
     return uid == null ? null : 'cached_community_posts_v2_${communityId}_$uid';
   }
 
+  String? get _trendingKey {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    return uid == null ? null : 'cached_trending_posts_v2_$uid';
+  }
+
+  String? _feedOwner;
+
+  String? _prepareFeed() {
+    final key = _trendingKey;
+    if (_feedOwner != key) {
+      _feedOwner = key;
+      _feedRequestId++;
+      _trendingPosts = [];
+      _page = _totalPages = 0;
+      _isLoading = _isLoadingMore = _hasLoadMoreError = false;
+      _error = null;
+    }
+    return key;
+  }
+
   Future<void> loadCachedNewsFeed() async {
+    final key = _prepareFeed();
+    if (key == null) return;
     final requestId = _feedRequestId;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final jsonStr = prefs.getString('cached_trending_posts');
-      if (jsonStr != null && requestId == _feedRequestId && !_isLoading) {
+      final jsonStr = prefs.getString(key);
+      if (key == _trendingKey && jsonStr != null && requestId == _feedRequestId && !_isLoading) {
         final List decoded = json.decode(jsonStr);
         _trendingPosts = decoded
             .map((e) => PostModel.fromJson(e))
@@ -38,13 +60,13 @@ class NewsProvider extends ChangeNotifier {
   int _page = 0;
   int _totalPages = 0;
 
-  List<PostModel> get trendingPosts => _trendingPosts;
+  List<PostModel> get trendingPosts => _feedOwner == _trendingKey ? _trendingPosts : const [];
   bool get isLoading => _isLoading;
   String? get error => _error;
 
   bool get isLoadingMore => _isLoadingMore;
   bool get hasLoadMoreError => _hasLoadMoreError;
-  bool get hasMore => _error == null && _page > 0 && _page < _totalPages;
+  bool get hasMore => _feedOwner == _trendingKey && _error == null && _page > 0 && _page < _totalPages;
 
   final Set<int> _blockedAuthorIds = {};
   bool isBlocked(int authorId) => _blockedAuthorIds.contains(authorId);
@@ -99,6 +121,7 @@ class NewsProvider extends ChangeNotifier {
   Future<void> loadMore() async {
     if (_isLoading || _isLoadingMore || !hasMore) return;
     final requestId = _feedRequestId;
+    final key = _feedOwner;
     final nextPage = _page + 1;
     _isLoadingMore = true;
     _hasLoadMoreError = false;
@@ -106,7 +129,7 @@ class NewsProvider extends ChangeNotifier {
 
     try {
       final result = await _fetchPage(nextPage);
-      if (requestId != _feedRequestId) return;
+      if (key != _trendingKey || requestId != _feedRequestId) return;
       final seenIds = _trendingPosts.map((post) => post.id).toSet();
       _trendingPosts = [
         ..._trendingPosts,
@@ -128,6 +151,7 @@ class NewsProvider extends ChangeNotifier {
   }
 
   Future<void> fetchNewsFeed() async {
+    final key = _prepareFeed();
     final requestId = ++_feedRequestId;
     _isLoading = true;
     _isLoadingMore = false;
@@ -137,18 +161,18 @@ class NewsProvider extends ChangeNotifier {
 
     try {
       final result = await _fetchPage(1);
-      if (requestId != _feedRequestId) return;
+      if (key != _trendingKey || requestId != _feedRequestId) return;
       _trendingPosts = result.posts;
       _page = 1;
       _totalPages = result.totalPages;
 
       try {
         final prefs = await SharedPreferences.getInstance();
-        if (requestId == _feedRequestId) {
+        if (key != null && key == _trendingKey && requestId == _feedRequestId) {
           final jsonStr = json.encode(
             _trendingPosts.map((post) => post.toJson()).toList(),
           );
-          await prefs.setString('cached_trending_posts', jsonStr);
+          await prefs.setString(key, jsonStr);
         }
       } catch (e) {
         debugPrint('Error caching news feed: $e');
@@ -271,15 +295,17 @@ class NewsProvider extends ChangeNotifier {
 
   /// Hides posts by [authorId] after the user blocks them.
   Future<void> removePostsByAuthor(int authorId) async {
+    final key = _trendingKey;
     _updateCachedBlock(authorId, true);
     _blockedAuthorIds.add(authorId);
     _trendingPosts = _trendingPosts.where((p) => p.authorId != authorId).toList();
     notifyListeners();
 
+    if (key == null) return;
     // Disk may contain posts even when the feed has not loaded yet.
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('cached_trending_posts');
+      await prefs.remove(key);
     } catch (e) {
       debugPrint('Error clearing news cache after block: $e');
     }
@@ -308,13 +334,14 @@ class NewsProvider extends ChangeNotifier {
   Future<bool> deletePost(int postId, {int? communityId}) async {
     try {
       final client = ApiClient().dio;
+      final trendingKey = _trendingKey;
       final cacheKey = communityId == null ? null : communityPostsKey(communityId);
       final response = await client.delete('/api/v1/posts/$postId');
       if (response.statusCode == 200) {
         _deletedPostIds.add(postId);
         _trendingPosts = _trendingPosts.where((p) => p.id != postId).toList();
         notifyListeners();
-        await _pruneDeletedPosts('cached_trending_posts');
+        if (trendingKey != null) await _pruneDeletedPosts(trendingKey);
         if (cacheKey != null) {
           await _pruneDeletedPosts(cacheKey);
         }
@@ -497,6 +524,9 @@ class NewsProvider extends ChangeNotifier {
 
   // Also fix toggleLikeLocally to ensure object changes to trigger rebuild
   void toggleLikeLocally(int postId, {required bool isLiked, required int likesCount}) async {
+    final key = _feedOwner;
+    if (key != _trendingKey) return;
+    final requestId = _feedRequestId;
     final index = _trendingPosts.indexWhere((p) => p.id == postId);
     if (index != -1) {
       var jsonMap = _trendingPosts[index].toJson();
@@ -505,10 +535,12 @@ class NewsProvider extends ChangeNotifier {
       _trendingPosts[index] = PostModel.fromJson(jsonMap);
       notifyListeners();
 
+      if (key == null) return;
       try {
         final prefs = await SharedPreferences.getInstance();
+        if (key != _trendingKey || requestId != _feedRequestId) return;
         final jsonStr = json.encode(_trendingPosts.map((p) => p.toJson()).toList());
-        await prefs.setString('cached_trending_posts', jsonStr);
+        await prefs.setString(key, jsonStr);
       } catch (e) {
         print('Error updating cached news feed: $e');
       }
