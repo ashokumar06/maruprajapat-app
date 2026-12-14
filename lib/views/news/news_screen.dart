@@ -1001,6 +1001,7 @@ class _NewsScreenState extends State<NewsScreen> {
     final originalIsLiked = post.isLiked;
     final originalLikesCount = post.likesCount;
 
+    final communityKey = NewsProvider.communityPostsKey(post.communityId);
     setState(() => _pendingLikes.add(postId));
 
     // Optimistically update locally
@@ -1020,6 +1021,12 @@ class _NewsScreenState extends State<NewsScreen> {
           (action != 'liked' && action != 'unliked')) {
         throw const FormatException('Invalid like response');
       }
+      newsProvider.cacheCommunityLike(
+        communityKey,
+        post,
+        isLiked: action == 'liked',
+        likesCount: newLikesCount,
+      );
       newsProvider.toggleLikeLocally(
         postId,
         isLiked: action == 'liked',

@@ -160,6 +160,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final onPostChanged = widget.onPostChanged;
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
+    final communityKey = NewsProvider.communityPostsKey(post.communityId);
     setState(() => _likePending = true);
     try {
       final dio = ApiClient().dio;
@@ -169,10 +170,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       }
       final likesCount = int.tryParse(response.data['likes_count'].toString());
       final action = response.data['action'];
-      if (likesCount == null || (action != 'liked' && action != 'unliked')) {
+      if (likesCount == null || likesCount < 0 || (action != 'liked' && action != 'unliked')) {
         throw const FormatException('Invalid like response');
       }
       final isLiked = action == 'liked';
+      newsProvider.cacheCommunityLike(
+        communityKey,
+        post,
+        isLiked: action == 'liked',
+        likesCount: likesCount,
+      );
       newsProvider.toggleLikeLocally(
         post.id, isLiked: isLiked, likesCount: likesCount,
       );

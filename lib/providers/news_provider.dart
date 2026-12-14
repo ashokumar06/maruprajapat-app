@@ -16,7 +16,8 @@ class _Bookmarks {
 }
 
 class NewsProvider extends ChangeNotifier {
-  static String? communityPostsKey(int communityId) {
+  static String? communityPostsKey(int? communityId) {
+    if (communityId == null) return null;
     final uid = FirebaseAuth.instance.currentUser?.uid;
     return uid == null ? null : 'cached_community_posts_v2_${communityId}_$uid';
   }
@@ -358,22 +359,38 @@ class NewsProvider extends ChangeNotifier {
     return false;
   }
 
-  Future<void> _cacheCommunityVote(String key, PostModel post) async {
+  Future<void> cacheCommunityLike(
+    String? key,
+    PostModel post, {
+    required bool isLiked,
+    required int likesCount,
+  }) async {
+    if (key == null) return;
+    await _patchCommunityPost(key, post, {
+      'is_liked': isLiked,
+      'likes_count': likesCount,
+    });
+  }
+
+  Future<void> _patchCommunityPost(
+    String key,
+    PostModel post,
+    Map<String, dynamic> fields,
+  ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (key != communityPostsKey(post.communityId!) || isDeleted(post.id)) return;
+      if (key != communityPostsKey(post.communityId) || isDeleted(post.id)) return;
       final cached = prefs.getString(key);
       if (cached == null) return;
       final rows = json.decode(cached) as List;
       for (final row in rows) {
         if (row['id'] != post.id) continue;
-        row['poll_options'] = post.pollOptions;
-        row['poll_votes'] = post.pollVotes;
+        (row as Map<String, dynamic>).addAll(fields);
         await prefs.setString(key, json.encode(rows));
         return;
       }
     } catch (_) {
-      debugPrint('Could not cache community poll results');
+      debugPrint('Could not update cached community post');
     }
   }
 
@@ -392,7 +409,10 @@ class NewsProvider extends ChangeNotifier {
         if (communityId != null) {
           final communityKey = communityPostsKey(communityId);
           if (communityKey != null) {
-            await _cacheCommunityVote(communityKey, updatedPost);
+            await _patchCommunityPost(communityKey, updatedPost, {
+              'poll_options': updatedPost.pollOptions,
+              'poll_votes': updatedPost.pollVotes,
+            });
             if (key != _trendingKey) return null;
           }
         }
