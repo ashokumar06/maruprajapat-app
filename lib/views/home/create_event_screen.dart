@@ -53,6 +53,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         }
 
         return AlertDialog(
+          scrollable: true,
           title: const Text('लिंक जोड़ें'),
           content: Form(
             key: form,

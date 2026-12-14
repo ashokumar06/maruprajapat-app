@@ -179,6 +179,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         }
 
         return AlertDialog(
+          scrollable: true,
           title: Text(title),
           content: TextField(
             controller: noteController,
