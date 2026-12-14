@@ -134,26 +134,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
-                  child: GridView.count(
-                    crossAxisCount: 4,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 0.75,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    children: [
-                      _buildCategoryIcon(Icons.storefront, _label('व्यवसाय', 'Business'), Colors.orange.shade800, _showAllBusinesses),
-                      _buildCategoryIcon(Icons.people, _label('सदस्य', 'Members'), Colors.orange.shade800, () => _push(const MembersListScreen())),
-                      _buildCategoryIcon(Icons.diamond_outlined, _label('विवाह', 'Marriage'), ThemeConfig.error, () { // Ring-like
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(_label('वैवाहिक सेवा जल्द ही उपलब्ध होगी।', 'Matrimonial service coming soon.'))),
-                        );
-                      }),
-                      _buildCategoryIcon(Icons.event_note, _label('कार्यक्रम', 'Events'), Colors.orange.shade800, () => _push(const EventsScreen())),
-                      _buildCategoryIcon(Icons.bloodtype, _label('रक्तदाता', 'Blood donors'), ThemeConfig.error, () => _push(const BloodRequestsScreen(showDonorsInitially: true))),
-                      _buildCategoryIcon(Icons.school, _label('शिक्षा', 'Education'), Colors.blue.shade700, () => _push(const SchemesScreen())),
-                      _buildCategoryIcon(Icons.account_balance, _label('मन्दिर/मठ', 'Temples'), Colors.blue.shade700, () => _push(const TemplesScreen())),
-                    ],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 12.0;
+                      final minWidth = MediaQuery.textScalerOf(context).scale(12) * 6;
+                      final columns = ((constraints.maxWidth + gap) / (minWidth + gap))
+                          .floor().clamp(1, 4);
+                      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                      final categories = [
+                        _buildCategoryIcon(Icons.storefront, _label('व्यवसाय', 'Business'), Colors.orange.shade800, _showAllBusinesses),
+                        _buildCategoryIcon(Icons.people, _label('सदस्य', 'Members'), Colors.orange.shade800, () => _push(const MembersListScreen())),
+                        _buildCategoryIcon(Icons.diamond_outlined, _label('विवाह', 'Marriage'), ThemeConfig.error, () { // Ring-like
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(_label('वैवाहिक सेवा जल्द ही उपलब्ध होगी।', 'Matrimonial service coming soon.'))),
+                          );
+                        }),
+                        _buildCategoryIcon(Icons.event_note, _label('कार्यक्रम', 'Events'), Colors.orange.shade800, () => _push(const EventsScreen())),
+                        _buildCategoryIcon(Icons.bloodtype, _label('रक्तदाता', 'Blood donors'), ThemeConfig.error, () => _push(const BloodRequestsScreen(showDonorsInitially: true))),
+                        _buildCategoryIcon(Icons.school, _label('शिक्षा', 'Education'), Colors.blue.shade700, () => _push(const SchemesScreen())),
+                        _buildCategoryIcon(Icons.account_balance, _label('मन्दिर/मठ', 'Temples'), Colors.blue.shade700, () => _push(const TemplesScreen())),
+                      ];
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final category in categories)
+                            SizedBox(width: width, child: category),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -162,8 +171,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
                     children: [
                       Text(
                         provider.search == null ? _label('लोकप्रिय व्यवसाय', 'Popular businesses') : _label('खोज परिणाम', 'Search results'),
@@ -268,32 +279,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Ink(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.withOpacity(0.15)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.orange.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.grey.withOpacity(0.15)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.orange.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: iconColor, size: 28),
-          const SizedBox(height: 12),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w600),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: iconColor, size: 28),
+              const SizedBox(height: 12),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 12, color: Colors.black87, fontWeight: FontWeight.w600),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
-        ],
-      ),
         ),
       ),
     );
