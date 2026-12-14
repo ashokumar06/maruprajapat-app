@@ -16,9 +16,12 @@ class AddScholarshipScreen extends StatefulWidget {
 }
 
 class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
-  static const _types = <String, String>{
-    'community': 'समाज',
-    'government': 'सरकारी',
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+  String _label(String hindi, String english) => _english ? english : hindi;
+
+  static const _types = <String, (String, String)>{
+    'community': ('समाज', 'Community'),
+    'government': ('सरकारी', 'Government'),
   };
 
   final _formKey = GlobalKey<FormState>();
@@ -92,7 +95,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
     final sendsDeadline = changes == null || changes.containsKey('application_deadline');
     if (sendsDeadline && (_deadline?.isBefore(_todayInIndia()) ?? false)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('अंतिम तिथि बीत चुकी है। नई तिथि चुनें या तिथि हटाएँ।')),
+        SnackBar(content: Text(_label('अंतिम तिथि बीत चुकी है। नई तिथि चुनें या तिथि हटाएँ।', 'Deadline has passed. Choose a new date or clear it.'))),
       );
       return;
     }
@@ -102,6 +105,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final error = existing == null
         ? await provider.createScholarship(
+            isEnglish: _english,
             title: _titleController.text,
             scholarshipType: _type,
             description: _descriptionController.text,
@@ -109,7 +113,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
             applicationDeadline: _deadlineIso,
             externalLink: _linkController.text,
           )
-        : await provider.updateScholarship(existing.id, changes!);
+        : await provider.updateScholarship(existing.id, changes!, isEnglish: _english);
     if (!mounted) return;
     setState(() => _submitting = false);
     if (error != null) {
@@ -117,7 +121,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
       return;
     }
     messenger.showSnackBar(SnackBar(
-      content: Text(existing == null ? 'योजना जोड़ी गई।' : 'योजना अपडेट की गई।'),
+      content: Text(existing == null ? _label('योजना जोड़ी गई।', 'Scheme added.') : _label('योजना अपडेट की गई।', 'Scheme updated.')),
     ));
     navigator.pop(true);
   }
@@ -143,18 +147,18 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
 
   String? _title(String? v) {
     final t = v?.trim() ?? '';
-    if (t.isEmpty) return 'यह फ़ील्ड आवश्यक है';
-    if (t.length > 500) return 'अधिकतम 500 अक्षर';
+    if (t.isEmpty) return _label('यह फ़ील्ड आवश्यक है', 'This field is required');
+    if (t.length > 500) return _label('अधिकतम 500 अक्षर', 'Maximum 500 characters');
     return null;
   }
 
   String? _link(String? v) {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return null;
-    if (t.length > 500) return 'अधिकतम 500 अक्षर';
+    if (t.length > 500) return _label('अधिकतम 500 अक्षर', 'Maximum 500 characters');
     final lower = t.toLowerCase();
     if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
-      return 'http:// या https:// से शुरू होने वाला लिंक लिखें';
+      return _label('http:// या https:// से शुरू होने वाला लिंक लिखें', 'Enter a link starting with http:// or https://');
     }
     return null;
   }
@@ -190,7 +194,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
     final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !_submitting,
-        title: Text(widget.existing == null ? 'योजना जोड़ें' : 'योजना संपादित करें'),
+        title: Text(widget.existing == null ? _label('योजना जोड़ें', 'Add scheme') : _label('योजना संपादित करें', 'Edit scheme')),
       ),
       body: Form(
         key: _formKey,
@@ -200,29 +204,29 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _field(_titleController, 'योजना का नाम', validator: _title),
+              _field(_titleController, _label('योजना का नाम', 'Scheme name'), validator: _title),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: DropdownButtonFormField<String>(
                   initialValue: _type,
-                  decoration: const InputDecoration(
-                    labelText: 'प्रकार',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: _label('प्रकार', 'Type'),
+                    border: const OutlineInputBorder(),
                   ),
                   items: [
                     for (final entry in _types.entries)
-                      DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                      DropdownMenuItem(value: entry.key, child: Text(_english ? entry.value.$2 : entry.value.$1)),
                   ],
                   onChanged: _submitting
                       ? null
                       : (value) => setState(() => _type = value ?? 'community'),
                 ),
               ),
-              _field(_descriptionController, 'विवरण (वैकल्पिक)', maxLines: 4),
-              _field(_eligibilityController, 'पात्रता (वैकल्पिक)', maxLines: 3),
+              _field(_descriptionController, _label('विवरण (वैकल्पिक)', 'Description (optional)'), maxLines: 4),
+              _field(_eligibilityController, _label('पात्रता (वैकल्पिक)', 'Eligibility (optional)'), maxLines: 3),
               _field(
                 _linkController,
-                'आवेदन लिंक (वैकल्पिक)',
+                _label('आवेदन लिंक (वैकल्पिक)', 'Application link (optional)'),
                 validator: _link,
                 keyboardType: TextInputType.url,
               ),
@@ -231,13 +235,13 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
                 leading: const Icon(Icons.event),
                 title: Text(
                   deadline == null
-                      ? 'अंतिम तिथि (वैकल्पिक)'
-                      : 'अंतिम तिथि: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+                      ? _label('अंतिम तिथि (वैकल्पिक)', 'Deadline (optional)')
+                      : _label('अंतिम तिथि: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}', 'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}'),
                 ),
                 trailing: deadline == null
                     ? null
                     : IconButton(
-                        tooltip: 'तिथि हटाएं',
+                        tooltip: _label('तिथि हटाएं', 'Clear date'),
                         icon: const Icon(Icons.clear),
                         onPressed: _submitting
                             ? null
@@ -254,7 +258,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('सहेजें'),
+                    : Text(_label('सहेजें', 'Save')),
               ),
             ],
           ),

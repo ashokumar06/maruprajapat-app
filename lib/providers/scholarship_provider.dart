@@ -241,6 +241,7 @@ class ScholarshipProvider with ChangeNotifier {
 
   /// Admin only (POST /scholarships/). Returns null on success, else an error message.
   Future<String?> createScholarship({
+    bool isEnglish = false,
     required String title,
     required String scholarshipType,
     String? description,
@@ -249,7 +250,7 @@ class ScholarshipProvider with ChangeNotifier {
     String? externalLink,
   }) async {
     String? opt(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
-    const failed = 'योजना जोड़ी नहीं जा सकी।';
+    final failed = isEnglish ? 'Could not add scheme.' : 'योजना जोड़ी नहीं जा सकी।';
     try {
       final res = await ApiClient().dio.post('/api/v1/scholarships/', data: {
         'title': title.trim(),
@@ -262,6 +263,7 @@ class ScholarshipProvider with ChangeNotifier {
       });
       return res.statusCode == 201 ? null : failed;
     } on DioException catch (e) {
+      if (isEnglish) return failed;
       final data = e.response?.data;
       if (data is Map && data['detail'] is String) return data['detail'] as String;
       return failed;
