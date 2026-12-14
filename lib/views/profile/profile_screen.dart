@@ -268,9 +268,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 24),
 
             // 4. Logout Button
-            SizedBox(
-              width: double.infinity,
-              height: 50,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 50),
               child: OutlinedButton(
                 onPressed: authProvider.isLoading ? null : () => _handleLogout(context),
                 style: OutlinedButton.styleFrom(
@@ -286,7 +285,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           valueColor: AlwaysStoppedAnimation<Color>(ThemeConfig.error),
                         ),
                       )
-                    : Text(isEnglish ? 'Log out' : 'लॉगआउट', style: const TextStyle(fontSize: 16)),
+                    : Text(isEnglish ? 'Log out' : 'लॉगआउट', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
               ),
             ),
             if (user != null) ...[

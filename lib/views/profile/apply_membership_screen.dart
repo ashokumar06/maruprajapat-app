@@ -222,8 +222,8 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
               _buildTextField(_text('Reference (community member)', 'संदर्भ व्यक्ति (Reference Person) — समाज का कोई सदस्य'), _referenceController, Icons.handshake_outlined, false),
 
               const SizedBox(height: 32),
-              SizedBox(
-                height: 50,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 50),
                 child: ElevatedButton(
                   onPressed: _isSubmitting ? null : _submitApplication,
                   style: ElevatedButton.styleFrom(
@@ -234,6 +234,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
                       ? const CircularProgressIndicator(color: Colors.white)
                       : Text(
                           _text('Submit application', 'आवेदन जमा करें'),
+                          textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                 ),

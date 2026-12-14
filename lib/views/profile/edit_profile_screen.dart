@@ -109,9 +109,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 16),
               _buildTextField(_label('Gotra', 'गोत्र'), _gotraController, Icons.groups, false),
               const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 50),
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _saveProfile,
                   style: ElevatedButton.styleFrom(
@@ -120,7 +119,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   child: _isSaving
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : Text(_label('Save', 'सुरक्षित करें'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                      : Text(_label('Save', 'सुरक्षित करें'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
             ],
