@@ -631,6 +631,9 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 initialValue: _myGroup,
                 decoration: InputDecoration(
                   labelText: _text('Blood group', 'ब्लड ग्रुप'),

@@ -96,6 +96,9 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 initialValue: _bloodGroup,
                 decoration: InputDecoration(labelText: _text('Blood group', 'रक्त समूह'), border: const OutlineInputBorder()),
                 items: [for (final g in bloodGroups) DropdownMenuItem(value: g, child: Text(g))],

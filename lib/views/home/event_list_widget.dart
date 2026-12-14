@@ -352,6 +352,9 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   Text(english ? 'Event type' : 'कार्यक्रम प्रकार', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    isDense: false,
+                    itemHeight: null,
                     key: ValueKey(typeResetCount),
                     initialValue: draftType ?? 'all',
                     items: [
