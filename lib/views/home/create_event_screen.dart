@@ -569,294 +569,296 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           ? const Center(child: CircularProgressIndicator(color: ThemeConfig.primary))
           : Form(
               key: _formKey,
-              child: Stack(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 90),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Image Upload Area
-                        GestureDetector(
-                          onTap: _isPickingImage ? null : _pickImage,
-                          child: Container(
-                            height: 120,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: ThemeConfig.surface,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: ThemeConfig.border,
-                                style: BorderStyle.solid,
-                                width: 1.5,
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Image Upload Area
+                          GestureDetector(
+                            onTap: _isPickingImage ? null : _pickImage,
+                            child: Container(
+                              height: 120,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: ThemeConfig.surface,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: ThemeConfig.border,
+                                  style: BorderStyle.solid,
+                                  width: 1.5,
+                                ),
                               ),
+                              child: _buildCoverPreview(),
                             ),
-                            child: _buildCoverPreview(),
                           ),
-                        ),
-                        if (_selectedImage != null)
-                          TextButton.icon(
-                            onPressed: _isPickingImage
-                                ? null
-                                : () => setState(() => _selectedImage = null),
-                            icon: const Icon(Icons.undo),
-                            label: const Text('नई फ़ोटो का चयन हटाएँ'),
-                          ),
-                        const SizedBox(height: 20),
+                          if (_selectedImage != null)
+                            TextButton.icon(
+                              onPressed: _isPickingImage
+                                  ? null
+                                  : () => setState(() => _selectedImage = null),
+                              icon: const Icon(Icons.undo),
+                              label: const Text('नई फ़ोटो का चयन हटाएँ'),
+                            ),
+                          const SizedBox(height: 20),
 
-                        // Input Fields
-                        const Text(
-                          'कार्यक्रम का नाम *',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
-                        ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _titleController,
-                          validator: (v) => _validateEventField(v, 'नाम'),
-                          decoration: InputDecoration(
-                            hintText: 'कार्यक्रम का नाम लिखें',
-                            hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
-                            filled: true,
-                            fillColor: ThemeConfig.surface,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                          // Input Fields
+                          const Text(
+                            'कार्यक्रम का नाम *',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        const Text(
-                          'कार्यक्रम का प्रकार *',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
-                        ),
-                        const SizedBox(height: 6),
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          isDense: false,
-                          itemHeight: null,
-                          value: _eventType,
-                          items: _types.map((type) {
-                            return DropdownMenuItem<String>(
-                              value: type['value'],
-                              child: Text(type['label']!),
-                            );
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _eventType = val;
-                              });
-                            }
-                          },
-                          decoration: InputDecoration(
-                            filled: true,
-                            fillColor: ThemeConfig.surface,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                          const SizedBox(height: 6),
+                          TextFormField(
+                            controller: _titleController,
+                            validator: (v) => _validateEventField(v, 'नाम'),
+                            decoration: InputDecoration(
+                              hintText: 'कार्यक्रम का नाम लिखें',
+                              hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
+                              filled: true,
+                              fillColor: ThemeConfig.surface,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
+                          const SizedBox(height: 16),
 
-                        // Date & Time pickers
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final halfWidth = (constraints.maxWidth - 16) / 2;
-                            final fontSize = MediaQuery.textScalerOf(context).scale(13);
-                            final fieldWidth = halfWidth >= 56 + 7 * fontSize
-                                ? halfWidth
-                                : constraints.maxWidth;
-                            return Wrap(
-                              spacing: 16,
-                              runSpacing: 16,
-                              children: [
-                                SizedBox(
-                                  width: fieldWidth,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'तिथि *',
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      InkWell(
-                                        onTap: _pickDate,
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                          decoration: BoxDecoration(
-                                            color: ThemeConfig.surface,
-                                            borderRadius: BorderRadius.circular(12),
-                                            border: Border.all(color: ThemeConfig.border),
-                                          ),
-                                          child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  dateText,
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    color: _selectedDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary,
+                          const Text(
+                            'कार्यक्रम का प्रकार *',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                          ),
+                          const SizedBox(height: 6),
+                          DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            isDense: false,
+                            itemHeight: null,
+                            value: _eventType,
+                            items: _types.map((type) {
+                              return DropdownMenuItem<String>(
+                                value: type['value'],
+                                child: Text(type['label']!),
+                              );
+                            }).toList(),
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _eventType = val;
+                                });
+                              }
+                            },
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: ThemeConfig.surface,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Date & Time pickers
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final halfWidth = (constraints.maxWidth - 16) / 2;
+                              final fontSize = MediaQuery.textScalerOf(context).scale(13);
+                              final fieldWidth = halfWidth >= 56 + 7 * fontSize
+                                  ? halfWidth
+                                  : constraints.maxWidth;
+                              return Wrap(
+                                spacing: 16,
+                                runSpacing: 16,
+                                children: [
+                                  SizedBox(
+                                    width: fieldWidth,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'तिथि *',
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        InkWell(
+                                          onTap: _pickDate,
+                                          borderRadius: BorderRadius.circular(12),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                            decoration: BoxDecoration(
+                                              color: ThemeConfig.surface,
+                                              borderRadius: BorderRadius.circular(12),
+                                              border: Border.all(color: ThemeConfig.border),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    dateText,
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      color: _selectedDate == null ? ThemeConfig.textHint : ThemeConfig.textPrimary,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              const Icon(Icons.calendar_today, size: 16, color: ThemeConfig.textSecondary),
-                                            ],
+                                                const SizedBox(width: 6),
+                                                const Icon(Icons.calendar_today, size: 16, color: ThemeConfig.textSecondary),
+                                              ],
+                                            ),
                                           ),
                                         ),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: fieldWidth,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'समय *',
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        InkWell(
+                                          onTap: _pickTime,
+                                          borderRadius: BorderRadius.circular(12),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                            decoration: BoxDecoration(
+                                              color: ThemeConfig.surface,
+                                              borderRadius: BorderRadius.circular(12),
+                                              border: Border.all(color: ThemeConfig.border),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    timeText,
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      color: _selectedTime == null ? ThemeConfig.textHint : ThemeConfig.textPrimary,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                const Icon(Icons.access_time, size: 16, color: ThemeConfig.textSecondary),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 16),
+
+                          const Text(
+                            'स्थान *',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                          ),
+                          const SizedBox(height: 6),
+                          TextFormField(
+                            controller: _locController,
+                            validator: (v) => _validateEventField(v, 'स्थान'),
+                            decoration: InputDecoration(
+                              hintText: 'स्थान लिखें',
+                              hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
+                              filled: true,
+                              fillColor: ThemeConfig.surface,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          const Text(
+                            'विवरण *',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: ThemeConfig.surface,
+                              border: Border.all(color: ThemeConfig.border),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                                  decoration: const BoxDecoration(
+                                    border: Border(bottom: BorderSide(color: ThemeConfig.border)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(Icons.format_bold),
+                                        onPressed: () => _insertHtmlTag('<b>', '</b>'),
+                                        tooltip: 'Bold',
+                                        iconSize: 20,
+                                        splashRadius: 20,
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.format_italic),
+                                        onPressed: () => _insertHtmlTag('<i>', '</i>'),
+                                        tooltip: 'Italic',
+                                        iconSize: 20,
+                                        splashRadius: 20,
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.link),
+                                        onPressed: _insertLink,
+                                        tooltip: 'Link',
+                                        iconSize: 20,
+                                        splashRadius: 20,
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.location_on_outlined),
+                                        onPressed: () => _insertHtmlTag('📍 ', ''),
+                                        tooltip: 'Location',
+                                        iconSize: 20,
+                                        splashRadius: 20,
                                       ),
                                     ],
                                   ),
                                 ),
-                                SizedBox(
-                                  width: fieldWidth,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'समय *',
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      InkWell(
-                                        onTap: _pickTime,
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                          decoration: BoxDecoration(
-                                            color: ThemeConfig.surface,
-                                            borderRadius: BorderRadius.circular(12),
-                                            border: Border.all(color: ThemeConfig.border),
-                                          ),
-                                          child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  timeText,
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    color: _selectedTime == null ? ThemeConfig.textHint : ThemeConfig.textPrimary,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              const Icon(Icons.access_time, size: 16, color: ThemeConfig.textSecondary),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                TextFormField(
+                                  focusNode: _descFocus,
+                                  controller: _descController,
+                                  validator: (v) => v == null || v.trim().isEmpty ? 'कृपया कार्यक्रम का विवरण लिखें' : null,
+                                  maxLines: 5,
+                                  decoration: const InputDecoration(
+                                    hintText: 'कार्यक्रम का विवरण यहाँ लिखें... (Text select करके बोल्ड/इटैलिक बटन दबाएं)',
+                                    hintStyle: TextStyle(color: ThemeConfig.textHint, fontSize: 13),
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                    border: InputBorder.none,
                                   ),
                                 ),
                               ],
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-
-                        const Text(
-                          'स्थान *',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
-                        ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _locController,
-                          validator: (v) => _validateEventField(v, 'स्थान'),
-                          decoration: InputDecoration(
-                            hintText: 'स्थान लिखें',
-                            hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
-                            filled: true,
-                            fillColor: ThemeConfig.surface,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        const Text(
-                          'विवरण *',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: ThemeConfig.surface,
-                            border: Border.all(color: ThemeConfig.border),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Column(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-                                decoration: const BoxDecoration(
-                                  border: Border(bottom: BorderSide(color: ThemeConfig.border)),
-                                ),
-                                child: Row(
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.format_bold),
-                                      onPressed: () => _insertHtmlTag('<b>', '</b>'),
-                                      tooltip: 'Bold',
-                                      iconSize: 20,
-                                      splashRadius: 20,
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.format_italic),
-                                      onPressed: () => _insertHtmlTag('<i>', '</i>'),
-                                      tooltip: 'Italic',
-                                      iconSize: 20,
-                                      splashRadius: 20,
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.link),
-                                      onPressed: _insertLink,
-                                      tooltip: 'Link',
-                                      iconSize: 20,
-                                      splashRadius: 20,
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.location_on_outlined),
-                                      onPressed: () => _insertHtmlTag('📍 ', ''),
-                                      tooltip: 'Location',
-                                      iconSize: 20,
-                                      splashRadius: 20,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              TextFormField(
-                                focusNode: _descFocus,
-                                controller: _descController,
-                                validator: (v) => v == null || v.trim().isEmpty ? 'कृपया कार्यक्रम का विवरण लिखें' : null,
-                                maxLines: 5,
-                                decoration: const InputDecoration(
-                                  hintText: 'कार्यक्रम का विवरण यहाँ लिखें... (Text select करके बोल्ड/इटैलिक बटन दबाएं)',
-                                  hintStyle: TextStyle(color: ThemeConfig.textHint, fontSize: 13),
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                  border: InputBorder.none,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
 
                   // Fixed Bottom Orange Submission Button
-                  Positioned(
-                    bottom: 16,
-                    left: 20,
-                    right: 20,
-                    child: SizedBox(
-                      height: 48,
+                  SafeArea(
+                    top: false,
+                    minimum: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
                       child: ElevatedButton(
                         onPressed: _isPickingImage ? null : _submit,
                         style: ElevatedButton.styleFrom(
@@ -866,6 +868,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                         ),
                         child: Text(
                           widget.existingEvent == null ? 'कार्यक्रम जोड़ें' : 'कार्यक्रम अपडेट करें',
+                          textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                       ),

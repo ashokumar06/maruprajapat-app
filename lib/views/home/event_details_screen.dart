@@ -189,140 +189,142 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           ),
         ],
       ),
-      body: Stack(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ListView(
-            padding: const EdgeInsets.fromLTRB(16.0, 10.0, 16.0, 90.0),
-            children: [
-              // Top cover image banner
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  width: double.infinity,
-                  height: 180,
-                  color: ThemeConfig.primary.withOpacity(0.08),
-                  child: coverUrl == null || coverUrl.isEmpty
-                      ? coverFallback
-                      : Image.network(
-                          coverUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => coverFallback,
-                        ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16.0, 10.0, 16.0, 16.0),
+              children: [
+                // Top cover image banner
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    width: double.infinity,
+                    height: 180,
+                    color: ThemeConfig.primary.withOpacity(0.08),
+                    child: coverUrl == null || coverUrl.isEmpty
+                        ? coverFallback
+                        : Image.network(
+                            coverUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => coverFallback,
+                          ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // Title and status badge
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      event.title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: ThemeConfig.textPrimary,
-                        height: 1.25,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      isPast ? (english ? 'Past' : 'बीता') : (english ? 'Upcoming' : 'आगामी'),
-                      style: TextStyle(
-                        color: isPast
-                            ? ThemeConfig.textSecondary
-                            : Colors.green.shade700,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Info box details (Screen 2 style)
-              Row(
-                children: [
-                  const Icon(Icons.calendar_today_outlined, color: ThemeConfig.primary, size: 18),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      endLabel == null
-                          ? english ? 'From $startLabel' : '$startLabel से'
-                          : english ? '$startLabel to $endLabel' : '$startLabel से $endLabel तक',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: ThemeConfig.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (event.location != null && event.location!.trim().isNotEmpty) ...[
-                InkWell(
-                  onTap: () => _openMap(event.location!.trim()),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.location_on_outlined, color: ThemeConfig.primary, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          event.location!,
-                          style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
+                // Title and status badge
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        event.title,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: ThemeConfig.textPrimary,
+                          height: 1.25,
                         ),
                       ),
-                      const Icon(Icons.map_outlined, color: ThemeConfig.primary, size: 18),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        isPast ? (english ? 'Past' : 'बीता') : (english ? 'Upcoming' : 'आगामी'),
+                        style: TextStyle(
+                          color: isPast
+                              ? ThemeConfig.textSecondary
+                              : Colors.green.shade700,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Info box details (Screen 2 style)
+                Row(
+                  children: [
+                    const Icon(Icons.calendar_today_outlined, color: ThemeConfig.primary, size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        endLabel == null
+                            ? english ? 'From $startLabel' : '$startLabel से'
+                            : english ? '$startLabel to $endLabel' : '$startLabel से $endLabel तक',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: ThemeConfig.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
-              ],
-              Row(
-                children: [
-                  const Icon(Icons.business_center_outlined, color: ThemeConfig.primary, size: 18),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(
-                    english ? 'Organizer: Maru Prajapat Samaj Samiti' : 'आयोजक: मारू प्रजापत समाज समिति',
-                    style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
-                  )),
+                if (event.location != null && event.location!.trim().isNotEmpty) ...[
+                  InkWell(
+                    onTap: () => _openMap(event.location!.trim()),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.location_on_outlined, color: ThemeConfig.primary, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            event.location!,
+                            style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                        const Icon(Icons.map_outlined, color: ThemeConfig.primary, size: 18),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                 ],
-              ),
-              const SizedBox(height: 16),
-              const Divider(color: ThemeConfig.divider),
-              const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Icon(Icons.business_center_outlined, color: ThemeConfig.primary, size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(
+                      english ? 'Organizer: Maru Prajapat Samaj Samiti' : 'आयोजक: मारू प्रजापत समाज समिति',
+                      style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, fontWeight: FontWeight.w500),
+                    )),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Divider(color: ThemeConfig.divider),
+                const SizedBox(height: 16),
 
-              // Description section
-              Text(
-                english ? 'Description' : 'कार्यक्रम का विवरण',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
-              ),
-              const SizedBox(height: 8),
-              HtmlWidget(
-                event.description ?? (english ? 'No description provided.' : 'कोई विवरण प्रदान नहीं किया गया है।'),
-                textStyle: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, height: 1.45),
-              ),
+                // Description section
+                Text(
+                  english ? 'Description' : 'कार्यक्रम का विवरण',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                ),
+                const SizedBox(height: 8),
+                HtmlWidget(
+                  event.description ?? (english ? 'No description provided.' : 'कोई विवरण प्रदान नहीं किया गया है।'),
+                  textStyle: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, height: 1.45),
+                ),
 
-            ],
+              ],
+            ),
           ),
 
           // Bottom full-width outlined share button (No Register button, as requested)
-          Positioned(
-            bottom: 16,
-            left: 16,
-            right: 16,
-            child: SizedBox(
-              height: 48,
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: OutlinedButton.icon(
                 onPressed: _isDeleting ? null : _showShareSheet,
                 style: OutlinedButton.styleFrom(
