@@ -400,11 +400,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Google Sign In Button
                     SizedBox(
                       width: double.infinity,
-                      height: 52,
                       child: OutlinedButton(
                         onPressed:
                             _isGoogleLoading ? null : _handleGoogleSignIn,
                         style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 52),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14.0),
                           ),
@@ -436,12 +436,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 12),
-                                  Text(
-                                    _label('Sign in with Google', 'गूगल से लॉगिन करें'),
-                                    style: const TextStyle(
-                                      color: ThemeConfig.textPrimary,
-                                      fontSize: 15.0,
-                                      fontWeight: FontWeight.w600,
+                                  Flexible(
+                                    child: Text(
+                                      _label('Sign in with Google', 'गूगल से लॉगिन करें'),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: ThemeConfig.textPrimary,
+                                        fontSize: 15.0,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -454,11 +457,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Anonymous Browse Button
                     SizedBox(
                       width: double.infinity,
-                      height: 52,
                       child: TextButton(
                         onPressed:
                             _isAnonLoading ? null : _handleAnonymousSignIn,
                         style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 52),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14.0),
                           ),
@@ -479,6 +482,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               )
                             : Text(
                                 _label('Continue as guest', 'अतिथि के रूप में आगे बढ़ें'),
+                                textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontSize: 15.0,
                                   fontWeight: FontWeight.w600,
