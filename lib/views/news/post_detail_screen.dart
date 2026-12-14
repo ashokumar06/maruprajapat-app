@@ -176,7 +176,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       final isLiked = action == 'liked';
       newsProvider.cacheCommunityLike(
         communityKey,
-        post,
+        post.id,
+        post.communityId,
         isLiked: action == 'liked',
         likesCount: likesCount,
       );

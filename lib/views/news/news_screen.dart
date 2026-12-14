@@ -1023,7 +1023,8 @@ class _NewsScreenState extends State<NewsScreen> {
       }
       newsProvider.cacheCommunityLike(
         communityKey,
-        post,
+        post.id,
+        post.communityId,
         isLiked: action == 'liked',
         likesCount: newLikesCount,
       );

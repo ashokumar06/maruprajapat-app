@@ -1196,7 +1196,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
       newsProvider.cacheCommunityLike(
         communityKey,
-        post,
+        post.id,
+        post.communityId,
         isLiked: action == 'liked',
         likesCount: newLikesCount,
       );

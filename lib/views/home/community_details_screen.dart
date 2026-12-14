@@ -1309,7 +1309,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
 
       await newsProvider.cacheCommunityLike(
         key,
-        post,
+        post.id,
+        post.communityId ?? widget.communityId,
         isLiked: isLiked,
         likesCount: newLikesCount,
       );

@@ -381,15 +381,28 @@ class NewsProvider extends ChangeNotifier {
 
   Future<void> cacheCommunityLike(
     String? key,
-    PostModel post, {
+    int postId,
+    int? communityId, {
     required bool isLiked,
     required int likesCount,
   }) async {
     if (key == null) return;
-    await _patchCommunityPost(key, post, {
-      'is_liked': isLiked,
-      'likes_count': likesCount,
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (key != communityPostsKey(communityId)) return;
+      final cached = prefs.getString(key);
+      if (cached == null) return;
+      final rows = json.decode(cached) as List;
+      for (final row in rows) {
+        if (row['id'] != postId || (row['is_deleted'] == true)) continue;
+        (row as Map<String, dynamic>)['is_liked'] = isLiked;
+        (row as Map<String, dynamic>)['likes_count'] = likesCount;
+        await prefs.setString(key, json.encode(rows));
+        return;
+      }
+    } catch (_) {
+      debugPrint('Could not update cached community like');
+    }
   }
 
   Future<void> cacheCommunityCommentChange(
