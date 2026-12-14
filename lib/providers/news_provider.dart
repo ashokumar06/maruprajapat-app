@@ -273,9 +273,29 @@ class NewsProvider extends ChangeNotifier {
         }
         try {
           final edited = PostModel.fromJson(response.data);
-          if (edited.id == postId &&
-              await _updateSavedPosts(bookmarks, postId, replacement: edited) == null) {
-            debugPrint('Could not refresh saved post');
+          if (edited.id == postId) {
+            final key = communityPostsKey(edited.communityId);
+            if (key != null && bookmarks != null && bookmarks == _bookmarks) {
+              // Keep viewer reactions and comment totals from the community feed.
+              await _patchCommunityPost(key, edited, {
+                'text_content': edited.textContent,
+                'media_url': edited.mediaUrl,
+                'youtube_url': edited.youtubeUrl,
+                'is_draft': edited.isDraft,
+                'is_pinned': edited.isPinned,
+                'visibility': edited.visibility,
+                'location_name': edited.locationName,
+                'latitude': edited.latitude,
+                'longitude': edited.longitude,
+                if (pollOptions != null) ...{
+                  'poll_options': edited.pollOptions,
+                  'poll_votes': edited.pollVotes,
+                },
+              });
+            }
+            if (await _updateSavedPosts(bookmarks, postId, replacement: edited) == null) {
+              debugPrint('Could not refresh saved post');
+            }
           }
         } catch (_) {
           // A local cache failure must not turn a successful edit into a retry.
