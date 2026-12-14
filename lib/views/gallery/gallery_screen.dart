@@ -280,17 +280,28 @@ class _GalleryScreenState extends State<GalleryScreen> {
           else
             SliverPadding(
               padding: const EdgeInsets.all(12),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.8,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => _buildGalleryCard(items[index]),
-                  childCount: items.length,
-                ),
+              sliver: SliverLayoutBuilder(
+                builder: (context, constraints) {
+                  final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+                  final width = constraints.crossAxisExtent;
+                  final columns = width < 300 * scale ? 1 : 2;
+                  final cardWidth = (width - (columns - 1) * 10) / columns;
+                  final stackMetadata = columns == 1 || cardWidth < 150 * scale;
+                  // Reserve scaled text lines plus padding below the photo.
+                  final metadataHeight = 30 + (stackMetadata ? 64 : 50) * scale;
+                  return SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      mainAxisExtent: cardWidth * 0.75 + metadataHeight,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _buildGalleryCard(items[index], stackMetadata),
+                      childCount: items.length,
+                    ),
+                  );
+                },
               ),
             ),
           if (_hasMore)
@@ -312,7 +323,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
-  Widget _buildGalleryCard(PostModel item) {
+  Widget _buildGalleryCard(PostModel item, bool stackMetadata) {
     final community = item.communityName;
     return Container(
       decoration: BoxDecoration(
@@ -386,9 +397,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Row(
+                  Flex(
+                    direction: stackMetadata ? Axis.vertical : Axis.horizontal,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
+                      Flexible(
+                        flex: stackMetadata ? 0 : 1,
+                        fit: FlexFit.tight,
                         child: Text(
                           _author(item),
                           maxLines: 1,
@@ -396,10 +412,13 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           style: const TextStyle(fontSize: 10, color: ThemeConfig.textSecondary),
                         ),
                       ),
-                      Text(
-                        _date(item),
-                        style: const TextStyle(fontSize: 9, color: ThemeConfig.textHint),
-                      ),
+                      if (_date(item).isNotEmpty) ...[
+                        const SizedBox(width: 4),
+                        Text(
+                          _date(item),
+                          style: const TextStyle(fontSize: 9, color: ThemeConfig.textHint),
+                        ),
+                      ],
                     ],
                   ),
                 ],
