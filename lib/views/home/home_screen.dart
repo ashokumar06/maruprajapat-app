@@ -922,7 +922,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ],
             if (post.postType == 'poll') ...[
               const SizedBox(height: 12),
-              PollView(post: post),
+              PollView(key: ValueKey(post.id), post: post),
             ],
             Builder(
               builder: (context) {

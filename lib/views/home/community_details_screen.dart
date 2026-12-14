@@ -1044,7 +1044,11 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
             ],
 
             if (post.postType == 'poll') ...[
-              PollView(post: post, onVoted: _applyPollVote),
+              PollView(
+                key: ValueKey(post.id),
+                post: post,
+                onVoted: _applyPollVote,
+              ),
               const SizedBox(height: 12),
             ],
 

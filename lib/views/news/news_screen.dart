@@ -648,7 +648,7 @@ class _NewsScreenState extends State<NewsScreen> {
             ],
 
             if (post.postType == 'poll') ...[
-              PollView(post: post),
+              PollView(key: ValueKey(post.id), post: post),
               const SizedBox(height: 12),
             ],
 
