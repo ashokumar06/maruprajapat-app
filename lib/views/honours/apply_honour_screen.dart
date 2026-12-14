@@ -527,36 +527,43 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         if (!widget.isBhamashah) ...[
           Text(_isEditMode ? label('श्रेणी चुनें', 'Select category') : label('किस श्रेणी में आवेदन करना चाहते हैं?', 'Which category are you applying for?'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 16),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 0.9,
-            ),
-            itemCount: categories.length,
-            itemBuilder: (context, index) {
-              final cat = categories[index];
-              final isSelected = _selectedCategory == cat['id'];
-              return GestureDetector(
-                onTap: () => setState(() => _selectedCategory = cat['id']),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isSelected ? ThemeConfig.primary.withOpacity(0.1) : Colors.white,
-                    border: Border.all(color: isSelected ? ThemeConfig.primary : ThemeConfig.border, width: isSelected ? 2 : 1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(cat['icon'], color: cat['color'], size: 32),
-                      const SizedBox(height: 8),
-                      Text(pratibhaCategoryLabel(context, cat['id']), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final minWidth = MediaQuery.textScalerOf(context).scale(11) * 7;
+              final columns = ((constraints.maxWidth + 10) / (minWidth + 10))
+                  .floor()
+                  .clamp(1, 3);
+              final tileWidth = (constraints.maxWidth - 10 * (columns - 1)) / columns;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: List.generate(categories.length, (index) {
+                  final cat = categories[index];
+                  final isSelected = _selectedCategory == cat['id'];
+                  return GestureDetector(
+                    onTap: () => setState(() => _selectedCategory = cat['id']),
+                    child: Container(
+                      width: tileWidth,
+                      constraints: const BoxConstraints(minHeight: 96),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isSelected ? ThemeConfig.primary.withOpacity(0.1) : Colors.white,
+                        border: Border.all(color: isSelected ? ThemeConfig.primary : ThemeConfig.border, width: isSelected ? 2 : 1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(cat['icon'], color: cat['color'], size: 32),
+                          const SizedBox(height: 8),
+                          Text(pratibhaCategoryLabel(context, cat['id']), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
               );
             },
           ),
