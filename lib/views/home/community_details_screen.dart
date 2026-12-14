@@ -1307,18 +1307,12 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         post.isLiked = isLiked;
       });
 
-      if (key == null) return;
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        if (!mounted || key != _cacheKey || key != _postsOwnerKey) return;
-        final jsonStr = json.encode(_posts
-            .where((post) => !newsProvider.isDeleted(post.id))
-            .map((post) => post.toJson())
-            .toList());
-        await prefs.setString(key, jsonStr);
-      } catch (e) {
-        debugPrint('Error updating cached community posts: $e');
-      }
+      await newsProvider.cacheCommunityLike(
+        key,
+        post,
+        isLiked: isLiked,
+        likesCount: newLikesCount,
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
