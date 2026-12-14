@@ -396,7 +396,7 @@ class NewsProvider extends ChangeNotifier {
       for (final row in rows) {
         if (row['id'] != postId || (row['is_deleted'] == true)) continue;
         (row as Map<String, dynamic>)['is_liked'] = isLiked;
-        (row as Map<String, dynamic>)['likes_count'] = likesCount;
+        row['likes_count'] = likesCount;
         await prefs.setString(key, json.encode(rows));
         return;
       }
@@ -495,7 +495,7 @@ class NewsProvider extends ChangeNotifier {
 
   // Filter only on read so unrelated writes preserve hidden bookmarks.
   List<PostModel> get savedPosts =>
-      (_bookmarks?.posts ?? const <PostModel>[]).where((post) => !isBlocked(post.authorId)).toList();
+      (_bookmarks?.posts ?? const <PostModel>[]).where(_isVisibleBookmark).toList();
 
   // Gate the saved screen only. Feed bookmark toggles stay local.
   Future<bool> loadVisibleSavedPosts() async {
@@ -581,6 +581,7 @@ class NewsProvider extends ChangeNotifier {
       final prefs = await (account.load ??= _restoreSavedPosts(account));
       if (prefs == null || account != _bookmarks) return null;
 
+      if (toggle != null && isDeleted(postId)) return null;
       final updated = List<PostModel>.of(account.posts);
       final index = updated.indexWhere((p) => p.id == postId);
       if (replacement != null) {
@@ -594,6 +595,7 @@ class NewsProvider extends ChangeNotifier {
       }
 
       try {
+        updated.removeWhere((post) => isDeleted(post.id));
         final jsonStr = json.encode(updated.map((p) => p.toJson()).toList());
         if (!await prefs.setString(account.key, jsonStr)) return null;
       } catch (e) {
@@ -609,8 +611,11 @@ class NewsProvider extends ChangeNotifier {
     return _savedPostsUpdate;
   }
 
+  bool _isVisibleBookmark(PostModel post) =>
+      !isDeleted(post.id) && !isBlocked(post.authorId);
+
   bool isPostSaved(int postId) {
-    return _bookmarks?.posts.any((p) => p.id == postId && !isBlocked(p.authorId)) ?? false;
+    return _bookmarks?.posts.any((p) => p.id == postId && _isVisibleBookmark(p)) ?? false;
   }
 
   void decrementCommentCountLocally(int postId, int removedCount) {
