@@ -393,10 +393,9 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         children: [
           _buildMyCard(),
           const SizedBox(height: 8),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
               children: [
                 Padding(
                   padding: const EdgeInsets.only(right: 8),

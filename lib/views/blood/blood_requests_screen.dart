@@ -155,11 +155,10 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
   Widget _buildRequestsTab(BloodRequestProvider provider) {
     return Column(
         children: [
-          SizedBox(
-            height: 56,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
               children: [
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
