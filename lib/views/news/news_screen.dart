@@ -1149,6 +1149,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         totalPages = responseTotalPages;
         page++;
       } while (page <= totalPages);
+      removeBlockedComments(comments, context.read<NewsProvider>().isBlocked);
       setState(() {
         _comments
           ..clear()

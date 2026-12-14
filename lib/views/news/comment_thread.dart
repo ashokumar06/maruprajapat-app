@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 
+/// Apply current blocks after pagination, since a block can finish mid-fetch.
+void removeBlockedComments(List<dynamic> comments, bool Function(int) isBlocked) {
+  comments.removeWhere((comment) {
+    final id = int.tryParse(comment['author_id'].toString());
+    return id != null && isBlocked(id);
+  });
+}
+
 /// A comment placed in display order with its reply depth (0 or 1).
 class ThreadedComment {
   final dynamic item;

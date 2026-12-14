@@ -147,12 +147,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         totalPages = responseTotalPages;
         page++;
       } while (page <= totalPages);
-      // A block can complete while later pages are loading.
-      final newsProvider = context.read<NewsProvider>();
-      comments.removeWhere((comment) {
-        final id = int.tryParse(comment['author_id'].toString());
-        return id != null && newsProvider.isBlocked(id);
-      });
+      removeBlockedComments(comments, context.read<NewsProvider>().isBlocked);
       setState(() {
         _comments = comments;
         if (_replyTo != null &&
