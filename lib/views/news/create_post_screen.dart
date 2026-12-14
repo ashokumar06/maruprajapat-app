@@ -65,7 +65,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_pollOptionControllers.isEmpty) {
+    if (widget.postToEdit == null && _pollOptionControllers.isEmpty) {
       _pollOptionControllers.addAll([
         TextEditingController(text: _t(context, 'पूर्ण समर्थन', 'Full support')),
         TextEditingController(text: _t(context, 'आर्थिक सहयोग', 'Financial support')),
@@ -97,6 +97,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         _contentController.text = content;
       }
       _selectedPostType = post.postType;
+      // PostUpdate preserves type and choices. Keep vote indices intact.
+      if (post.postType == 'poll') {
+        for (final option in post.pollOptions ?? const <String>[]) {
+          _pollOptionControllers.add(TextEditingController(text: option));
+        }
+      }
       _locationController.text = post.locationName ?? '';
       _latitude = post.latitude;
       _longitude = post.longitude;
@@ -646,11 +652,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     // Poll options logic
     List<String>? pollOptions;
-      if (_selectedPostType == 'poll') {
-        pollOptions = _pollOptionControllers
-            .map((c) => c.text.trim())
-            .where((t) => t.isNotEmpty)
-            .toList();
+    if (widget.postToEdit == null && _selectedPostType == 'poll') {
+      pollOptions = _pollOptionControllers
+          .map((c) => c.text.trim())
+          .where((t) => t.isNotEmpty)
+          .toList();
     }
 
     if (hasDuplicatePollOptions(context, pollOptions)) return;
@@ -668,7 +674,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         return;
       }
 
-      if ((_selectedPostType == 'poll') && (pollOptions == null || pollOptions.length < 2)) {
+      if (pollOptions != null && pollOptions.length < 2) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -784,7 +790,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     : locationName,
                 latitude: _latitude,
                 longitude: _longitude,
-                pollOptions: pollOptions,
                 visibility: _selectedVisibility,
               )
             : await newsProvider.createPost(
@@ -1021,27 +1026,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
               const SizedBox(height: 8),
 
-              // Dynamic Tab Selector Row
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildTypeTab('text', Icons.article_outlined, _t(context, 'समाचार', 'News')),
-                    _buildTypeTab(
-                      'achievement',
-                      Icons.campaign_outlined,
-                      _t(context, 'घोषणा', 'Announcement'),
-                    ),
-                    _buildTypeTab(
-                      'event',
-                      Icons.calendar_month_outlined,
-                      _t(context, 'कार्यक्रम', 'Event'),
-                    ),
-                  ],
+              if (widget.postToEdit == null) ...[
+                // Dynamic Tab Selector Row
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildTypeTab('text', Icons.article_outlined, _t(context, 'समाचार', 'News')),
+                      _buildTypeTab(
+                        'achievement',
+                        Icons.campaign_outlined,
+                        _t(context, 'घोषणा', 'Announcement'),
+                      ),
+                      _buildTypeTab(
+                        'event',
+                        Icons.calendar_month_outlined,
+                        _t(context, 'कार्यक्रम', 'Event'),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-
+                const SizedBox(height: 16),
+              ],
               // Title Field
               Container(
                 decoration: BoxDecoration(
@@ -1192,19 +1198,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     _showLocationDialog,
                   ),
                   const SizedBox(width: 8),
-                  _buildOtherOptionButton(
-                    _t(context, 'पोल जोड़ें', 'Add poll'),
-                    Icons.poll_outlined,
-                    Colors.orange,
-                    () {
-                      setState(() {
-                        _selectedPostType = 'poll';
-                        _currentStep = 3;
-                      });
-                      _saveLocalDraft();
-                    },
-                  ),
-                  const SizedBox(width: 8),
+                  if (widget.postToEdit == null) ...[
+                    _buildOtherOptionButton(
+                      _t(context, 'पोल जोड़ें', 'Add poll'),
+                      Icons.poll_outlined,
+                      Colors.orange,
+                      () {
+                        setState(() {
+                          _selectedPostType = 'poll';
+                          _currentStep = 3;
+                        });
+                        _saveLocalDraft();
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   _buildOtherOptionButton(
                     _t(context, 'भावना', 'Feeling'),
                     Icons.sentiment_satisfied_alt,
@@ -1236,16 +1244,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        _pollQuestionController.text.isNotEmpty
-                            ? _pollQuestionController.text
-                            : _t(context, 'आपकी क्या राय है?', 'What do you think?'),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: ThemeConfig.textPrimary,
+                      if (widget.postToEdit != null)
+                        Text(_t(context, 'पोल के विकल्प बदले नहीं जा सकते।', 'Poll options cannot be changed.'))
+                      else
+                        Text(
+                          _pollQuestionController.text.isNotEmpty
+                              ? _pollQuestionController.text
+                              : _t(context, 'आपकी क्या राय है?', 'What do you think?'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: ThemeConfig.textPrimary,
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 12),
                       ..._pollOptionControllers.map((ctrl) {
                         return Padding(
@@ -1273,16 +1284,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         );
                       }).toList(),
                       const SizedBox(height: 4),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: () {
-                            setState(() => _currentStep = 3);
-                          },
-                          icon: const Icon(Icons.edit, size: 14),
-                          label: Text(_t(context, 'बदलाव करें (Edit Poll)', 'Edit poll'), style: const TextStyle(fontSize: 12)),
+                      if (widget.postToEdit == null) ...[
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: () {
+                              setState(() => _currentStep = 3);
+                            },
+                            icon: const Icon(Icons.edit, size: 14),
+                            label: Text(_t(context, 'बदलाव करें (Edit Poll)', 'Edit poll'), style: const TextStyle(fontSize: 12)),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
