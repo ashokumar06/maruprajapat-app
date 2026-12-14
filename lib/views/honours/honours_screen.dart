@@ -152,13 +152,10 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Column(
                 children: [
-                  SizedBox(
-                    height: 36,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _filters.length,
-                      itemBuilder: (context, index) {
-                        final filter = _filters[index];
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _filters.map((filter) {
                         final isSelected = _selectedCategory == filter;
                         return GestureDetector(
                           onTap: () {
@@ -185,7 +182,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                             ),
                           ),
                         );
-                      },
+                      }).toList(),
                     ),
                   ),
                 ],
