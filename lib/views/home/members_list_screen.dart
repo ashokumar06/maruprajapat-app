@@ -379,14 +379,14 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
   Future<void> copy() async {
     final message = isEnglish ? 'Number copied.' : 'नंबर कॉपी किया गया।';
     try {
-      await Clipboard.setData(ClipboardData(text: phone));
+      await Clipboard.setData(ClipboardData(text: dialNumber));
     } on PlatformException {
       if (!context.mounted) return;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(isEnglish ? 'Could not copy number.' : 'नंबर कॉपी नहीं हो सका।'),
-          content: SelectableText(phone),
+          content: SelectableText(dialNumber),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),

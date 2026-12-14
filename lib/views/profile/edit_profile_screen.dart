@@ -61,7 +61,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         'village': _villageController.text.trim(),
         'district': _districtController.text.trim(),
         'gotra': _gotraController.text.trim(),
-        'phone': _phoneController.text.trim(),
+        'phone': normalizeDevanagariDigits(_phoneController.text.trim()),
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

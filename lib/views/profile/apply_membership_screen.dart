@@ -82,7 +82,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
         'village': _villageController.text.trim(),
         'district': _districtController.text.trim(),
         'gotra': _gotraController.text.trim(),
-        'contact_number': _phoneController.text.trim(),
+        'contact_number': normalizeDevanagariDigits(_phoneController.text.trim()),
         'occupation': _occupationController.text.trim().isEmpty ? null : _occupationController.text.trim(),
         'education': _educationController.text.trim().isEmpty ? null : _educationController.text.trim(),
         'reference_person': _referenceController.text.trim().isEmpty ? null : _referenceController.text.trim(),
