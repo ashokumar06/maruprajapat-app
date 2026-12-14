@@ -7,6 +7,11 @@ import '../models/post_model.dart';
 import '../services/api_error.dart';
 
 class NewsProvider extends ChangeNotifier {
+  static String? communityPostsKey(int communityId) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    return uid == null ? null : 'cached_community_posts_v2_${communityId}_$uid';
+  }
+
   Future<void> loadCachedNewsFeed() async {
     final requestId = _feedRequestId;
     try {
@@ -303,14 +308,15 @@ class NewsProvider extends ChangeNotifier {
   Future<bool> deletePost(int postId, {int? communityId}) async {
     try {
       final client = ApiClient().dio;
+      final cacheKey = communityId == null ? null : communityPostsKey(communityId);
       final response = await client.delete('/api/v1/posts/$postId');
       if (response.statusCode == 200) {
         _deletedPostIds.add(postId);
         _trendingPosts = _trendingPosts.where((p) => p.id != postId).toList();
         notifyListeners();
         await _pruneDeletedPosts('cached_trending_posts');
-        if (communityId != null) {
-          await _pruneDeletedPosts('cached_community_posts_$communityId');
+        if (cacheKey != null) {
+          await _pruneDeletedPosts(cacheKey);
         }
         if (await _updateSavedPosts(postId) == null) {
           debugPrint('Could not remove deleted post from saved posts');

@@ -50,14 +50,20 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   bool _isLeaving = false;
   final Set<int> _pendingPostMenuUpdates = {};
 
+  String? get _cacheKey => NewsProvider.communityPostsKey(widget.communityId);
+  String? _postsOwnerKey;
+
   Future<void> _loadCachedPosts() async {
+    final key = _cacheKey;
+    if (key == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final jsonStr = prefs.getString('cached_community_posts_${widget.communityId}');
-      if (jsonStr != null && mounted) {
+      final jsonStr = prefs.getString(key);
+      if (jsonStr != null && mounted && key == _cacheKey) {
         final List decoded = json.decode(jsonStr);
         final newsProvider = context.read<NewsProvider>();
         setState(() {
+          _postsOwnerKey = key;
           _posts = decoded
               .map((e) => PostModel.fromJson(e))
               .where((p) => !newsProvider.isBlocked(p.authorId))
@@ -112,6 +118,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
 
   Future<void> _fetchPosts() async {
     if (!mounted) return;
+    final key = _cacheKey;
     final requestId = ++_postsRequestId;
     setState(() {
       _isLoadingPosts = true;
@@ -120,25 +127,27 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     try {
       final version = context.read<NewsProvider>().publicationVersion;
       final response = await ApiClient().dio.get('/api/v1/communities/${widget.communityId}/posts');
-      if (!mounted || requestId != _postsRequestId) return;
+      if (!mounted || requestId != _postsRequestId || key != _cacheKey) return;
       final newsProvider = context.read<NewsProvider>();
       final posts = (response.data['items'] as List)
           .map((item) => PostModel.fromJson(item))
           .where((p) => !newsProvider.isBlocked(p.authorId))
           .toList();
       setState(() {
+        _postsOwnerKey = key;
         _posts = posts;
         _postsVersion = version;
       });
 
+      if (key == null) return;
       try {
         final prefs = await SharedPreferences.getInstance();
-        if (!mounted || requestId != _postsRequestId) return;
+        if (!mounted || requestId != _postsRequestId || key != _cacheKey) return;
         final jsonStr = json.encode(posts
             .where((post) => !newsProvider.isDeleted(post.id))
             .map((post) => post.toJson())
             .toList());
-        await prefs.setString('cached_community_posts_${widget.communityId}', jsonStr);
+        await prefs.setString(key, jsonStr);
       } catch (e) {
         debugPrint('Error caching community posts: $e');
       }
@@ -1260,6 +1269,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
 
     final homeProvider = context.read<HomeProvider>();
     final newsProvider = context.read<NewsProvider>();
+    final key = _cacheKey;
+    if (key != _postsOwnerKey) return;
     setState(() => _pendingLikes.add(postId));
     try {
       final dio = ApiClient().dio;
@@ -1273,6 +1284,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           (action != 'liked' && action != 'unliked')) {
         throw const FormatException('Invalid like response');
       }
+      if (!mounted || key != _cacheKey || key != _postsOwnerKey) return;
       final isLiked = action == 'liked';
       homeProvider.toggleLikeLocally(
         postId,
@@ -1295,14 +1307,15 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         post.isLiked = isLiked;
       });
 
+      if (key == null) return;
       try {
         final prefs = await SharedPreferences.getInstance();
-        if (!mounted) return;
+        if (!mounted || key != _cacheKey || key != _postsOwnerKey) return;
         final jsonStr = json.encode(_posts
             .where((post) => !newsProvider.isDeleted(post.id))
             .map((post) => post.toJson())
             .toList());
-        await prefs.setString('cached_community_posts_${widget.communityId}', jsonStr);
+        await prefs.setString(key, jsonStr);
       } catch (e) {
         debugPrint('Error updating cached community posts: $e');
       }
