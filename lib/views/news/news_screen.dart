@@ -1104,6 +1104,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   bool get _commentBusy => _commentPending || _deletingCommentId != null;
   dynamic _replyTo;
   String? _error;
+  String? _actionError;
   final _commentController = TextEditingController();
 
   String _t(BuildContext context, String hi, String en) {
@@ -1163,14 +1164,9 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     if (text.isEmpty) return;
 
     if (_comments.length >= 100) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _t(context, 'एक पोस्ट पर अधिकतम 100 टिप्पणियाँ ही जोड़ी जा सकती हैं।', 'Each post can have up to 100 comments.'),
-          ),
-          backgroundColor: ThemeConfig.error,
-        ),
-      );
+      setState(() {
+        _actionError = _t(context, 'एक पोस्ट पर अधिकतम 100 टिप्पणियाँ ही जोड़ी जा सकती हैं।', 'Each post can have up to 100 comments.');
+      });
       return;
     }
 
@@ -1180,7 +1176,10 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final onChanged = widget.onCommentsChanged;
     final post = widget.post;
     final communityKey = NewsProvider.communityPostsKey(post.communityId);
-    setState(() => _commentPending = true);
+    setState(() {
+      _actionError = null;
+      _commentPending = true;
+    });
     try {
       final dio = ApiClient().dio;
       final response = await dio.post(
@@ -1203,12 +1202,10 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(apiServerErrorText(e) ?? _t(context, 'टिप्पणी जोड़ने में त्रुटि', 'Could not add comment')),
-          backgroundColor: ThemeConfig.error,
-        ),
-      );
+      setState(() {
+        _actionError = apiServerErrorText(e) ??
+            _t(context, 'टिप्पणी जोड़ने में त्रुटि', 'Could not add comment');
+      });
       // A reply target may have disappeared or the thread may be full.
       if (e is DioException && e.response?.statusCode == 400) {
         await _fetchComments();
@@ -1247,7 +1244,6 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     );
     if (confirmed != true || !mounted || _commentBusy) return;
 
-    final messenger = ScaffoldMessenger.of(context);
     final failText = _t(context, 'टिप्पणी हटाने में त्रुटि', 'Could not delete comment');
     final news = context.read<NewsProvider>();
     final home = context.read<HomeProvider>();
@@ -1255,7 +1251,10 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final onChanged = widget.onCommentsChanged;
     final post = widget.post;
     final communityKey = NewsProvider.communityPostsKey(post.communityId);
-    setState(() => _deletingCommentId = commentId);
+    setState(() {
+      _actionError = null;
+      _deletingCommentId = commentId;
+    });
     try {
       await ApiClient().dio.delete(
         '/api/v1/posts/$postId/comments/$commentId',
@@ -1274,12 +1273,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       if (_isLoading) _fetchComments();
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(apiServerErrorText(e) ?? failText),
-          backgroundColor: ThemeConfig.error,
-        ),
-      );
+      setState(() => _actionError = apiServerErrorText(e) ?? failText);
       if (e is DioException && e.response?.statusCode == 404) {
         await _fetchComments();
       }
@@ -1447,6 +1441,25 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               onCancel: _commentPending
                   ? null
                   : () => setState(() => _replyTo = null),
+            ),
+          if (_actionError != null)
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _actionError!,
+                      style: const TextStyle(color: ThemeConfig.error),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  onPressed: () => setState(() => _actionError = null),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
             ),
           // Comment input
           Row(
