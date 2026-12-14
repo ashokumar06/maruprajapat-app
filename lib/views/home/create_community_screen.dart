@@ -248,6 +248,9 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 value: _selectedCategory,
                 hint: Text(
                   isEnglish ? 'Select Category' : 'श्रेणी चुनें',
@@ -297,6 +300,9 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                       ],
                     )
                   : DropdownButtonFormField<int>(
+                      isExpanded: true,
+                      isDense: false,
+                      itemHeight: null,
                       value: _selectedAdminId,
                       hint: Text(
                         isEnglish ? 'Select Admin' : 'एडमिन चुनें',
@@ -317,7 +323,6 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                           child: Text(
                             displayName,
                             style: const TextStyle(fontSize: 13),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         );
                       }).toList(),

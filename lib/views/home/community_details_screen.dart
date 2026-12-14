@@ -1745,6 +1745,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      isDense: false,
+                      itemHeight: null,
                       value: categories.contains(selectedCategory) ? selectedCategory : categories[0],
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Category' : 'श्रेणी',
