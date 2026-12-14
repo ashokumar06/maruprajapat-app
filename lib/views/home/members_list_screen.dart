@@ -7,6 +7,7 @@ import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
+import '../widgets/directory_avatar.dart';
 import '../forms/form_validation.dart';
 
 class MembersListScreen extends StatelessWidget {
@@ -293,16 +294,7 @@ class _MembersListScreenState extends State<_MembersList> {
                             child: Row(
                               children: [
                                 // Avatar
-                                CircleAvatar(
-                                  radius: 30,
-                                  backgroundColor: ThemeConfig.border,
-                                  backgroundImage: member.profilePhotoUrl.isNotEmpty
-                                      ? NetworkImage(member.profilePhotoUrl)
-                                      : null,
-                                  child: member.profilePhotoUrl.isEmpty
-                                      ? const Icon(Icons.person, size: 30, color: Colors.white)
-                                      : null,
-                                ),
+                                DirectoryAvatar(member.profilePhotoUrl),
                                 const SizedBox(width: 12),
 
                                 // Details

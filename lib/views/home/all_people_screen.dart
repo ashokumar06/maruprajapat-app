@@ -7,6 +7,7 @@ import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
+import '../widgets/directory_avatar.dart';
 import '../forms/form_validation.dart' show normalizeDevanagariDigits;
 
 class AllPeopleScreen extends StatefulWidget {
@@ -418,16 +419,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
                             child: Row(
                               children: [
                                 // Avatar
-                                CircleAvatar(
-                                  radius: 30,
-                                  backgroundColor: ThemeConfig.border,
-                                  backgroundImage: person.profilePhotoUrl.isNotEmpty
-                                      ? NetworkImage(person.profilePhotoUrl)
-                                      : null,
-                                  child: person.profilePhotoUrl.isEmpty
-                                      ? const Icon(Icons.person, size: 30, color: Colors.white)
-                                      : null,
-                                ),
+                                DirectoryAvatar(person.profilePhotoUrl),
                                 const SizedBox(width: 12),
 
                                 // Details
