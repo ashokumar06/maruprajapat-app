@@ -40,6 +40,9 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
 
   Future<void> _load({bool reset = false}) async {
     if (_isLoading) return;
+    final beforeRefresh = {
+      if (reset) for (final post in _posts) post.id: post,
+    };
     final nextPage = reset ? 1 : _page + 1;
     setState(() {
       _isLoading = true;
@@ -56,7 +59,17 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       final totalPages = (data is Map ? data['total_pages'] as int? : null) ?? 1;
       if (!mounted) return;
       setState(() {
-        if (reset) _posts.clear();
+        if (reset) {
+          // A vote or detail refresh can replace a card while this page loads.
+          final changed = {
+            for (final post in _posts)
+              if (!identical(beforeRefresh[post.id], post)) post.id: post,
+          };
+          for (var i = 0; i < posts.length; i++) {
+            posts[i] = changed[posts[i].id] ?? posts[i];
+          }
+          _posts.clear();
+        }
         final seen = _posts.map((post) => post.id).toSet();
         _posts.addAll(posts.where((post) => seen.add(post.id)));
         _page = nextPage;
