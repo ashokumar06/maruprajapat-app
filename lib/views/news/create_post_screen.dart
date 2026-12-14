@@ -280,13 +280,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     final selected = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (dialogContext) {
         final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-        return Padding(
-          padding: const EdgeInsets.all(20.0),
+        return _scrollableSheet(
+          dialogContext,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -508,17 +510,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final savedName = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-          ),
+        return _scrollableSheet(
+          context,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -598,15 +596,30 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     '💔 दुखी': '💔 Sad',
   };
 
+  Widget _scrollableSheet(BuildContext context, {required Widget child}) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: child,
+        ),
+      ),
+    );
+  }
+
   void _showFeelingsDialog() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(20.0),
+        return _scrollableSheet(
+          context,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -636,7 +649,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           ),
         );
       },
-    ).then((_) => setState(() {}));
+    );
   }
 
   Future<void> _submitPost({required bool isDraft}) async {
