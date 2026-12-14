@@ -9,6 +9,7 @@ class HomeProvider extends ChangeNotifier {
   List<PostModel> _posts = [];
   // A feed request started before deletion can still return the old post.
   final Set<int> _deletedPostIds = {};
+  int _fetchVersion = 0;
   bool _isLoading = false;
   String? _error;
 
@@ -17,7 +18,14 @@ class HomeProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  Future<void> refreshAfterEdit(int postId) {
+    // Hide stale content even if reload fails. Drafts can be republished.
+    _posts.removeWhere((post) => post.id == postId);
+    return fetchHomeData();
+  }
+
   Future<void> fetchHomeData() async {
+    final version = ++_fetchVersion;
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -31,6 +39,7 @@ class HomeProvider extends ChangeNotifier {
         client.get('/api/v1/posts/feed?page=1&per_page=10'),
       ]);
 
+      if (version != _fetchVersion) return;
       final noticeResponse = results[0];
       final postResponse = results[1];
 
@@ -50,11 +59,14 @@ class HomeProvider extends ChangeNotifier {
         }
       }
     } catch (e) {
+      if (version != _fetchVersion) return;
       _error = apiErrorText(e);
       print(e);
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (version == _fetchVersion) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 

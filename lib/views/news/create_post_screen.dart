@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -6,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../../config/theme_config.dart';
+import '../../providers/home_provider.dart';
 import '../../providers/news_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/user_model.dart';
@@ -662,6 +664,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final title = _titleController.text.trim();
     final locationName = _locationController.text.trim();
     final pollQuestion = _pollQuestionController.text.trim();
+    final homeProvider = context.read<HomeProvider>();
+    final editedPostId = widget.postToEdit?.id;
     final newsProvider = Provider.of<NewsProvider>(context, listen: false);
     final authUser = Provider.of<AuthProvider>(context, listen: false).currentUserModel;
 
@@ -822,6 +826,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 communityId: widget.communityId,
               );
 
+        if (success && editedPostId != null) {
+          unawaited(homeProvider.refreshAfterEdit(editedPostId));
+        }
         if (success && mounted) {
           if (widget.postToEdit == null) {
             await _clearLocalDraft();
