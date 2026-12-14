@@ -4,6 +4,7 @@ import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
 import '../../providers/honours_provider.dart';
 import 'apply_honour_screen.dart';
+import 'honour_avatar.dart';
 import 'honour_detail_field.dart';
 
 class BhamashahDetailsScreen extends StatefulWidget {
@@ -131,15 +132,9 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.white,
-                    backgroundImage: widget.bhamashah.photoUrl != null && widget.bhamashah.photoUrl!.isNotEmpty
-                        ? NetworkImage(widget.bhamashah.photoUrl!)
-                        : null,
-                    child: widget.bhamashah.photoUrl == null || widget.bhamashah.photoUrl!.isEmpty
-                        ? const Icon(Icons.person, color: ThemeConfig.textSecondary, size: 50)
-                        : null,
+                  HonourAvatar(
+                    photoUrl: widget.bhamashah.photoUrl,
+                    fallback: const Icon(Icons.person, color: ThemeConfig.textSecondary, size: 50),
                   ),
                   const SizedBox(width: 16),
                   Expanded(

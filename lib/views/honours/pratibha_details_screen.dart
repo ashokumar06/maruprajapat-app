@@ -5,6 +5,7 @@ import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
 import '../../providers/honours_provider.dart';
 import 'apply_honour_screen.dart';
+import 'honour_avatar.dart';
 import 'honour_detail_field.dart';
 
 class PratibhaDetailsScreen extends StatefulWidget {
@@ -132,15 +133,9 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.white,
-                    backgroundImage: widget.pratibha.photoUrl != null && widget.pratibha.photoUrl!.isNotEmpty
-                        ? NetworkImage(widget.pratibha.photoUrl!)
-                        : null,
-                    child: widget.pratibha.photoUrl == null || widget.pratibha.photoUrl!.isEmpty
-                        ? const Icon(Icons.military_tech, color: ThemeConfig.primary, size: 50)
-                        : null,
+                  HonourAvatar(
+                    photoUrl: widget.pratibha.photoUrl,
+                    fallback: const Icon(Icons.military_tech, color: ThemeConfig.primary, size: 50),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
