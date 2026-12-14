@@ -175,17 +175,7 @@ class NewsProvider extends ChangeNotifier {
       _page = 1;
       _totalPages = result.totalPages;
 
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        if (key != null && key == _trendingKey && requestId == _feedRequestId) {
-          final jsonStr = json.encode(
-            _trendingPosts.map((post) => post.toJson()).toList(),
-          );
-          await prefs.setString(key, jsonStr);
-        }
-      } catch (e) {
-        debugPrint('Error caching news feed: $e');
-      }
+      await _cacheTrendingFeed(key, requestId);
     } catch (e) {
       if (requestId == _feedRequestId) {
         _error = apiErrorText(e);
@@ -369,6 +359,7 @@ class NewsProvider extends ChangeNotifier {
   }
 
   Future<PostModel?> votePoll(int postId, int optionIndex) async {
+    final key = _trendingKey;
     try {
       final client = ApiClient().dio;
       final response = await client.post(
@@ -376,11 +367,16 @@ class NewsProvider extends ChangeNotifier {
         queryParameters: {'option_index': optionIndex},
       );
       if (response.statusCode == 200) {
+        if (key != _trendingKey) return null;
         final updatedPost = PostModel.fromJson(response.data);
+        if (key != _feedOwner) return updatedPost;
         final index = _trendingPosts.indexWhere((p) => p.id == postId);
         if (index != -1) {
+          final requestId = _feedRequestId;
           _trendingPosts[index] = _trendingPosts[index].withPollResults(updatedPost);
           notifyListeners();
+          await _cacheTrendingFeed(key, requestId);
+          if (key != _trendingKey) return null;
         }
         return updatedPost;
       }
@@ -562,16 +558,21 @@ class NewsProvider extends ChangeNotifier {
       _trendingPosts[index] = PostModel.fromJson(jsonMap);
       notifyListeners();
 
-      if (key == null) return;
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        if (key != _trendingKey || requestId != _feedRequestId) return;
-        final jsonStr = json.encode(_trendingPosts.map((p) => p.toJson()).toList());
-        await prefs.setString(key, jsonStr);
-      } catch (e) {
-        print('Error updating cached news feed: $e');
-      }
+      await _cacheTrendingFeed(key, requestId);
     }
   }
 
+  Future<void> _cacheTrendingFeed(String? key, int requestId) async {
+    if (key == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (key != _trendingKey || key != _feedOwner || requestId != _feedRequestId) {
+        return;
+      }
+      final jsonStr = json.encode(_trendingPosts.map((p) => p.toJson()).toList());
+      await prefs.setString(key, jsonStr);
+    } catch (e) {
+      debugPrint('Error caching news feed: $e');
+    }
+  }
 }
