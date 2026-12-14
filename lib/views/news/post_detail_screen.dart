@@ -37,6 +37,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       Localizations.localeOf(context).languageCode == 'en' ? english : hindi;
 
   PostModel? _post;
+  int? _blockedAuthorId;
   List<dynamic> _comments = [];
   bool _isLoading = false;
   bool _postLoadFailed = false;
@@ -70,6 +71,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     setState(() {
       _isLoading = true;
       _postLoadFailed = false;
+      _blockedAuthorId = null;
     });
     try {
       final dio = ApiClient().dio;
@@ -82,7 +84,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (context.read<NewsProvider>().isBlocked(post.authorId)) {
         setState(() {
           _post = null;
-          _postLoadFailed = true;
+          _blockedAuthorId = post.authorId;
         });
         return;
       }
@@ -395,11 +397,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
     }
 
+    final authorId = _post?.authorId ?? _blockedAuthorId;
+    if (authorId != null &&
+        context.select<NewsProvider, bool>((news) => news.isBlocked(authorId))) {
+      return Scaffold(
+        appBar: AppBar(title: Text(_label('Post details', 'पोस्ट विवरण'))),
+        body: Center(
+          child: Text(_label('You blocked this author.', 'आपने इस लेखक को ब्लॉक किया है।')),
+        ),
+      );
+    }
+
     if (_post == null) {
       return Scaffold(
         appBar: AppBar(title: Text(_label('Error', 'त्रुटि'))),
         body: Center(
-          child: _postLoadFailed
+          child: _postLoadFailed || _blockedAuthorId != null
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -411,16 +424,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   ],
                 )
               : Text(_label('Post not found or deleted.', 'पोस्ट नहीं मिली या हटा दी गई है।')),
-        ),
-      );
-    }
-
-    final authorId = _post!.authorId;
-    if (context.select<NewsProvider, bool>((news) => news.isBlocked(authorId))) {
-      return Scaffold(
-        appBar: AppBar(title: Text(_label('Post details', 'पोस्ट विवरण'))),
-        body: Center(
-          child: Text(_label('You blocked this author.', 'आपने इस लेखक को ब्लॉक किया है।')),
         ),
       );
     }
