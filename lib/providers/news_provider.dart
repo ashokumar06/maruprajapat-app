@@ -358,6 +358,25 @@ class NewsProvider extends ChangeNotifier {
     return false;
   }
 
+  Future<void> _cacheCommunityVote(String key, PostModel post) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (key != communityPostsKey(post.communityId!) || isDeleted(post.id)) return;
+      final cached = prefs.getString(key);
+      if (cached == null) return;
+      final rows = json.decode(cached) as List;
+      for (final row in rows) {
+        if (row['id'] != post.id) continue;
+        row['poll_options'] = post.pollOptions;
+        row['poll_votes'] = post.pollVotes;
+        await prefs.setString(key, json.encode(rows));
+        return;
+      }
+    } catch (_) {
+      debugPrint('Could not cache community poll results');
+    }
+  }
+
   Future<PostModel?> votePoll(int postId, int optionIndex) async {
     final key = _trendingKey;
     try {
@@ -369,6 +388,14 @@ class NewsProvider extends ChangeNotifier {
       if (response.statusCode == 200) {
         if (key != _trendingKey) return null;
         final updatedPost = PostModel.fromJson(response.data);
+        final communityId = updatedPost.communityId;
+        if (communityId != null) {
+          final communityKey = communityPostsKey(communityId);
+          if (communityKey != null) {
+            await _cacheCommunityVote(communityKey, updatedPost);
+            if (key != _trendingKey) return null;
+          }
+        }
         if (key != _feedOwner) return updatedPost;
         final index = _trendingPosts.indexWhere((p) => p.id == postId);
         if (index != -1) {
