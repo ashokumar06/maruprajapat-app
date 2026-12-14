@@ -212,7 +212,7 @@ class _NewsScreenState extends State<NewsScreen> {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
-          height: 38,
+          constraints: const BoxConstraints(minHeight: 38),
           decoration: BoxDecoration(
             color: active ? ThemeConfig.primary : ThemeConfig.surface,
             borderRadius: BorderRadius.circular(14),
@@ -223,6 +223,7 @@ class _NewsScreenState extends State<NewsScreen> {
           child: Center(
             child: Text(
               label,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: active ? Colors.white : ThemeConfig.textSecondary,
                 fontWeight: FontWeight.w600,
