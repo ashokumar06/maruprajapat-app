@@ -1196,6 +1196,8 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final home = context.read<HomeProvider>();
     final postId = widget.post.id;
     final onChanged = widget.onCommentsChanged;
+    final post = widget.post;
+    final communityKey = NewsProvider.communityPostsKey(post.communityId);
     setState(() => _commentPending = true);
     try {
       final dio = ApiClient().dio;
@@ -1208,6 +1210,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       );
 
       if (response.statusCode == 201) {
+        news.cacheCommunityCommentChange(communityKey, post, 1);
         news.incrementCommentCountLocally(postId);
         home.incrementCommentCountLocally(postId);
         onChanged?.call();
@@ -1264,12 +1267,15 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final home = context.read<HomeProvider>();
     final postId = widget.post.id;
     final onChanged = widget.onCommentsChanged;
+    final post = widget.post;
+    final communityKey = NewsProvider.communityPostsKey(post.communityId);
     setState(() => _deletingCommentId = commentId);
     try {
       await ApiClient().dio.delete(
         '/api/v1/posts/$postId/comments/$commentId',
       );
       final removed = commentWithReplyIds(_comments, commentId);
+      news.cacheCommunityCommentChange(communityKey, post, -removed.length);
       news.decrementCommentCountLocally(postId, removed.length);
       home.decrementCommentCountLocally(postId, removed.length);
       onChanged?.call();

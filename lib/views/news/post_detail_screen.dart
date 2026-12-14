@@ -232,6 +232,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final onPostChanged = widget.onPostChanged;
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
+    final post = _post;
+    if (post == null) return;
+    final communityKey = NewsProvider.communityPostsKey(post.communityId);
     setState(() => _commentPending = true);
     try {
       final dio = ApiClient().dio;
@@ -244,6 +247,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
 
       if (response.statusCode == 201) {
+        newsProvider.cacheCommunityCommentChange(communityKey, post, 1);
         newsProvider.incrementCommentCountLocally(postId);
         homeProvider.incrementCommentCountLocally(postId);
         onPostChanged?.call();
@@ -298,12 +302,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
     final postId = widget.postId;
+    final post = _post;
+    if (post == null) return;
+    final communityKey = NewsProvider.communityPostsKey(post.communityId);
     setState(() => _deletingCommentId = commentId);
     try {
       await ApiClient().dio.delete(
         '/api/v1/posts/$postId/comments/$commentId',
       );
       final removed = commentWithReplyIds(_comments, commentId);
+      newsProvider.cacheCommunityCommentChange(communityKey, post, -removed.length);
       newsProvider.decrementCommentCountLocally(postId, removed.length);
       homeProvider.decrementCommentCountLocally(postId, removed.length);
       onPostChanged?.call();

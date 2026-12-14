@@ -372,11 +372,21 @@ class NewsProvider extends ChangeNotifier {
     });
   }
 
+  Future<void> cacheCommunityCommentChange(
+    String? key,
+    PostModel post,
+    int delta,
+  ) async {
+    if (key == null) return;
+    await _patchCommunityPost(key, post, const {}, commentDelta: delta);
+  }
+
   Future<void> _patchCommunityPost(
     String key,
     PostModel post,
-    Map<String, dynamic> fields,
-  ) async {
+    Map<String, dynamic> fields, {
+    int? commentDelta,
+  }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (key != communityPostsKey(post.communityId) || isDeleted(post.id)) return;
@@ -386,6 +396,10 @@ class NewsProvider extends ChangeNotifier {
       for (final row in rows) {
         if (row['id'] != post.id) continue;
         (row as Map<String, dynamic>).addAll(fields);
+        if (commentDelta != null) {
+          final count = (row['comments_count'] as int? ?? 0) + commentDelta;
+          row['comments_count'] = count < 0 ? 0 : count;
+        }
         await prefs.setString(key, json.encode(rows));
         return;
       }
