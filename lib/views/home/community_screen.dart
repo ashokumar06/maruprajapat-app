@@ -533,51 +533,53 @@ class _CommunityScreenState extends State<CommunityScreen> {
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 1.1,
-                ),
-                itemCount: occupations.length,
-                itemBuilder: (context, index) {
-                  final occ = occupations[index];
-                  final color = occ['color'] as Color;
-                  final bgColor = occ['bgColor'] as Color;
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: ThemeConfig.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: ThemeConfig.border),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: bgColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: occ['icon'] == null
-                              ? SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CustomPaint(painter: MiniClayPotPainter(color: color)),
-                                )
-                              : Icon(occ['icon'] as IconData, color: color, size: 24),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = MediaQuery.textScalerOf(context).scale(11) > 15 ? 2 : 3;
+                  const gap = 10.0;
+                  final tileWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: occupations.map((occ) {
+                      final color = occ['color'] as Color;
+                      final bgColor = occ['bgColor'] as Color;
+                      return Container(
+                        width: tileWidth,
+                        constraints: BoxConstraints(minHeight: tileWidth / 1.1),
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: ThemeConfig.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: ThemeConfig.border),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          occ['name'] as String,
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
-                          textAlign: TextAlign.center,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: bgColor,
+                                shape: BoxShape.circle,
+                              ),
+                              child: occ['icon'] == null
+                                  ? SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CustomPaint(painter: MiniClayPotPainter(color: color)),
+                                    )
+                                  : Icon(occ['icon'] as IconData, color: color, size: 24),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              occ['name'] as String,
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      );
+                    }).toList(),
                   );
                 },
               ),
