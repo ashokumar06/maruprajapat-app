@@ -567,29 +567,28 @@ class NewsProvider extends ChangeNotifier {
   }
 
   void decrementCommentCountLocally(int postId, int removedCount) {
-    final index = _trendingPosts.indexWhere((p) => p.id == postId);
-    if (index != -1) {
-      final jsonMap = _trendingPosts[index].toJson();
-      final current = (jsonMap['comments_count'] as int?) ?? 0;
-      jsonMap['comments_count'] = current > removedCount ? current - removedCount : 0;
-      _trendingPosts[index] = PostModel.fromJson(jsonMap);
-      notifyListeners();
-    }
+    _adjustCommentCount(postId, -removedCount);
   }
 
   void incrementCommentCountLocally(int postId) {
+    _adjustCommentCount(postId, 1);
+  }
+
+  Future<void> _adjustCommentCount(int postId, int delta) async {
+    final key = _feedOwner;
+    if (key != _trendingKey) return;
+    final requestId = _feedRequestId;
     final index = _trendingPosts.indexWhere((p) => p.id == postId);
-    if (index != -1) {
-      // Create a new list reference so UI notices the change perfectly
-      // Wait, just mutating and notifying is fine
-      _trendingPosts[index] = PostModel.fromJson(_trendingPosts[index].toJson());
-      // Increment the count manually since it's final, wait, it's final in the model!
-      // In Dart, if it's final, we can't change it. Wait, I'll just change the JSON and parse it back!
-      var jsonMap = _trendingPosts[index].toJson();
-      jsonMap['comments_count'] = (jsonMap['comments_count'] ?? 0) + 1;
-      _trendingPosts[index] = PostModel.fromJson(jsonMap);
-      notifyListeners();
-    }
+    if (index == -1) return;
+
+    final post = _trendingPosts[index];
+    final count = post.commentsCount + delta;
+    _trendingPosts[index] = PostModel.fromJson({
+      ...post.toJson(),
+      'comments_count': count < 0 ? 0 : count,
+    });
+    notifyListeners();
+    await _cacheTrendingFeed(key, requestId);
   }
 
   // Also fix toggleLikeLocally to ensure object changes to trigger rebuild
