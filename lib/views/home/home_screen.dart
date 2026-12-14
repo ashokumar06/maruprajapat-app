@@ -10,6 +10,7 @@ import '../../providers/news_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/post_model.dart';
 import '../widgets/inline_youtube_player.dart';
+import '../widgets/post_author_avatar.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_location_link.dart';
 import '../widgets/post_image_fallback.dart';
@@ -820,15 +821,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ],
             Row(
               children: [
-                CircleAvatar(
-                  backgroundColor: ThemeConfig.border,
-                  backgroundImage: post.authorPhoto != null
-                      ? NetworkImage(post.authorPhoto!)
-                      : null,
-                  child: post.authorPhoto == null
-                      ? const Icon(Icons.person, color: Colors.white)
-                      : null,
-                ),
+                PostAuthorAvatar(post.authorPhoto),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

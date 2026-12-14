@@ -19,6 +19,7 @@ import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../../models/post_model.dart';
 import '../news/create_post_screen.dart';
+import '../widgets/post_author_avatar.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_location_link.dart';
 import '../widgets/post_image_fallback.dart';
@@ -881,15 +882,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
             // Author Info Header
             Row(
               children: [
-                CircleAvatar(
-                  backgroundColor: ThemeConfig.border,
-                  backgroundImage: post.authorPhoto != null
-                      ? NetworkImage(post.authorPhoto!)
-                      : null,
-                  child: post.authorPhoto == null
-                      ? const Icon(Icons.person, color: Colors.white)
-                      : null,
-                ),
+                PostAuthorAvatar(post.authorPhoto),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
