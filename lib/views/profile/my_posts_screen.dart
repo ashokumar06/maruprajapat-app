@@ -4,6 +4,7 @@ import '../../models/post_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../news/post_detail_screen.dart';
+import '../widgets/inline_youtube_player.dart';
 import '../widgets/poll_view.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_image_fallback.dart';
@@ -208,6 +209,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
 
   Widget _buildPostCard(PostModel post) {
     final text = post.textContent;
+    final videoUrl = post.youtubeUrl?.trim();
     final hasImage = post.postType == 'image' &&
         post.mediaUrl != null &&
         post.mediaUrl!.isNotEmpty;
@@ -265,7 +267,10 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                   post: post,
                   onVoted: _applyPost,
                 ),
-              if (hasImage) ...[
+              if (videoUrl != null && videoUrl.isNotEmpty) ...[
+                InlineYoutubePlayer(key: ValueKey(videoUrl), videoUrl: videoUrl),
+                const SizedBox(height: 12),
+              ] else if (hasImage) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.network(
