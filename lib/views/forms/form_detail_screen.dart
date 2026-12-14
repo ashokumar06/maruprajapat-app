@@ -545,8 +545,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
             if (!_isActive)
               Text(_text('This form is no longer active.', 'यह फॉर्म अब सक्रिय नहीं है।'), style: const TextStyle(color: ThemeConfig.error))
             else
-              SizedBox(
-                height: 48,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
                 child: ElevatedButton(
                   onPressed: _isSubmitting || _uploading.isNotEmpty || _fields.isEmpty ? null : _submit,
                   child: _isSubmitting
@@ -555,7 +555,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Text(_text('Submit', 'जमा करें')),
+                      : Text(_text('Submit', 'जमा करें'), textAlign: TextAlign.center),
                 ),
               ),
           ],

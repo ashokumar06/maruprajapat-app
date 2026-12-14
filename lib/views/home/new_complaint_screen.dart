@@ -420,8 +420,8 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
               const SizedBox(height: 32),
 
               // Submit Button
-              SizedBox(
-                height: 50,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 50),
                 child: ElevatedButton(
                   onPressed: _isSubmitting || _isPickingPhoto ? null : _submit,
                   style: ElevatedButton.styleFrom(
@@ -431,7 +431,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
                   ),
                   child: _isSubmitting
                       ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                      : Text(_t('शिकायत दर्ज करें', 'Submit Complaint'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                      : Text(_t('शिकायत दर्ज करें', 'Submit Complaint'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                 ),
               ),
               const SizedBox(height: 40),
