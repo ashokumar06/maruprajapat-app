@@ -515,13 +515,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          (_community['logo_url'] != null &&
-                                  _community['logo_url'].toString().isNotEmpty)
-                              ? CircleAvatar(
-                                  radius: 36,
-                                  backgroundImage: NetworkImage(_community['logo_url']),
-                                )
-                              : _buildCategoryIcon(_community['category'] ?? ''),
+                          _buildCommunityLogo(),
                           const SizedBox(width: 16),
                           Expanded(
                             child: Column(
@@ -1576,6 +1570,22 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCommunityLogo() {
+    final url = _community['logo_url']?.toString().trim() ?? '';
+    final fallback = _buildCategoryIcon(_community['category'] ?? '');
+    if (url.isEmpty) return fallback;
+
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: 72,
+        height: 72,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
       ),
     );
   }
