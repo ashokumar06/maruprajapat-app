@@ -587,14 +587,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                                 ),
                         )
                       else
-                        GridView.count(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          crossAxisCount: 4,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: 0.9,
-                          children: [
+                        _buildActionGrid([
                             _buildActionItem(
                               Icons.person_add_outlined,
                               isCommunityAdmin
@@ -682,8 +675,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                                 }
                               },
                             ),
-                          ],
-                        ),
+                        ]),
                     ],
                   ),
                 ),
@@ -747,6 +739,30 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     );
   }
 
+  Widget _buildActionGrid(List<Widget> actions) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minWidth = MediaQuery.textScalerOf(context).scale(10) * 8;
+        final width = constraints.maxWidth;
+        const gap = 10.0;
+        final columns = width >= 4 * minWidth + 3 * gap
+            ? 4
+            : width >= 2 * minWidth + gap
+                ? 2
+                : 1;
+        final tileWidth = (width - (columns - 1) * gap) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final action in actions)
+              SizedBox(width: tileWidth, child: action),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildActionItem(IconData icon, String label, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
@@ -767,8 +783,6 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
               label,
               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
               textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
