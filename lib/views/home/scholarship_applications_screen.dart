@@ -60,6 +60,8 @@ class _ScholarshipApplicationsScreenState
   int _request = 0;
   final Set<int> _updating = {};
 
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+
   bool get _hasMore => _page < _totalPages;
 
   @override
@@ -100,7 +102,7 @@ class _ScholarshipApplicationsScreenState
       });
     } catch (error) {
       if (mounted && request == _request) {
-        setState(() => _loadError = apiErrorText(error));
+        setState(() => _loadError = apiErrorText(error, isEnglish: _english));
       }
     } finally {
       if (mounted && request == _request) setState(() => _loading = false);
@@ -125,7 +127,7 @@ class _ScholarshipApplicationsScreenState
       });
     } catch (error) {
       if (mounted && request == _request) {
-        setState(() => _loadMoreError = apiErrorText(error));
+        setState(() => _loadMoreError = apiErrorText(error, isEnglish: _english));
       }
     } finally {
       if (mounted && request == _request) setState(() => _loadingMore = false);
@@ -149,23 +151,27 @@ class _ScholarshipApplicationsScreenState
           _items = [for (final e in _items) e.id == updated.id ? updated : e];
         });
       }
-      message = status == 'approved' ? 'आवेदन स्वीकृत किया गया' : 'आवेदन अस्वीकृत किया गया';
+      if (!mounted) return;
+      message = status == 'approved'
+          ? (_english ? 'Application approved' : 'आवेदन स्वीकृत किया गया')
+          : (_english ? 'Application rejected' : 'आवेदन अस्वीकृत किया गया');
     } catch (error) {
-      message = apiErrorText(error);
+      if (!mounted) return;
+      message = apiErrorText(error, isEnglish: _english);
     }
     if (!mounted) return;
     setState(() => _updating.remove(item.id));
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  static String _statusLabel(String status) {
+  String _statusLabel(String status) {
     switch (status) {
       case 'approved':
-        return 'स्वीकृत';
+        return _english ? 'Approved' : 'स्वीकृत';
       case 'rejected':
-        return 'अस्वीकृत';
+        return _english ? 'Rejected' : 'अस्वीकृत';
       default:
-        return 'लंबित';
+        return _english ? 'Pending' : 'लंबित';
     }
   }
 
@@ -194,7 +200,7 @@ class _ScholarshipApplicationsScreenState
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: canLeave,
-          title: Text('आवेदन — ${widget.title}'),
+          title: Text(_english ? 'Applications — ${widget.title}' : 'आवेदन — ${widget.title}'),
         ),
         body: _buildBody(),
       ),
@@ -212,7 +218,7 @@ class _ScholarshipApplicationsScreenState
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(loadError, textAlign: TextAlign.center),
-            TextButton(onPressed: _refresh, child: const Text('फिर से कोशिश करें')),
+            TextButton(onPressed: _refresh, child: Text(_english ? 'Retry' : 'फिर से कोशिश करें')),
           ],
         ),
       );
@@ -222,9 +228,9 @@ class _ScholarshipApplicationsScreenState
         onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 120),
-            Center(child: Text('अभी कोई आवेदन नहीं')),
+          children: [
+            const SizedBox(height: 120),
+            Center(child: Text(_english ? 'No applications yet' : 'अभी कोई आवेदन नहीं')),
           ],
         ),
       );
@@ -243,7 +249,7 @@ class _ScholarshipApplicationsScreenState
               title: Text(loadError),
               subtitle: TextButton(
                 onPressed: _updating.isEmpty ? _refresh : null,
-                child: const Text('फिर से कोशिश करें'),
+                child: Text(_english ? 'Retry' : 'फिर से कोशिश करें'),
               ),
             );
           }
@@ -268,14 +274,14 @@ class _ScholarshipApplicationsScreenState
         title: Text(loadMoreError),
         subtitle: TextButton(
           onPressed: _loadMore,
-          child: const Text('फिर से कोशिश करें'),
+          child: Text(_english ? 'Retry' : 'फिर से कोशिश करें'),
         ),
       );
     }
     return Center(
       child: TextButton(
         onPressed: _loadMore,
-        child: const Text('और देखें'),
+        child: Text(_english ? 'Show more' : 'और देखें'),
       ),
     );
   }
@@ -290,7 +296,8 @@ class _ScholarshipApplicationsScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              item.applicantName ?? 'सदस्य #${item.id}',
+              item.applicantName ??
+                  (_english ? 'Member #${item.id}' : 'सदस्य #${item.id}'),
               style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
             ),
             const SizedBox(height: 4),
@@ -317,14 +324,14 @@ class _ScholarshipApplicationsScreenState
                   onPressed: _loading || busy || item.status == 'rejected'
                       ? null
                       : () => _setStatus(item, 'rejected'),
-                  child: const Text('अस्वीकार'),
+                  child: Text(_english ? 'Reject' : 'अस्वीकार'),
                 ),
                 const SizedBox(width: 4),
                 ElevatedButton(
                   onPressed: _loading || busy || item.status == 'approved'
                       ? null
                       : () => _setStatus(item, 'approved'),
-                  child: const Text('स्वीकार'),
+                  child: Text(_english ? 'Approve' : 'स्वीकार'),
                 ),
               ],
             ),
