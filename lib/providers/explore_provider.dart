@@ -117,13 +117,13 @@ class ExploreProvider extends ChangeNotifier {
       .toList();
 
   /// Submits a business for admin approval. Returns null on success, else an error message.
-  Future<String?> createBusiness(Map<String, dynamic> payload) async {
+  Future<String?> createBusiness(Map<String, dynamic> payload, {bool isEnglish = false}) async {
     try {
       final response = await ApiClient().dio.post('/api/v1/businesses/', data: payload);
       if (response.statusCode == 201 || response.statusCode == 200) return null;
-      return 'व्यवसाय जमा नहीं हो सका।';
+      return isEnglish ? 'Could not submit business.' : 'व्यवसाय जमा नहीं हो सका।';
     } catch (error) {
-      return apiErrorText(error);
+      return apiErrorText(error, isEnglish: isEnglish);
     }
   }
 
@@ -136,16 +136,16 @@ class ExploreProvider extends ChangeNotifier {
     unawaited(fetchBusinesses(category: _category, search: _search));
   }
 
-  Future<String?> updateBusiness(int id, Map<String, dynamic> payload) async {
+  Future<String?> updateBusiness(int id, Map<String, dynamic> payload, {bool isEnglish = false}) async {
     try {
       final response = await ApiClient().dio.put('/api/v1/businesses/$id', data: payload);
       if (response.statusCode == 200) {
         refreshAfterOwnerChange(id);
         return null;
       }
-      return 'व्यवसाय अपडेट नहीं हो सका।';
+      return isEnglish ? 'Could not update business.' : 'व्यवसाय अपडेट नहीं हो सका।';
     } catch (error) {
-      return apiErrorText(error);
+      return apiErrorText(error, isEnglish: isEnglish);
     }
   }
 }

@@ -31,6 +31,9 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
   static final _phoneRegex = RegExp(r'^\+?[0-9]{10,13}$');
   static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+  String _label(String hindi, String english) => _english ? english : hindi;
+
   bool get _isEdit => widget.existing != null;
 
   @override
@@ -68,8 +71,9 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
     super.dispose();
   }
 
-  String? _required(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'यह क्षेत्र अनिवार्य है' : null;
+  String? _required(String? v) => (v == null || v.trim().isEmpty)
+      ? _label('यह क्षेत्र अनिवार्य है', 'This field is required')
+      : null;
 
   String? _normalizedPhone(String? value) {
     final digits = value?.trim().replaceAll(' ', '') ?? '';
@@ -79,23 +83,33 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
   String? _phone(String? v) {
     final t = _normalizedPhone(v);
     if (t == null) return null;
-    return _phoneRegex.hasMatch(t) ? null : 'मान्य मोबाइल नंबर दर्ज करें';
+    return _phoneRegex.hasMatch(t)
+        ? null
+        : _label('मान्य मोबाइल नंबर दर्ज करें', 'Enter a valid mobile number');
   }
 
   String? _emailCheck(String? v) {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return null;
-    return _emailRegex.hasMatch(t) ? null : 'मान्य ईमेल दर्ज करें';
+    return _emailRegex.hasMatch(t)
+        ? null
+        : _label('मान्य ईमेल दर्ज करें', 'Enter a valid email address');
   }
 
   String? _url(String? v) {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return null;
     final uri = Uri.tryParse(t);
-    final ok = uri != null &&
+    final ok =
+        uri != null &&
         (uri.scheme == 'http' || uri.scheme == 'https') &&
         uri.host.isNotEmpty;
-    return ok ? null : 'मान्य वेबसाइट (https://...) दर्ज करें';
+    return ok
+        ? null
+        : _label(
+            'मान्य वेबसाइट (https://...) दर्ज करें',
+            'Enter a valid website URL (https://...)',
+          );
   }
 
   String? _opt(TextEditingController c) {
@@ -104,7 +118,9 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;
+    if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) {
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() => _isSubmitting = true);
     final messenger = ScaffoldMessenger.of(context);
@@ -123,8 +139,12 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
     };
     final existing = widget.existing;
     final error = existing != null
-        ? await provider.updateBusiness(existing.id, payload)
-        : await provider.createBusiness(payload);
+        ? await provider.updateBusiness(
+            existing.id,
+            payload,
+            isEnglish: _english,
+          )
+        : await provider.createBusiness(payload, isEnglish: _english);
     if (!mounted) return;
     setState(() => _isSubmitting = false);
     if (error != null) {
@@ -134,9 +154,17 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
     messenger.showSnackBar(
       SnackBar(
         backgroundColor: Colors.green,
-        content: Text(_isEdit
-            ? 'व्यवसाय अपडेट हुआ। एडमिन की स्वीकृति के बाद दिखेगा।'
-            : 'व्यवसाय जमा हो गया। एडमिन की स्वीकृति के बाद दिखेगा।'),
+        content: Text(
+          _isEdit
+              ? _label(
+                  'व्यवसाय अपडेट हुआ। एडमिन की स्वीकृति के बाद दिखेगा।',
+                  'Business updated. It will appear after admin approval.',
+                )
+              : _label(
+                  'व्यवसाय जमा हो गया। एडमिन की स्वीकृति के बाद दिखेगा।',
+                  'Business submitted. It will appear after admin approval.',
+                ),
+        ),
       ),
     );
     navigator.pop(true);
@@ -160,21 +188,27 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
         maxLength: maxLength,
         maxLines: maxLines,
         keyboardType: keyboardType,
-        textInputAction:
-            maxLines > 1 ? TextInputAction.newline : TextInputAction.next,
+        textInputAction: maxLines > 1
+            ? TextInputAction.newline
+            : TextInputAction.next,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         decoration: InputDecoration(
           labelText: required ? '$label *' : label,
           counterText: '',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
         ),
         validator: (value) {
           // PostgreSQL counts code points, Flutter maxLength counts graphemes.
           if (databaseLimit != null &&
               (value?.trim().runes.length ?? 0) > databaseLimit) {
-            return 'अधिकतम $databaseLimit अक्षर';
+            return _label(
+              'अधिकतम $databaseLimit अक्षर',
+              'Maximum $databaseLimit characters',
+            );
           }
           return validator?.call(value) ?? (required ? _required(value) : null);
         },
@@ -189,9 +223,13 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting,
         title: Text(
-          _isEdit ? 'व्यवसाय संपादित करें' : 'अपना व्यवसाय जोड़ें',
+          _isEdit
+              ? _label('व्यवसाय संपादित करें', 'Edit business')
+              : _label('अपना व्यवसाय जोड़ें', 'Add your business'),
           style: const TextStyle(
-              color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+            color: ThemeConfig.textPrimary,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -203,30 +241,64 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _field(_businessName, 'व्यवसाय का नाम',
-                  required: true, databaseLimit: 500),
-              _field(_ownerName, 'मालिक का नाम',
-                  required: true, databaseLimit: 255),
-              _field(_category, 'श्रेणी',
-                  required: true, databaseLimit: 100),
-              _field(_description, 'विवरण', maxLength: 1000, maxLines: 4),
-              _field(_address, 'पता', maxLength: 300, maxLines: 2),
-              _field(_mobile, 'मोबाइल',
-                  maxLength: 15,
-                  keyboardType: TextInputType.phone,
-                  validator: _phone),
-              _field(_whatsapp, 'व्हाट्सएप',
-                  maxLength: 15,
-                  keyboardType: TextInputType.phone,
-                  validator: _phone),
-              _field(_email, 'ईमेल',
-                  databaseLimit: 255,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: _emailCheck),
-              _field(_website, 'वेबसाइट',
-                  maxLength: 300,
-                  keyboardType: TextInputType.url,
-                  validator: _url),
+              _field(
+                _businessName,
+                _label('व्यवसाय का नाम', 'Business name'),
+                required: true,
+                databaseLimit: 500,
+              ),
+              _field(
+                _ownerName,
+                _label('मालिक का नाम', 'Owner name'),
+                required: true,
+                databaseLimit: 255,
+              ),
+              _field(
+                _category,
+                _label('श्रेणी', 'Category'),
+                required: true,
+                databaseLimit: 100,
+              ),
+              _field(
+                _description,
+                _label('विवरण', 'Description'),
+                maxLength: 1000,
+                maxLines: 4,
+              ),
+              _field(
+                _address,
+                _label('पता', 'Address'),
+                maxLength: 300,
+                maxLines: 2,
+              ),
+              _field(
+                _mobile,
+                _label('मोबाइल', 'Mobile number'),
+                maxLength: 15,
+                keyboardType: TextInputType.phone,
+                validator: _phone,
+              ),
+              _field(
+                _whatsapp,
+                _label('व्हाट्सएप', 'WhatsApp'),
+                maxLength: 15,
+                keyboardType: TextInputType.phone,
+                validator: _phone,
+              ),
+              _field(
+                _email,
+                _label('ईमेल', 'Email'),
+                databaseLimit: 255,
+                keyboardType: TextInputType.emailAddress,
+                validator: _emailCheck,
+              ),
+              _field(
+                _website,
+                _label('वेबसाइट', 'Website'),
+                maxLength: 300,
+                keyboardType: TextInputType.url,
+                validator: _url,
+              ),
               const SizedBox(height: 8),
               ElevatedButton(
                 onPressed: _isSubmitting ? null : _submit,
@@ -235,16 +307,26 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 child: _isSubmitting
                     ? const SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
-                    : Text(_isEdit ? 'बदलाव सहेजें' : 'स्वीकृति हेतु जमा करें'),
+                    : Text(
+                        _isEdit
+                            ? _label('बदलाव सहेजें', 'Save changes')
+                            : _label(
+                                'स्वीकृति हेतु जमा करें',
+                                'Submit for approval',
+                              ),
+                      ),
               ),
             ],
           ),
