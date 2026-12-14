@@ -87,51 +87,65 @@ class _InlineYoutubePlayerState extends State<InlineYoutubePlayer> {
     );
   }
 
+  bool get _hasYouTubeLink {
+    final uri = Uri.tryParse(widget.videoUrl.trim());
+    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
+      return false;
+    }
+    return uri.host == 'youtu.be' ||
+        uri.host == 'youtube.com' ||
+        uri.host.endsWith('.youtube.com');
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_controller == null) {
-      return Container(
-        height: 180,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.black,
-          borderRadius: widget.borderRadius,
-        ),
-        child: const Icon(
-          Icons.play_circle_fill,
-          color: Colors.white,
-          size: 52,
-        ),
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClipRRect(
-          borderRadius: widget.borderRadius,
-          child: YoutubePlayer(
-            controller: _controller!,
-            aspectRatio: widget.aspectRatio,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: _openOnYouTube,
-            icon: const Icon(Icons.open_in_new, size: 16, color: ThemeConfig.primary),
-            label: Text(
-              _isEnglish ? 'Watch on YouTube' : 'YouTube पर देखें',
-              style: const TextStyle(fontSize: 12, color: ThemeConfig.primary, fontWeight: FontWeight.bold),
+        if (_controller == null)
+          Container(
+            constraints: const BoxConstraints(minHeight: 120),
+            padding: const EdgeInsets.all(16),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.black,
+              borderRadius: widget.borderRadius,
             ),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              backgroundColor: ThemeConfig.primary.withOpacity(0.1),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            child: Text(
+              _isEnglish
+                  ? 'Video preview unavailable'
+                  : 'वीडियो का पूर्वावलोकन उपलब्ध नहीं है',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white),
+            ),
+          )
+        else
+          ClipRRect(
+            borderRadius: widget.borderRadius,
+            child: YoutubePlayer(
+              controller: _controller!,
+              aspectRatio: widget.aspectRatio,
             ),
           ),
-        ),
+        if (_controller != null || _hasYouTubeLink) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _openOnYouTube,
+              icon: const Icon(Icons.open_in_new, size: 16, color: ThemeConfig.primary),
+              label: Text(
+                _isEnglish ? 'Watch on YouTube' : 'YouTube पर देखें',
+                style: const TextStyle(fontSize: 12, color: ThemeConfig.primary, fontWeight: FontWeight.bold),
+              ),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                backgroundColor: ThemeConfig.primary.withOpacity(0.1),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
