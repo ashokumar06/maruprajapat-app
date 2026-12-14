@@ -71,9 +71,14 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
   String? _required(String? v) =>
       (v == null || v.trim().isEmpty) ? 'यह क्षेत्र अनिवार्य है' : null;
 
+  String? _normalizedPhone(String? value) {
+    final digits = value?.trim().replaceAll(' ', '') ?? '';
+    return digits.isEmpty ? null : normalizeDevanagariDigits(digits);
+  }
+
   String? _phone(String? v) {
-    final t = v?.trim().replaceAll(' ', '') ?? '';
-    if (t.isEmpty) return null;
+    final t = _normalizedPhone(v);
+    if (t == null) return null;
     return _phoneRegex.hasMatch(t) ? null : 'मान्य मोबाइल नंबर दर्ज करें';
   }
 
@@ -111,8 +116,8 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       'category': _category.text.trim(),
       'description': _opt(_description),
       'address': _opt(_address),
-      'mobile': _opt(_mobile)?.replaceAll(' ', ''),
-      'whatsapp': _opt(_whatsapp)?.replaceAll(' ', ''),
+      'mobile': _normalizedPhone(_mobile.text),
+      'whatsapp': _normalizedPhone(_whatsapp.text),
       'email': _opt(_email),
       'website_url': _opt(_website),
     };
