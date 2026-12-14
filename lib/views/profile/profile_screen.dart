@@ -578,12 +578,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     : 'आपका सदस्यता आवेदन प्राप्त हो गया है। व्यवस्थापक (Admin) द्वारा आपके विवरण की जांच की जा रही है। कृपया कुछ समय प्रतीक्षा करें।',
                 style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, height: 1.4),
               ),
-              if (request.submittedAt != null) ...[
+              if (request.submittedAt?.toLocal() case final date?) ...[
                 const SizedBox(height: 8),
                 Text(
                   isEnglish
-                      ? 'Submitted on: ${request.submittedAt!.day}/${request.submittedAt!.month}/${request.submittedAt!.year}'
-                      : 'जमा करने की तिथि: ${request.submittedAt!.day}/${request.submittedAt!.month}/${request.submittedAt!.year}',
+                      ? 'Submitted on: ${date.day}/${date.month}/${date.year}'
+                      : 'जमा करने की तिथि: ${date.day}/${date.month}/${date.year}',
                   style: const TextStyle(fontSize: 11, color: ThemeConfig.textHint),
                 ),
               ],

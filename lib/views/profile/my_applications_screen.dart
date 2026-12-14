@@ -256,10 +256,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                   _buildDetailRow(_label('Applicant name', 'आवेदक का नाम'), request.fullName),
                   _buildDetailRow(_label('Village', 'गाँव'), request.village),
                   _buildDetailRow(_label('District', 'जिला'), request.district),
-                  if (request.submittedAt != null)
+                  if (request.submittedAt?.toLocal() case final date?)
                     _buildDetailRow(
                       _label('Submission date', 'जमा तिथि'),
-                      '${request.submittedAt!.day}/${request.submittedAt!.month}/${request.submittedAt!.year}',
+                      '${date.day}/${date.month}/${date.year}',
                     ),
                   const SizedBox(height: 8),
                   const Divider(color: ThemeConfig.divider),
