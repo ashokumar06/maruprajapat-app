@@ -7,6 +7,7 @@ import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
+import '../forms/form_validation.dart' show normalizeDevanagariDigits;
 
 class AllPeopleScreen extends StatefulWidget {
   const AllPeopleScreen({super.key});
@@ -134,7 +135,8 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     _fetchPeople(refresh: true, debounce: true);
   }
 
-  Future<void> _copyNumber(String number) async {
+  Future<void> _copyNumber(String rawNumber) async {
+    final number = normalizeDevanagariDigits(rawNumber);
     if (!mounted) return;
     try {
       await Clipboard.setData(ClipboardData(text: number));

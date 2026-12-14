@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/blood_request_model.dart';
 import '../../providers/blood_request_provider.dart';
+import '../forms/form_validation.dart' show normalizeDevanagariDigits;
 import 'blood_donors_tab.dart';
 import 'create_blood_request_screen.dart';
 
@@ -83,7 +84,8 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
     }
   }
 
-  Future<void> _call(String phone) async {
+  Future<void> _call(String rawPhone) async {
+    final phone = normalizeDevanagariDigits(rawPhone);
     final messenger = ScaffoldMessenger.of(context);
     final uri = Uri(scheme: 'tel', path: phone);
     try {
