@@ -84,9 +84,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       _fetchComments();
     } catch (e) {
       if (!mounted) return;
-      if (_post == null) {
+      final missing = e is DioException && e.response?.statusCode == 404;
+      if (missing || _post == null) {
         setState(() {
-          _postLoadFailed = e is! DioException || e.response?.statusCode != 404;
+          _post = null;
+          _postLoadFailed = !missing;
         });
         return;
       }
