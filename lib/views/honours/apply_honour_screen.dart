@@ -225,6 +225,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     setState(() => _isSubmitting = true);
     final provider = context.read<HonoursProvider>();
     String? saveError;
+    final mobile = normalizeDevanagariDigits(_mobileCtrl.text.trim());
     
     if (widget.isBhamashah) {
       final amount = double.tryParse(
@@ -237,7 +238,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         'dob': _dobCtrl.text,
         'address': _addressCtrl.text,
         'district': _districtCtrl.text,
-        'mobile_number': _mobileCtrl.text,
+        'mobile_number': mobile,
         'email': _emailCtrl.text.trim(),
         'photo_url': _photoUrl,
         'donation_amount': amount,
@@ -250,7 +251,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'dob': _dobCtrl.text,
           'address': _addressCtrl.text,
           'district': _districtCtrl.text,
-          'mobile_number': _mobileCtrl.text,
+          'mobile_number': mobile,
           'email': _emailCtrl.text.trim(),
           'photo_url': _photoUrl,
           'donation_amount': amount,
@@ -265,7 +266,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'dob': _dobCtrl.text,
           'address': _addressCtrl.text,
           'district': _districtCtrl.text,
-          'mobile_number': _mobileCtrl.text,
+          'mobile_number': mobile,
           'email': _emailCtrl.text.trim(),
           'photo_url': _photoUrl,
           'category': _selectedCategory,
@@ -283,7 +284,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'dob': _dobCtrl.text,
           'address': _addressCtrl.text,
           'district': _districtCtrl.text,
-          'mobile_number': _mobileCtrl.text,
+          'mobile_number': mobile,
           'email': _emailCtrl.text.trim(),
           'photo_url': _photoUrl,
           'category': _selectedCategory,
@@ -674,7 +675,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           readOnly: true,
           onTap: () {
             final today = DateTime.now();
-            final year = int.tryParse(_yearCtrl.text);
+            final year = int.tryParse(normalizeDevanagariDigits(_yearCtrl.text.trim()));
             showDialog(
               context: context,
               builder: (context) {
