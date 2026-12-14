@@ -346,6 +346,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
               onPressed: () => Navigator.pop(context),
             ),
             bottom: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.center,
               labelColor: ThemeConfig.primary,
               unselectedLabelColor: ThemeConfig.textSecondary,
               indicatorColor: ThemeConfig.primary,

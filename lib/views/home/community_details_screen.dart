@@ -695,6 +695,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                 pinned: true,
                 delegate: _SliverAppBarDelegate(
                   TabBar(
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.center,
                     controller: _tabController,
                     labelColor: ThemeConfig.primary,
                     unselectedLabelColor: ThemeConfig.textSecondary,

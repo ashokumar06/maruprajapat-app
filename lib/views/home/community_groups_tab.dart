@@ -315,6 +315,8 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
         elevation: 0.5,
         bottom: _tabLength > 1
             ? TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.center,
                 controller: _tabController,
                 labelColor: ThemeConfig.primary,
                 unselectedLabelColor: ThemeConfig.textSecondary,
