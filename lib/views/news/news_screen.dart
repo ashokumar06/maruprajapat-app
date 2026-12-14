@@ -1311,11 +1311,13 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                _t(context, 'टिप्पणियाँ (${_comments.length}/100)', 'Comments (${_comments.length}/100)'),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  _t(context, 'टिप्पणियाँ (${_comments.length}/100)', 'Comments (${_comments.length}/100)'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               IconButton(

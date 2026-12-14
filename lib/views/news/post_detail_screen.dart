@@ -587,64 +587,72 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               const SizedBox(height: 4),
                             ],
                             const Divider(color: ThemeConfig.divider),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  _label(_post!.likesCount == 1 ? '1 like' : '${_post!.likesCount} likes', '${_post!.likesCount} लाइक्स'),
-                                  style: const TextStyle(
-                                    color: ThemeConfig.textSecondary,
-                                    fontSize: 12,
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                spacing: 8,
+                                children: [
+                                  Text(
+                                    _label(_post!.likesCount == 1 ? '1 like' : '${_post!.likesCount} likes', '${_post!.likesCount} लाइक्स'),
+                                    style: const TextStyle(
+                                      color: ThemeConfig.textSecondary,
+                                      fontSize: 12,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  _label(_comments.length == 1 ? '1 comment' : '${_comments.length} comments', '${_comments.length} टिप्पणियाँ'),
-                                  style: const TextStyle(
-                                    color: ThemeConfig.textSecondary,
-                                    fontSize: 12,
+                                  Text(
+                                    _label(_comments.length == 1 ? '1 comment' : '${_comments.length} comments', '${_comments.length} टिप्पणियाँ'),
+                                    style: const TextStyle(
+                                      color: ThemeConfig.textSecondary,
+                                      fontSize: 12,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: _likePending ? null : _toggleLike,
-                                  icon: Icon(
-                                    _post!.isLiked
-                                        ? Icons.thumb_up
-                                        : Icons.thumb_up_outlined,
-                                    color: _post!.isLiked
-                                        ? ThemeConfig.primary
-                                        : ThemeConfig.textSecondary,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    _label('Like', 'लाइक'),
-                                    style: const TextStyle(
-                                      color: ThemeConfig.textSecondary,
-                                      fontSize: 12,
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceEvenly,
+                                spacing: 8,
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: _likePending ? null : _toggleLike,
+                                    icon: Icon(
+                                      _post!.isLiked
+                                          ? Icons.thumb_up
+                                          : Icons.thumb_up_outlined,
+                                      color: _post!.isLiked
+                                          ? ThemeConfig.primary
+                                          : ThemeConfig.textSecondary,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      _label('Like', 'लाइक'),
+                                      style: const TextStyle(
+                                        color: ThemeConfig.textSecondary,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: _sharePost,
-                                  icon: const Icon(
-                                    Icons.share_outlined,
-                                    color: ThemeConfig.textSecondary,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    _label('Share', 'शेयर'),
-                                    style: const TextStyle(
+                                  TextButton.icon(
+                                    onPressed: _sharePost,
+                                    icon: const Icon(
+                                      Icons.share_outlined,
                                       color: ThemeConfig.textSecondary,
-                                      fontSize: 12,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      _label('Share', 'शेयर'),
+                                      style: const TextStyle(
+                                        color: ThemeConfig.textSecondary,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
