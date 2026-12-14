@@ -1648,13 +1648,16 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   void _showCommunitySettingsBottomSheet(bool isEnglish) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: ListView(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
             children: [
               Padding(
                 padding: const EdgeInsets.all(16.0),

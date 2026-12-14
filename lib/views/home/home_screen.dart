@@ -635,6 +635,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _showMoreServicesSheet(BuildContext context, dynamic user, bool isEnglish) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -642,8 +644,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final role = user?.role;
         final isAdmin = role == 'admin' || role == 'superadmin';
         final isMemberOrAdmin = role == 'member' || isAdmin;
-        return Padding(
-          padding: const EdgeInsets.all(20.0),
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
