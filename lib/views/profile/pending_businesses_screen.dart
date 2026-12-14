@@ -132,6 +132,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_english ? 'Reject business?' : 'व्यवसाय अस्वीकृत करें?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,

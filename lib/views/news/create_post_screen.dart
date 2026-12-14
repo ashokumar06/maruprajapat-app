@@ -435,6 +435,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: Text(_t(context, 'लिंक जोड़ें', 'Add link')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
