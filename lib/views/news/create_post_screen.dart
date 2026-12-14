@@ -80,6 +80,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   String _selectedAspectRatio = 'free';
 
   String? _existingImageUrl;
+  String? _draftPrefix;
+  bool _draftChanged = false;
 
   @override
   void initState() {
@@ -103,7 +105,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       final imageUrl = post.mediaUrl?.trim();
       _existingImageUrl = imageUrl == null || imageUrl.isEmpty ? null : imageUrl;
     } else {
-      _loadLocalDraft();
+      // Legacy keys have no owner or destination. Never auto-restore them.
+      final userId = context.read<AuthProvider>().currentUserModel?.id;
+      if (userId != null && userId > 0) {
+        _draftPrefix = 'draft_post_${userId}_${widget.communityId ?? 'feed'}_';
+        _loadLocalDraft();
+      }
     }
   }
 
@@ -126,28 +133,31 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   // --- Local Persistence (Auto-Save) ---
   Future<void> _loadLocalDraft() async {
+    final prefix = _draftPrefix;
+    if (prefix == null) return;
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted || _draftChanged) return;
     setState(() {
-      _titleController.text = prefs.getString('draft_post_title') ?? '';
-      _contentController.text = prefs.getString('draft_post_content') ?? '';
-      _selectedPostType = prefs.getString('draft_post_type') ?? 'text';
-      _locationController.text = prefs.getString('draft_post_location') ?? '';
-      _latitude = prefs.getDouble('draft_post_lat');
-      _longitude = prefs.getDouble('draft_post_lng');
-      _youtubeController.text = prefs.getString('draft_post_youtube') ?? '';
-      _selectedFeeling = prefs.getString('draft_post_feeling');
-      _selectedVisibility = prefs.getString('draft_post_visibility') ?? 'public';
+      _titleController.text = prefs.getString('${prefix}title') ?? '';
+      _contentController.text = prefs.getString('${prefix}content') ?? '';
+      _selectedPostType = prefs.getString('${prefix}type') ?? 'text';
+      _locationController.text = prefs.getString('${prefix}location') ?? '';
+      _latitude = prefs.getDouble('${prefix}lat');
+      _longitude = prefs.getDouble('${prefix}lng');
+      _youtubeController.text = prefs.getString('${prefix}youtube') ?? '';
+      _selectedFeeling = prefs.getString('${prefix}feeling');
+      _selectedVisibility = prefs.getString('${prefix}visibility') ?? 'public';
 
       // Secondary fields
       _photoDescController.text =
-          prefs.getString('draft_post_photo_desc') ?? '';
-      _ytTitleController.text = prefs.getString('draft_post_yt_title') ?? '';
-      _ytDescController.text = prefs.getString('draft_post_yt_desc') ?? '';
-      _pollQuestionController.text = prefs.getString('draft_post_poll_q') ?? '';
-      _isPinned = prefs.getBool('draft_post_pinned') ?? false;
+          prefs.getString('${prefix}photo_desc') ?? '';
+      _ytTitleController.text = prefs.getString('${prefix}yt_title') ?? '';
+      _ytDescController.text = prefs.getString('${prefix}yt_desc') ?? '';
+      _pollQuestionController.text = prefs.getString('${prefix}poll_q') ?? '';
+      _isPinned = prefs.getBool('${prefix}pinned') ?? false;
 
       // Load poll options if saved
-      final savedOptions = prefs.getStringList('draft_post_poll_options');
+      final savedOptions = prefs.getStringList('${prefix}poll_options');
       if (savedOptions != null && savedOptions.isNotEmpty) {
         for (var c in _pollOptionControllers) {
           c.dispose();
@@ -161,59 +171,46 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _saveLocalDraft() async {
-    if (widget.postToEdit != null) return;
+    _draftChanged = true;
 
+    final prefix = _draftPrefix;
+    if (prefix == null) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('draft_post_title', _titleController.text);
-    await prefs.setString('draft_post_content', _contentController.text);
-    await prefs.setString('draft_post_type', _selectedPostType);
-    await prefs.setString('draft_post_location', _locationController.text);
-    if (_latitude != null) {
-      await prefs.setDouble('draft_post_lat', _latitude!);
-    } else {
-      await prefs.remove('draft_post_lat');
-    }
-    if (_longitude != null) {
-      await prefs.setDouble('draft_post_lng', _longitude!);
-    } else {
-      await prefs.remove('draft_post_lng');
-    }
-    await prefs.setString('draft_post_youtube', _youtubeController.text);
-    await prefs.setString('draft_post_visibility', _selectedVisibility);
-
-    if (_selectedFeeling != null) {
-      await prefs.setString('draft_post_feeling', _selectedFeeling!);
-    } else {
-      await prefs.remove('draft_post_feeling');
-    }
-
-    await prefs.setString('draft_post_photo_desc', _photoDescController.text);
-    await prefs.setString('draft_post_yt_title', _ytTitleController.text);
-    await prefs.setString('draft_post_yt_desc', _ytDescController.text);
-    await prefs.setString('draft_post_poll_q', _pollQuestionController.text);
-    await prefs.setBool('draft_post_pinned', _isPinned);
-
-    final optionsText = _pollOptionControllers.map((c) => c.text).toList();
-    await prefs.setStringList('draft_post_poll_options', optionsText);
+    if (!mounted) return;
+    await Future.wait([
+      prefs.setString('${prefix}title', _titleController.text),
+      prefs.setString('${prefix}content', _contentController.text),
+      prefs.setString('${prefix}type', _selectedPostType),
+      prefs.setString('${prefix}location', _locationController.text),
+      if (_latitude != null)
+        prefs.setDouble('${prefix}lat', _latitude!)
+      else
+        prefs.remove('${prefix}lat'),
+      if (_longitude != null)
+        prefs.setDouble('${prefix}lng', _longitude!)
+      else
+        prefs.remove('${prefix}lng'),
+      prefs.setString('${prefix}youtube', _youtubeController.text),
+      prefs.setString('${prefix}visibility', _selectedVisibility),
+      if (_selectedFeeling != null)
+        prefs.setString('${prefix}feeling', _selectedFeeling!)
+      else
+        prefs.remove('${prefix}feeling'),
+      prefs.setString('${prefix}photo_desc', _photoDescController.text),
+      prefs.setString('${prefix}yt_title', _ytTitleController.text),
+      prefs.setString('${prefix}yt_desc', _ytDescController.text),
+      prefs.setString('${prefix}poll_q', _pollQuestionController.text),
+      prefs.setBool('${prefix}pinned', _isPinned),
+      prefs.setStringList('${prefix}poll_options', _pollOptionControllers.map((c) => c.text).toList()),
+    ]);
   }
 
   Future<void> _clearLocalDraft() async {
+    final prefix = _draftPrefix;
+    if (prefix == null) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('draft_post_title');
-    await prefs.remove('draft_post_content');
-    await prefs.remove('draft_post_type');
-    await prefs.remove('draft_post_location');
-    await prefs.remove('draft_post_lat');
-    await prefs.remove('draft_post_lng');
-    await prefs.remove('draft_post_youtube');
-    await prefs.remove('draft_post_visibility');
-    await prefs.remove('draft_post_feeling');
-    await prefs.remove('draft_post_photo_desc');
-    await prefs.remove('draft_post_yt_title');
-    await prefs.remove('draft_post_yt_desc');
-    await prefs.remove('draft_post_poll_q');
-    await prefs.remove('draft_post_pinned');
-    await prefs.remove('draft_post_poll_options');
+    final keys = prefs.getKeys().where((key) => key.startsWith(prefix));
+    await Future.wait(keys.map(prefs.remove));
   }
 
   bool get _hasImage => _selectedImage != null || _existingImageUrl != null;
