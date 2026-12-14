@@ -136,11 +136,10 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                 ),
               ),
               // Filter Chips
-              SizedBox(
-                height: 42,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
                   children: [
                     _buildFilterChip(null, _t('सभी', 'All')),
                     for (final status in const [
