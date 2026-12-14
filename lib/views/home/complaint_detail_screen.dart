@@ -189,8 +189,8 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                height: 48,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
                 child: ElevatedButton(
                   onPressed: () async {
                     if (_isCancelling) return;
@@ -228,7 +228,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     }
                   },
                   style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.error, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  child: Text(_t('रद्द करें', 'Cancel'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: Text(_t('रद्द करें', 'Cancel'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -284,8 +284,8 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                height: 48,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
                 child: ElevatedButton(
                   onPressed: () async {
                     final status = selectedStatus;
@@ -322,7 +322,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     }
                   },
                   style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  child: Text(_t('अपडेट करें', 'Update'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: Text(_t('अपडेट करें', 'Update'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -601,9 +601,8 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
             const SizedBox(height: 16),
 
             if (canCancel)
-              SizedBox(
-                width: double.infinity,
-                height: 48,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
                 child: OutlinedButton(
                   onPressed: _isCancelling ? null : _showCancelDialog,
                   style: OutlinedButton.styleFrom(
@@ -615,6 +614,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     _isCancelling
                         ? _t('शिकायत रद्द की जा रही है…', 'Cancelling complaint…')
                         : _t('शिकायत रद्द करें', 'Cancel Complaint'),
+                    textAlign: TextAlign.center,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
