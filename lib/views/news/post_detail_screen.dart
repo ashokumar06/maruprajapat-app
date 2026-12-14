@@ -60,7 +60,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     super.dispose();
   }
 
+  int _likeRevision = 0;
+  int _voteRevision = 0;
+
   Future<void> _fetchPostDetails() async {
+    final likeRevision = _likeRevision;
+    final voteRevision = _voteRevision;
     setState(() {
       _isLoading = true;
       _postLoadFailed = false;
@@ -72,13 +77,24 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid post response');
       }
-      final post = PostModel.fromJson(response.data);
+      var post = PostModel.fromJson(response.data);
       if (context.read<NewsProvider>().isBlocked(post.authorId)) {
         setState(() {
           _post = null;
           _postLoadFailed = true;
         });
         return;
+      }
+      // Keep actions confirmed after this refresh started.
+      final current = _post;
+      if (current != null && current.id == post.id) {
+        if (_likeRevision != likeRevision) {
+          post.isLiked = current.isLiked;
+          post.likesCount = current.likesCount;
+        }
+        if (_voteRevision != voteRevision && post.postType == 'poll') {
+          post = post.withPollResults(current);
+        }
       }
       setState(() => _post = post);
       _fetchComments();
@@ -193,6 +209,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       onPostChanged?.call();
       if (!mounted || _post?.id != post.id) return;
       setState(() {
+        _likeRevision++;
         _post!.isLiked = isLiked;
         _post!.likesCount = likesCount;
       });
@@ -538,9 +555,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       current.id != updated.id) {
                                     return;
                                   }
-                                  updated.isLiked = current.isLiked;
-                                  updated.likesCount = current.likesCount;
-                                  setState(() => _post = updated);
+                                  if (current.postType != 'poll') return;
+                                  setState(() {
+                                    _voteRevision++;
+                                    _post = current.withPollResults(updated);
+                                  });
                                 },
                               ),
                             if (_post!.youtubeUrl != null &&
