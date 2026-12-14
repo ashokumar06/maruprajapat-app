@@ -425,6 +425,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       return DropdownButtonFormField<String>(
         initialValue: selected,
         isExpanded: true,
+        isDense: false,
+        itemHeight: null,
         decoration: InputDecoration(
           border: const OutlineInputBorder(),
           suffixIcon: !f.isRequired && selected != null

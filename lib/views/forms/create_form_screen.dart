@@ -154,6 +154,9 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
               ],
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              isDense: false,
+              itemHeight: null,
               initialValue: f.type,
               decoration: InputDecoration(labelText: _t('Type', 'प्रकार')),
               items: [
