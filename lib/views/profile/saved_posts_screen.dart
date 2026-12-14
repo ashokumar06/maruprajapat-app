@@ -27,6 +27,19 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
     _restore = context.read<NewsProvider>().loadVisibleSavedPosts();
   }
 
+  String _postTitle(PostModel post, bool english) {
+    final caption = post.textContent?.trim() ?? '';
+    if (caption.isNotEmpty) return caption;
+    if (post.postType == 'poll') return english ? 'Poll' : 'पोल';
+    if (post.youtubeUrl?.trim().isNotEmpty == true || post.postType == 'video') {
+      return english ? 'Video' : 'वीडियो';
+    }
+    if (post.mediaUrl?.trim().isNotEmpty == true || post.postType == 'image') {
+      return english ? 'Photo' : 'फ़ोटो';
+    }
+    return english ? 'Post' : 'पोस्ट';
+  }
+
   @override
   Widget build(BuildContext context) {
     final english = Localizations.localeOf(context).languageCode == 'en';
@@ -117,7 +130,11 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
             final post = posts[index];
             final removing = _removingPostIds.contains(post.id);
             return ListTile(
-              title: Text(post.textContent ?? (english ? 'Post' : 'पोस्ट')),
+              title: Text(
+                _postTitle(post, english),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               subtitle: Text(
                 post.authorName ?? (english ? 'Unknown' : 'अज्ञात'),
               ),
