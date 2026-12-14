@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/news_provider.dart';
 import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
 import '../../models/post_model.dart';
@@ -108,10 +110,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
   }
 
+  static bool _isVisible(NewsProvider news, PostModel post) =>
+      !news.isDeleted(post.id) && !news.isBlocked(post.authorId);
+
   List<PostModel> get _filteredItems {
+    final news = context.watch<NewsProvider>();
     final query = _searchQuery.trim().toLowerCase();
-    if (query.isEmpty) return _items;
     return _items.where((p) {
+      if (!_isVisible(news, p)) return false;
+      if (query.isEmpty) return true;
       return (p.textContent ?? '').toLowerCase().contains(query) ||
           (p.authorName ?? '').toLowerCase().contains(query) ||
           (p.communityName ?? '').toLowerCase().contains(query);
@@ -438,6 +445,17 @@ class _GalleryScreenState extends State<GalleryScreen> {
       context,
       MaterialPageRoute(
         builder: (context) {
+          if (!context.select<NewsProvider, bool>((news) => _isVisible(news, item))) {
+            final english = Localizations.localeOf(context).languageCode == 'en';
+            return Scaffold(
+              appBar: AppBar(),
+              body: Center(
+                child: Text(english
+                    ? 'This photo is no longer available.'
+                    : 'यह फ़ोटो अब उपलब्ध नहीं है।'),
+              ),
+            );
+          }
           return Scaffold(
             backgroundColor: Colors.black,
             appBar: AppBar(
