@@ -19,6 +19,9 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+  String _label(String hindi, String english) => _english ? english : hindi;
+
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
 
@@ -68,9 +71,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'अन्वेषण',
-          style: TextStyle(
+        title: Text(
+          _label('अन्वेषण', 'Explore'),
+          style: const TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
           ),
@@ -84,7 +87,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           MaterialPageRoute(builder: (_) => const CreateBusinessScreen()),
         ),
         icon: const Icon(Icons.add_business),
-        label: const Text('अपना व्यवसाय जोड़ें'),
+        label: Text(_label('अपना व्यवसाय जोड़ें', 'Add your business')),
       ),
       body: Consumer<ExploreProvider>(
         builder: (context, provider, child) {
@@ -108,7 +111,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     },
                     onSubmitted: (value) => provider.fetchBusinesses(search: value),
                     decoration: InputDecoration(
-                      hintText: 'व्यवसाय के नाम से खोजें',
+                      hintText: _label('व्यवसाय के नाम से खोजें', 'Search by business name'),
                       hintStyle: const TextStyle(color: ThemeConfig.textHint),
                       prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
                       filled: true,
@@ -139,17 +142,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
                     children: [
-                      _buildCategoryIcon(Icons.storefront, 'व्यवसाय', Colors.orange.shade800, _showAllBusinesses),
-                      _buildCategoryIcon(Icons.people, 'सदस्य', Colors.orange.shade800, () => _push(const MembersListScreen())),
-                      _buildCategoryIcon(Icons.diamond_outlined, 'विवाह', ThemeConfig.error, () { // Ring-like
+                      _buildCategoryIcon(Icons.storefront, _label('व्यवसाय', 'Business'), Colors.orange.shade800, _showAllBusinesses),
+                      _buildCategoryIcon(Icons.people, _label('सदस्य', 'Members'), Colors.orange.shade800, () => _push(const MembersListScreen())),
+                      _buildCategoryIcon(Icons.diamond_outlined, _label('विवाह', 'Marriage'), ThemeConfig.error, () { // Ring-like
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('वैवाहिक सेवा जल्द ही उपलब्ध होगी।')),
+                          SnackBar(content: Text(_label('वैवाहिक सेवा जल्द ही उपलब्ध होगी।', 'Matrimonial service coming soon.'))),
                         );
                       }),
-                      _buildCategoryIcon(Icons.event_note, 'कार्यक्रम', Colors.orange.shade800, () => _push(const EventsScreen())),
-                      _buildCategoryIcon(Icons.bloodtype, 'रक्तदाता', ThemeConfig.error, () => _push(const BloodRequestsScreen(showDonorsInitially: true))),
-                      _buildCategoryIcon(Icons.school, 'शिक्षा', Colors.blue.shade700, () => _push(const SchemesScreen())),
-                      _buildCategoryIcon(Icons.account_balance, 'मन्दिर/मठ', Colors.blue.shade700, () => _push(const TemplesScreen())),
+                      _buildCategoryIcon(Icons.event_note, _label('कार्यक्रम', 'Events'), Colors.orange.shade800, () => _push(const EventsScreen())),
+                      _buildCategoryIcon(Icons.bloodtype, _label('रक्तदाता', 'Blood donors'), ThemeConfig.error, () => _push(const BloodRequestsScreen(showDonorsInitially: true))),
+                      _buildCategoryIcon(Icons.school, _label('शिक्षा', 'Education'), Colors.blue.shade700, () => _push(const SchemesScreen())),
+                      _buildCategoryIcon(Icons.account_balance, _label('मन्दिर/मठ', 'Temples'), Colors.blue.shade700, () => _push(const TemplesScreen())),
                     ],
                   ),
                 ),
@@ -163,7 +166,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        provider.search == null ? 'लोकप्रिय व्यवसाय' : 'खोज परिणाम',
+                        provider.search == null ? _label('लोकप्रिय व्यवसाय', 'Popular businesses') : _label('खोज परिणाम', 'Search results'),
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
@@ -172,7 +175,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       if (provider.search != null)
                         TextButton(
                           onPressed: _showAllBusinesses,
-                          child: const Text('सभी देखें'),
+                          child: Text(_label('सभी देखें', 'View all')),
                         ),
                     ],
                   ),
@@ -192,7 +195,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             category: provider.category,
                             search: provider.search,
                           ),
-                          child: const Text('फिर से कोशिश करें'),
+                          child: Text(_label('फिर से कोशिश करें', 'Try again')),
                         ),
                       ],
                     ),
@@ -206,10 +209,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 )
               else if (provider.businesses.isEmpty && error == null)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.all(32.0),
-                    child: Center(child: Text('कोई व्यवसाय नहीं मिला।')),
+                    padding: const EdgeInsets.all(32.0),
+                    child: Center(child: Text(_label('कोई व्यवसाय नहीं मिला।', 'No businesses found.'))),
                   ),
                 )
               else if (provider.businesses.isNotEmpty)
@@ -234,10 +237,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        const Text('और व्यवसाय लोड नहीं हो सके।'),
+                        Text(_label('और व्यवसाय लोड नहीं हो सके।', 'Could not load more businesses.')),
                         TextButton(
                           onPressed: provider.loadMore,
-                          child: const Text('फिर से कोशिश करें'),
+                          child: Text(_label('फिर से कोशिश करें', 'Try again')),
                         ),
                       ],
                     ),
@@ -354,7 +357,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        business.address ?? "स्थान उपलब्ध नहीं",
+                        business.address ?? _label('स्थान उपलब्ध नहीं', 'Location not available'),
                         style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
