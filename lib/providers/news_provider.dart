@@ -6,6 +6,15 @@ import '../services/api_client.dart';
 import '../models/post_model.dart';
 import '../services/api_error.dart';
 
+class _Bookmarks {
+  _Bookmarks(this.uid);
+
+  final String uid;
+  String get key => 'saved_posts_local_v2_$uid';
+  List<PostModel> posts = [];
+  Future<SharedPreferences?>? load;
+}
+
 class NewsProvider extends ChangeNotifier {
   static String? communityPostsKey(int communityId) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -253,6 +262,7 @@ class NewsProvider extends ChangeNotifier {
   }) async {
     try {
       final client = ApiClient().dio;
+      final bookmarks = _bookmarks;
       final response = await client.put('/api/v1/posts/$postId', data: {
         'text_content': text,
         'media_url': mediaUrl,
@@ -273,7 +283,7 @@ class NewsProvider extends ChangeNotifier {
         try {
           final edited = PostModel.fromJson(response.data);
           if (edited.id == postId &&
-              await _updateSavedPosts(postId, replacement: edited) == null) {
+              await _updateSavedPosts(bookmarks, postId, replacement: edited) == null) {
             debugPrint('Could not refresh saved post');
           }
         } catch (_) {
@@ -336,6 +346,7 @@ class NewsProvider extends ChangeNotifier {
       final client = ApiClient().dio;
       final trendingKey = _trendingKey;
       final cacheKey = communityId == null ? null : communityPostsKey(communityId);
+      final bookmarks = _bookmarks;
       final response = await client.delete('/api/v1/posts/$postId');
       if (response.statusCode == 200) {
         _deletedPostIds.add(postId);
@@ -345,7 +356,7 @@ class NewsProvider extends ChangeNotifier {
         if (cacheKey != null) {
           await _pruneDeletedPosts(cacheKey);
         }
-        if (await _updateSavedPosts(postId) == null) {
+        if (await _updateSavedPosts(bookmarks, postId) == null) {
           debugPrint('Could not remove deleted post from saved posts');
         }
         await fetchNewsFeed();
@@ -380,22 +391,31 @@ class NewsProvider extends ChangeNotifier {
   }
 
   
-  List<PostModel> _savedPosts = [];
-  Future<SharedPreferences?>? _savedPostsLoad;
+  _Bookmarks? _activeBookmarks;
+
+  _Bookmarks? get _bookmarks {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (_activeBookmarks?.uid != uid) {
+      _activeBookmarks = uid == null ? null : _Bookmarks(uid);
+    }
+    return _activeBookmarks;
+  }
+
   Future<bool?> _savedPostsUpdate = Future.value(null);
 
   // Filter only on read so unrelated writes preserve hidden bookmarks.
   List<PostModel> get savedPosts =>
-      _savedPosts.where((post) => !isBlocked(post.authorId)).toList();
+      (_bookmarks?.posts ?? const <PostModel>[]).where((post) => !isBlocked(post.authorId)).toList();
 
   // Gate the saved screen only. Feed bookmark toggles stay local.
   Future<bool> loadVisibleSavedPosts() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return false;
+    final account = _bookmarks;
+    if (account == null) return false;
+    final uid = account.uid;
     final revision = _blockRevision;
-    final prefs = await (_savedPostsLoad ??= _restoreSavedPosts());
-    if (prefs == null) return false;
-    if (_savedPosts.isEmpty) return true;
+    final prefs = await (account.load ??= _restoreSavedPosts(account));
+    if (prefs == null || account != _bookmarks) return false;
+    if (account.posts.isEmpty) return true;
 
     final key = 'blocked_authors_$uid';
     Set<int> ids;
@@ -411,7 +431,7 @@ class NewsProvider extends ChangeNotifier {
     }
 
     // A concurrent block or account change makes this snapshot stale.
-    if (revision != _blockRevision || FirebaseAuth.instance.currentUser?.uid != uid) {
+    if (revision != _blockRevision || account != _bookmarks) {
       return false;
     }
     _blockedAuthorIds
@@ -427,45 +447,51 @@ class NewsProvider extends ChangeNotifier {
   }
 
   Future<bool> loadSavedPosts() async {
-    return await (_savedPostsLoad ??= _restoreSavedPosts()) != null;
+    final account = _bookmarks;
+    if (account == null) return false;
+    final prefs = await (account.load ??= _restoreSavedPosts(account));
+    return prefs != null && account == _bookmarks;
   }
 
-  Future<SharedPreferences?> _restoreSavedPosts() async {
+  Future<SharedPreferences?> _restoreSavedPosts(_Bookmarks account) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final jsonStr = prefs.getString('saved_posts_local');
+      if (account != _bookmarks) return null;
+      final jsonStr = prefs.getString(account.key);
       if (jsonStr != null) {
         final List decoded = json.decode(jsonStr);
-        _savedPosts = decoded
+        account.posts = decoded
             .map((e) => PostModel.fromJson(e))
             .toList();
         notifyListeners();
       }
       return prefs;
     } catch (e) {
-      _savedPostsLoad = null;
+      account.load = null;
       debugPrint('Could not load saved posts');
       return null;
     }
   }
 
   Future<bool?> toggleSavePost(PostModel post) =>
-      _updateSavedPosts(post.id, toggle: post);
+      _updateSavedPosts(_bookmarks, post.id, toggle: post);
 
   Future<bool?> removeSavedPost(PostModel post) =>
-      _updateSavedPosts(post.id);
+      _updateSavedPosts(_bookmarks, post.id);
 
   // Only toggles can add bookmarks. Edits preserve position, deletes remove.
   Future<bool?> _updateSavedPosts(
+    _Bookmarks? account,
     int postId, {
     PostModel? toggle,
     PostModel? replacement,
   }) {
     _savedPostsUpdate = _savedPostsUpdate.then((_) async {
-      final prefs = await (_savedPostsLoad ??= _restoreSavedPosts());
-      if (prefs == null) return null;
+      if (account == null || account != _bookmarks) return null;
+      final prefs = await (account.load ??= _restoreSavedPosts(account));
+      if (prefs == null || account != _bookmarks) return null;
 
-      final updated = List<PostModel>.of(_savedPosts);
+      final updated = List<PostModel>.of(account.posts);
       final index = updated.indexWhere((p) => p.id == postId);
       if (replacement != null) {
         if (index == -1) return false;
@@ -479,13 +505,14 @@ class NewsProvider extends ChangeNotifier {
 
       try {
         final jsonStr = json.encode(updated.map((p) => p.toJson()).toList());
-        if (!await prefs.setString('saved_posts_local', jsonStr)) return null;
+        if (!await prefs.setString(account.key, jsonStr)) return null;
       } catch (e) {
         debugPrint('Could not write saved posts');
         return null;
       }
 
-      _savedPosts = updated;
+      if (account != _bookmarks) return null;
+      account.posts = updated;
       notifyListeners();
       return replacement != null || index == -1;
     });
@@ -493,7 +520,7 @@ class NewsProvider extends ChangeNotifier {
   }
 
   bool isPostSaved(int postId) {
-    return _savedPosts.any((p) => p.id == postId && !isBlocked(p.authorId));
+    return _bookmarks?.posts.any((p) => p.id == postId && !isBlocked(p.authorId)) ?? false;
   }
 
   void decrementCommentCountLocally(int postId, int removedCount) {
