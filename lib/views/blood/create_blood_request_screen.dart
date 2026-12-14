@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/blood_request_provider.dart';
 import '../forms/form_validation.dart';
+import 'blood_phone.dart';
 
 class CreateBloodRequestScreen extends StatefulWidget {
   const CreateBloodRequestScreen({super.key});
@@ -62,7 +63,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
       bloodGroup: _bloodGroup!,
       city: _cityController.text,
       hospital: _hospitalController.text,
-      contactPhone: _phoneController.text,
+      contactPhone: normalizeBloodPhone(_phoneController.text),
       neededBy: _neededBy,
       isEnglish: _english,
     );
@@ -125,7 +126,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
                 enabled: !_submitting,
                 decoration: InputDecoration(labelText: _text('Contact number', 'संपर्क नंबर'), border: const OutlineInputBorder()),
                 keyboardType: TextInputType.phone,
-                validator: (v) => RegExp(r'^\+?[0-9]{10,15}$').hasMatch(v?.trim() ?? '')
+                validator: (v) => isValidBloodPhone(v)
                     ? null
                     : _text('Enter a valid phone number', 'मान्य मोबाइल नंबर लिखें'),
               ),

@@ -6,6 +6,7 @@ import '../../providers/blood_request_provider.dart' show bloodGroups;
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../forms/form_validation.dart';
+import 'blood_phone.dart';
 
 class BloodDonor {
   final int id;
@@ -270,7 +271,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           'blood_group': _myGroup,
           'district': _districtCtrl.text.trim(),
           'village': _villageCtrl.text.trim(),
-          'mobile': _mobileCtrl.text.trim(),
+          'mobile': normalizeBloodPhone(_mobileCtrl.text),
           'last_donation_date': _lastDonationDate,
           'is_available': _available,
         },
@@ -675,7 +676,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                   labelText: _text('Mobile number', 'मोबाइल'),
                 ),
                 validator: (v) =>
-                    RegExp(r'^\+?[0-9]{10,15}$').hasMatch((v ?? '').trim())
+                    isValidBloodPhone(v)
                     ? null
                     : _text(
                         'Enter a valid mobile number',
