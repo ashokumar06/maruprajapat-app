@@ -87,6 +87,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final authProvider = Provider.of<AuthProvider>(context);
     final membershipProvider = Provider.of<MembershipProvider>(context);
     final user = authProvider.currentUserModel;
+    final photo = _isUploadingPhoto ? '' : user?.profilePhotoUrl.trim() ?? '';
     final firebaseUser = authProvider.firebaseUser;
 
     return Scaffold(
@@ -121,18 +122,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   CircleAvatar(
                     radius: 40,
                     backgroundColor: ThemeConfig.border,
-                    backgroundImage: (!_isUploadingPhoto && user?.profilePhotoUrl != null && user!.profilePhotoUrl.isNotEmpty)
-                        ? NetworkImage(user.profilePhotoUrl)
-                        : null,
+                    foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
+                    onForegroundImageError: photo.isEmpty ? null : (_, _) {},
                     child: _isUploadingPhoto
                         ? const SizedBox(
                             width: 24,
                             height: 24,
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
-                        : (user?.profilePhotoUrl == null || user!.profilePhotoUrl.isEmpty)
-                            ? const Icon(Icons.person, size: 40, color: Colors.white)
-                            : null,
+                        : const Icon(Icons.person, size: 40, color: Colors.white),
                   ),
                   Positioned(
                     bottom: 0,

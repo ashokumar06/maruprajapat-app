@@ -148,14 +148,12 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
         itemBuilder: (context, index) {
           final user = _users[index];
           final id = user['id'] as int;
-          final photo = user['photo'] as String?;
+          final photo = (user['photo'] as String?)?.trim() ?? '';
           return ListTile(
             leading: CircleAvatar(
-              backgroundImage:
-                  photo != null && photo.isNotEmpty ? NetworkImage(photo) : null,
-              child: photo == null || photo.isEmpty
-                  ? const Icon(Icons.person)
-                  : null,
+              foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
+              onForegroundImageError: photo.isEmpty ? null : (_, _) {},
+              child: const Icon(Icons.person),
             ),
             title: Text(user['name'] as String? ??
                 (_isEnglish ? 'Unknown' : 'अज्ञात')),
