@@ -16,6 +16,7 @@ import 'block_user_action.dart';
 import 'comment_thread.dart';
 import 'report_content_sheet.dart';
 import '../widgets/inline_youtube_player.dart';
+import '../widgets/post_author_avatar.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/poll_view.dart';
 import '../widgets/post_location_link.dart';
@@ -487,18 +488,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             ],
                             Row(
                               children: [
-                                CircleAvatar(
-                                  backgroundColor: ThemeConfig.border,
-                                  backgroundImage: _post!.authorPhoto != null
-                                      ? NetworkImage(_post!.authorPhoto!)
-                                      : null,
-                                  child: _post!.authorPhoto == null
-                                      ? const Icon(
-                                          Icons.person,
-                                          color: Colors.white,
-                                        )
-                                      : null,
-                                ),
+                                PostAuthorAvatar(_post!.authorPhoto),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(

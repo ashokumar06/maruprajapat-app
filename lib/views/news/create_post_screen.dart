@@ -13,6 +13,7 @@ import '../../models/post_model.dart';
 import 'poll_validation.dart';
 import '../../services/api_client.dart';
 import '../widgets/inline_youtube_player.dart';
+import '../widgets/post_author_avatar.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/editor_format.dart';
 import '../widgets/post_location_link.dart';
@@ -928,20 +929,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               // Profile row
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: Colors.orange.shade100,
-                    backgroundImage:
-                        user?.profilePhotoUrl != null &&
-                            user!.profilePhotoUrl.isNotEmpty
-                        ? NetworkImage(user.profilePhotoUrl)
-                        : null,
-                    child:
-                        user?.profilePhotoUrl == null ||
-                            user!.profilePhotoUrl.isEmpty
-                        ? const Icon(Icons.person, color: ThemeConfig.primary)
-                        : null,
-                  ),
+                  PostAuthorAvatar(user?.profilePhotoUrl),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Row(
@@ -1830,18 +1818,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     // Profile info
                     Row(
                       children: [
-                        CircleAvatar(
-                          backgroundImage:
-                              user?.profilePhotoUrl != null &&
-                                  user!.profilePhotoUrl.isNotEmpty
-                              ? NetworkImage(user.profilePhotoUrl)
-                              : null,
-                          child:
-                              user?.profilePhotoUrl == null ||
-                                  user!.profilePhotoUrl.isEmpty
-                              ? const Icon(Icons.person)
-                              : null,
-                        ),
+                        PostAuthorAvatar(user?.profilePhotoUrl),
                         const SizedBox(width: 12),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
