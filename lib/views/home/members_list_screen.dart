@@ -7,6 +7,7 @@ import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
+import '../forms/form_validation.dart';
 
 class MembersListScreen extends StatelessWidget {
   final String initialQuery;
@@ -354,7 +355,8 @@ class _MembersListScreenState extends State<_MembersList> {
 Future<void> _showContactSheet(BuildContext context, String phone) {
   final isEnglish = Localizations.localeOf(context).languageCode == 'en';
   final messenger = ScaffoldMessenger.of(context);
-  final number = phone.replaceAll(RegExp(r'[\s().-]'), '');
+  final dialNumber = normalizeDevanagariDigits(phone);
+  final number = dialNumber.replaceAll(RegExp(r'[\s().-]'), '');
   String? whatsapp;
   if (RegExp(r'^(?:0|91)?[1-9]\d{9}$').hasMatch(number)) {
     whatsapp = '91${number.substring(number.length - 10)}';
@@ -411,7 +413,7 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
             title: Text(isEnglish ? 'Call' : 'कॉल करें'),
             onTap: () {
               Navigator.pop(sheetContext);
-              open(Uri(scheme: 'tel', path: phone));
+              open(Uri(scheme: 'tel', path: dialNumber));
             },
           ),
           if (whatsapp != null)
