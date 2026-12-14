@@ -8,6 +8,25 @@ import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 
+Widget _memberAvatar(Object? photo) {
+  final url = photo is String ? photo.trim() : '';
+  const fallback = Icon(Icons.person);
+  return CircleAvatar(
+    radius: 20,
+    child: url.isEmpty
+        ? fallback
+        : ClipOval(
+            child: Image.network(
+              url,
+              width: 40,
+              height: 40,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const Center(child: fallback),
+            ),
+          ),
+  );
+}
+
 class CommunityMembersScreen extends StatefulWidget {
   final int communityId;
   final bool isSelectionMode;
@@ -530,17 +549,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                               elevation: 0,
                               child: ListTile(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                                leading: CircleAvatar(
-                                  radius: 20,
-                                  backgroundImage: (m['user_photo'] != null &&
-                                          m['user_photo'].toString().isNotEmpty)
-                                      ? NetworkImage(m['user_photo'])
-                                      : null,
-                                  child: (m['user_photo'] == null ||
-                                          m['user_photo'].toString().isEmpty)
-                                      ? const Icon(Icons.person)
-                                      : null,
-                                ),
+                                leading: _memberAvatar(m['user_photo']),
                                 title: Wrap(
                                   spacing: 8,
                                   runSpacing: 4,
@@ -665,15 +674,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         child: Row(
                           children: [
-                            CircleAvatar(
-                              radius: 20,
-                              backgroundImage: (photo != null && photo.toString().isNotEmpty)
-                                  ? NetworkImage(photo)
-                                  : null,
-                              child: (photo == null || photo.toString().isEmpty)
-                                  ? const Icon(Icons.person)
-                                  : null,
-                            ),
+                            _memberAvatar(photo),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
@@ -924,16 +925,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
 
                             return ListTile(
                               contentPadding: EdgeInsets.zero,
-                              leading: CircleAvatar(
-                                backgroundImage: (u['profile_photo_url'] != null &&
-                                        u['profile_photo_url'].toString().isNotEmpty)
-                                    ? NetworkImage(u['profile_photo_url'])
-                                    : null,
-                                child: (u['profile_photo_url'] == null ||
-                                        u['profile_photo_url'].toString().isEmpty)
-                                    ? const Icon(Icons.person)
-                                    : null,
-                              ),
+                              leading: _memberAvatar(u['profile_photo_url']),
                               title: Text(u['full_name'] ?? ''),
                               subtitle: Text(u['district'] ?? ''),
                               trailing: isAlreadyMember
