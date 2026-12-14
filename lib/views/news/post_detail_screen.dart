@@ -13,6 +13,7 @@ import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../../providers/auth_provider.dart';
 import 'block_user_action.dart';
+import 'comment_pages.dart';
 import 'comment_thread.dart';
 import 'report_content_sheet.dart';
 import '../widgets/inline_youtube_player.dart';
@@ -126,27 +127,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       _commentsLoadFailed = false;
     });
     try {
-      final dio = ApiClient().dio;
-      final comments = <dynamic>[];
-      var page = 1;
-      int totalPages;
-      do {
-        final response = await dio.get(
-          '/api/v1/posts/${widget.postId}/comments',
-          queryParameters: {'page': page, 'per_page': 50},
-        );
-        if (!mounted || requestId != _commentsRequestId) return;
-        final items = response.data?['items'] as List<dynamic>?;
-        final responseTotalPages = response.data?['total_pages'] as int?;
-        if (response.statusCode != 200 ||
-            items == null ||
-            responseTotalPages == null) {
-          throw const FormatException('Invalid comments response');
-        }
-        comments.addAll(items);
-        totalPages = responseTotalPages;
-        page++;
-      } while (page <= totalPages);
+      final comments = await fetchCommentPages(
+        widget.postId,
+        () => mounted && requestId == _commentsRequestId,
+      );
+      if (!mounted || requestId != _commentsRequestId || comments == null) return;
       removeBlockedComments(comments, context.read<NewsProvider>().isBlocked);
       setState(() {
         _comments = comments;
