@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/material.dart';
 import 'post_deletion.dart';
 import 'poll_validation.dart';
@@ -1222,6 +1223,10 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
           backgroundColor: ThemeConfig.error,
         ),
       );
+      // A reply target may have disappeared or the thread may be full.
+      if (e is DioException && e.response?.statusCode == 400) {
+        await _fetchComments();
+      }
     } finally {
       if (mounted) setState(() => _commentPending = false);
     }

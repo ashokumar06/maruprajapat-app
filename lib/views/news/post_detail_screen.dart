@@ -285,6 +285,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           backgroundColor: ThemeConfig.error,
         ),
       );
+      // A reply target may have disappeared or the thread may be full.
+      if (e is DioException && e.response?.statusCode == 400) {
+        await _fetchComments();
+      }
     } finally {
       if (mounted) setState(() => _commentPending = false);
     }
