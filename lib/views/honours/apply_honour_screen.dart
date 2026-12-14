@@ -227,6 +227,9 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
     String? saveError;
     
     if (widget.isBhamashah) {
+      final amount = double.tryParse(
+        normalizeDevanagariDigits(_donationAmountCtrl.text.trim()),
+      );
       if (_isEditMode) {
         saveError = await provider.updateBhamashah(widget.editBhamashah!.id, {
         'name': _nameCtrl.text,
@@ -237,7 +240,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         'mobile_number': _mobileCtrl.text,
         'email': _emailCtrl.text.trim(),
         'photo_url': _photoUrl,
-        'donation_amount': double.tryParse(_donationAmountCtrl.text),
+        'donation_amount': amount,
         'details': _detailsCtrl.text,
       });
       } else {
@@ -250,7 +253,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'mobile_number': _mobileCtrl.text,
           'email': _emailCtrl.text.trim(),
           'photo_url': _photoUrl,
-          'donation_amount': double.tryParse(_donationAmountCtrl.text),
+          'donation_amount': amount,
           'details': _detailsCtrl.text,
         });
       }
@@ -743,7 +746,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           decoration: InputDecoration(labelText: label('योगदान राशि (₹) *', 'Amount (₹) *'), hintText: label('जैसे - 51000', 'e.g. 51000'), border: const OutlineInputBorder()),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           validator: (value) {
-            final text = value?.trim() ?? '';
+            final text = normalizeDevanagariDigits(value?.trim() ?? '');
             if (text.isEmpty) return label('राशि आवश्यक है', 'Amount is required');
             if (!RegExp(r'^(?:[0-9]+(?:\.[0-9]{0,2})?|\.[0-9]{1,2})$').hasMatch(text)) {
               return label('राशि अंकों में लिखें, दशमलव के बाद अधिकतम दो अंक रखें', 'Enter a number with up to two decimal places');

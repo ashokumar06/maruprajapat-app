@@ -122,11 +122,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       (f.type == 'select' || f.type == 'dropdown' || f.type == 'radio') && f.options.isNotEmpty;
 
   num? _parseNumber(String text) {
-    const digits = '०१२३४५६७८९';
-    final normalized = text.replaceAllMapped(
-      RegExp('[०-९]'),
-      (match) => digits.indexOf(match[0]!).toString(),
-    );
+    final normalized = normalizeDevanagariDigits(text);
     final value = num.tryParse(normalized);
     return value != null && value.isFinite ? value : null;
   }

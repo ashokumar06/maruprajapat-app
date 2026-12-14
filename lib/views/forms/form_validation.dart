@@ -17,3 +17,11 @@ bool validateAndRevealError(FormState form) {
   });
   return false;
 }
+
+String normalizeDevanagariDigits(String text) {
+  const digits = '०१२३४५६७८९';
+  return text.replaceAllMapped(
+    RegExp('[०-९]'),
+    (match) => digits.indexOf(match[0]!).toString(),
+  );
+}
