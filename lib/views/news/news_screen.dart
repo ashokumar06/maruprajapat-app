@@ -1290,6 +1290,18 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        // Keep the composer visible when the keyboard leaves little room.
+        reverse: true,
+        primary: false,
+        child: _buildSheet(context, constraints.maxHeight),
+      ),
+    );
+  }
+
+  Widget _buildSheet(BuildContext context, double availableHeight) {
+    final listHeight = (availableHeight - 220.0).clamp(80.0, 250.0).toDouble();
     final hasHitLimit = _comments.length >= 100;
     final threaded = threadComments(_comments);
     final currentUser = context.read<AuthProvider>().currentUserModel;
@@ -1351,8 +1363,9 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
             )
           else if (_comments.isNotEmpty)
             SizedBox(
-              height: 250,
+              height: listHeight,
               child: ListView.builder(
+                primary: false,
                 itemCount: threaded.length,
                 itemBuilder: (context, index) {
                   final item = threaded[index].item;
