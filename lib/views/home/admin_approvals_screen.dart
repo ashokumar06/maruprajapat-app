@@ -305,6 +305,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       itemCount: list.length,
       itemBuilder: (context, index) {
         final req = list[index];
+        final photo = req['profile_photo_url']?.toString().trim() ?? '';
         final id = req['id'];
         final isExpanded = _expandedCardIds.contains(id);
 
@@ -334,14 +335,9 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
               leading: CircleAvatar(
                 radius: 22,
                 backgroundColor: ThemeConfig.primaryLight.withOpacity(0.3),
-                backgroundImage: (req['profile_photo_url'] != null &&
-                        req['profile_photo_url'].toString().isNotEmpty)
-                    ? NetworkImage(req['profile_photo_url'])
-                    : null,
-                child: (req['profile_photo_url'] == null ||
-                        req['profile_photo_url'].toString().isEmpty)
-                    ? const Icon(Icons.person, color: ThemeConfig.primary)
-                    : null,
+                foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
+                onForegroundImageError: photo.isEmpty ? null : (_, _) {},
+                child: const Icon(Icons.person, color: ThemeConfig.primary),
               ),
               title: Text(
                 req['full_name'] ?? (isEnglish ? 'Unknown' : 'अज्ञात'),

@@ -370,6 +370,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       );
     }
     final c = _complaint!;
+    final photo = c.userPhoto?.trim() ?? '';
     final statusNote = c.resolutionNote?.trim() ?? '';
     final sColor = _statusColor(c.status);
     final dateStr = c.createdAt != null ? DateFormat('dd MMM yyyy - hh:mm a').format(c.createdAt!.toLocal()) : '';
@@ -457,8 +458,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     CircleAvatar(
                       radius: 22,
                       backgroundColor: ThemeConfig.background,
-                      backgroundImage: c.userPhoto != null ? NetworkImage(c.userPhoto!) : null,
-                      child: c.userPhoto == null ? const Icon(Icons.person, color: ThemeConfig.textHint) : null,
+                      foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
+                      onForegroundImageError: photo.isEmpty ? null : (_, _) {},
+                      child: const Icon(Icons.person, color: ThemeConfig.textHint),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

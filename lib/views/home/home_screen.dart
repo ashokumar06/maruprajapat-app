@@ -108,6 +108,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             }
 
             final user = authProvider.currentUserModel;
+            final photo = user?.profilePhotoUrl.trim() ?? '';
             final isEnglish = Localizations.localeOf(context).languageCode == 'en';
             final displayText = (user != null && user.fullName.isNotEmpty)
                 ? user.fullName
@@ -204,19 +205,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 child: CircleAvatar(
                                   radius: 18,
                                   backgroundColor: ThemeConfig.primaryLight,
-                                  backgroundImage:
-                                      (user?.profilePhotoUrl != null &&
-                                          user!.profilePhotoUrl.isNotEmpty)
-                                      ? NetworkImage(user.profilePhotoUrl)
-                                      : null,
-                                  child:
-                                      (user?.profilePhotoUrl == null ||
-                                          user!.profilePhotoUrl.isEmpty)
-                                      ? const Icon(
-                                          Icons.person,
-                                          color: ThemeConfig.primary,
-                                        )
-                                      : null,
+                                  foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
+                                  onForegroundImageError: photo.isEmpty ? null : (_, _) {},
+                                  child: const Icon(Icons.person, color: ThemeConfig.primary),
                                 ),
                               ),
                             ],
