@@ -36,6 +36,16 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   bool _hasMoreMembers = true;
   int _membersPage = 0;
   int _membersFetchId = 0;
+  late final int? _rosterOwnerId;
+
+  String? get _membersCacheKey {
+    final owner = _rosterOwnerId;
+    if (!mounted || owner == null ||
+        context.read<AuthProvider>().currentUserModel?.id != owner) {
+      return null;
+    }
+    return 'community_members_${owner}_${widget.communityId}';
+  }
 
   // Pending requests states
   List<dynamic> _requests = [];
@@ -52,6 +62,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   @override
   void initState() {
     super.initState();
+    _rosterOwnerId = context.read<AuthProvider>().currentUserModel?.id;
     _loadCachedMembers().then((_) {
       _fetchMembers();
     });
@@ -69,7 +80,9 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   Future<void> _loadCachedMembers() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final cachedString = prefs.getString('community_members_${widget.communityId}');
+      final key = _membersCacheKey;
+      if (key == null) return;
+      final cachedString = prefs.getString(key);
       if (cachedString != null) {
         final decoded = jsonDecode(cachedString);
         if (mounted && decoded is List) {
@@ -87,7 +100,9 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   Future<void> _cacheMembers(List<dynamic> members) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('community_members_${widget.communityId}', jsonEncode(members));
+      final key = _membersCacheKey;
+      if (key == null) return;
+      await prefs.setString(key, jsonEncode(members));
     } catch (e) {
       debugPrint("Error caching members: $e");
     }
