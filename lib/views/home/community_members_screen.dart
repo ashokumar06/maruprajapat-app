@@ -108,6 +108,22 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     }
   }
 
+  Future<void> _pruneCachedMember(String key, int userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString(key);
+      if (cached == null) return;
+      final members = jsonDecode(cached) as List;
+      final count = members.length;
+      members.removeWhere((member) => member['user_id'] == userId);
+      if (members.length != count) {
+        await prefs.setString(key, jsonEncode(members));
+      }
+    } catch (_) {
+      debugPrint('Could not update cached roster after member removal');
+    }
+  }
+
   Future<void> _fetchMembers() => _loadMembers(1);
 
   Future<void> _loadMembers(int page) async {
@@ -265,13 +281,17 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
 
   Future<void> _removeMember(int userId, bool isEnglish) async {
     if (_removingUserIds.contains(userId)) return;
+    final cacheKey = _membersCacheKey;
     setState(() => _removingUserIds.add(userId));
     try {
       final response = await ApiClient().dio.delete(
         '/api/v1/communities/${widget.communityId}/members/$userId',
       );
-      if (!mounted) return;
       if (response.data != null && response.data['success'] == true) {
+        final prune = cacheKey == null
+            ? Future<void>.value()
+            : _pruneCachedMember(cacheKey, userId);
+        if (!mounted) return await prune;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Colors.green,
@@ -279,7 +299,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
           ),
         );
         setState(() => _members.removeWhere((m) => m['user_id'] == userId));
-        await _fetchMembers();
+        await Future.wait([prune, _fetchMembers()]);
       }
     } catch (e) {
       if (!mounted) return;
