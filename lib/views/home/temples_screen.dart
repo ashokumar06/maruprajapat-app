@@ -6,6 +6,7 @@ import '../../config/theme_config.dart';
 import '../../models/temple_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/temple_provider.dart';
+import '../forms/form_validation.dart' show normalizeDevanagariDigits;
 import 'add_temple_screen.dart';
 
 class TemplesScreen extends StatefulWidget {
@@ -207,6 +208,8 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final hasPhoto =
         photo != null && (photoScheme == 'https' || photoScheme == 'http');
     final address = temple.address?.trim();
+    final dialNumber = normalizeDevanagariDigits(temple.contact ?? '')
+        .replaceAll(RegExp(r'[^0-9+]'), '');
     final location =
         address != null && address.isNotEmpty && address != temple.city
         ? '$address, ${temple.city}'
@@ -261,9 +264,9 @@ class _TemplesScreenState extends State<TemplesScreen> {
                   if (temple.contact?.isNotEmpty == true) ...[
                     const SizedBox(height: 6),
                     InkWell(
-                      onTap: () => _open(Uri(
-                          scheme: 'tel',
-                          path: temple.contact!.replaceAll(RegExp(r'[^0-9+]'), ''))),
+                      onTap: RegExp(r'[0-9]').hasMatch(dialNumber)
+                          ? () => _open(Uri(scheme: 'tel', path: dialNumber))
+                          : null,
                       child: Row(
                         children: [
                           const Icon(Icons.phone, size: 16),

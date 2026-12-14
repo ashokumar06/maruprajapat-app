@@ -59,6 +59,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final temple = widget.temple;
+    final contact = normalizeDevanagariDigits(_contactController.text);
     final error = temple != null
         ? await provider.updateTemple(
             temple.id,
@@ -68,7 +69,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
             address: _addressController.text,
             description: _descriptionController.text,
             photoUrl: _photoController.text,
-            contact: _contactController.text,
+            contact: contact,
           )
         : await provider.createTemple(
             isEnglish: _english,
@@ -77,7 +78,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
             address: _addressController.text,
             description: _descriptionController.text,
             photoUrl: _photoController.text,
-            contact: _contactController.text,
+            contact: contact,
           );
     if (!mounted) return;
     setState(() => _submitting = false);
