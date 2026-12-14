@@ -137,7 +137,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(_t('शिकायत रद्द करें', 'Cancel Complaint'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: ThemeConfig.textPrimary)),
+                  Expanded(child: Text(_t('शिकायत रद्द करें', 'Cancel Complaint'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: ThemeConfig.textPrimary))),
                   IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
@@ -150,6 +150,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               Text(_t('रद्द करने का कारण *', 'Reason for cancellation *'), style: const TextStyle(fontWeight: FontWeight.w600, color: ThemeConfig.textPrimary, fontSize: 14)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 decoration: InputDecoration(filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border))),
                 items: [
                   for (final entry in reasons.entries)
@@ -253,6 +256,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               Text(_t('स्थिति अपडेट करें', 'Update Status'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: ThemeConfig.textPrimary)),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 decoration: InputDecoration(
                   labelText: _t('नई स्थिति', 'New Status'),
                   filled: true,

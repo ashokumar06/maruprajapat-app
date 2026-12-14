@@ -255,6 +255,9 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
               Text(_t('शिकायत श्रेणी *', 'Category *'), style: const TextStyle(fontWeight: FontWeight.w600, color: ThemeConfig.textPrimary)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 initialValue: _category,
                 decoration: InputDecoration(
                   filled: true,
