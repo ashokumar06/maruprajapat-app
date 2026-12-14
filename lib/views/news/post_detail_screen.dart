@@ -351,6 +351,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           backgroundColor: ThemeConfig.error,
         ),
       );
+      if (e is DioException && e.response?.statusCode == 404) {
+        await _fetchComments();
+      }
     } finally {
       if (mounted) setState(() => _deletingCommentId = null);
     }
