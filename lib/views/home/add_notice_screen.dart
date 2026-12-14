@@ -170,6 +170,9 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 initialValue: _category,
                 decoration: InputDecoration(
                   labelText: _english ? 'Category' : 'श्रेणी',

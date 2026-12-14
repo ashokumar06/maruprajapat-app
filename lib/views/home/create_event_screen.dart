@@ -631,6 +631,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                         ),
                         const SizedBox(height: 6),
                         DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          isDense: false,
+                          itemHeight: null,
                           value: _eventType,
                           items: _types.map((type) {
                             return DropdownMenuItem<String>(

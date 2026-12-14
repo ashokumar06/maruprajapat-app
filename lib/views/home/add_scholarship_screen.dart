@@ -208,6 +208,9 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  isDense: false,
+                  itemHeight: null,
                   initialValue: _type,
                   decoration: InputDecoration(
                     labelText: _label('प्रकार', 'Type'),
