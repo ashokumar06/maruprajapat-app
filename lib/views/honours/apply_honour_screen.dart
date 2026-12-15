@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'pratibha_category.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -80,8 +81,46 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
   // Donation fields (Bhamashah)
   final _donationAmountCtrl = TextEditingController();
 
+  late final _controllers = [
+    _nameCtrl, _fatherNameCtrl, _dobCtrl, _addressCtrl, _districtCtrl,
+    _mobileCtrl, _emailCtrl, _achievementCtrl, _yearCtrl, _instituteCtrl,
+    _rankCtrl, _locationCtrl, _detailsCtrl, _donationAmountCtrl,
+  ];
+  late final _textChanges = Listenable.merge(_controllers);
+  late final List<String?> _initialDraft;
+
+  List<String?> get _draft => [
+    for (final controller in _controllers) controller.text,
+    _selectedCategory,
+    _photoUrl,
+  ];
+
+  Future<void> _onPop(bool didPop, bool? result) async {
+    if (didPop || _isSubmitting) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(label('बदलाव छोड़ें?', 'Discard changes?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(label('संपादन जारी रखें', 'Keep editing')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(label('छोड़ें', 'Discard')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
+
   @override
   void dispose() {
+    for (final controller in _controllers) {
+      controller.dispose();
+    }
     _stepScroll.dispose();
     super.dispose();
   }
@@ -123,6 +162,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       _detailsCtrl.text = widget.editPratibha!.details ?? '';
       _photoUrl = widget.editPratibha!.photoUrl;
     }
+    _initialDraft = _draft;
   }
 
 
@@ -431,7 +471,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               if (_currentStep > 0) {
                 _goToStep(_currentStep - 1);
               } else {
-                Navigator.pop(context);
+                Navigator.maybePop(context);
               }
             },
             controlsBuilder: (context, details) {
@@ -506,7 +546,15 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           ),
         ),
     );
-    return PopScope(canPop: !_isSubmitting, child: scaffold);
+    return ListenableBuilder(
+      listenable: _textChanges,
+      child: scaffold,
+      builder: (context, child) => PopScope<bool>(
+        canPop: !_isSubmitting && !_isUploading && listEquals(_draft, _initialDraft),
+        onPopInvokedWithResult: _onPop,
+        child: child!,
+      ),
+    );
   }
 
   // PostgreSQL varchar limits count code points in the untrimmed payload.
