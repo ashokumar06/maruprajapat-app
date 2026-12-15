@@ -637,7 +637,13 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
             Expanded(
               child: TextFormField(
                 controller: _mobileCtrl,
-                validator: (v) => _validateText(v, 20),
+                validator: (v) {
+                  final error = _validateText(v, 20);
+                  final phone = v?.trim() ?? '';
+                  if (error != null || phone.isEmpty) return error;
+                  if (hasPhoneFormat(phone)) return null;
+                  return label('मान्य फ़ोन नंबर दर्ज करें', 'Enter a valid phone number');
+                },
                 decoration: InputDecoration(labelText: label('मोबाइल नंबर', 'Mobile number'), border: const OutlineInputBorder()),
                 keyboardType: TextInputType.phone,
               ),

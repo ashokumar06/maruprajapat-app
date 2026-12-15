@@ -234,7 +234,15 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
                 _english
                     ? 'Contact number (optional)'
                     : 'संपर्क नंबर (वैकल्पिक)',
-                (v) => _optional(v, 20),
+                (v) {
+                  final error = _optional(v, 20);
+                  final phone = v?.trim() ?? '';
+                  if (error != null || phone.isEmpty) return error;
+                  if (hasPhoneFormat(phone)) return null;
+                  return _english
+                      ? 'Enter a valid phone number'
+                      : 'मान्य फ़ोन नंबर दर्ज करें';
+                },
                 keyboardType: TextInputType.phone,
               ),
               const SizedBox(height: 8),
