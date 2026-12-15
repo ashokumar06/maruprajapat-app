@@ -435,13 +435,18 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     );
   }
 
+  static final _nameWhitespace = RegExp(r'\s+');
+
+  static String _normalizeName(String value) =>
+      value.trim().replaceAll(_nameWhitespace, ' ').toLowerCase();
+
   Widget _buildApprovedMembersTab(bool isEnglish) {
-    final query = _searchController.text.trim().toLowerCase();
+    final query = _normalizeName(_searchController.text);
     final visibleMembers = query.isEmpty
         ? _members
         : _members.where((member) {
             final name = member['user_name'] as String? ?? '';
-            return name.toLowerCase().contains(query);
+            return _normalizeName(name).contains(query);
           }).toList();
     final hasMorePages = _hasMoreMembers && _membersPage > 0;
     return _isLoadingMembers && _members.isEmpty
