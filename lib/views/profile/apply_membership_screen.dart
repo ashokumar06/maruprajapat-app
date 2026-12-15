@@ -270,6 +270,13 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
         if (isRequired && (value == null || value.trim().isEmpty)) {
           return _text('This field is required', '$label अनिवार्य है');
         }
+        final limit = controller == _phoneController ? 20 : 255;
+        if ((value ?? "").trim().runes.length > limit) {
+          return _text(
+            "Enter at most $limit characters",
+            "अधिकतम $limit अक्षर लिखें",
+          );
+        }
         return null;
       },
     );
