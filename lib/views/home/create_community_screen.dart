@@ -29,6 +29,36 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
   int _usersTotalPages = 0;
   bool _hasUsersError = false;
   int? _selectedAdminId;
+  int? _initialAdminId;
+
+  bool get _hasDraft =>
+      _nameController.text.trim().isNotEmpty ||
+      _descController.text.trim().isNotEmpty ||
+      _locationController.text.trim().isNotEmpty ||
+      _selectedCategory != null ||
+      _selectedAdminId != _initialAdminId;
+
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop || _isSubmitting) return;
+    final english = Localizations.localeOf(context).languageCode == 'en';
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(english ? 'Discard changes?' : 'बदलाव छोड़ें?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(english ? 'Keep editing' : 'संपादन जारी रखें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(english ? 'Discard' : 'छोड़ें'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
 
   final List<String> _categories = [
     'शिक्षा • सेवा',
@@ -75,7 +105,10 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
       final totalPages = response.data['total_pages'] as int;
       setState(() {
         _users = usersById.values.toList();
-        if (page == 1) _selectedAdminId = currentUser?.id;
+        if (page == 1) {
+          _initialAdminId = currentUser?.id;
+          _selectedAdminId = _initialAdminId;
+        }
         _usersPage = page;
         _usersTotalPages = totalPages;
       });
@@ -179,7 +212,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         elevation: 0.5,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
-          onPressed: _isSubmitting ? null : () => Navigator.pop(context),
+          onPressed: _isSubmitting ? null : () => Navigator.maybePop(context),
         ),
       ),
       body: SingleChildScrollView(
@@ -231,6 +264,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nameController,
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: isEnglish ? 'e.g. Maru Prajapat Hostel Committee' : 'जैसे: मारू प्रजापत हॉस्टल समिति',
                   hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
@@ -396,6 +430,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _locationController,
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: isEnglish ? 'Select Location' : 'स्थान चुनें / दर्ज करें',
                   hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
@@ -410,7 +445,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.pop(context),
+                      onPressed: _isSubmitting ? null : () => Navigator.maybePop(context),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -450,6 +485,10 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_isSubmitting, child: scaffold);
+    return PopScope(
+      canPop: !_isSubmitting && !_hasDraft,
+      onPopInvokedWithResult: _onPop,
+      child: scaffold,
+    );
   }
 }
