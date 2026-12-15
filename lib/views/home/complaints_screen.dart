@@ -348,6 +348,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
         label: Text(label, style: TextStyle(color: isSelected ? Colors.white : ThemeConfig.textPrimary, fontSize: 13, fontWeight: FontWeight.w500)),
         selected: isSelected,
         onSelected: (_) {
+          if (isSelected) return;
           setState(() => _statusFilter = value);
           _load();
         },

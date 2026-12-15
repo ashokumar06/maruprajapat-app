@@ -370,12 +370,15 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   }
 
   void _setFilterGroup(String? g) {
+    if (g == _filterGroup) return;
     _filterGroup = g;
     _fetch(1);
   }
 
   void _searchDistrict() {
-    _filterDistrict = _filterDistrictCtrl.text.trim();
+    final district = _filterDistrictCtrl.text.trim();
+    if (district == _filterDistrict) return;
+    _filterDistrict = district;
     _fetch(1);
   }
 
