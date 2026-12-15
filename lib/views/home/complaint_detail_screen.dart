@@ -381,7 +381,10 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     final photo = c.userPhoto?.trim() ?? '';
     final statusNote = c.resolutionNote?.trim() ?? '';
     final sColor = _statusColor(c.status);
-    final dateStr = c.createdAt != null ? DateFormat('dd MMM yyyy - hh:mm a').format(c.createdAt!.toLocal()) : '';
+    final dateFormat = DateFormat('dd MMM yyyy - hh:mm a', _t('hi', 'en'));
+    final dateStr = c.createdAt != null
+        ? dateFormat.format(c.createdAt!.toLocal())
+        : '';
     final role = context.watch<AuthProvider>().currentUserModel?.role;
     final isAdmin = role == 'admin' || role == 'superadmin';
     final canCancel = !isAdmin && c.status == 'open';
@@ -561,7 +564,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               final h = entry.value;
               final isLast = entry.key == c.statusHistory.length - 1;
               final hColor = _statusColor(h.newStatus);
-              final hDate = h.createdAt != null ? DateFormat('dd MMM yyyy - hh:mm a').format(h.createdAt!.toLocal()) : '';
+              final hDate = h.createdAt != null
+                  ? dateFormat.format(h.createdAt!.toLocal())
+                  : '';
               return IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

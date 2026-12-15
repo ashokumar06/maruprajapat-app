@@ -360,7 +360,10 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
   }
 
   Widget _buildComplaintCard(ComplaintModel c, bool isAdmin) {
-    final dateStr = c.createdAt != null ? DateFormat('dd MMM yyyy - hh:mm a').format(c.createdAt!.toLocal()) : '';
+    final dateFormat = DateFormat('dd MMM yyyy - hh:mm a', _t('hi', 'en'));
+    final dateStr = c.createdAt != null
+        ? dateFormat.format(c.createdAt!.toLocal())
+        : '';
     final sColor = _statusColor(c.status);
 
     return Card(
