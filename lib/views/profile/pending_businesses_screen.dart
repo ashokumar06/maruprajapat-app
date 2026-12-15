@@ -128,42 +128,65 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
   }
 
   Future<String?> _askRejectReason(BusinessModel business) async {
-    final controller = TextEditingController();
-    final reason = await showDialog<String>(
+    final english = _english;
+    var reason = '';
+    return showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: Text(_english ? 'Reject business?' : 'व्यवसाय अस्वीकृत करें?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(_english ? '"${business.businessName}" will be removed from the pending list.' : '"${business.businessName}" लंबित सूची से हट जाएगा।'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              maxLength: 500,
-              maxLines: 3,
-              minLines: 1,
-              decoration: InputDecoration(labelText: _english ? 'Reason (optional)' : 'कारण (वैकल्पिक)'),
+      builder: (dialogContext) => PopScope<String>(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          final discard = reason.trim().isEmpty ||
+              await showDialog<bool>(
+                context: dialogContext,
+                builder: (prompt) => AlertDialog(
+                  title: Text(english ? 'Discard rejection reason?' : 'अस्वीकृति का कारण हटाएँ?'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(prompt, false),
+                      child: Text(english ? 'Keep editing' : 'लिखना जारी रखें'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(prompt, true),
+                      child: Text(english ? 'Discard' : 'हटाएँ'),
+                    ),
+                  ],
+                ),
+              ) == true;
+          if (discard && dialogContext.mounted) Navigator.pop(dialogContext);
+        },
+        child: AlertDialog(
+          scrollable: true,
+          title: Text(english ? 'Reject business?' : 'व्यवसाय अस्वीकृत करें?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(english ? '"${business.businessName}" will be removed from the pending list.' : '"${business.businessName}" लंबित सूची से हट जाएगा।'),
+              const SizedBox(height: 12),
+              TextField(
+                onChanged: (value) => reason = value,
+                maxLength: 500,
+                maxLines: 3,
+                minLines: 1,
+                decoration: InputDecoration(labelText: english ? 'Reason (optional)' : 'कारण (वैकल्पिक)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).maybePop(),
+              child: Text(english ? 'Cancel' : 'रद्द करें'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(reason.trim()),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: Text(english ? 'Reject' : 'अस्वीकृत करें'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(_english ? 'Cancel' : 'रद्द करें'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: Text(_english ? 'Reject' : 'अस्वीकृत करें'),
-          ),
-        ],
       ),
     );
-    controller.dispose();
-    return reason;
   }
 
   Future<void> _reject(BusinessModel business) async {
