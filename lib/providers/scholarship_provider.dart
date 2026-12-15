@@ -134,6 +134,16 @@ class ScholarshipProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<ScholarshipModel?> fetchScholarship(int id) async {
+    try {
+      final res = await ApiClient().dio.get('/api/v1/scholarships/$id');
+      return ScholarshipModel.fromJson(res.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
   /// Admin screens pass [activeOnly] false to also see closed scholarships.
   Future<void> fetchScholarships({bool activeOnly = true}) async {
     _activeOnly = activeOnly;

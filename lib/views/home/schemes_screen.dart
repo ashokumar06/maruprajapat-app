@@ -38,16 +38,42 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
   }
 
   Future<void> _refreshAndFocus() async {
+    final auth = context.read<AuthProvider>();
+    final uid = auth.firebaseUser?.uid;
+    bool canOpen() => mounted && ModalRoute.of(context)?.isCurrent == true &&
+        uid == auth.firebaseUser?.uid;
+
     await _refreshSchemes();
     final focusId = widget.focusScholarshipId;
-    if (focusId == null || !mounted) return;
-    final items = context.read<ScholarshipProvider>().scholarships;
-    for (final item in items) {
-      if (item.id == focusId) {
-        await _showDetail(item);
-        return;
+    if (focusId == null || !mounted || !canOpen()) return;
+    final provider = context.read<ScholarshipProvider>();
+    ScholarshipModel? item;
+    try {
+      if (!provider.hasLoadError) {
+        item = provider.scholarships.where((e) => e.id == focusId).firstOrNull;
       }
+      item ??= await provider.fetchScholarship(focusId);
+    } catch (_) {
+      if (!mounted || !canOpen()) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_label('Could not load scheme.', 'योजना लोड नहीं हो सकी।')),
+        action: SnackBarAction(
+          label: _label('Retry', 'फिर से कोशिश करें'),
+          onPressed: () {
+            if (canOpen()) unawaited(_refreshAndFocus());
+          },
+        ),
+      ));
+      return;
     }
+    if (!mounted || !canOpen()) return;
+    if (item == null || (!item.isActive && !_isAdmin)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_label('Scheme unavailable.', 'योजना उपलब्ध नहीं है।')),
+      ));
+      return;
+    }
+    await _showDetail(item);
   }
 
   @override
