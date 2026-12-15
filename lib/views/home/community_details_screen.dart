@@ -1369,6 +1369,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   void _showCommentsSheet(PostModel post) {
     showModalBottomSheet(
       context: context,
+      // Native drag dismisses directly, bypassing the comment draft guard.
+      enableDrag: false,
+      showDragHandle: false,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

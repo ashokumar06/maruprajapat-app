@@ -1065,6 +1065,9 @@ class _NewsScreenState extends State<NewsScreen> {
   void _showCommentsSheet(PostModel post) {
     showModalBottomSheet(
       context: context,
+      // Native drag dismisses directly, bypassing the comment draft guard.
+      enableDrag: false,
+      showDragHandle: false,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -1282,8 +1285,41 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     }
   }
 
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop || _commentPending) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(_t(context, 'टिप्पणी छोड़ें?', 'Discard comment?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(_t(context, 'संपादन जारी रखें', 'Keep editing')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(_t(context, 'छोड़ें', 'Discard')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _commentController,
+      builder: (context, child) => PopScope(
+        canPop: !_commentPending && _commentController.text.trim().isEmpty,
+        onPopInvokedWithResult: _onPop,
+        child: child!,
+      ),
+      child: _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         // Keep the composer visible when the keyboard leaves little room.
@@ -1322,7 +1358,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               ),
               IconButton(
                 icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
+                onPressed: _commentPending ? null : () => Navigator.maybePop(context),
               ),
             ],
           ),
