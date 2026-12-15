@@ -319,6 +319,34 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     );
   }
 
+  bool get _hasDraft =>
+      _attachUrls.isNotEmpty ||
+      _controllers.values.any((c) => c.text.isNotEmpty) ||
+      _values.values.any((v) =>
+          v == true || (v is List && v.isNotEmpty) || (v is String && v.isNotEmpty));
+
+  Future<void> _confirmDiscard() async {
+    if (_isSubmitting || _uploading.isNotEmpty) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(_text('Discard your answers?', 'अपने जवाब हटाएँ?')),
+        content: Text(_text('Your answers will be lost.', 'आपके जवाब सहेजे नहीं जाएँगे।')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(_text('Keep editing', 'भरना जारी रखें')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(_text('Discard', 'हटाएँ')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context);
+  }
+
   Future<void> _submit() async {
     if (_isSubmitting || _uploading.isNotEmpty) return;
     setState(() => _submitError = null);
@@ -371,7 +399,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
             onChanged: _isSubmitting
                 ? null
                 : (v) {
-                    _values[f.id] = v ?? false;
+                    setState(() => _values[f.id] = v ?? false);
                     state.didChange(v ?? false);
                   },
           ),
@@ -399,7 +427,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
                             } else {
                               next.remove(o);
                             }
-                            _values[f.id] = next;
+                            setState(() => _values[f.id] = next);
                             state.didChange(next);
                           },
                   )),
@@ -499,6 +527,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     return TextFormField(
       controller: _controllerFor(f.id),
       enabled: !_isSubmitting,
+      onChanged: (_) => setState(() {}),
       keyboardType: isTextarea ? TextInputType.multiline : keyboard,
       maxLines: isTextarea ? 4 : 1,
       decoration: const InputDecoration(border: OutlineInputBorder()),
@@ -584,7 +613,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        automaticallyImplyLeading: !_isSubmitting,
+        automaticallyImplyLeading: !_isSubmitting && _uploading.isEmpty,
         title: Text(widget.title, style: const TextStyle(color: ThemeConfig.textPrimary)),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -614,6 +643,12 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       ),
       body: _buildBody(),
     );
-    return PopScope(canPop: !_isSubmitting, child: scaffold);
+    return PopScope<bool>(
+      canPop: !_isSubmitting && _uploading.isEmpty && !_hasDraft,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: scaffold,
+    );
   }
 }
