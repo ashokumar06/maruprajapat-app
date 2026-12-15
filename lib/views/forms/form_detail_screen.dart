@@ -508,11 +508,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         if (f.type == 'number' && _parseNumber(text) == null) {
           return _text('Enter a valid number', 'मान्य संख्या दर्ज करें');
         }
-        if (f.isPhone) {
-          final phone = normalizeDevanagariDigits(text).replaceAll(RegExp(r'[\s().-]'), '');
-          if (!RegExp(r'^\+?[0-9]+$').hasMatch(phone)) {
-            return _text('Enter a valid phone number', 'मान्य फ़ोन नंबर दर्ज करें');
-          }
+        if (f.isPhone && !hasPhoneFormat(text)) {
+          return _text('Enter a valid phone number', 'मान्य फ़ोन नंबर दर्ज करें');
         }
         if (f.type == 'email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
           return _text('Enter a valid email address', 'मान्य ईमेल दर्ज करें');

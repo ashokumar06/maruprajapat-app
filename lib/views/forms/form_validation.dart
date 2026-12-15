@@ -25,3 +25,8 @@ String normalizeDevanagariDigits(String text) {
     (match) => digits.indexOf(match[0]!).toString(),
   );
 }
+
+bool hasPhoneFormat(String text) {
+  final phone = normalizeDevanagariDigits(text).replaceAll(RegExp(r'[\s().-]'), '');
+  return RegExp(r'^\+?[0-9]+$').hasMatch(phone);
+}

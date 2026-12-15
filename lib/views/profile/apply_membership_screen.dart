@@ -277,6 +277,12 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
             "अधिकतम $limit अक्षर लिखें",
           );
         }
+        if (controller == _phoneController) {
+          final phone = value?.trim() ?? '';
+          if (phone.isNotEmpty && !hasPhoneFormat(phone)) {
+            return _text('Enter a valid phone number', 'मान्य फ़ोन नंबर दर्ज करें');
+          }
+        }
         return null;
       },
     );

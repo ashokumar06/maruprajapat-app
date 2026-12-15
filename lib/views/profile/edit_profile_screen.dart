@@ -146,6 +146,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         if (isRequired && (value == null || value.trim().isEmpty)) {
           return _label('$label is required', '$label अनिवार्य है');
         }
+        if (controller == _phoneController) {
+          final phone = value?.trim() ?? '';
+          if (phone.runes.length > 20) {
+            return _label('Enter at most 20 characters', 'अधिकतम 20 अक्षर लिखें');
+          }
+          if (phone.isNotEmpty && !hasPhoneFormat(phone)) {
+            return _label('Enter a valid phone number', 'मान्य फ़ोन नंबर दर्ज करें');
+          }
+        }
         return null;
       },
     );
