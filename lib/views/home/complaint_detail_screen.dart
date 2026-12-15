@@ -240,7 +240,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
 
   void _showStatusUpdateDialog() {
     if (_isUpdatingStatus) return;
-    String? selectedStatus;
+    final statusKey = GlobalKey<FormFieldState<String>>();
     final noteCtrl = TextEditingController();
     showModalBottomSheet(
       context: context,
@@ -261,6 +261,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 itemHeight: null,
                 decoration: InputDecoration(
                   labelText: _t('नई स्थिति', 'New Status'),
+                  errorMaxLines: 3,
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
@@ -271,7 +272,12 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                   DropdownMenuItem(value: 'resolved', child: Text(_t('समाधान', 'Resolved'))),
                   DropdownMenuItem(value: 'closed', child: Text(_t('बंद', 'Closed'))),
                 ],
-                onChanged: (v) => selectedStatus = v,
+                key: statusKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: (value) => value == null
+                    ? _t('कृपया स्थिति चुनें', 'Please select a status.')
+                    : null,
+                onChanged: (_) {},
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -288,8 +294,10 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 constraints: const BoxConstraints(minHeight: 48),
                 child: ElevatedButton(
                   onPressed: () async {
-                    final status = selectedStatus;
-                    if (status == null || _isUpdatingStatus) return;
+                    if (_isUpdatingStatus) return;
+                    final field = statusKey.currentState!;
+                    if (!field.validate()) return;
+                    final status = field.value!;
                     final complaintId = _complaint!.id;
                     final note = noteCtrl.text.trim();
                     final provider = context.read<ComplaintProvider>();
