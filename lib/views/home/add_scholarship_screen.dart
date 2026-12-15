@@ -33,12 +33,50 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
   String _type = 'community';
   DateTime? _deadline;
   bool _submitting = false;
+  late final Record _initial;
+  late final Listenable _textChanges = Listenable.merge([
+    _titleController, _descriptionController, _eligibilityController, _linkController,
+  ]);
+
+  Record get _draft => (
+    _titleController.text,
+    _descriptionController.text,
+    _eligibilityController.text,
+    _linkController.text,
+    _type,
+    _deadline,
+  );
+
+  Future<void> _onPop(bool didPop, bool? result) async {
+    if (didPop || _submitting) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(_label('बदलाव छोड़ें?', 'Discard changes?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(_label('संपादन जारी रखें', 'Keep editing')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(_label('छोड़ें', 'Discard')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
-    if (e == null) return;
+    if (e != null) _loadExisting(e);
+    _initial = _draft;
+  }
+
+  void _loadExisting(ScholarshipModel e) {
     _titleController.text = e.title;
     _descriptionController.text = e.description ?? '';
     _eligibilityController.text = e.eligibility ?? '';
@@ -266,6 +304,14 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_submitting, child: scaffold);
+    return ListenableBuilder(
+      listenable: _textChanges,
+      child: scaffold,
+      builder: (context, child) => PopScope<bool>(
+        canPop: !_submitting && _draft == _initial,
+        onPopInvokedWithResult: _onPop,
+        child: child!,
+      ),
+    );
   }
 }
