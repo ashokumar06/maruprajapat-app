@@ -125,6 +125,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     });
 
     _searchController.addListener(() {
+      if (_searchController.text == _searchQuery) return;
       setState(() {
         _searchQuery = _searchController.text;
       });
