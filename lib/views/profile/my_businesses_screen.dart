@@ -28,6 +28,8 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   bool _isLoadingMore = false;
   Object? _error;
 
+  bool get _canReload => !_isLoading && !_isLoadingMore && _busy.isEmpty;
+
   @override
   void initState() {
     super.initState();
@@ -50,7 +52,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   }
 
   Future<void> _load() async {
-    if (_isLoading || _isLoadingMore) return;
+    if (!_canReload) return;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -101,6 +103,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   }
 
   Future<void> _setHidden(BusinessModel business, bool hidden) async {
+    if (_isLoading) return;
     if (_busy.contains(business.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     final explore = context.read<ExploreProvider>();
@@ -136,6 +139,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   }
 
   Future<void> _edit(BusinessModel business) async {
+    if (!_canReload) return;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => CreateBusinessScreen(existing: business)),
     );
@@ -234,7 +238,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
 
   Widget _buildCard(BusinessModel business) {
     final status = _status(business);
-    final isBusy = _busy.contains(business.id);
+    final isBusy = _isLoading || _busy.contains(business.id);
     final reason = business.rejectionReason;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -302,7 +306,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
                   ),
                 ),
                 OutlinedButton.icon(
-                  onPressed: isBusy ? null : () => _edit(business),
+                  onPressed: _canReload ? () => _edit(business) : null,
                   icon: const Icon(Icons.edit),
                   label: Text(_english ? 'Edit' : 'संपादित करें'),
                 ),
