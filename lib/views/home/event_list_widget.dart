@@ -665,8 +665,8 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
 
   Widget _buildEventCard(EventModel event, int tabIndex) {
     final english = Localizations.localeOf(context).languageCode == 'en';
-    final dateFormat = DateFormat('dd MMMM yyyy');
-    final timeFormat = DateFormat('hh:mm a');
+    final dateFormat = DateFormat('dd MMMM yyyy', english ? 'en' : 'hi');
+    final timeFormat = DateFormat('hh:mm a', english ? 'en' : 'hi');
     final start = event.startDate;
     final end = event.endDate;
     final startLabel = '${dateFormat.format(start)} | ${timeFormat.format(start)}';

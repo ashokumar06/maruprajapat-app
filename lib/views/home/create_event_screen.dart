@@ -449,7 +449,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     );
     if (!mounted) return;
     if (shouldPublish == true) {
-      final dateFormat = DateFormat('dd MMMM yyyy');
+      final dateFormat = DateFormat('dd MMMM yyyy', english ? 'en' : 'hi');
       final startTime = TimeOfDay.fromDateTime(startDate).format(context);
       var schedule = startTime;
       if (endDate != null) {

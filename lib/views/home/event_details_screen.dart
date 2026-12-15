@@ -59,14 +59,14 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
 
   void _showShareSheet() {
     final english = Localizations.localeOf(context).languageCode == 'en';
-    final dateTimeFormat = DateFormat('dd MMMM yyyy, hh:mm a');
+    final dateTimeFormat = DateFormat('dd MMMM yyyy, hh:mm a', english ? 'en' : 'hi');
     final start = event.startDate;
     final end = event.endDate;
     final startLabel = dateTimeFormat.format(start);
     final endLabel = end == null
         ? null
         : DateUtils.isSameDay(start, end)
-            ? DateFormat('hh:mm a').format(end)
+            ? DateFormat('hh:mm a', english ? 'en' : 'hi').format(end)
             : dateTimeFormat.format(end);
     final schedule =
         endLabel == null ? startLabel : english ? '$startLabel to $endLabel' : '$startLabel से $endLabel तक';
@@ -129,8 +129,8 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   Widget build(BuildContext context) {
     final english = Localizations.localeOf(context).languageCode == 'en';
     final typeIcon = _getEventTypeIcon(event.eventType);
-    final dateFormat = DateFormat('dd MMMM yyyy');
-    final timeFormat = DateFormat('hh:mm a');
+    final dateFormat = DateFormat('dd MMMM yyyy', english ? 'en' : 'hi');
+    final timeFormat = DateFormat('hh:mm a', english ? 'en' : 'hi');
     final start = event.startDate;
     final end = event.endDate;
     final startLabel = '${dateFormat.format(start)} | ${timeFormat.format(start)}';
