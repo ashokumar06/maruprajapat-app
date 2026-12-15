@@ -123,7 +123,11 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
 
   num? _parseNumber(String text) {
     final normalized = normalizeDevanagariDigits(text);
-    final value = num.tryParse(normalized);
+    // Avoid rounding oversized integer answers through a double fallback.
+    if (RegExp(r'^[+-]?\d+$').hasMatch(normalized)) {
+      return int.tryParse(normalized, radix: 10);
+    }
+    final value = double.tryParse(normalized);
     return value != null && value.isFinite ? value : null;
   }
 
