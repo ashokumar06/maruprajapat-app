@@ -30,6 +30,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   List<Map<String, dynamic>> _honours = [];
   bool _honoursLoading = true;
   bool _honoursError = false;
+  int _honoursRequest = 0;
   bool _membershipRefreshing = false;
 
   @override
@@ -351,6 +352,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Future<void> _loadHonours() async {
+    final request = ++_honoursRequest;
     setState(() {
       _honoursLoading = true;
       _honoursError = false;
@@ -358,13 +360,13 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     try {
       final r = await ApiClient().dio.get('/api/v1/honours/my');
       final items = (r.data as List? ?? []).cast<Map<String, dynamic>>();
-      if (!mounted) return;
+      if (!mounted || request != _honoursRequest) return;
       setState(() {
         _honours = items;
         _honoursLoading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _honoursRequest) return;
       setState(() {
         _honoursError = true;
         _honoursLoading = false;
