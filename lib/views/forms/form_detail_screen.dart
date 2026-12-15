@@ -469,11 +469,16 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
             ? null
             : () async {
                 final now = DateTime.now();
+                final firstDate = DateTime(1900);
+                final lastDate = DateTime(now.year + 10, 12, 31);
+                final saved = DateTime.tryParse(controller.text);
                 final picked = await showDatePicker(
                   context: context,
-                  initialDate: DateTime.tryParse(controller.text) ?? now,
-                  firstDate: DateTime(1900),
-                  lastDate: DateTime(now.year + 10),
+                  initialDate: saved == null || saved.isBefore(firstDate) || saved.isAfter(lastDate)
+                      ? now
+                      : saved,
+                  firstDate: firstDate,
+                  lastDate: lastDate,
                 );
                 if (picked == null || !mounted) return;
                 final iso = picked.toIso8601String().substring(0, 10);
