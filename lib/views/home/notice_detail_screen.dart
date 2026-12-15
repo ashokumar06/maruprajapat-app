@@ -10,7 +10,7 @@ import 'notice_categories.dart';
 import '../../services/api_client.dart';
 import 'notices_screen.dart';
 
-/// One notice by id (push deeplink target). Falls back to the list on error.
+/// One notice by id (push deeplink target). Offers retry or the list on error.
 class NoticeDetailScreen extends StatefulWidget {
   const NoticeDetailScreen({super.key, required this.noticeId, this.notice});
 
@@ -25,6 +25,7 @@ class NoticeDetailScreen extends StatefulWidget {
 
 class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
   NoticeModel? _notice;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -46,10 +47,37 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
     } catch (e) {
       debugPrint('Notice ${widget.noticeId} load failed: $e');
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const NoticesScreen()),
-      );
+      setState(() => _failed = true);
     }
+  }
+
+  Widget _buildLoadState(bool isEnglish) {
+    if (!_failed) return const Center(child: CircularProgressIndicator());
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(isEnglish ? 'Could not load notice.' : 'सूचना लोड नहीं हो सकी।'),
+            FilledButton(
+              onPressed: () {
+                if (!_failed) return;
+                setState(() => _failed = false);
+                _load();
+              },
+              child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const NoticesScreen()),
+              ),
+              child: Text(isEnglish ? 'All notices' : 'सभी सूचनाएँ'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _openMedia(String url) async {
@@ -101,7 +129,7 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
         ],
       ),
       body: notice == null
-          ? const Center(child: CircularProgressIndicator())
+          ? _buildLoadState(isEnglish)
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
