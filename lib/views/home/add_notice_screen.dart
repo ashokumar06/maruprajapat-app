@@ -45,6 +45,42 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
   bool get _isEdit => widget.initial != null;
   bool _submitting = false;
 
+  late final Record _initialDraft;
+  Record get _draft => (
+    _titleController.text,
+    _contentController.text,
+    _category,
+    _isPinned,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _initialDraft = _draft;
+  }
+
+  Future<void> _onPop(bool didPop, bool? result) async {
+    if (didPop || _submitting) return;
+    final english = _english;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(english ? 'Discard changes?' : 'बदलाव छोड़ें?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(english ? 'Keep editing' : 'संपादन जारी रखें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(english ? 'Discard' : 'छोड़ें'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
+
   @override
   void dispose() {
     _titleController.dispose();
@@ -141,6 +177,7 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
       ),
       body: Form(
         key: _formKey,
+        onChanged: () => setState(() {}),
         autovalidateMode: AutovalidateMode.onUserInteraction,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -217,6 +254,10 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_submitting, child: scaffold);
+    return PopScope<bool>(
+      canPop: !_submitting && _draft == _initialDraft,
+      onPopInvokedWithResult: _onPop,
+      child: scaffold,
+    );
   }
 }
