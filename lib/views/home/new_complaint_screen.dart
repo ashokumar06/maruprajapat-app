@@ -45,6 +45,36 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
     {'value': 'other', 'hi': 'अन्य', 'en': 'Other'},
   ];
 
+  bool _hasText = false;
+
+  void _updateDraft() {
+    final hasText = [_titleCtrl, _descCtrl, _locationCtrl]
+        .any((controller) => controller.text.trim().isNotEmpty);
+    if (hasText != _hasText) setState(() => _hasText = hasText);
+  }
+
+  Future<void> _onPop(bool didPop, ComplaintDestination? result) async {
+    if (didPop || _isSubmitting || _isPickingPhoto) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_t('यह शिकायत छोड़ें?', 'Discard this complaint?')),
+        content: Text(_t('आपके बदलाव सहेजे नहीं जाएंगे।', 'Your changes will be lost.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(_t('लिखना जारी रखें', 'Keep editing')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(_t('छोड़ें', 'Discard')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
+
   Future<void> _pickImages() async {
     if (_isPickingPhoto || _isSubmitting) return;
     setState(() => _isPickingPhoto = true);
@@ -248,6 +278,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
         padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
+          onChanged: _updateDraft,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -440,6 +471,11 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_isSubmitting, child: scaffold);
+    final hasDraft = _hasText || _category != 'other' || _images.isNotEmpty;
+    return PopScope<ComplaintDestination>(
+      canPop: !_isSubmitting && !_isPickingPhoto && !hasDraft,
+      onPopInvokedWithResult: _onPop,
+      child: scaffold,
+    );
   }
 }
