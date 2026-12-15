@@ -387,8 +387,41 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     });
   }
 
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop || _commentPending) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(_label('Discard comment?', 'टिप्पणी छोड़ें?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(_label('Keep editing', 'संपादन जारी रखें')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(_label('Discard', 'छोड़ें')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _commentController,
+      builder: (context, child) => PopScope(
+        canPop: !_commentPending && _commentController.text.trim().isEmpty,
+        onPopInvokedWithResult: _onPop,
+        child: child!,
+      ),
+      child: _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     if (_isLoading && _post == null) {
       return const Scaffold(
         body: Center(
