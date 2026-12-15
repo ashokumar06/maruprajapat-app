@@ -411,26 +411,29 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     required String description,
   }) async {
     final communityId = widget.existingEvent?.communityId ?? widget.communityId;
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final destination = communityId == null
-        ? 'समाज के मुख्य फीड (होम पेज)'
-        : 'इस समुदाय के फीड';
+        ? (english ? 'the main feed (Home)' : 'समाज के मुख्य फीड (होम पेज)')
+        : (english ? 'this community’s feed' : 'इस समुदाय के फीड');
     final shouldPublish = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text(
-            'पोस्ट साझा करें?',
-            style: TextStyle(fontWeight: FontWeight.bold),
+          title: Text(
+            english ? 'Share event?' : 'पोस्ट साझा करें?',
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           content: Text(
-            'क्या आप इस कार्यक्रम को $destination पर एक पोस्ट के रूप में भी साझा करना चाहते हैं?',
+            english
+                ? 'Also share this event as a post on $destination?'
+                : 'क्या आप इस कार्यक्रम को $destination पर एक पोस्ट के रूप में भी साझा करना चाहते हैं?',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('नहीं', style: TextStyle(color: ThemeConfig.textSecondary)),
+              child: Text(english ? 'No' : 'नहीं', style: const TextStyle(color: ThemeConfig.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),
@@ -438,7 +441,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                 backgroundColor: ThemeConfig.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('हाँ, पोस्ट करें', style: TextStyle(color: Colors.white)),
+              child: Text(english ? 'Yes, post' : 'हाँ, पोस्ट करें', style: const TextStyle(color: Colors.white)),
             ),
           ],
         );
@@ -454,17 +457,18 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         final endLabel = DateUtils.isSameDay(startDate, endDate)
             ? endTime
             : '${dateFormat.format(endDate)}, $endTime';
-        schedule = '$startTime से $endLabel तक';
+        schedule = english ? '$startTime to $endLabel' : '$startTime से $endLabel तक';
       }
+      final heading = widget.existingEvent == null
+          ? (english ? 'New event' : 'नवीन कार्यक्रम घोषणा')
+          : (english ? 'Event update' : 'कार्यक्रम में बदलाव');
       final postText = [
-        if (widget.existingEvent == null)
-          '📢 नवीन कार्यक्रम घोषणा: $title'
-        else
-          '📢 कार्यक्रम में बदलाव: $title',
-        '📅 तिथि: ${dateFormat.format(startDate)}',
-        '⏰ समय: $schedule',
-        '📍 स्थान: $location',
-        if (description.isNotEmpty) '\nविवरण: $description',
+        '📢 $heading: $title',
+        '📅 ${english ? "Date" : "तिथि"}: ${dateFormat.format(startDate)}',
+        '⏰ ${english ? "Time" : "समय"}: $schedule',
+        '📍 ${english ? "Location" : "स्थान"}: $location',
+        if (description.isNotEmpty)
+          '\n${english ? "Description" : "विवरण"}: $description',
       ].join('\n');
 
       final published = await context.read<NewsProvider>().createPost(
@@ -475,8 +479,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       if (!mounted) return;
       if (!published) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('कार्यक्रम सहेजा गया, लेकिन घोषणा पोस्ट नहीं हो सकी।'),
+          SnackBar(
+            content: Text(english
+                ? 'Event saved, but the announcement could not be posted.'
+                : 'कार्यक्रम सहेजा गया, लेकिन घोषणा पोस्ट नहीं हो सकी।'),
             backgroundColor: ThemeConfig.error,
           ),
         );
