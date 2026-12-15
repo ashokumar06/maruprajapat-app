@@ -54,8 +54,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
-  void _showAllBusinesses() {
-    _searchController.clear();
+  void _showAllBusinesses({String? appliedSearch}) {
+    if (appliedSearch == null || _searchController.text.trim() == appliedSearch) {
+      _searchController.clear();
+    }
     context.read<ExploreProvider>().fetchBusinesses();
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
@@ -92,6 +94,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       body: Consumer<ExploreProvider>(
         builder: (context, provider, child) {
           final error = provider.error;
+          final search = provider.search;
 
           final directory = CustomScrollView(
             controller: _scrollController,
@@ -177,15 +180,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     spacing: 8,
                     children: [
                       Text(
-                        provider.search == null ? _label('लोकप्रिय व्यवसाय', 'Popular businesses') : _label('खोज परिणाम', 'Search results'),
+                        search == null
+                            ? _label('लोकप्रिय व्यवसाय', 'Popular businesses')
+                            : _label('“$search” के परिणाम', 'Results for “$search”'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
                         ),
                       ),
-                      if (provider.search != null)
+                      if (search != null)
                         TextButton(
-                          onPressed: _showAllBusinesses,
+                          onPressed: () => _showAllBusinesses(appliedSearch: search),
                           child: Text(_label('सभी देखें', 'View all')),
                         ),
                     ],
