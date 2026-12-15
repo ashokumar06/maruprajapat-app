@@ -146,14 +146,20 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
     return events;
   }
 
+  static final _whitespace = RegExp(r'\s+');
+  static final _lineBreak = RegExp(r'<br\s*/?>', caseSensitive: false);
+
+  String _searchText(String text) =>
+      text.trim().toLowerCase().replaceAll(_whitespace, ' ');
+
   List<EventModel> _getFilteredEvents(List<EventModel> events) {
+    final query = _searchQuery;
     return events.where((e) {
-      if (_searchQuery.isNotEmpty) {
-        final query = _searchQuery.toLowerCase();
-        final titleMatch = e.title.toLowerCase().contains(query);
-        final descMatch = e.description?.toLowerCase().contains(query) ?? false;
-        final locMatch = e.location?.toLowerCase().contains(query) ?? false;
-        if (!titleMatch && !descMatch && !locMatch) return false;
+      if (query.isNotEmpty &&
+          !_searchText(e.title).contains(query) &&
+          !_searchText(e.location ?? '').contains(query) &&
+          !_searchText((e.description ?? '').replaceAll(_lineBreak, ' ')).contains(query)) {
+        return false;
       }
 
       if (_filterType != null && _filterType != 'all' && e.eventType != _filterType) {
@@ -449,7 +455,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                       style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 16),
                       onChanged: (val) {
                         setState(() {
-                          _searchQuery = val;
+                          _searchQuery = _searchText(val);
                         });
                       },
                     )
