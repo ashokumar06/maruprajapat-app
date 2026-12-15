@@ -165,7 +165,9 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
                   child: ChoiceChip(
                     label: Text(_text('All', 'सभी')),
                     selected: provider.bloodGroup == null,
-                    onSelected: (_) => provider.setBloodGroup(null),
+                    onSelected: (selected) {
+                      if (selected) provider.setBloodGroup(null);
+                    },
                   ),
                 ),
                 for (final g in bloodGroups)
@@ -174,7 +176,9 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
                     child: ChoiceChip(
                       label: Text(g),
                       selected: provider.bloodGroup == g,
-                      onSelected: (_) => provider.setBloodGroup(g),
+                      onSelected: (selected) {
+                        if (selected) provider.setBloodGroup(g);
+                      },
                     ),
                   ),
               ],
