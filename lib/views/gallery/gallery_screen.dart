@@ -113,15 +113,20 @@ class _GalleryScreenState extends State<GalleryScreen> {
   static bool _isVisible(NewsProvider news, PostModel post) =>
       !news.isDeleted(post.id) && !news.isBlocked(post.authorId);
 
+  static final _whitespace = RegExp(r'\s+');
+
+  String _searchText(String? value) =>
+      (value ?? '').trim().toLowerCase().replaceAll(_whitespace, ' ');
+
   List<PostModel> get _filteredItems {
     final news = context.watch<NewsProvider>();
-    final query = _searchQuery.trim().toLowerCase();
+    final query = _searchText(_searchQuery);
     return _items.where((p) {
       if (!_isVisible(news, p)) return false;
       if (query.isEmpty) return true;
-      return (p.textContent ?? '').toLowerCase().contains(query) ||
-          (p.authorName ?? '').toLowerCase().contains(query) ||
-          (p.communityName ?? '').toLowerCase().contains(query);
+      return _searchText(p.textContent).contains(query) ||
+          _searchText(p.authorName).contains(query) ||
+          _searchText(p.communityName).contains(query);
     }).toList();
   }
 
