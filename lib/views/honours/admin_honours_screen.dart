@@ -112,11 +112,11 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           child: ElevatedButton.icon(
             onPressed: () {
               final isBhamashahTab = _tabController.index == 0;
-              Navigator.push(
+              Navigator.push<bool>(
                 context,
-                MaterialPageRoute(builder: (_) => ApplyHonourScreen(isAdminOrMember: true, isBhamashah: isBhamashahTab)),
-              ).then((_) {
-                if (!context.mounted) return;
+                MaterialPageRoute<bool>(builder: (_) => ApplyHonourScreen(isAdminOrMember: true, isBhamashah: isBhamashahTab)),
+              ).then((saved) {
+                if (saved != true || !context.mounted) return;
                 final provider = context.read<HonoursProvider>();
                 provider.fetchAdminDashboard();
                 provider.fetchPending();

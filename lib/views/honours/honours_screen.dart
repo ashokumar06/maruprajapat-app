@@ -228,10 +228,12 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
         heroTag: null,
         onPressed: () {
           final isBhamashahTab = _tabController.index == 0;
-          Navigator.push(
+          Navigator.push<bool>(
             context,
-            MaterialPageRoute(builder: (_) => ApplyHonourScreen(isAdminOrMember: (isAdmin || isMember), isBhamashah: isBhamashahTab)),
-          ).then((_) => _fetchData());
+            MaterialPageRoute<bool>(builder: (_) => ApplyHonourScreen(isAdminOrMember: (isAdmin || isMember), isBhamashah: isBhamashahTab)),
+          ).then((saved) {
+            if (saved == true && mounted) _fetchData();
+          });
         },
         backgroundColor: ThemeConfig.primary,
         icon: Icon((isAdmin || isMember) ? Icons.add : Icons.military_tech, color: Colors.white),
