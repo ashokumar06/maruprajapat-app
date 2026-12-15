@@ -76,6 +76,48 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _requestExit();
+      },
+      child: _buildScreen(context),
+    );
+  }
+
+  Future<void> _requestExit() async {
+    if (_isLoading || ModalRoute.of(context)?.isCurrent != true) return;
+    if (_nameController.text.trim().isNotEmpty ||
+        _emailController.text.trim().isNotEmpty ||
+        _passwordController.text.isNotEmpty ||
+        _confirmPasswordController.text.isNotEmpty) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(_label('Discard signup details?', 'पंजीकरण की जानकारी छोड़ें?')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(_label('Keep editing', 'संपादन जारी रखें')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_label('Discard', 'छोड़ें')),
+            ),
+          ],
+        ),
+      );
+      if (!mounted ||
+          discard != true ||
+          _isLoading ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+    }
+    Navigator.of(context).pop();
+  }
+
+  Widget _buildScreen(BuildContext context) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
@@ -83,7 +125,7 @@ class _SignupScreenState extends State<SignupScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios, color: ThemeConfig.textPrimary, size: 20),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isLoading ? null : _requestExit,
         ),
       ),
       body: Stack(
@@ -244,7 +286,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                           ),
                           GestureDetector(
-                            onTap: () => Navigator.of(context).pop(),
+                            onTap: _isLoading ? null : _requestExit,
                             child: Text(
                               _label('Sign in', 'लॉगिन करें'),
                               style: const TextStyle(
