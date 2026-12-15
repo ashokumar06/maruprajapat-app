@@ -276,10 +276,17 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
     );
   }
 
+  static final _whitespace = RegExp(r'\s+');
+
+  static String _normalizeName(String value) =>
+      value.trim().replaceAll(_whitespace, ' ').toLowerCase();
+
   Widget _buildBhamashahTab(HonoursProvider provider, bool isAdmin, bool isEnglish) {
     final pages = provider.bhamashahPages;
-    final query = _searchCtrl.text.trim().toLowerCase();
-    final filtered = pages.items.where((i) => i.name.toLowerCase().contains(query)).toList();
+    final query = _normalizeName(_searchCtrl.text);
+    final filtered = pages.items
+        .where((item) => query.isEmpty || _normalizeName(item.name).contains(query))
+        .toList();
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 80),
@@ -375,8 +382,10 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
 
   Widget _buildPratibhaTab(HonoursProvider provider, bool isAdmin, bool isEnglish) {
     final pages = provider.pratibhaPages;
-    final query = _searchCtrl.text.trim().toLowerCase();
-    final filtered = pages.items.where((i) => i.name.toLowerCase().contains(query)).toList();
+    final query = _normalizeName(_searchCtrl.text);
+    final filtered = pages.items
+        .where((item) => query.isEmpty || _normalizeName(item.name).contains(query))
+        .toList();
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 80),
