@@ -38,6 +38,7 @@ class _FormField {
 
   bool get isAttachment => type == 'file' || type == 'upload' || type == 'image';
 
+  bool get isPhone => type == 'phone' || type == 'tel';
   bool get isImage => type == 'image';
 }
 
@@ -492,7 +493,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       keyboard = const TextInputType.numberWithOptions(decimal: true, signed: true);
     }
     if (f.type == 'email') keyboard = TextInputType.emailAddress;
-    if (f.type == 'phone' || f.type == 'tel') keyboard = TextInputType.phone;
+    if (f.isPhone) keyboard = TextInputType.phone;
     final isTextarea = f.type == 'textarea';
 
     return TextFormField(
@@ -506,6 +507,12 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         if (text.isEmpty) return f.isRequired ? _text('Required', 'यह आवश्यक है') : null;
         if (f.type == 'number' && _parseNumber(text) == null) {
           return _text('Enter a valid number', 'मान्य संख्या दर्ज करें');
+        }
+        if (f.isPhone) {
+          final phone = normalizeDevanagariDigits(text).replaceAll(RegExp(r'[\s().-]'), '');
+          if (!RegExp(r'^\+?[0-9]+$').hasMatch(phone)) {
+            return _text('Enter a valid phone number', 'मान्य फ़ोन नंबर दर्ज करें');
+          }
         }
         if (f.type == 'email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
           return _text('Enter a valid email address', 'मान्य ईमेल दर्ज करें');
