@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/scholarship_provider.dart';
 import '../forms/form_validation.dart';
+import 'scheme_link.dart';
 
 /// Admin form to add a scholarship (POST /scholarships/), or edit [existing]
 /// (PATCH /scholarships/{id}). Pops `true` on success.
@@ -156,9 +157,8 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return null;
     if (t.length > 500) return _label('अधिकतम 500 अक्षर', 'Maximum 500 characters');
-    final lower = t.toLowerCase();
-    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
-      return _label('http:// या https:// से शुरू होने वाला लिंक लिखें', 'Enter a link starting with http:// or https://');
+    if (parseSchemeLink(t) == null) {
+      return _label('सही http:// या https:// लिंक लिखें', 'Enter a valid http:// or https:// link');
     }
     return null;
   }

@@ -8,6 +8,7 @@ import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/scholarship_provider.dart';
 import 'add_scholarship_screen.dart';
+import 'scheme_link.dart';
 import 'scholarship_applications_screen.dart';
 
 mixin _SchemeLabels<T extends StatefulWidget> on State<T> {
@@ -346,7 +347,7 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
 
   Future<void> _openLink(String link) async {
     if (_linkFailed) setState(() => _linkFailed = false);
-    final uri = Uri.tryParse(link);
+    final uri = parseSchemeLink(link);
     try {
       if (uri != null &&
           await launchUrl(uri, mode: LaunchMode.externalApplication)) {
