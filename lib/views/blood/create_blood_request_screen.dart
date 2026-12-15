@@ -24,6 +24,39 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
 
   String _text(String english, String hindi) => _english ? english : hindi;
 
+  bool _hasText = false;
+
+  void _onTextChanged(String _) {
+    final hasText = _cityController.text.trim().isNotEmpty ||
+        _hospitalController.text.trim().isNotEmpty ||
+        _phoneController.text.trim().isNotEmpty;
+    if (hasText != _hasText) setState(() => _hasText = hasText);
+  }
+
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop || _submitting || ModalRoute.of(context)?.isCurrent != true) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_text('Discard this blood request?', 'यह रक्तदान अनुरोध छोड़ें?')),
+        content: Text(_text('Your changes will be lost.', 'आपके बदलाव मिट जाएंगे।')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_text('Keep editing', 'बदलाव जारी रखें')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(_text('Discard', 'छोड़ें')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true && !_submitting && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   void dispose() {
     _cityController.dispose();
@@ -111,6 +144,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
               TextFormField(
                 controller: _cityController,
                 enabled: !_submitting,
+                onChanged: _onTextChanged,
                 decoration: InputDecoration(labelText: _text('City', 'शहर'), border: const OutlineInputBorder()),
                 textInputAction: TextInputAction.next,
                 validator: (v) => _lengthValidator(v, 2, 100),
@@ -119,6 +153,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
               TextFormField(
                 controller: _hospitalController,
                 enabled: !_submitting,
+                onChanged: _onTextChanged,
                 decoration: InputDecoration(labelText: _text('Hospital', 'अस्पताल'), border: const OutlineInputBorder()),
                 textInputAction: TextInputAction.next,
                 validator: (v) => _lengthValidator(v, 2, 200),
@@ -127,6 +162,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
               TextFormField(
                 controller: _phoneController,
                 enabled: !_submitting,
+                onChanged: _onTextChanged,
                 decoration: InputDecoration(labelText: _text('Contact number', 'संपर्क नंबर'), border: const OutlineInputBorder()),
                 keyboardType: TextInputType.phone,
                 validator: (v) => isValidBloodPhone(v)
@@ -162,6 +198,10 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_submitting, child: scaffold);
+    return PopScope<bool>(
+      canPop: !_submitting && !_hasText && _bloodGroup == null && _neededBy == null,
+      onPopInvokedWithResult: _onPop,
+      child: scaffold,
+    );
   }
 }
