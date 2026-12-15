@@ -72,16 +72,14 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
 
   Future<void> _pickDeadline() async {
     final today = _todayInIndia();
-    final lastDate = DateTime(today.year + 5);
+    final endOfRange = DateTime(today.year + 5, 12, 31);
     final deadline = _deadline;
     final initialDate =
-        deadline != null &&
-            !deadline.isBefore(today) &&
-            !deadline.isAfter(lastDate)
-        ? deadline
-        : today;
+        deadline == null || deadline.isBefore(today) ? today : deadline;
+    final lastDate = initialDate.isAfter(endOfRange) ? initialDate : endOfRange;
     final picked = await showDatePicker(
       context: context,
+      currentDate: today,
       initialDate: initialDate,
       firstDate: today,
       lastDate: lastDate,
