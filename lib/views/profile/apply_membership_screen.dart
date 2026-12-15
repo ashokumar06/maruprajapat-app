@@ -32,6 +32,49 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
   late TextEditingController _referenceController;
 
   bool _isSubmitting = false;
+  late final Map<TextEditingController, String> _initialDraft;
+
+  bool get _hasChanges => _initialDraft.entries.any(
+      (entry) => entry.key.text != entry.value,
+  );
+
+  Map<TextEditingController, String> _snapshotDraft() {
+    final controllers = [
+      _fullNameController,
+      _fatherNameController,
+      _motherNameController,
+      _villageController,
+      _districtController,
+      _gotraController,
+      _phoneController,
+      _occupationController,
+      _educationController,
+      _referenceController,
+    ];
+    return {for (final field in controllers) field: field.text};
+  }
+
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop || _isSubmitting) return;
+    final english = _isEnglish;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(english ? 'Discard changes?' : 'बदलाव छोड़ें?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(english ? 'Keep editing' : 'संपादन जारी रखें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(english ? 'Discard' : 'छोड़ें'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
 
   @override
   void initState() {
@@ -49,6 +92,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
     _occupationController = TextEditingController(text: latestReq?.occupation ?? '');
     _educationController = TextEditingController(text: latestReq?.education ?? '');
     _referenceController = TextEditingController(text: latestReq?.referencePerson ?? '');
+    _initialDraft = _snapshotDraft();
   }
 
   @override
@@ -141,6 +185,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
         child: Form(
+          onChanged: () => setState(() {}),
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -245,7 +290,11 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_isSubmitting, child: scaffold);
+    return PopScope<Object?>(
+      canPop: !_isSubmitting && !_hasChanges,
+      onPopInvokedWithResult: _onPop,
+      child: scaffold,
+    );
   }
 
   Widget _buildTextField(
