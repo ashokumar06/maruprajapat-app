@@ -20,6 +20,11 @@ class ComplaintsScreen extends StatefulWidget {
 }
 
 class _ComplaintsScreenState extends State<ComplaintsScreen> {
+  static final _whitespace = RegExp(r'\s+');
+
+  static String _normalizeSearch(String value) =>
+      value.trim().replaceAll(_whitespace, ' ').toLowerCase();
+
   String? _statusFilter;
   final _searchCtrl = TextEditingController();
 
@@ -185,10 +190,10 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                       );
                     }
                     final list = isAdmin ? provider.allComplaints : provider.myComplaints;
-                    final query = _searchCtrl.text.trim().toLowerCase();
+                    final query = _normalizeSearch(_searchCtrl.text);
                     final filtered = list.where((c) {
                       if (query.isNotEmpty) {
-                        return c.title.toLowerCase().contains(query) ||
+                        return _normalizeSearch(c.title).contains(query) ||
                             (c.complaintNumber ?? '').toLowerCase().contains(query);
                       }
                       return true;
