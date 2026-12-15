@@ -27,6 +27,16 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
   bool get _english => Localizations.localeOf(context).languageCode == 'en';
   bool get _isEdit => widget.temple != null;
 
+  late final Record _initialDraft;
+  Record get _draft => (
+    _nameController.text,
+    _cityController.text,
+    _addressController.text,
+    _descriptionController.text,
+    _photoController.text,
+    _contactController.text,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -39,6 +49,29 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
       _photoController.text = t.photoUrl ?? '';
       _contactController.text = t.contact ?? '';
     }
+    _initialDraft = _draft;
+  }
+
+  Future<void> _onPop(bool didPop, bool? result) async {
+    if (didPop || _submitting) return;
+    final english = _english;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(english ? 'Discard changes?' : 'बदलाव छोड़ें?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(english ? 'Keep editing' : 'संपादन जारी रखें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(english ? 'Discard' : 'छोड़ें'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
   }
 
   @override
@@ -162,6 +195,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
       ),
       body: Form(
         key: _formKey,
+        onChanged: () => setState(() {}),
         autovalidateMode: AutovalidateMode.onUserInteraction,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -219,6 +253,10 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_submitting, child: scaffold);
+    return PopScope<bool>(
+      canPop: !_submitting && _draft == _initialDraft,
+      onPopInvokedWithResult: _onPop,
+      child: scaffold,
+    );
   }
 }
