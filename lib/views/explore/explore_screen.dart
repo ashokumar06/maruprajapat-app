@@ -54,11 +54,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
+  void _applySearch(String value) {
+    final provider = context.read<ExploreProvider>();
+    final term = value.trim();
+    if (provider.category == null &&
+        (provider.search ?? '') == term &&
+        provider.error == null &&
+        (provider.isLoading || provider.businesses.isNotEmpty)) {
+      return;
+    }
+    provider.fetchBusinesses(search: term);
+  }
+
   void _showAllBusinesses({String? appliedSearch}) {
     if (appliedSearch == null || _searchController.text.trim() == appliedSearch) {
       _searchController.clear();
     }
-    context.read<ExploreProvider>().fetchBusinesses();
+    _applySearch('');
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent.clamp(0, 360).toDouble(),
@@ -112,7 +124,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         provider.fetchBusinesses();
                       }
                     },
-                    onSubmitted: (value) => provider.fetchBusinesses(search: value),
+                    onSubmitted: _applySearch,
                     decoration: InputDecoration(
                       hintText: _label('व्यवसाय के नाम से खोजें', 'Search by business name'),
                       hintStyle: const TextStyle(color: ThemeConfig.textHint),
