@@ -25,6 +25,28 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
     super.dispose();
   }
 
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop || _isSending) return;
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(isEnglish ? 'Discard draft?' : 'ड्राफ़्ट छोड़ें?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(isEnglish ? 'Keep editing' : 'संपादन जारी रखें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(isEnglish ? 'Discard' : 'छोड़ें'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
+
   Future<void> _send() async {
     if (_isSending || !validateAndRevealError(_formKey.currentState!)) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
@@ -181,6 +203,16 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_isSending, child: scaffold);
+    return ListenableBuilder(
+      listenable: Listenable.merge([_titleController, _bodyController]),
+      child: scaffold,
+      builder: (context, child) => PopScope<Object?>(
+        canPop: !_isSending &&
+            _titleController.text.trim().isEmpty &&
+            _bodyController.text.trim().isEmpty,
+        onPopInvokedWithResult: _onPop,
+        child: child!,
+      ),
+    );
   }
 }
