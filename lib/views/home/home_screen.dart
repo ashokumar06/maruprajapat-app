@@ -42,6 +42,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _isSearching = false;
   int _unreadCount = 0;
+  int _unreadGeneration = 0;
 
   @override
   void initState() {
@@ -65,6 +66,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _refreshUnread() async {
+    if (!mounted) return;
+    final generation = ++_unreadGeneration;
     try {
       final response = await ApiClient().dio.get(
         '/notifications/',
@@ -82,7 +85,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               .where((e) =>
                   ((e['id'] as num?)?.toInt() ?? 0) > (prefs.getInt(key) ?? 0))
               .length;
-      if (!mounted) return;
+      if (!mounted || generation != _unreadGeneration) return;
       setState(() => _unreadCount = count);
     } catch (e) {
       debugPrint('Unread notifications error: $e');
