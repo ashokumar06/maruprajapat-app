@@ -491,10 +491,54 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     Navigator.pop(context, true);
   }
 
+  bool get _hasDraft {
+    final event = widget.existingEvent;
+    final description = event?.description?.replaceAll('<br>', '\n') ?? '';
+    return _titleController.text.trim() != (event?.title ?? '').trim() ||
+        _descController.text.trim() != description.trim() ||
+        _locController.text.trim() != (event?.location ?? '').trim() ||
+        _eventType != (event?.eventType ?? 'meeting') ||
+        !DateUtils.isSameDay(_selectedDate, event?.startDate) ||
+        _selectedTime !=
+            (event == null ? null : TimeOfDay.fromDateTime(event.startDate)) ||
+        _selectedImage != null;
+  }
+
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop || _isLoading || _isPickingImage) return;
+    final english = Localizations.localeOf(context).languageCode == 'en';
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(english ? 'Discard changes?' : 'बदलाव छोड़ें?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(english ? 'Keep editing' : 'संपादन जारी रखें'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(english ? 'Discard' : 'छोड़ें'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_isLoading,
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _titleController,
+        _descController,
+        _locController,
+      ]),
+      builder: (context, child) => PopScope(
+        canPop: !_isLoading && !_isPickingImage && !_hasDraft,
+        onPopInvokedWithResult: _onPop,
+        child: child!,
+      ),
       child: _buildScaffold(context),
     );
   }
