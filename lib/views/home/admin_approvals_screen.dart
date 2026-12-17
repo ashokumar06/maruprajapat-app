@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import 'photo_url.dart';
 
 class AdminApprovalsScreen extends StatefulWidget {
   const AdminApprovalsScreen({super.key});
@@ -305,7 +306,8 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       itemCount: list.length,
       itemBuilder: (context, index) {
         final req = list[index];
-        final photo = req['profile_photo_url']?.toString().trim() ?? '';
+        final rawPhoto = req['profile_photo_url'];
+        final photo = rawPhoto is String ? validatedPhotoUrl(rawPhoto) : null;
         final id = req['id'];
         final isExpanded = _expandedCardIds.contains(id);
 
@@ -335,8 +337,8 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
               leading: CircleAvatar(
                 radius: 22,
                 backgroundColor: ThemeConfig.primaryLight.withOpacity(0.3),
-                foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
-                onForegroundImageError: photo.isEmpty ? null : (_, _) {},
+                foregroundImage: photo == null ? null : NetworkImage(photo),
+                onForegroundImageError: photo == null ? null : (_, _) {},
                 child: const Icon(Icons.person, color: ThemeConfig.primary),
               ),
               title: Text(

@@ -4,6 +4,7 @@ import '../../config/theme_config.dart';
 import '../../providers/news_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../home/photo_url.dart';
 
 /// Lists users the current user has blocked, with an Unblock action.
 class BlockedUsersScreen extends StatefulWidget {
@@ -148,11 +149,12 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
         itemBuilder: (context, index) {
           final user = _users[index];
           final id = user['id'] as int;
-          final photo = (user['photo'] as String?)?.trim() ?? '';
+          final rawPhoto = user['photo'];
+          final photo = rawPhoto is String ? validatedPhotoUrl(rawPhoto) : null;
           return ListTile(
             leading: CircleAvatar(
-              foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
-              onForegroundImageError: photo.isEmpty ? null : (_, _) {},
+              foregroundImage: photo == null ? null : NetworkImage(photo),
+              onForegroundImageError: photo == null ? null : (_, _) {},
               child: const Icon(Icons.person),
             ),
             title: Text(user['name'] as String? ??

@@ -383,7 +383,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
         .map(validatedPhotoUrl)
         .whereType<String>()
         .toList();
-    final photo = c.userPhoto?.trim() ?? '';
+    final photo = validatedPhotoUrl(c.userPhoto);
     final statusNote = c.resolutionNote?.trim() ?? '';
     final sColor = _statusColor(c.status);
     final dateFormat = DateFormat('dd MMM yyyy - hh:mm a', _t('hi', 'en'));
@@ -474,8 +474,8 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     CircleAvatar(
                       radius: 22,
                       backgroundColor: ThemeConfig.background,
-                      foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
-                      onForegroundImageError: photo.isEmpty ? null : (_, _) {},
+                      foregroundImage: photo == null ? null : NetworkImage(photo),
+                      onForegroundImageError: photo == null ? null : (_, _) {},
                       child: const Icon(Icons.person, color: ThemeConfig.textHint),
                     ),
                     const SizedBox(width: 12),

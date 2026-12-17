@@ -49,7 +49,7 @@ class ComplaintModel {
       complaintNumber: json['complaint_number'],
       userId: json['user_id'],
       userName: json['user_name'],
-      userPhoto: json['user_photo'],
+      userPhoto: json['user_photo'] is String ? json['user_photo'] : null,
       title: json['title'] ?? '',
       description: json['description'] ?? '',
       category: json['category'] ?? 'other',
