@@ -392,7 +392,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           startDate: combinedStart,
           endDate: endDate,
           location: _locController.text.trim(),
-          description: description,
+          description: _announcementText(description),
         );
       }
     } catch (error) {
@@ -409,6 +409,32 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  // PostContentView supports Markdown links and bold, but no italics.
+  String _announcementText(String html) {
+    final text = html
+        .replaceAll('<br>', '\n')
+        .replaceAll(RegExp(r'</?i>'), '')
+        .replaceAll(RegExp(r'</?b>'), '**');
+    return text.replaceAllMapped(
+      RegExp(r'<a href="([^"]+)">(.*?)</a>', dotAll: true),
+      (match) {
+        final url = match[1]!
+            .replaceAll('&quot;', '"')
+            .replaceAll('&amp;', '&');
+        final label = match[2]!
+            .replaceAll('&lt;', '<')
+            .replaceAll('&gt;', '>')
+            .replaceAll('&amp;', '&');
+        if (label.trim().isEmpty) return url;
+        if (label.contains(']') || label.contains('\n')) {
+          return '$label ($url)';
+        }
+        final destination = url.replaceAll(')', '%29');
+        return '[$label]($destination)';
+      },
+    );
   }
 
   Future<void> _showPostPrompt({
