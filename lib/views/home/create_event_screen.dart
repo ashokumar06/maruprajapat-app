@@ -140,6 +140,14 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       _descController.text = ev.description?.replaceAll('<br>', '\n') ?? '';
       _locController.text = ev.location ?? '';
       _eventType = ev.eventType;
+      if (!_types.any((type) => type['value'] == ev.eventType)) {
+        final label = ev.eventType.trim();
+        _types.add({
+          'value': ev.eventType,
+          'label': label.isEmpty ? 'अनिर्दिष्ट' : label,
+          'en': label.isEmpty ? 'Unspecified' : label,
+        });
+      }
       _selectedDate = ev.startDate;
       _selectedTime = TimeOfDay.fromDateTime(ev.startDate);
       // For cover image, we can't easily auto-fill a File, but we could handle the URL if we wanted to
