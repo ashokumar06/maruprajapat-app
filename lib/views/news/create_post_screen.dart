@@ -57,6 +57,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   // Pinned toggle (Admins only)
   bool _isPinned = false;
+
+  bool _canPin(UserModel? user) =>
+      user?.role == 'admin' || user?.role == 'superadmin';
   String _legacyDraftVisibility = 'public';
 
   // Coordinates
@@ -779,7 +782,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 mediaUrl: resolvedMediaUrl ?? (widget.postToEdit!.mediaUrl != null ? '' : null),
                 isDraft: isDraft,
                 youtubeUrl: resolvedYoutubeUrl ?? (widget.postToEdit!.youtubeUrl != null ? '' : null),
-                isPinned: _isPinned,
+                // Null preserves any pin changes since the editor opened.
+                isPinned: _canPin(authUser) && _isPinned != widget.postToEdit!.isPinned
+                    ? _isPinned
+                    : null,
                 locationName: locationName == (widget.postToEdit!.locationName ?? '').trim()
                     ? null
                     : locationName,
@@ -792,7 +798,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 isDraft: isDraft,
                 youtubeUrl: resolvedYoutubeUrl,
                 postType: finalPostType,
-                isPinned: _isPinned,
+                isPinned: _canPin(authUser) && _isPinned,
                 locationName: locationName.isNotEmpty ? locationName : null,
                 latitude: _latitude,
                 longitude: _longitude,
@@ -2102,7 +2108,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.currentUserModel;
-    final isAdmin = user?.role == 'admin';
+    final isAdmin = _canPin(user);
     final canCreate = _isMemberOrAdmin(user);
 
     if (!canCreate && widget.postToEdit == null) {
