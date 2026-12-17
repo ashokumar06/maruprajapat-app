@@ -136,6 +136,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     super.dispose();
   }
 
+  // Text fields can still reference removed controllers until the rebuild.
+  void _disposeAfterFrame(TextEditingController controller) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
+  }
+
   // --- Local Persistence (Auto-Save) ---
   Future<void> _loadLocalDraft() async {
     final prefix = _draftPrefix;
@@ -165,7 +170,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       final savedOptions = prefs.getStringList('${prefix}poll_options');
       if (savedOptions != null && savedOptions.isNotEmpty) {
         for (var c in _pollOptionControllers) {
-          c.dispose();
+          _disposeAfterFrame(c);
         }
         _pollOptionControllers.clear();
         for (var opt in savedOptions) {
@@ -1647,6 +1652,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             const SizedBox(height: 12),
             ...List.generate(_pollOptionControllers.length, (idx) {
               return Padding(
+                key: ObjectKey(_pollOptionControllers[idx]),
                 padding: const EdgeInsets.only(bottom: 8.0),
                 child: Row(
                   children: [
@@ -1676,8 +1682,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           color: Colors.red,
                         ),
                         onPressed: () => setState(() {
-                          _pollOptionControllers[idx].dispose();
-                          _pollOptionControllers.removeAt(idx);
+                          _disposeAfterFrame(_pollOptionControllers.removeAt(idx));
                           _saveLocalDraft();
                         }),
                       ),
