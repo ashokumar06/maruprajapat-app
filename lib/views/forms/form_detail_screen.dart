@@ -8,6 +8,7 @@ import 'form_validation.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../home/photo_url.dart';
 import 'form_responses_screen.dart';
 
 class _FormField {
@@ -221,9 +222,10 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         data: formData,
       );
       final data = r.data;
-      final url = data is Map ? data['url'] : null;
-      if (url is! String || url.trim().isEmpty) {
-        throw const FormatException('Missing upload URL');
+      final rawUrl = data is Map ? data['url'] : null;
+      final url = rawUrl is String ? validatedPhotoUrl(rawUrl) : null;
+      if (data is! Map || data['success'] != true || url == null) {
+        throw const FormatException('Invalid attachment upload response');
       }
       if (!mounted) return;
       setState(() {
