@@ -163,7 +163,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                             setState(() {
                               _selectedCategory = filter;
                             });
-                            _fetchData();
+                            context.read<HonoursProvider>().fetchPratibhas(filter);
                           },
                           child: Container(
                             margin: const EdgeInsets.only(right: 8),
@@ -194,25 +194,6 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
           Expanded(
             child: Consumer<HonoursProvider>(
               builder: (context, provider, child) {
-                if (provider.isLoading) {
-                  return const Center(child: CircularProgressIndicator(color: ThemeConfig.primary));
-                }
-                if (provider.hasLoadError) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(isEnglish
-                            ? 'Could not load honours.'
-                            : 'सम्मान सूची लोड नहीं हो सकी।'),
-                        TextButton(
-                          onPressed: _fetchData,
-                          child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
-                        ),
-                      ],
-                    ),
-                  );
-                }
                 return TabBarView(
                   controller: _tabController,
                   children: [
@@ -282,8 +263,29 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
   static String _normalizeName(String value) =>
       value.trim().replaceAll(_whitespace, ' ').toLowerCase();
 
+  Widget? _loadStatus<T>(HonourPages<T> pages, VoidCallback retry, bool isEnglish) {
+    if (pages.isLoading) {
+      return const Center(child: CircularProgressIndicator(color: ThemeConfig.primary));
+    }
+    if (!pages.hasLoadError) return null;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(isEnglish ? 'Could not load honours.' : 'सम्मान सूची लोड नहीं हो सकी।'),
+          TextButton(
+            onPressed: retry,
+            child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBhamashahTab(HonoursProvider provider, bool isAdmin, bool isEnglish) {
     final pages = provider.bhamashahPages;
+    final status = _loadStatus(pages, provider.fetchBhamashahs, isEnglish);
+    if (status != null) return status;
     final query = _normalizeName(_searchCtrl.text);
     final filtered = pages.items
         .where((item) => query.isEmpty || _normalizeName(item.name).contains(query))
@@ -370,6 +372,8 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
 
   Widget _buildPratibhaTab(HonoursProvider provider, bool isAdmin, bool isEnglish) {
     final pages = provider.pratibhaPages;
+    final status = _loadStatus(pages, () => provider.fetchPratibhas(_selectedCategory), isEnglish);
+    if (status != null) return status;
     final query = _normalizeName(_searchCtrl.text);
     final filtered = pages.items
         .where((item) => query.isEmpty || _normalizeName(item.name).contains(query))

@@ -117,6 +117,12 @@ class HonourPages<T> {
   List<T> _items = [];
   int _page = 0;
   int _totalPages = 0;
+  bool _isLoading = false;
+  bool _hasLoadError = false;
+  int _request = 0;
+  bool get isLoading => _isLoading;
+  bool get hasLoadError => _hasLoadError;
+
   bool _loadingMore = false;
   bool _hasMoreError = false;
 
@@ -180,18 +186,12 @@ class HonoursProvider with ChangeNotifier {
   Map<String, dynamic>? _adminDashboard;
   bool _hasAdminDashboardError = false;
   int _adminDashboardRequest = 0;
-  bool _isLoading = false;
-  bool _hasLoadError = false;
-  int _honoursRequest = 0;
   String? _category;
 
   List<BhamashahModel> get bhamashahs => bhamashahPages.items;
   List<PratibhaModel> get pratibhas => pratibhaPages.items;
   Map<String, dynamic>? get adminDashboard => _adminDashboard;
   bool get hasAdminDashboardError => _hasAdminDashboardError;
-  bool get isLoading => _isLoading;
-  bool get hasLoadError => _hasLoadError;
-
   bool get pendingLoading => _pendingLoading;
   bool get hasPendingError => _hasPendingError;
 
@@ -283,34 +283,37 @@ class HonoursProvider with ChangeNotifier {
   Future<void> refreshHonours() => fetchHonours(category: _category);
 
   Future<void> fetchHonours({String? category}) async {
-    final request = ++_honoursRequest;
+    await Future.wait([fetchBhamashahs(), fetchPratibhas(category)]);
+  }
+
+  Future<void> fetchBhamashahs() => _firstPage(bhamashahPages);
+
+  Future<void> fetchPratibhas(String? category) {
     _category = category;
-    _isLoading = true;
-    _hasLoadError = false;
-    for (final pages in [bhamashahPages, pratibhaPages]) {
-      pages._loadingMore = false;
-      pages._hasMoreError = false;
-    }
+    return _firstPage(pratibhaPages, category: category);
+  }
+
+  Future<void> _firstPage<T>(HonourPages<T> pages, {String? category}) async {
+    final request = ++pages._request;
+    pages
+      .._isLoading = true
+      .._hasLoadError = false
+      .._loadingMore = false
+      .._hasMoreError = false;
     notifyListeners();
 
     try {
-      final bhamashah = await bhamashahPages._fetch(1);
-      if (request != _honoursRequest) return;
-      final pratibha = await pratibhaPages._fetch(1, category: category);
-      if (request != _honoursRequest) return;
-      bhamashahPages
-        .._items = bhamashah.items
+      final result = await pages._fetch(1, category: category);
+      if (request != pages._request) return;
+      pages
+        .._items = result.items
         .._page = 1
-        .._totalPages = bhamashah.totalPages;
-      pratibhaPages
-        .._items = pratibha.items
-        .._page = 1
-        .._totalPages = pratibha.totalPages;
+        .._totalPages = result.totalPages;
     } catch (_) {
-      if (request == _honoursRequest) _hasLoadError = true;
+      if (request == pages._request) pages._hasLoadError = true;
     } finally {
-      if (request == _honoursRequest) {
-        _isLoading = false;
+      if (request == pages._request) {
+        pages._isLoading = false;
         notifyListeners();
       }
     }
@@ -321,11 +324,11 @@ class HonoursProvider with ChangeNotifier {
   Future<void> loadMorePratibhas() => _loadMore(pratibhaPages, category: _category);
 
   Future<void> _loadMore<T>(HonourPages<T> pages, {String? category}) async {
-    if (_isLoading || _hasLoadError || pages.loadingMore || !pages.hasMore) {
+    if (pages.isLoading || pages.hasLoadError || pages.loadingMore || !pages.hasMore) {
       return;
     }
 
-    final request = _honoursRequest;
+    final request = pages._request;
     final nextPage = pages._page + 1;
     pages._loadingMore = true;
     pages._hasMoreError = false;
@@ -333,15 +336,15 @@ class HonoursProvider with ChangeNotifier {
 
     try {
       final result = await pages._fetch(nextPage, category: category);
-      if (request != _honoursRequest) return;
+      if (request != pages._request) return;
       pages
         .._items = pages._mergePage(result.items)
         .._page = nextPage
         .._totalPages = result.totalPages;
     } catch (_) {
-      if (request == _honoursRequest) pages._hasMoreError = true;
+      if (request == pages._request) pages._hasMoreError = true;
     } finally {
-      if (request == _honoursRequest) {
+      if (request == pages._request) {
         pages._loadingMore = false;
         notifyListeners();
       }
