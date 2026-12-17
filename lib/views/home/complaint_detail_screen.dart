@@ -7,6 +7,7 @@ import '../../models/complaint_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/complaint_provider.dart';
 import '../../services/api_error.dart';
+import 'photo_url.dart';
 
 class ComplaintDetailScreen extends StatefulWidget {
   final int complaintId;
@@ -378,6 +379,10 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       );
     }
     final c = _complaint!;
+    final photos = (c.imageUrls ?? const <String>[])
+        .map(validatedPhotoUrl)
+        .whereType<String>()
+        .toList();
     final photo = c.userPhoto?.trim() ?? '';
     final statusNote = c.resolutionNote?.trim() ?? '';
     final sColor = _statusColor(c.status);
@@ -504,23 +509,23 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
             const SizedBox(height: 16),
 
             // Images
-            if (c.imageUrls != null && c.imageUrls!.isNotEmpty) ...[
+            if (photos.isNotEmpty) ...[
               Text(_t('संलग्नक', 'Attachments'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: ThemeConfig.textPrimary)),
               const SizedBox(height: 8),
               SizedBox(
                 height: 100,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  itemCount: c.imageUrls!.length,
+                  itemCount: photos.length,
                   itemBuilder: (ctx, i) {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: GestureDetector(
-                        onTap: () => _showFullImage(c.imageUrls![i]),
+                        onTap: () => _showFullImage(photos[i]),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: Image.network(
-                            c.imageUrls![i],
+                            photos[i],
                             width: 100,
                             height: 100,
                             fit: BoxFit.cover,

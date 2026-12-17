@@ -8,6 +8,7 @@ import '../forms/form_validation.dart';
 import '../../config/theme_config.dart';
 import '../../providers/complaint_provider.dart';
 import '../../services/api_client.dart';
+import 'photo_url.dart';
 
 enum ComplaintDestination { list, home }
 
@@ -144,9 +145,10 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
       });
       final r = await dio.post('/api/v1/upload/image', data: formData);
       final data = r.data;
-      final url = data is Map ? data['url'] : null;
-      if (r.statusCode != 200 || url is! String || url.trim().isEmpty) {
-        throw const FormatException('Missing complaint photo URL');
+      final rawUrl = data is Map ? data['url'] : null;
+      final url = validatedPhotoUrl(rawUrl is String ? rawUrl : null);
+      if (r.statusCode != 200 || url == null) {
+        throw const FormatException('Invalid complaint photo URL');
       }
       urls.add(url);
     }
