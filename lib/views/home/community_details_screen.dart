@@ -1728,6 +1728,13 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final locController = TextEditingController(text: _community['location']);
     String selectedCategory = _community['category'] ?? 'शिक्षा • सेवा';
 
+    (String, String, String, String) draft() => (
+      nameController.text.trim(),
+      descController.text.trim(),
+      locController.text.trim(),
+      selectedCategory,
+    );
+    final initialDraft = draft();
     var isSaving = false;
     String? saveError;
 
@@ -1745,6 +1752,33 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            Future<void> requestClose() async {
+              if (isSaving || ModalRoute.of(context)?.isCurrent != true) return;
+              if (draft() != initialDraft) {
+                final discard = await showDialog<bool>(
+                  context: context,
+                  builder: (prompt) => AlertDialog(
+                    title: Text(isEnglish ? 'Discard changes?' : 'बदलाव छोड़ें?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(prompt, false),
+                        child: Text(isEnglish ? 'Keep editing' : 'संपादन जारी रखें'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(prompt, true),
+                        child: Text(isEnglish ? 'Discard' : 'छोड़ें'),
+                      ),
+                    ],
+                  ),
+                );
+                if (discard != true || !context.mounted || isSaving ||
+                    ModalRoute.of(context)?.isCurrent != true) {
+                  return;
+                }
+              }
+              Navigator.pop(context);
+            }
+
             final dialog = AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Text(
@@ -1818,11 +1852,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
               ),
               actions: [
                 TextButton(
-                  onPressed: isSaving
-                      ? null
-                      : () {
-                          if (!isSaving) Navigator.pop(context);
-                        },
+                  onPressed: isSaving ? null : requestClose,
                   child: Text(isEnglish ? 'Cancel' : 'रद्द करें'),
                 ),
                 ElevatedButton(
@@ -1899,7 +1929,13 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                 ),
               ],
             );
-            return PopScope(canPop: !isSaving, child: dialog);
+            return PopScope(
+              canPop: false,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) requestClose();
+              },
+              child: dialog,
+            );
           },
         );
       },
