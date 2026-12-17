@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/blood_request_model.dart';
 import '../../providers/blood_request_provider.dart';
-import '../forms/form_validation.dart' show normalizeDevanagariDigits;
 import 'blood_donors_tab.dart';
+import 'blood_phone.dart';
 import 'create_blood_request_screen.dart';
 
 class BloodRequestsScreen extends StatefulWidget {
@@ -84,8 +84,31 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
     }
   }
 
+  Future<void> _showPhone(String title, String phone) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: SelectableText(phone),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_text('Close', 'बंद करें')),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _call(String rawPhone) async {
-    final phone = normalizeDevanagariDigits(rawPhone);
+    if (!isValidBloodPhone(rawPhone)) {
+      await _showPhone(
+        _text('Check the phone number before calling', 'कॉल करने से पहले नंबर जाँचें'),
+        rawPhone,
+      );
+      return;
+    }
+    final phone = normalizeBloodPhone(rawPhone);
     final messenger = ScaffoldMessenger.of(context);
     final uri = Uri(scheme: 'tel', path: phone);
     try {
@@ -98,19 +121,7 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
       await Clipboard.setData(ClipboardData(text: phone));
     } on PlatformException {
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(_text('Could not copy the number.', 'नंबर कॉपी नहीं हो सका।')),
-          content: SelectableText(phone),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(_text('Close', 'बंद करें')),
-            ),
-          ],
-        ),
-      );
+      await _showPhone(_text('Could not copy the number.', 'नंबर कॉपी नहीं हो सका।'), phone);
       return;
     }
     if (mounted) {
@@ -318,7 +329,7 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
                   children: [
                     const Icon(Icons.phone, size: 18),
                     const SizedBox(width: 6),
-                    Text(req.contactPhone),
+                    Flexible(child: Text(req.contactPhone)),
                   ],
                 ),
               ),
