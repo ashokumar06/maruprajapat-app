@@ -411,7 +411,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return RefreshIndicator(
+    final content = RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -486,6 +486,13 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           ..._buildList(),
         ],
       ),
+    );
+    return PopScope<Object?>(
+      canPop: !_formOpen && !_saving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _cancelEdit();
+      },
+      child: content,
     );
   }
 
