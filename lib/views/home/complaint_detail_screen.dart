@@ -25,6 +25,8 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   bool _isLoading = true;
   bool _isCancelling = false;
   bool _isUpdatingStatus = false;
+  String? _retryStatus;
+  String _retryNote = '';
 
   String _t(String hi, String en) {
     return Localizations.localeOf(context).languageCode == 'en' ? en : hi;
@@ -242,7 +244,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   void _showStatusUpdateDialog() {
     if (_isUpdatingStatus) return;
     final statusKey = GlobalKey<FormFieldState<String>>();
-    final noteCtrl = TextEditingController();
+    var noteText = _retryNote;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -274,6 +276,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                   DropdownMenuItem(value: 'closed', child: Text(_t('बंद', 'Closed'))),
                 ],
                 key: statusKey,
+                initialValue: _retryStatus,
                 autovalidateMode: AutovalidateMode.onUserInteraction,
                 validator: (value) => value == null
                     ? _t('कृपया स्थिति चुनें', 'Please select a status.')
@@ -282,7 +285,8 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               ),
               const SizedBox(height: 16),
               TextFormField(
-                controller: noteCtrl,
+                initialValue: _retryNote,
+                onChanged: (value) => noteText = value,
                 maxLines: 3,
                 decoration: InputDecoration(
                   labelText: _t('टिप्पणी (ऐच्छिक)', 'Note (Optional)'),
@@ -300,7 +304,9 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     if (!field.validate()) return;
                     final status = field.value!;
                     final complaintId = _complaint!.id;
-                    final note = noteCtrl.text.trim();
+                    final note = noteText.trim();
+                    _retryStatus = status;
+                    _retryNote = noteText;
                     final provider = context.read<ComplaintProvider>();
                     final refreshList = widget.onRefresh;
                     setState(() => _isUpdatingStatus = true);
@@ -311,7 +317,11 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                         status,
                         note: note.isEmpty ? null : note,
                       );
-                      if (ok) refreshList?.call();
+                      if (ok) {
+                        _retryStatus = null;
+                        _retryNote = '';
+                        refreshList?.call();
+                      }
                       if (!mounted) return;
                       if (!ok) {
                         ScaffoldMessenger.of(context).showSnackBar(
