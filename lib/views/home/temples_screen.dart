@@ -7,6 +7,7 @@ import '../../models/temple_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/temple_provider.dart';
 import '../forms/form_validation.dart' show templeDialNumber;
+import 'temple_photo.dart';
 import 'add_temple_screen.dart';
 
 class TemplesScreen extends StatefulWidget {
@@ -203,10 +204,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
       );
 
   Widget _buildCard(TempleModel temple, bool isAdmin) {
-    final photo = temple.photoUrl;
-    final photoScheme = photo == null ? null : Uri.tryParse(photo)?.scheme;
-    final hasPhoto =
-        photo != null && (photoScheme == 'https' || photoScheme == 'http');
+    final photo = templePhotoUrl(temple.photoUrl);
     final address = temple.address?.trim();
     final dialNumber = templeDialNumber(temple.contact ?? '');
     final location =
@@ -222,7 +220,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: hasPhoto
+              child: photo != null
                   ? Image.network(
                       photo,
                       width: 64,

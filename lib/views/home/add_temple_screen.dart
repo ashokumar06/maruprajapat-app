@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../models/temple_model.dart';
 import '../../providers/temple_provider.dart';
 import '../forms/form_validation.dart';
+import 'temple_photo.dart';
 
 /// Admin form to add a temple, or edit [temple] when given. Pops `true` on success.
 class AddTempleScreen extends StatefulWidget {
@@ -145,10 +146,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return null;
     if (t.runes.length > 500) return _lengthError(500);
-    final uri = Uri.tryParse(t);
-    if (uri == null ||
-        (uri.scheme != 'http' && uri.scheme != 'https') ||
-        uri.host.isEmpty) {
+    if (templePhotoUrl(t) == null) {
       return _english
           ? 'Enter a full photo URL starting with http:// or https://'
           : 'http:// या https:// वाला पूरा फोटो लिंक लिखें';
