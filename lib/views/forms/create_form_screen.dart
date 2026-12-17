@@ -10,6 +10,9 @@ class _FieldDraft {
   String type = 'text';
   bool required = false;
 
+  bool get hasDraft =>
+      label.text.isNotEmpty || options.text.isNotEmpty || type != 'text' || required;
+
   void dispose() {
     label.dispose();
     options.dispose();
@@ -47,10 +50,37 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
       _titleController.text.isNotEmpty ||
       _descController.text.isNotEmpty ||
       _fields.length != 1 ||
-      _fields.single.label.text.isNotEmpty ||
-      _fields.single.options.text.isNotEmpty ||
-      _fields.single.type != 'text' ||
-      _fields.single.required;
+      _fields.single.hasDraft;
+
+  Future<void> _removeField(_FieldDraft field, int index) async {
+    if (_isSubmitting) return;
+    if (field.hasDraft) {
+      final remove = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(_t('Remove field ${index + 1}?', 'फ़ील्ड ${index + 1} हटाएँ?')),
+          content: Text(_t(
+            'All changes to this field will be lost.',
+            'इस फ़ील्ड में किए गए सभी बदलाव मिट जाएँगे।',
+          )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(_t('Cancel', 'रद्द करें')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_t('Remove', 'हटाएँ')),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || remove != true || _isSubmitting) return;
+    }
+    setState(() {
+      if (_fields.remove(field)) field.dispose();
+    });
+  }
 
   Future<void> _onPop(bool didPop, Object? result) async {
     if (didPop || _isSubmitting || ModalRoute.of(context)?.isCurrent != true) return;
@@ -149,7 +179,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
                   icon: const Icon(Icons.delete_outline),
                   onPressed: _isSubmitting
                       ? null
-                      : () => setState(() => _fields.removeAt(index).dispose()),
+                      : () => _removeField(f, index),
                 ),
               ],
             ),
