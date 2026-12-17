@@ -94,6 +94,8 @@ class AuthService {
     try {
       await _auth.sendPasswordResetEmail(email: email);
     } on FirebaseAuthException catch (e) {
+      // Give the same feedback whether or not this address is registered.
+      if (e.code == 'user-not-found') return;
       throw _handleAuthException(e);
     }
   }

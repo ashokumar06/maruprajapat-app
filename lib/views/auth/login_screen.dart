@@ -22,7 +22,9 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _isGoogleLoading = false;
   bool _isAnonLoading = false;
-  bool get _isSigningIn => _isLoading || _isGoogleLoading || _isAnonLoading;
+  bool _isResetting = false;
+  bool get _isBusy =>
+      _isLoading || _isGoogleLoading || _isAnonLoading || _isResetting;
   String? _errorMessage;
 
   @override
@@ -32,9 +34,77 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _resetPassword() async {
+    if (_isBusy) return;
+    final form = GlobalKey<FormState>();
+    var address = _emailController.text.trim();
+    final email = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_label('Reset password', 'पासवर्ड रीसेट करें')),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            initialValue: address,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(labelText: _label('Email', 'ईमेल')),
+            onChanged: (value) => address = value.trim(),
+            validator: (value) {
+              if (!RegExp(r'^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$')
+                  .hasMatch(value?.trim() ?? '')) {
+                return _label('Enter a valid email', 'सही ईमेल दर्ज करें');
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_label('Cancel', 'रद्द करें')),
+          ),
+          TextButton(
+            onPressed: () {
+              if (form.currentState!.validate()) {
+                Navigator.pop(dialogContext, address);
+              }
+            },
+            child: Text(_label('Send reset link', 'रीसेट लिंक भेजें')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || email == null || _isBusy) return;
+    setState(() {
+      _isResetting = true;
+      _errorMessage = null;
+    });
+    try {
+      await AuthService().sendPasswordResetEmail(email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_label(
+          'If this email is registered, check your inbox for a reset link.',
+          'अगर यह ईमेल पंजीकृत है, तो रीसेट लिंक के लिए अपना इनबॉक्स देखें।',
+        ))),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = _label(
+          'Could not send reset link. Try again later.',
+          'रीसेट लिंक नहीं भेज सके। बाद में फिर कोशिश करें।',
+        );
+      });
+    } finally {
+      if (mounted) setState(() => _isResetting = false);
+    }
+  }
+
   // Handle Email & Password login
   Future<void> _handleLogin() async {
-    if (_isSigningIn) return;
+    if (_isBusy) return;
     if (!validateAndRevealError(_formKey.currentState!)) return;
 
     setState(() {
@@ -64,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Handle Google Sign In
   Future<void> _handleGoogleSignIn() async {
-    if (_isSigningIn) return;
+    if (_isBusy) return;
     setState(() {
       _isGoogleLoading = true;
       _errorMessage = null;
@@ -89,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Handle Anonymous Sign In (Browse as Guest)
   Future<void> _handleAnonymousSignIn() async {
-    if (_isSigningIn) return;
+    if (_isBusy) return;
     setState(() {
       _isAnonLoading = true;
       _errorMessage = null;
@@ -310,14 +380,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () {
-                          // Handle forgot password
-                        },
+                        onPressed: _isBusy ? null : _resetPassword,
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                         ),
                         child: Text(
-                          _label('Forgot password?', 'पासवर्ड भूल गए?'),
+                          _isResetting
+                              ? _label('Sending…', 'भेज रहे हैं…')
+                              : _label('Forgot password?', 'पासवर्ड भूल गए?'),
                           style: const TextStyle(
                             color: ThemeConfig.primary,
                             fontWeight: FontWeight.w700,
@@ -332,7 +402,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Login Button
                     CustomButton(
                       text: _label('Sign in', 'लॉगिन करें'),
-                      onPressed: _isSigningIn ? null : _handleLogin,
+                      onPressed: _isBusy ? null : _handleLogin,
                       isLoading: _isLoading,
                       backgroundColor: ThemeConfig.primary,
                     ),
@@ -341,8 +411,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Create new account link
                     GestureDetector(
-                      onTap: _isSigningIn ? null : () {
-                        if (_isSigningIn) return;
+                      onTap: _isBusy ? null : () {
+                        if (_isBusy) return;
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (context) => const SignupScreen(),
@@ -407,7 +477,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: double.infinity,
                       child: OutlinedButton(
                         onPressed:
-                            _isSigningIn ? null : _handleGoogleSignIn,
+                            _isBusy ? null : _handleGoogleSignIn,
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 52),
                           shape: RoundedRectangleBorder(
@@ -464,7 +534,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: double.infinity,
                       child: TextButton(
                         onPressed:
-                            _isSigningIn ? null : _handleAnonymousSignIn,
+                            _isBusy ? null : _handleAnonymousSignIn,
                         style: TextButton.styleFrom(
                           minimumSize: const Size(0, 52),
                           shape: RoundedRectangleBorder(
