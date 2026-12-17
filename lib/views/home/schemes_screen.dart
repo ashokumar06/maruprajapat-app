@@ -422,8 +422,11 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
                 icon: const Icon(Icons.open_in_new),
                 label: Text(_label('More information', 'अधिक जानकारी')),
               ),
-              if (_linkFailed)
+              if (_linkFailed) ...[
                 _inlineError(_label('Could not open link.', 'लिंक नहीं खुल सका')),
+                if (parseSchemeLink(item.externalLink!) != null)
+                  SelectableText(item.externalLink!.trim()),
+              ],
             ],
             const SizedBox(height: 16),
             if (result != null) ...[
