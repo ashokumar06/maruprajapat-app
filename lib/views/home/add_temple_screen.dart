@@ -238,7 +238,8 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
                   final error = _optional(v, 20);
                   final phone = v?.trim() ?? '';
                   if (error != null || phone.isEmpty) return error;
-                  if (hasPhoneFormat(phone)) return null;
+                  if (phone == widget.temple?.contact?.trim()) return null;
+                  if (templeDialNumber(phone) != null) return null;
                   return _english
                       ? 'Enter a valid phone number'
                       : 'मान्य फ़ोन नंबर दर्ज करें';

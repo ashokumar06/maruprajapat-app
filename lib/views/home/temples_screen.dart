@@ -6,7 +6,7 @@ import '../../config/theme_config.dart';
 import '../../models/temple_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/temple_provider.dart';
-import '../forms/form_validation.dart' show normalizeDevanagariDigits;
+import '../forms/form_validation.dart' show templeDialNumber;
 import 'add_temple_screen.dart';
 
 class TemplesScreen extends StatefulWidget {
@@ -208,17 +208,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final hasPhoto =
         photo != null && (photoScheme == 'https' || photoScheme == 'http');
     final address = temple.address?.trim();
-    final number = normalizeDevanagariDigits(temple.contact ?? '')
-        .trim()
-        .replaceAll(RegExp(r'[ ().\u00a0\u202f-]'), '');
-    final international = RegExp(r'^(?:\+|00)([1-9]\d{7,14})$')
-        .firstMatch(number)
-        ?.group(1);
-    final dialNumber = international != null
-        ? '+$international'
-        : RegExp(r'^(?:0?[1-9]\d{6,9}|91[1-9]\d{9})$').hasMatch(number)
-            ? number
-            : null;
+    final dialNumber = templeDialNumber(temple.contact ?? '');
     final location =
         address != null && address.isNotEmpty && address != temple.city
         ? '$address, ${temple.city}'

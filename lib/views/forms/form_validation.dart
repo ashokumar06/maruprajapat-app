@@ -36,3 +36,12 @@ String? memberDialNumber(String raw) {
       ? '+$international'
       : RegExp(r'^0?[1-9]\d{6,14}$').hasMatch(number) ? number : null;
 }
+
+/// Avoid dialing multiple local numbers joined by spaces.
+String? templeDialNumber(String raw) {
+  final number = memberDialNumber(raw);
+  if (number == null || number.startsWith('+')) return number;
+  return RegExp(r'^(?:0?[1-9]\d{6,9}|91[1-9]\d{9})$').hasMatch(number)
+      ? number
+      : null;
+}
