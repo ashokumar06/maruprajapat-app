@@ -160,6 +160,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                         final isSelected = _selectedCategory == filter;
                         return GestureDetector(
                           onTap: () {
+                            if (isSelected) return;
                             setState(() {
                               _selectedCategory = filter;
                             });
