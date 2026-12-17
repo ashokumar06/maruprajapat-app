@@ -31,6 +31,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   // Handle Signup Action
   Future<void> _handleSignup() async {
+    if (_isLoading) return;
     if (!validateAndRevealError(_formKey.currentState!)) return;
 
     setState(() {
@@ -196,6 +197,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
                       // Input fields (No prefix icons, styled like the mockup)
                       CustomTextField(
+                        enabled: !_isLoading,
                         controller: _emailController,
                         labelText: _label('Email', 'ईमेल'),
                         hintText: _label('Enter your email address', 'ईमेल पता दर्ज करें'),
@@ -213,6 +215,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       const SizedBox(height: 8),
 
                       CustomTextField(
+                        enabled: !_isLoading,
                         controller: _passwordController,
                         labelText: _label('Password', 'पासवर्ड'),
                         hintText: _label('At least 6 characters', 'कम से कम 6 अक्षर का पासवर्ड'),
@@ -230,6 +233,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       const SizedBox(height: 8),
 
                       CustomTextField(
+                        enabled: !_isLoading,
                         controller: _confirmPasswordController,
                         labelText: _label('Confirm password', 'पासवर्ड की पुष्टि करें'),
                         hintText: _label('Re-enter your password', 'पासवर्ड दोबारा दर्ज करें'),

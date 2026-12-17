@@ -341,6 +341,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Email Field
                     CustomTextField(
+                      enabled: !_isBusy,
                       controller: _emailController,
                       labelText: _label('Email', 'ईमेल'),
                       hintText: _label('Enter your email', 'ईमेल दर्ज करें'),
@@ -359,6 +360,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Password Field
                     CustomTextField(
+                      enabled: !_isBusy,
                       controller: _passwordController,
                       labelText: _label('Password', 'पासवर्ड'),
                       hintText: _label('Enter your password', 'पासवर्ड दर्ज करें'),

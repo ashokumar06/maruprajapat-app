@@ -6,6 +6,7 @@ class CustomTextField extends StatelessWidget {
   final String labelText;
   final String? hintText;
   final bool isPassword;
+  final bool enabled;
   final TextInputType keyboardType;
   final IconData? prefixIcon;
   final Widget? suffixIcon;
@@ -17,6 +18,7 @@ class CustomTextField extends StatelessWidget {
     required this.labelText,
     this.hintText,
     this.isPassword = false,
+    this.enabled = true,
     this.keyboardType = TextInputType.text,
     this.prefixIcon,
     this.suffixIcon,
@@ -28,6 +30,7 @@ class CustomTextField extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: TextFormField(
+        enabled: enabled,
         controller: controller,
         obscureText: isPassword,
         keyboardType: keyboardType,
