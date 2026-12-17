@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/api_client.dart';
+import 'photo_url.dart';
 import '../news/news_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -111,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             }
 
             final user = authProvider.currentUserModel;
-            final photo = user?.profilePhotoUrl.trim() ?? '';
+            final photo = validatedPhotoUrl(user?.profilePhotoUrl);
             final isEnglish = Localizations.localeOf(context).languageCode == 'en';
             final displayText = (user != null && user.fullName.isNotEmpty)
                 ? user.fullName
@@ -208,8 +209,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 child: CircleAvatar(
                                   radius: 18,
                                   backgroundColor: ThemeConfig.primaryLight,
-                                  foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
-                                  onForegroundImageError: photo.isEmpty ? null : (_, _) {},
+                                  foregroundImage: photo == null ? null : NetworkImage(photo),
+                                  onForegroundImageError: photo == null ? null : (_, _) {},
                                   child: const Icon(Icons.person, color: ThemeConfig.primary),
                                 ),
                               ),

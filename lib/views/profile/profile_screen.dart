@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
 import '../../services/api_client.dart';
 import '../auth/login_screen.dart';
+import '../home/photo_url.dart';
 import "edit_profile_screen.dart";
 import 'apply_membership_screen.dart';
 import 'my_applications_screen.dart';
@@ -87,7 +88,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final authProvider = Provider.of<AuthProvider>(context);
     final membershipProvider = Provider.of<MembershipProvider>(context);
     final user = authProvider.currentUserModel;
-    final photo = _isUploadingPhoto ? '' : user?.profilePhotoUrl.trim() ?? '';
+    final photo = _isUploadingPhoto ? null : validatedPhotoUrl(user?.profilePhotoUrl);
     final firebaseUser = authProvider.firebaseUser;
 
     return Scaffold(
@@ -122,8 +123,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   CircleAvatar(
                     radius: 40,
                     backgroundColor: ThemeConfig.border,
-                    foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
-                    onForegroundImageError: photo.isEmpty ? null : (_, _) {},
+                    foregroundImage: photo == null ? null : NetworkImage(photo),
+                    onForegroundImageError: photo == null ? null : (_, _) {},
                     child: _isUploadingPhoto
                         ? const SizedBox(
                             width: 24,
@@ -364,12 +365,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final data = response.data;
       final rawUrl = data is Map ? data['url'] : null;
-      final newUrl = rawUrl is String ? rawUrl.trim() : '';
-      final uri = Uri.tryParse(newUrl);
+      final newUrl = rawUrl is String ? validatedPhotoUrl(rawUrl) : null;
       if ((response.statusCode != 200 && response.statusCode != 201) ||
-          uri == null ||
-          (uri.scheme != 'http' && uri.scheme != 'https') ||
-          uri.host.isEmpty) {
+          newUrl == null) {
         throw const FormatException('Invalid profile photo upload response');
       }
 
