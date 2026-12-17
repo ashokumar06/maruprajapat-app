@@ -35,16 +35,20 @@ class BusinessDetailScreen extends StatelessWidget {
       await Clipboard.setData(ClipboardData(text: copyText));
     } on PlatformException {
       if (!context.mounted) return;
-      messenger.showSnackBar(SnackBar(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(english ? 'Could not copy.' : 'कॉपी नहीं हो सका।'),
-            SelectableText(copyText),
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          scrollable: true,
+          title: Text(english ? 'Could not copy.' : 'कॉपी नहीं हो सका।'),
+          content: SelectableText(copyText),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(english ? 'Close' : 'बंद करें'),
+            ),
           ],
         ),
-      ));
+      );
       return;
     }
     if (context.mounted) {
