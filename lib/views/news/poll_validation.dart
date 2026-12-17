@@ -1,24 +1,24 @@
 import 'package:flutter/material.dart';
 
-bool hasDuplicatePollOptions(BuildContext context, List<String>? options) {
-  if (options == null) return false;
-
-  final seen = <String>{};
-  for (final option in options) {
-    final label = option.trim();
-    if (label.isEmpty || seen.add(label)) continue;
-
-    final english = Localizations.localeOf(context).languageCode == 'en';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          english
-              ? 'Each poll option must be different.'
-              : 'पोल के सभी विकल्प अलग-अलग होने चाहिए।',
-        ),
-      ),
-    );
-    return true;
+bool hasInvalidPollOptions(BuildContext context, List<String>? options) {
+  final labels = (options ?? const <String>[])
+      .map((option) => option.trim())
+      .where((label) => label.isNotEmpty)
+      .toList();
+  final english = Localizations.localeOf(context).languageCode == 'en';
+  final String message;
+  if (labels.length < 2) {
+    message = english
+        ? 'Polls need at least 2 options.'
+        : 'पोल के लिए कम से कम 2 विकल्प जरूरी हैं।';
+  } else if (labels.toSet().length != labels.length) {
+    message = english
+        ? 'Each poll option must be different.'
+        : 'पोल के सभी विकल्प अलग-अलग होने चाहिए।';
+  } else {
+    return false;
   }
-  return false;
+
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  return true;
 }

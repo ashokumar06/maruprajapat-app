@@ -653,7 +653,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           .toList();
     }
 
-    if (hasDuplicatePollOptions(context, pollOptions)) return;
+    final existing = widget.postToEdit;
+    if (_selectedPostType == 'poll' &&
+        (existing == null || (existing.isDraft && !isDraft)) &&
+        hasInvalidPollOptions(context, pollOptions ?? existing?.pollOptions)) {
+      return;
+    }
 
     if (!isDraft) {
       if (!_isMemberOrAdmin(authUser)) {
@@ -661,18 +666,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           SnackBar(
             content: Text(
               _t(context, 'पोस्ट करने के लिए सदस्य या एडमिन होना जरूरी है।', 'Only members or admins can create posts.'),
-            ),
-            backgroundColor: ThemeConfig.error,
-          ),
-        );
-        return;
-      }
-
-      if (pollOptions != null && pollOptions.length < 2) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _t(context, 'पोल के लिए कम से कम 2 विकल्प जरूरी हैं।', 'Polls need at least 2 options.'),
             ),
             backgroundColor: ThemeConfig.error,
           ),

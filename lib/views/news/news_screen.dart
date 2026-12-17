@@ -895,7 +895,7 @@ class _NewsScreenState extends State<NewsScreen> {
         final isPublish = option == 'publish';
         if (isPublish) {
           if (post.postType == 'poll' &&
-              hasDuplicatePollOptions(context, post.pollOptions)) return;
+              hasInvalidPollOptions(context, post.pollOptions)) return;
           final confirmed = await confirmDraftPublication(context);
           if (!mounted || !confirmed) return;
         } else {
