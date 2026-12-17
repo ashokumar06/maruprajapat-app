@@ -1,8 +1,12 @@
 String normalizeBloodPhone(String value) {
   const digits = '०१२३४५६७८९';
-  return value.trim().replaceAllMapped(
+  final phone = value.trim().replaceAllMapped(
     RegExp('[०-९]'),
     (match) => digits.indexOf(match[0]!).toString(),
+  );
+  return phone.replaceAllMapped(
+    RegExp(r'([0-9])[ \u00a0\u202f-]+(?=[0-9])'),
+    (match) => match[1]!,
   );
 }
 
