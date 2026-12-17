@@ -1375,28 +1375,36 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Widget _postPhoto({double? height, bool thumbnail = false}) {
-    final ImageProvider photo = _selectedImage != null
+    Widget unavailable() {
+      final label = _t(context, 'फ़ोटो नहीं दिख सकी', 'Photo unavailable');
+      return Container(
+        alignment: Alignment.center,
+        width: double.infinity,
+        height: thumbnail ? null : height ?? 120,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        child: thumbnail
+            ? Icon(Icons.broken_image_outlined, semanticLabel: label)
+            : Text(label, textAlign: TextAlign.center),
+      );
+    }
+
+    final url = validatedPhotoUrl(_existingImageUrl);
+    final ImageProvider? photo = _selectedImage != null
         ? FileImage(_selectedImage!)
-        : NetworkImage(_existingImageUrl!);
+        : url == null
+            ? null
+            : NetworkImage(url);
     return ClipRRect(
       borderRadius: BorderRadius.circular(thumbnail ? 6 : 12),
-      child: Image(
-        image: photo,
-        width: double.infinity,
-        height: height,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          final label = _t(context, 'फ़ोटो नहीं दिख सकी', 'Photo unavailable');
-          return Container(
-            alignment: Alignment.center,
-            height: thumbnail ? null : height ?? 120,
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: thumbnail
-                ? Icon(Icons.broken_image_outlined, semanticLabel: label)
-                : Text(label, textAlign: TextAlign.center),
-          );
-        },
-      ),
+      child: photo == null
+          ? unavailable()
+          : Image(
+              image: photo,
+              width: double.infinity,
+              height: height,
+              fit: BoxFit.cover,
+              errorBuilder: (_, error, stackTrace) => unavailable(),
+            ),
     );
   }
 
