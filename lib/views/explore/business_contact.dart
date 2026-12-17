@@ -12,3 +12,18 @@ String? businessContactNumber(String? raw) {
       ? number
       : null;
 }
+
+Uri? businessWebsiteUri(String url, {bool allowBareHost = false}) {
+  final value = url.trim();
+  // Older listings may omit the scheme. New submissions require HTTP(S).
+  final addScheme = allowBareHost &&
+      !RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(value);
+  final uri = Uri.tryParse(addScheme ? 'https://$value' : value);
+  if (uri == null ||
+      (uri.scheme != 'http' && uri.scheme != 'https') ||
+      uri.host.isEmpty ||
+      uri.host.contains('%20')) {
+    return null;
+  }
+  return uri;
+}

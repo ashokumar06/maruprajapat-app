@@ -63,17 +63,6 @@ class BusinessDetailScreen extends StatelessWidget {
     return Uri.parse('https://wa.me/$digits');
   }
 
-  Uri? _webUri(String url) {
-    final u = url.trim();
-    final hasScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(u);
-    final uri = Uri.tryParse(hasScheme ? u : 'https://$u');
-    if (uri == null || !['http', 'https'].contains(uri.scheme) ||
-        uri.host.isEmpty || uri.host.contains('%20')) {
-      return null;
-    }
-    return uri;
-  }
-
   void _share(BuildContext context) {
     final english = Localizations.localeOf(context).languageCode == 'en';
     final b = business;
@@ -187,7 +176,7 @@ class BusinessDetailScreen extends StatelessWidget {
                       ),
                     if (_has(b.websiteUrl))
                       OutlinedButton.icon(
-                        onPressed: () => _open(context, _webUri(b.websiteUrl!)),
+                        onPressed: () => _open(context, businessWebsiteUri(b.websiteUrl!, allowBareHost: true)),
                         icon: const Icon(Icons.language),
                         label: Text(english ? 'Website' : 'वेबसाइट'),
                       ),

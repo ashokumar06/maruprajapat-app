@@ -95,12 +95,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
   String? _url(String? v) {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return null;
-    final uri = Uri.tryParse(t);
-    final ok =
-        uri != null &&
-        (uri.scheme == 'http' || uri.scheme == 'https') &&
-        uri.host.isNotEmpty;
-    return ok
+    return businessWebsiteUri(t) != null
         ? null
         : _label(
             'मान्य वेबसाइट (https://...) दर्ज करें',
