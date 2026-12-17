@@ -24,6 +24,8 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   Object? _loadFailure;
   bool _isLoading = true;
   bool _isCancelling = false;
+  String? _retryCancelReason;
+  String _retryCancelDetails = '';
   bool _isUpdatingStatus = false;
   String? _retryStatus;
   String _retryNote = '';
@@ -120,7 +122,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   void _showCancelDialog() {
     if (_isCancelling) return;
     final detailsKey = GlobalKey<FormFieldState<String>>();
-    String? selectedReason;
+    String? selectedReason = _retryCancelReason;
     final reasons = {
       'duplicate': _t('डुप्लीकेट शिकायत', 'Duplicate complaint'),
       'resolved_self': _t('समस्या स्वयं हल हो गई', 'Issue resolved by itself'),
@@ -153,6 +155,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               Text(_t('रद्द करने का कारण *', 'Reason for cancellation *'), style: const TextStyle(fontWeight: FontWeight.w600, color: ThemeConfig.textPrimary, fontSize: 14)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                initialValue: _retryCancelReason,
                 isExpanded: true,
                 isDense: false,
                 itemHeight: null,
@@ -174,6 +177,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 key: detailsKey,
+                initialValue: _retryCancelDetails,
                 validator: (value) {
                   if (reasons.containsKey(selectedReason) ||
                       (value ?? '').trim().isNotEmpty) {
@@ -205,12 +209,18 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       ?preset,
                       if (details.isNotEmpty) details,
                     ].join(' — ');
+                    _retryCancelReason = selectedReason;
+                    _retryCancelDetails = field.value ?? '';
                     setState(() => _isCancelling = true);
                     Navigator.pop(ctx);
                     final refreshList = widget.onRefresh;
                     try {
                       final ok = await context.read<ComplaintProvider>().cancelComplaint(_complaint!.id, reason);
-                      if (ok) refreshList?.call();
+                      if (ok) {
+                        _retryCancelReason = null;
+                        _retryCancelDetails = '';
+                        refreshList?.call();
+                      }
                       if (!mounted) return;
                       if (!ok) {
                         ScaffoldMessenger.of(context).showSnackBar(
