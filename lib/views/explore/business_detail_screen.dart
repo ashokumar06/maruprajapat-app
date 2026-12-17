@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
+import '../home/photo_url.dart';
 import 'business_contact.dart';
 
 class BusinessDetailScreen extends StatelessWidget {
@@ -83,7 +84,10 @@ class BusinessDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final english = Localizations.localeOf(context).languageCode == 'en';
     final b = business;
-    final images = (b.images ?? const <String>[]).where((e) => e.isNotEmpty).toList();
+    final images = (b.images ?? const <String>[])
+        .map(validatedPhotoUrl)
+        .whereType<String>()
+        .toList();
     final phone = businessContactNumber(b.mobile);
     final wa = _has(b.whatsapp) ? businessContactNumber(b.whatsapp) : phone;
 

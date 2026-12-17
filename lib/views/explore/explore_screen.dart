@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/explore_provider.dart';
 import '../../models/business_model.dart';
+import '../home/photo_url.dart';
 import 'create_business_screen.dart';
 import 'business_detail_screen.dart';
 import '../home/members_list_screen.dart';
@@ -329,6 +330,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _buildBusinessCard(BusinessModel business, bool isLast) {
+    final photo = business.images?.map(validatedPhotoUrl).whereType<String>().firstOrNull;
+    const fallback = Icon(Icons.person, color: Colors.white, size: 30);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _push(BusinessDetailScreen(business: business)),
@@ -360,16 +363,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   decoration: BoxDecoration(
                     color: ThemeConfig.border,
                     borderRadius: BorderRadius.circular(12),
-                    image: (business.images != null && business.images!.isNotEmpty)
-                        ? DecorationImage(
-                            image: NetworkImage(business.images!.first),
-                            fit: BoxFit.cover,
-                          )
-                        : null,
                   ),
-                  child: (business.images == null || business.images!.isEmpty)
-                      ? const Icon(Icons.person, color: Colors.white, size: 30) // Using person as fallback per mockup
-                      : null,
+                  clipBehavior: Clip.antiAlias,
+                  child: photo == null
+                      ? fallback
+                      : Image.network(
+                          photo,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => fallback,
+                        ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
