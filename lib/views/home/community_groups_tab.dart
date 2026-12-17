@@ -183,11 +183,11 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     final request = ++list.request;
     setState(() {
       list.isLoading = true;
-      list.hasError = false;
-      if (clearItems) list.items = [];
-      if (page == 1) {
+      list.failedPage = null;
+      if (clearItems) {
+        list.items = [];
         list.nextPage = null;
-        if (clearItems) list.total = 0;
+        list.total = 0;
       }
     });
 
@@ -209,7 +209,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     } catch (e) {
       if (!mounted || request != list.request) return;
       setState(() {
-        list.hasError = true;
+        list.failedPage = page;
         list.isLoading = false;
       });
     }
@@ -221,7 +221,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     Future<void> Function({int page}) fetch,
   ) {
     final page = list.nextPage;
-    if (page == null || list.hasError) return const SizedBox.shrink();
+    if (page == null || list.failedPage == page) return const SizedBox.shrink();
     return Center(
       child: TextButton(
         onPressed: list.isLoading ? null : () => fetch(page: page),
@@ -368,7 +368,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
           if (_myCommunities.hasError)
             _buildLoadError(
               isEnglish,
-              () => _fetchMyCommunities(page: _myCommunities.nextPage ?? 1),
+              () => _fetchMyCommunities(page: _myCommunities.failedPage ?? 1),
             ),
           if (_myCommunities.isLoading && _myCommunities.items.isEmpty)
             const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
@@ -426,9 +426,14 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                     child: const Icon(Icons.filter_list, color: ThemeConfig.primary),
                   ),
                   onSelected: (cat) {
-                    setState(() {
-                      _selectedCategory = cat;
-                    });
+                    if (cat == (_selectedCategory ?? 'सभी')) {
+                      final failedPage = _allCommunities.failedPage;
+                      if (failedPage != null) {
+                        _fetchAllCommunities(page: failedPage);
+                      }
+                      return;
+                    }
+                    _selectedCategory = cat;
                     _fetchAllCommunities(clearItems: true);
                   },
                   itemBuilder: (context) {
@@ -446,7 +451,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
           if (_allCommunities.hasError)
             _buildLoadError(
               isEnglish,
-              () => _fetchAllCommunities(page: _allCommunities.nextPage ?? 1),
+              () => _fetchAllCommunities(page: _allCommunities.failedPage ?? 1),
             ),
           Expanded(
             child: _allCommunities.items.isEmpty
@@ -496,7 +501,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
           if (_pendingRequests.hasError)
             _buildLoadError(
               isEnglish,
-              () => _fetchPendingRequests(page: _pendingRequests.nextPage ?? 1),
+              () => _fetchPendingRequests(page: _pendingRequests.failedPage ?? 1),
             ),
           Expanded(child: _buildRequestList(isEnglish)),
         ],
@@ -875,7 +880,8 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
 class _CommunityList {
   List<dynamic> items = [];
   bool isLoading = false;
-  bool hasError = false;
+  int? failedPage;
+  bool get hasError => failedPage != null;
   int request = 0;
   int total = 0;
   int? nextPage;
