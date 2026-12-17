@@ -225,6 +225,24 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   bool get _hasImage => _selectedImage != null || _existingImageUrl != null;
   bool get _hasYoutube => _youtubeController.text.trim().isNotEmpty;
+
+  // The API stores captions in text_content alongside the main post body.
+  String get _postBody => [
+    _contentController.text,
+    if (_hasImage) _photoDescController.text,
+    if (_hasYoutube) ...[_ytTitleController.text, _ytDescController.text],
+  ].map((text) => text.trim()).where((text) => text.isNotEmpty).join('\n\n');
+
+  void _onYoutubeChanged(String url) {
+    setState(() {
+      if (url.trim().isEmpty) {
+        _ytTitleController.clear();
+        _ytDescController.clear();
+      }
+    });
+    _saveLocalDraft();
+  }
+
   bool _isMemberOrAdmin(UserModel? user) {
     final role = user?.role;
     return role == 'member' || role == 'admin' || role == 'superadmin';
@@ -385,6 +403,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   void _removeImage() {
     setState(() {
       _selectedImage = null;
+      _photoDescController.clear();
       _existingImageUrl = null;
       _currentStep = 0;
     });
@@ -661,7 +680,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Future<void> _submitPost({required bool isDraft}) async {
     if (_isPickingImage || _isSubmitting) return;
 
-    final content = _contentController.text.trim();
+    final content = _postBody;
     final ytUrl = _youtubeController.text.trim();
     final title = _titleController.text.trim();
     final locationName = _locationController.text.trim();
@@ -1597,18 +1616,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               autocorrect: false,
               smartQuotesType: SmartQuotesType.disabled,
               smartDashesType: SmartDashesType.disabled,
-              onChanged: (val) {
-                _saveLocalDraft();
-                setState(() {});
-              },
+              onChanged: _onYoutubeChanged,
               decoration: InputDecoration(
                 hintText: 'https://youtu.be/9abcXYZ1234',
                 border: const OutlineInputBorder(),
                 suffixIcon: _youtubeController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear),
-                        onPressed: () =>
-                            setState(() => _youtubeController.clear()),
+                        onPressed: () {
+                          _youtubeController.clear();
+                          _onYoutubeChanged('');
+                        },
                       )
                     : null,
               ),
@@ -1780,7 +1798,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   // STEP 4: Post Preview Screen
   Widget _buildPreviewScreen(UserModel? user) {
     final title = _titleController.text.trim();
-    final content = _contentController.text.trim();
+    final content = _postBody;
     final locationName = _locationController.text.trim();
     final pollQuestion = _pollQuestionController.text.trim();
     final pollOptions = _pollOptionControllers
