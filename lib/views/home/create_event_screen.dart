@@ -31,6 +31,10 @@ class CreateEventScreen extends StatefulWidget {
 
 class _CreateEventScreenState extends State<CreateEventScreen> {
   static const _maxCoverSizeMb = 5;
+
+  String _t(String hi, String en) =>
+      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descFocus = FocusNode();
@@ -55,7 +59,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
         return AlertDialog(
           scrollable: true,
-          title: const Text('लिंक जोड़ें'),
+          title: Text(_t('लिंक जोड़ें', 'Add link')),
           content: Form(
             key: form,
             child: TextFormField(
@@ -74,7 +78,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     (uri.scheme != 'https' && uri.scheme != 'http') ||
                     uri.host.isEmpty ||
                     RegExp(r'\s').hasMatch(text)) {
-                  return 'सही http:// या https:// लिंक लिखें';
+                  return _t('सही http:// या https:// लिंक लिखें', 'Enter a valid http:// or https:// link');
                 }
                 return null;
               },
@@ -83,9 +87,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('रद्द करें'),
+              child: Text(_t('रद्द करें', 'Cancel')),
             ),
-            TextButton(onPressed: submit, child: const Text('जोड़ें')),
+            TextButton(onPressed: submit, child: Text(_t('जोड़ें', 'Add'))),
           ],
         );
       },
@@ -118,12 +122,12 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   bool _isPickingImage = false;
 
   final List<Map<String, String>> _types = [
-    {'value': 'meeting', 'label': 'बैठक (Meeting)'},
-    {'value': 'ceremony', 'label': 'समारोह (Ceremony)'},
-    {'value': 'conference', 'label': 'सम्मेलन (Conference)'},
-    {'value': 'sports', 'label': 'खेलकूद (Sports)'},
-    {'value': 'festival', 'label': 'उत्सव (Festival)'},
-    {'value': 'general', 'label': 'सामान्य (General)'},
+    {'value': 'meeting', 'label': 'बैठक (Meeting)', 'en': 'Meeting'},
+    {'value': 'ceremony', 'label': 'समारोह (Ceremony)', 'en': 'Ceremony'},
+    {'value': 'conference', 'label': 'सम्मेलन (Conference)', 'en': 'Conference'},
+    {'value': 'sports', 'label': 'खेलकूद (Sports)', 'en': 'Sports'},
+    {'value': 'festival', 'label': 'उत्सव (Festival)', 'en': 'Festival'},
+    {'value': 'general', 'label': 'सामान्य (General)', 'en': 'General'},
   ];
 
 
@@ -171,8 +175,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
       if (sizeInBytes > _maxCoverSizeMb * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('फ़ोटो $_maxCoverSizeMb MB से बड़ी है। कृपया छोटी फ़ोटो चुनें।'),
+          SnackBar(
+            content: Text(_t('फ़ोटो $_maxCoverSizeMb MB से बड़ी है। कृपया छोटी फ़ोटो चुनें।', 'Photo exceeds $_maxCoverSizeMb MB. Choose a smaller photo.')),
             backgroundColor: ThemeConfig.error,
           ),
         );
@@ -188,8 +192,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       if (!mounted) return;
       if (!readable) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('फ़ोटो खुल नहीं सकी। दूसरी फ़ोटो चुनें।'),
+          SnackBar(
+            content: Text(_t('फ़ोटो खुल नहीं सकी। दूसरी फ़ोटो चुनें।', 'Could not open photo. Choose another photo.')),
             backgroundColor: ThemeConfig.error,
           ),
         );
@@ -200,8 +204,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('फ़ोटो चुनने में समस्या हुई। कृपया फिर से कोशिश करें।'),
+        SnackBar(
+          content: Text(_t('फ़ोटो चुनने में समस्या हुई। कृपया फिर से कोशिश करें।', 'Could not select photo. Try again.')),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -269,9 +273,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
   String? _validateEventField(String? value, String label) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return 'कृपया कार्यक्रम का $label लिखें';
+    if (text.isEmpty) return _t('कृपया कार्यक्रम का $label लिखें', 'Enter the event $label');
     if (text.runes.length > 500) {
-      return 'कार्यक्रम का $label 500 अक्षरों तक लिखें';
+      return _t('कार्यक्रम का $label 500 अक्षरों तक लिखें', 'Limit the event $label to 500 characters');
     }
     return null;
   }
@@ -282,13 +286,13 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     }
     if (_selectedDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('कृपया कार्यक्रम की तिथि चुनें')),
+        SnackBar(content: Text(_t('कृपया कार्यक्रम की तिथि चुनें', 'Select the event date'))),
       );
       return;
     }
     if (_selectedTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('कृपया कार्यक्रम का समय चुनें')),
+        SnackBar(content: Text(_t('कृपया कार्यक्रम का समय चुनें', 'Select the event time'))),
       );
       return;
     }
@@ -349,7 +353,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
               SnackBar(
                 content: Text(
                   apiServerErrorText(error) ??
-                      'कवर फ़ोटो अपलोड नहीं हो सकी। फिर कोशिश करें।',
+                      _t('कवर फ़ोटो अपलोड नहीं हो सकी। फिर कोशिश करें।', 'Could not upload cover photo. Try again.'),
                 ),
                 backgroundColor: ThemeConfig.error,
               ),
@@ -548,24 +552,24 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   Widget _buildCoverPreview() {
-    const pickerPrompt = Column(
+    final pickerPrompt = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.add_photo_alternate_outlined,
+        const Icon(Icons.add_photo_alternate_outlined,
             color: ThemeConfig.textHint, size: 36),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
-          'फ़ोटो चुनें',
-          style: TextStyle(
+          _t('फ़ोटो चुनें', 'Choose photo'),
+          style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.bold,
             color: ThemeConfig.textSecondary,
           ),
         ),
-        SizedBox(height: 2),
+        const SizedBox(height: 2),
         Text(
-          'अधिकतम $_maxCoverSizeMb MB',
-          style: TextStyle(fontSize: 11, color: ThemeConfig.textHint),
+          _t('अधिकतम $_maxCoverSizeMb MB', 'Up to $_maxCoverSizeMb MB'),
+          style: const TextStyle(fontSize: 11, color: ThemeConfig.textHint),
         ),
       ],
     );
@@ -579,8 +583,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     final previewError = Center(
       child: Text(
         selectedImage != null
-            ? 'चुनी हुई फ़ोटो दिख नहीं रही है।\nबदलने के लिए टैप करें।'
-            : 'मौजूदा फ़ोटो दिख नहीं रही है।\nबदलने के लिए टैप करें।',
+            ? _t('चुनी हुई फ़ोटो दिख नहीं रही है।\nबदलने के लिए टैप करें।', 'Selected photo unavailable.\nTap to replace.')
+            : _t('मौजूदा फ़ोटो दिख नहीं रही है।\nबदलने के लिए टैप करें।', 'Current photo unavailable.\nTap to replace.'),
         textAlign: TextAlign.center,
       ),
     );
@@ -611,7 +615,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: !_isLoading,
         title: Text(
-          widget.existingEvent != null ? 'कार्यक्रम अपडेट करें' : 'नया कार्यक्रम जोड़ें',
+          widget.existingEvent != null ? _t('कार्यक्रम अपडेट करें', 'Update event') : _t('नया कार्यक्रम जोड़ें', 'Add new event'),
           style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.transparent,
@@ -655,21 +659,21 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                                   ? null
                                   : () => setState(() => _selectedImage = null),
                               icon: const Icon(Icons.undo),
-                              label: const Text('नई फ़ोटो का चयन हटाएँ'),
+                              label: Text(_t('नई फ़ोटो का चयन हटाएँ', 'Remove selected photo')),
                             ),
                           const SizedBox(height: 20),
 
                           // Input Fields
-                          const Text(
-                            'कार्यक्रम का नाम *',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                          Text(
+                            _t('कार्यक्रम का नाम *', 'Event name *'),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
                           ),
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _titleController,
-                            validator: (v) => _validateEventField(v, 'नाम'),
+                            validator: (v) => _validateEventField(v, _t('नाम', 'name')),
                             decoration: InputDecoration(
-                              hintText: 'कार्यक्रम का नाम लिखें',
+                              hintText: _t('कार्यक्रम का नाम लिखें', 'Enter event name'),
                               hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                               filled: true,
                               fillColor: ThemeConfig.surface,
@@ -680,9 +684,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          const Text(
-                            'कार्यक्रम का प्रकार *',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                          Text(
+                            _t('कार्यक्रम का प्रकार *', 'Event type *'),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
                           ),
                           const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
@@ -693,7 +697,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                             items: _types.map((type) {
                               return DropdownMenuItem<String>(
                                 value: type['value'],
-                                child: Text(type['label']!),
+                                child: Text(_t(type['label']!, type['en']!)),
                               );
                             }).toList(),
                             onChanged: (val) {
@@ -730,9 +734,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'तिथि *',
-                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                                        Text(
+                                          _t('तिथि *', 'Date *'),
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
                                         ),
                                         const SizedBox(height: 6),
                                         InkWell(
@@ -771,9 +775,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'समय *',
-                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                                        Text(
+                                          _t('समय *', 'Time *'),
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
                                         ),
                                         const SizedBox(height: 6),
                                         InkWell(
@@ -813,16 +817,16 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          const Text(
-                            'स्थान *',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                          Text(
+                            _t('स्थान *', 'Location *'),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
                           ),
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _locController,
-                            validator: (v) => _validateEventField(v, 'स्थान'),
+                            validator: (v) => _validateEventField(v, _t('स्थान', 'location')),
                             decoration: InputDecoration(
-                              hintText: 'स्थान लिखें',
+                              hintText: _t('स्थान लिखें', 'Enter location'),
                               hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                               filled: true,
                               fillColor: ThemeConfig.surface,
@@ -833,9 +837,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          const Text(
-                            'विवरण *',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
+                          Text(
+                            _t('विवरण *', 'Description *'),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: ThemeConfig.textSecondary),
                           ),
                           const SizedBox(height: 6),
                           Container(
@@ -887,14 +891,14 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                                 TextFormField(
                                   focusNode: _descFocus,
                                   controller: _descController,
-                                  validator: (v) => v == null || v.trim().isEmpty ? 'कृपया कार्यक्रम का विवरण लिखें' : null,
+                                  validator: (v) => v == null || v.trim().isEmpty ? _t('कृपया कार्यक्रम का विवरण लिखें', 'Enter the event description') : null,
                                   maxLines: 5,
-                                  decoration: const InputDecoration(
-                                    hintText: 'कार्यक्रम का विवरण यहाँ लिखें... (Text select करके बोल्ड/इटैलिक बटन दबाएं)',
-                                    hintStyle: TextStyle(color: ThemeConfig.textHint, fontSize: 13),
+                                  decoration: InputDecoration(
+                                    hintText: _t('कार्यक्रम का विवरण यहाँ लिखें... (Text select करके बोल्ड/इटैलिक बटन दबाएं)', 'Enter event details. Select text to apply bold or italic.'),
+                                    hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                                     filled: true,
                                     fillColor: Colors.white,
-                                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                     border: InputBorder.none,
                                   ),
                                 ),
@@ -920,7 +924,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                           elevation: 2,
                         ),
                         child: Text(
-                          widget.existingEvent == null ? 'कार्यक्रम जोड़ें' : 'कार्यक्रम अपडेट करें',
+                          widget.existingEvent == null ? _t('कार्यक्रम जोड़ें', 'Add event') : _t('कार्यक्रम अपडेट करें', 'Update event'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                         ),
