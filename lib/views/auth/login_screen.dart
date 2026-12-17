@@ -48,6 +48,9 @@ class _LoginScreenState extends State<LoginScreen> {
             initialValue: address,
             autofocus: true,
             keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            smartQuotesType: SmartQuotesType.disabled,
+            smartDashesType: SmartDashesType.disabled,
             decoration: InputDecoration(labelText: _label('Email', 'ईमेल')),
             onChanged: (value) => address = value.trim(),
             validator: (value) {

@@ -27,6 +27,7 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEmail = keyboardType == TextInputType.emailAddress;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: TextFormField(
@@ -34,6 +35,9 @@ class CustomTextField extends StatelessWidget {
         controller: controller,
         obscureText: isPassword,
         keyboardType: keyboardType,
+        autocorrect: !isEmail,
+        smartQuotesType: isEmail ? SmartQuotesType.disabled : null,
+        smartDashesType: isEmail ? SmartDashesType.disabled : null,
         validator: validator,
         style: const TextStyle(
           color: ThemeConfig.textPrimary,
