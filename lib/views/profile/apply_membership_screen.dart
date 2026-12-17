@@ -328,7 +328,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
         }
         if (controller == _phoneController) {
           final phone = value?.trim() ?? '';
-          if (phone.isNotEmpty && !hasPhoneFormat(phone)) {
+          if (phone.isNotEmpty && memberDialNumber(phone) == null) {
             return _text('Enter a valid phone number', 'मान्य फ़ोन नंबर दर्ज करें');
           }
         }

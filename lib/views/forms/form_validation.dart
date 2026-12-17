@@ -30,3 +30,12 @@ bool hasPhoneFormat(String text) {
   final phone = normalizeDevanagariDigits(text).replaceAll(RegExp(r'[\s().-]'), '');
   return RegExp(r'^\+?[0-9]+$').hasMatch(phone);
 }
+
+/// Keep member contact entry consistent with directory calls.
+String? memberDialNumber(String raw) {
+  final number = normalizeDevanagariDigits(raw.trim()).replaceAll(RegExp(r'[ ().\u00a0\u202f-]'), '');
+  final international = RegExp(r'^(?:\+|00)([1-9]\d{7,14})$').firstMatch(number)?.group(1);
+  return international != null
+      ? '+$international'
+      : RegExp(r'^0?[1-9]\d{6,14}$').hasMatch(number) ? number : null;
+}

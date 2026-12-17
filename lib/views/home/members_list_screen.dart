@@ -348,16 +348,13 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
   final isEnglish = Localizations.localeOf(context).languageCode == 'en';
   final messenger = ScaffoldMessenger.of(context);
   final copyNumber = normalizeDevanagariDigits(phone);
-  final number = copyNumber.trim().replaceAll(RegExp(r'[ ().\u00a0\u202f-]'), '');
-  final international = RegExp(r'^(?:\+|00)([1-9]\d{7,14})$').firstMatch(number)?.group(1);
-  final dialNumber = international != null
-      ? '+$international'
-      : RegExp(r'^0?[1-9]\d{6,14}$').hasMatch(number) ? number : null;
+  final dialNumber = memberDialNumber(phone);
+  final number = dialNumber ?? '';
   String? whatsapp;
   if (RegExp(r'^(?:0|91)?[1-9]\d{9}$').hasMatch(number)) {
     whatsapp = '91${number.substring(number.length - 10)}';
-  } else {
-    whatsapp = international;
+  } else if (number.startsWith('+')) {
+    whatsapp = number.substring(1);
   }
 
   Future<void> open(Uri uri) async {
