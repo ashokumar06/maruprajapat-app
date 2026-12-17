@@ -593,12 +593,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 _post!.mediaUrl!.isNotEmpty) ...[
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: Image.network(
-                                  _post!.mediaUrl!,
-                                  fit: BoxFit.cover,
-                                  width: double.infinity,
-                                  errorBuilder: (_, _, _) => const PostImageFallback(),
-                                ),
+                                child: PostImage(_post!.mediaUrl),
                               ),
                               const SizedBox(height: 12),
                             ],

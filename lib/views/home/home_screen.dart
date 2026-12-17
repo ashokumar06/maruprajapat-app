@@ -916,11 +916,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  post.mediaUrl!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const PostImageFallback(),
-                ),
+                child: PostImage(post.mediaUrl, width: null),
               ),
             ],
             if (post.postType == 'poll') ...[

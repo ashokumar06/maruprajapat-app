@@ -639,12 +639,7 @@ class _NewsScreenState extends State<NewsScreen> {
             else if (post.mediaUrl != null && post.mediaUrl!.isNotEmpty) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  post.mediaUrl!,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  errorBuilder: (_, _, _) => const PostImageFallback(),
-                ),
+                child: PostImage(post.mediaUrl),
               ),
               const SizedBox(height: 12),
             ],

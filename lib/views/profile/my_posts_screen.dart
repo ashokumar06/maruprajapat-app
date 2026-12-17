@@ -286,12 +286,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
               ] else if (hasImage) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    post.mediaUrl!,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    errorBuilder: (_, _, _) => const PostImageFallback(),
-                  ),
+                  child: PostImage(post.mediaUrl),
                 ),
                 const SizedBox(height: 12),
               ],
