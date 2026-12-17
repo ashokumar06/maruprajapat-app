@@ -35,6 +35,7 @@ class BloodRequestProvider extends ChangeNotifier {
   }
 
   Future<void> setBloodGroup(String? group) {
+    if (group == _bloodGroup) return fetchRequests();
     _bloodGroup = group;
     _requests = [];
     _nextPage = null;
