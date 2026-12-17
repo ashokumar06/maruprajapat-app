@@ -454,6 +454,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               const SizedBox(height: 12),
               TextField(
                 controller: urlController,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                smartQuotesType: SmartQuotesType.disabled,
+                smartDashesType: SmartDashesType.disabled,
                 decoration: const InputDecoration(
                   labelText: 'URL',
                   hintText: 'https://example.com',
@@ -1592,6 +1596,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             const SizedBox(height: 8),
             TextField(
               controller: _youtubeController,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              smartQuotesType: SmartQuotesType.disabled,
+              smartDashesType: SmartDashesType.disabled,
               onChanged: (val) {
                 _saveLocalDraft();
                 setState(() {});

@@ -171,6 +171,9 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
           border: const OutlineInputBorder(),
         ),
         keyboardType: keyboardType,
+        autocorrect: keyboardType != TextInputType.url,
+        smartQuotesType: keyboardType == TextInputType.url ? SmartQuotesType.disabled : null,
+        smartDashesType: keyboardType == TextInputType.url ? SmartDashesType.disabled : null,
         maxLines: maxLines,
         textInputAction: maxLines == 1
             ? TextInputAction.next

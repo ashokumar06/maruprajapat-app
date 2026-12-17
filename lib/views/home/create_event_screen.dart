@@ -61,6 +61,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
             child: TextFormField(
               autofocus: true,
               keyboardType: TextInputType.url,
+              autocorrect: false,
+              smartQuotesType: SmartQuotesType.disabled,
+              smartDashesType: SmartDashesType.disabled,
               decoration: const InputDecoration(hintText: 'https://example.com'),
               onChanged: (value) => destination = value.trim(),
               onFieldSubmitted: (_) => submit(),

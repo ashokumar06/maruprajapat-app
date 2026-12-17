@@ -205,6 +205,8 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
     TextInputType? keyboardType,
     String? Function(String?)? validator,
   }) {
+    final preserveInput = keyboardType == TextInputType.emailAddress ||
+        keyboardType == TextInputType.url;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
@@ -213,9 +215,9 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
         maxLength: maxLength,
         maxLines: maxLines,
         keyboardType: keyboardType,
-        autocorrect: keyboardType != TextInputType.emailAddress,
-        smartQuotesType: keyboardType == TextInputType.emailAddress ? SmartQuotesType.disabled : null,
-        smartDashesType: keyboardType == TextInputType.emailAddress ? SmartDashesType.disabled : null,
+        autocorrect: !preserveInput,
+        smartQuotesType: preserveInput ? SmartQuotesType.disabled : null,
+        smartDashesType: preserveInput ? SmartDashesType.disabled : null,
         textInputAction: maxLines > 1
             ? TextInputAction.newline
             : TextInputAction.next,
