@@ -236,15 +236,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return Localizations.localeOf(context).languageCode == 'en' ? en : hi;
   }
 
-  bool _isToday(DateTime? dt) {
-    if (dt == null) return false;
-    final now = DateTime.now();
-    return dt.year == now.year && dt.month == now.month && dt.day == now.day;
-  }
-
   int _countTodayPostsForUser(List<PostModel> posts, int userId) {
+    final today = DateTime.now();
     return posts.where((post) {
-      return post.authorId == userId && !post.isDraft && _isToday(post.createdAt);
+      return post.authorId == userId &&
+          !post.isDraft &&
+          DateUtils.isSameDay(post.createdAt?.toLocal(), today);
     }).length;
   }
 
