@@ -213,6 +213,9 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
         maxLength: maxLength,
         maxLines: maxLines,
         keyboardType: keyboardType,
+        autocorrect: keyboardType != TextInputType.emailAddress,
+        smartQuotesType: keyboardType == TextInputType.emailAddress ? SmartQuotesType.disabled : null,
+        smartDashesType: keyboardType == TextInputType.emailAddress ? SmartDashesType.disabled : null,
         textInputAction: maxLines > 1
             ? TextInputAction.newline
             : TextInputAction.next,

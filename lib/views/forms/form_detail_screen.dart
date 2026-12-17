@@ -531,6 +531,9 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       enabled: !_isSubmitting,
       onChanged: (_) => setState(() {}),
       keyboardType: isTextarea ? TextInputType.multiline : keyboard,
+      autocorrect: keyboard != TextInputType.emailAddress,
+      smartQuotesType: keyboard == TextInputType.emailAddress ? SmartQuotesType.disabled : null,
+      smartDashesType: keyboard == TextInputType.emailAddress ? SmartDashesType.disabled : null,
       maxLines: isTextarea ? 4 : 1,
       decoration: const InputDecoration(border: OutlineInputBorder()),
       validator: (v) {

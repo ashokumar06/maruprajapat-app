@@ -713,6 +713,9 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           },
           decoration: InputDecoration(labelText: label('ईमेल (वैकल्पिक)', 'Email (optional)'), border: const OutlineInputBorder()),
           keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          smartQuotesType: SmartQuotesType.disabled,
+          smartDashesType: SmartDashesType.disabled,
         ),
       ],
     ));
