@@ -10,5 +10,8 @@ String normalizeBloodPhone(String value) {
   );
 }
 
-bool isValidBloodPhone(String? value) =>
-    RegExp(r'^\+?[0-9]{10,15}$').hasMatch(normalizeBloodPhone(value ?? ''));
+bool isValidBloodPhone(String? value) {
+  final phone = normalizeBloodPhone(value ?? '');
+  return RegExp(r'^\+?[0-9]{10,15}$').hasMatch(phone) &&
+      RegExp(r'^(?:\+|0{0,2})[1-9]').hasMatch(phone);
+}
