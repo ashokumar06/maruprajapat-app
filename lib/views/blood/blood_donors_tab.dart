@@ -45,6 +45,14 @@ class BloodDonorsTab extends StatefulWidget {
   State<BloodDonorsTab> createState() => _BloodDonorsTabState();
 }
 
+typedef _DonorDetails = ({
+  String? group,
+  bool available,
+  String district,
+  String village,
+  String mobile,
+});
+
 class _BloodDonorsTabState extends State<BloodDonorsTab>
     with AutomaticKeepAliveClientMixin<BloodDonorsTab> {
   final _districtCtrl = TextEditingController();
@@ -71,14 +79,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         );
   bool _formOpen = false;
   bool _saving = false;
-  late ({
-    String? group,
-    bool available,
-    String district,
-    String village,
-    String mobile,
-  })
-  _detailsBeforeEdit;
+  late _DonorDetails _detailsBeforeEdit;
 
   String? _filterGroup;
   String _filterDistrict = '';
@@ -232,20 +233,42 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     }
   }
 
+  _DonorDetails get _currentDetails => (
+    group: _myGroup,
+    available: _available,
+    district: _districtCtrl.text,
+    village: _villageCtrl.text,
+    mobile: _mobileCtrl.text,
+  );
+
   void _openForm() {
     setState(() {
-      _detailsBeforeEdit = (
-        group: _myGroup,
-        available: _available,
-        district: _districtCtrl.text,
-        village: _villageCtrl.text,
-        mobile: _mobileCtrl.text,
-      );
+      _detailsBeforeEdit = _currentDetails;
       _formOpen = true;
     });
   }
 
-  void _cancelEdit() {
+  Future<void> _cancelEdit() async {
+    if (_saving || !_formOpen) return;
+    if (_currentDetails != _detailsBeforeEdit) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(_text('Discard changes?', 'बदलाव छोड़ें?')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(_text('Keep editing', 'संपादन जारी रखें')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_text('Discard', 'छोड़ें')),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || discard != true || _saving || !_formOpen) return;
+    }
     setState(() {
       _myGroup = _detailsBeforeEdit.group;
       _available = _detailsBeforeEdit.available;
