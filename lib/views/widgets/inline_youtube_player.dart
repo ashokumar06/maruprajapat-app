@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme_config.dart';
+import 'post_link.dart';
 
 class InlineYoutubePlayer extends StatefulWidget {
   final String videoUrl;
@@ -68,25 +67,6 @@ class _InlineYoutubePlayerState extends State<InlineYoutubePlayer> {
 
   bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
 
-  Future<void> _openOnYouTube() async {
-    final url = Uri.tryParse(widget.videoUrl.trim());
-    try {
-      if (url != null &&
-          (url.scheme == 'http' || url.scheme == 'https') &&
-          url.host.isNotEmpty &&
-          await launchUrl(url, mode: LaunchMode.externalApplication)) {
-        return;
-      }
-    } on PlatformException {
-      // Some platforms throw instead of returning false.
-    }
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_isEnglish ? 'Could not open YouTube link' : 'YouTube लिंक नहीं खुल सका')),
-    );
-  }
-
   bool get _hasYouTubeLink {
     final uri = Uri.tryParse(widget.videoUrl.trim());
     if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
@@ -132,7 +112,7 @@ class _InlineYoutubePlayerState extends State<InlineYoutubePlayer> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: _openOnYouTube,
+              onPressed: () => openPostLink(context, widget.videoUrl.trim()),
               icon: const Icon(Icons.open_in_new, size: 16, color: ThemeConfig.primary),
               label: Text(
                 _isEnglish ? 'Watch on YouTube' : 'YouTube पर देखें',

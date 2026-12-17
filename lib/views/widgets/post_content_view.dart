@@ -1,9 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme_config.dart';
+import 'post_link.dart';
 
 class PostContentView extends StatefulWidget {
   final String text;
@@ -45,24 +44,7 @@ class _PostContentViewState extends State<PostContentView> {
         trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')
         ? trimmedUrl
         : 'https://$trimmedUrl';
-    final uri = Uri.tryParse(normalizedUrl);
-    try {
-      if (uri != null &&
-          uri.host.isNotEmpty &&
-          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        return;
-      }
-    } on PlatformException {
-      // Some platforms throw instead of returning false.
-    }
-
-    if (!mounted) return;
-    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(isEnglish ? 'Could not open link' : 'लिंक नहीं खुल सका'),
-      ),
-    );
+    await openPostLink(context, normalizedUrl);
   }
 
   TapGestureRecognizer _linkRecognizer(String url) {
