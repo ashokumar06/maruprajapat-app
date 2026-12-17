@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
-import '../forms/form_validation.dart' show normalizeDevanagariDigits;
+import 'business_contact.dart';
 
 class BusinessDetailScreen extends StatelessWidget {
   final BusinessModel business;
@@ -49,19 +49,6 @@ class BusinessDetailScreen extends StatelessWidget {
     if (context.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(english ? 'Copied.' : 'कॉपी किया गया।')));
     }
-  }
-
-  String? _contactNumber(String? raw) {
-    if (raw == null) return null;
-    // Strip display formatting only. Extensions must never become dial digits.
-    final number = normalizeDevanagariDigits(raw.trim())
-        .replaceAll(RegExp(r'[ ().\u00a0\u202f-]'), '');
-    if (RegExp(r'^(?:\+|00)[1-9][0-9]{7,14}$').hasMatch(number)) {
-      return number.startsWith('00') ? '+${number.substring(2)}' : number;
-    }
-    return RegExp(r'^(?:0[1-9][0-9]{9}|[1-9][0-9]{9,12})$').hasMatch(number)
-        ? number
-        : null;
   }
 
   Uri _whatsappUri(String number) {
@@ -108,8 +95,8 @@ class BusinessDetailScreen extends StatelessWidget {
     final english = Localizations.localeOf(context).languageCode == 'en';
     final b = business;
     final images = (b.images ?? const <String>[]).where((e) => e.isNotEmpty).toList();
-    final phone = _contactNumber(b.mobile);
-    final wa = _has(b.whatsapp) ? _contactNumber(b.whatsapp) : phone;
+    final phone = businessContactNumber(b.mobile);
+    final wa = _has(b.whatsapp) ? businessContactNumber(b.whatsapp) : phone;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,

@@ -4,6 +4,7 @@ import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
 import '../../providers/explore_provider.dart';
 import '../forms/form_validation.dart';
+import 'business_contact.dart';
 
 class CreateBusinessScreen extends StatefulWidget {
   const CreateBusinessScreen({super.key, this.existing});
@@ -75,21 +76,10 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       ? _label('यह क्षेत्र अनिवार्य है', 'This field is required')
       : null;
 
-  String? _normalizedPhone(String? value) {
-    final raw = value?.trim() ?? '';
-    if (raw.isEmpty) return null;
-    // Validate after removing formatting so pasted numbers keep every digit.
-    final number = normalizeDevanagariDigits(raw).replaceAll(RegExp(r'[\s().-]'), '');
-    if (RegExp(r'^0091[0-9]{10}$').hasMatch(number)) {
-      return '+${number.substring(2)}';
-    }
-    return number;
-  }
-
   String? _phone(String? v) {
-    final t = _normalizedPhone(v);
-    if (t == null) return null;
-    return _phoneRegex.hasMatch(t)
+    if (v == null || v.trim().isEmpty) return null;
+    final number = businessContactNumber(v);
+    return number != null && _phoneRegex.hasMatch(number)
         ? null
         : _label('मान्य मोबाइल नंबर दर्ज करें', 'Enter a valid mobile number');
   }
@@ -138,8 +128,8 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       'category': _category.text.trim(),
       'description': _opt(_description),
       'address': _opt(_address),
-      'mobile': _normalizedPhone(_mobile.text),
-      'whatsapp': _normalizedPhone(_whatsapp.text),
+      'mobile': businessContactNumber(_mobile.text),
+      'whatsapp': businessContactNumber(_whatsapp.text),
       'email': _opt(_email),
       'website_url': _opt(_website),
     };
