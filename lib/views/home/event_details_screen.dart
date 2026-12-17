@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/share_text.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../widgets/post_location_link.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/event_model.dart';
@@ -28,18 +27,6 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   bool _isDeleting = false;
 
   EventModel get event => widget.event;
-
-  Future<void> _openMap(String location) async {
-    final english = Localizations.localeOf(context).languageCode == 'en';
-    final messenger = ScaffoldMessenger.of(context);
-    final uri = Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': location});
-    try {
-      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-    } on PlatformException {
-      // No app available to handle this link.
-    }
-    messenger.showSnackBar(SnackBar(content: Text(english ? 'Could not open link.' : 'लिंक नहीं खुल सका।')));
-  }
 
   IconData _getEventTypeIcon(String type) {
     switch (type.toLowerCase()) {
@@ -274,7 +261,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 const SizedBox(height: 12),
                 if (event.location != null && event.location!.trim().isNotEmpty) ...[
                   InkWell(
-                    onTap: () => _openMap(event.location!.trim()),
+                    onTap: () => openLocation(context, name: event.location),
                     child: Row(
                       children: [
                         const Icon(Icons.location_on_outlined, color: ThemeConfig.primary, size: 20),

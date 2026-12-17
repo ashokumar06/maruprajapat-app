@@ -42,7 +42,23 @@ Future<void> openLocation(
 
   if (!context.mounted) return;
   final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(isEnglish ? 'Could not open map.' : 'मैप नहीं खुल सका।')),
+  final message = isEnglish ? 'Could not open map.' : 'मैप नहीं खुल सका।';
+  if (query == null || query.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    return;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(message),
+      scrollable: true,
+      content: SelectableText(query),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: Text(isEnglish ? 'Close' : 'बंद करें'),
+        ),
+      ],
+    ),
   );
 }
