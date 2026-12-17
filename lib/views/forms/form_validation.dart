@@ -26,10 +26,7 @@ String normalizeDevanagariDigits(String text) {
   );
 }
 
-bool hasPhoneFormat(String text) {
-  final phone = normalizeDevanagariDigits(text).replaceAll(RegExp(r'[\s().-]'), '');
-  return RegExp(r'^\+?[0-9]+$').hasMatch(phone);
-}
+bool hasPhoneFormat(String text) => memberDialNumber(text) != null;
 
 /// Keep member contact entry consistent with directory calls.
 String? memberDialNumber(String raw) {
