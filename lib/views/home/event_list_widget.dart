@@ -5,6 +5,7 @@ import '../../models/event_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import 'create_event_screen.dart';
+import 'photo_url.dart';
 import 'event_details_screen.dart';
 
 class EventListWidget extends StatefulWidget {
@@ -692,7 +693,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
       statusLabel = (english ? 'Past' : 'बीता');
     }
 
-    final coverUrl = event.coverImageUrl;
+    final coverUrl = validatedPhotoUrl(event.coverImageUrl);
     const coverFallback = Icon(
       Icons.event,
       color: ThemeConfig.primary,
@@ -724,7 +725,7 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
                   width: 85,
                   height: 85,
                   color: ThemeConfig.primary.withOpacity(0.06),
-                  child: coverUrl == null || coverUrl.isEmpty
+                  child: coverUrl == null
                       ? coverFallback
                       : Image.network(
                           coverUrl,

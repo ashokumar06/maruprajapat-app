@@ -9,6 +9,7 @@ import '../../models/event_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import 'create_event_screen.dart';
+import 'photo_url.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 
 class EventDetailsScreen extends StatefulWidget {
@@ -141,7 +142,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
             : '${dateFormat.format(end)} | ${timeFormat.format(end)}';
     final isPast = event.isPastOn(DateTime.now());
 
-    final coverUrl = event.coverImageUrl;
+    final coverUrl = validatedPhotoUrl(event.coverImageUrl);
     final coverFallback = Center(
       child: Icon(typeIcon, color: ThemeConfig.primary, size: 54),
     );
@@ -203,7 +204,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                     width: double.infinity,
                     height: 180,
                     color: ThemeConfig.primary.withOpacity(0.08),
-                    child: coverUrl == null || coverUrl.isEmpty
+                    child: coverUrl == null
                         ? coverFallback
                         : Image.network(
                             coverUrl,

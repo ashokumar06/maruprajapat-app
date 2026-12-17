@@ -7,7 +7,7 @@ import '../../models/temple_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/temple_provider.dart';
 import '../forms/form_validation.dart' show templeDialNumber;
-import 'temple_photo.dart';
+import 'photo_url.dart';
 import 'add_temple_screen.dart';
 
 class TemplesScreen extends StatefulWidget {
@@ -204,7 +204,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
       );
 
   Widget _buildCard(TempleModel temple, bool isAdmin) {
-    final photo = templePhotoUrl(temple.photoUrl);
+    final photo = validatedPhotoUrl(temple.photoUrl);
     final address = temple.address?.trim();
     final dialNumber = templeDialNumber(temple.contact ?? '');
     final location =

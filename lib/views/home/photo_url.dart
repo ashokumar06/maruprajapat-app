@@ -1,4 +1,4 @@
-String? templePhotoUrl(String? raw) {
+String? validatedPhotoUrl(String? raw) {
   final value = raw?.trim() ?? '';
   final uri = Uri.tryParse(value);
   if (uri == null ||

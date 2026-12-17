@@ -12,6 +12,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
 import '../widgets/editor_format.dart';
 import '../../models/event_model.dart';
+import 'photo_url.dart';
 
 
 class CreateEventScreen extends StatefulWidget {
@@ -335,10 +336,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           );
           final data = uploadRes.data;
           final url = data?['url'];
-          if (data?['success'] != true || url is! String || url.trim().isEmpty) {
+          coverImageUrl = url is String ? validatedPhotoUrl(url) : null;
+          if (data?['success'] != true || coverImageUrl == null) {
             throw const FormatException('Invalid cover upload response');
           }
-          coverImageUrl = url;
         } catch (error) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -567,9 +568,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     );
 
     final selectedImage = _selectedImage;
-    final savedCoverUrl = widget.existingEvent?.coverImageUrl?.trim();
-    if (selectedImage == null &&
-        (savedCoverUrl == null || savedCoverUrl.isEmpty)) {
+    final savedCoverUrl = validatedPhotoUrl(widget.existingEvent?.coverImageUrl);
+    if (selectedImage == null && savedCoverUrl == null) {
       return pickerPrompt;
     }
 
