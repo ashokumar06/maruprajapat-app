@@ -1,4 +1,26 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 class PostModel {
+  static const titleLimit = 100;
+
+  // Legacy text_content joins optional title and body with a blank line.
+  // Only split when the first paragraph fits the composer's title field.
+  ({String? title, String body}) get contentParts {
+    final text = textContent ?? '';
+    final split = text.indexOf('\n\n');
+    if (split > 0) {
+      final title = text.substring(0, split);
+      final body = text.substring(split + 2);
+      if (!title.contains(RegExp(r'[\r\n]')) &&
+          title.trim().isNotEmpty &&
+          title.characters.length <= titleLimit &&
+          body.trim().isNotEmpty) {
+        return (title: title, body: body);
+      }
+    }
+    return (title: null, body: text);
+  }
+
   final int id;
   final int authorId;
   final String? authorName;

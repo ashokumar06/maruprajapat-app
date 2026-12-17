@@ -983,11 +983,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
             if (post.textContent != null && post.textContent!.isNotEmpty) ...[
               Builder(
                 builder: (context) {
-                  final text = post.textContent!;
-                  final parts = text.split('\n\n').where((p) => p.trim().isNotEmpty).toList();
-                  if (parts.length > 1 && post.textContent!.contains('\n\n')) {
-                    final title = parts[0];
-                    final body = parts.sublist(1).join('\n\n');
+                  final (:title, :body) = post.contentParts;
+                  if (title != null) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1012,7 +1009,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                     );
                   } else {
                     return PostContentView(
-                      text: text,
+                      text: body,
                       style: const TextStyle(
                         fontSize: 14,
                         color: ThemeConfig.textPrimary,

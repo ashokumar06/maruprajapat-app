@@ -92,14 +92,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     super.initState();
     if (widget.postToEdit != null) {
       final post = widget.postToEdit!;
-      String content = post.textContent ?? '';
-      if (content.contains('\n\n')) {
-        final idx = content.indexOf('\n\n');
-        _titleController.text = content.substring(0, idx);
-        _contentController.text = content.substring(idx + 2);
-      } else {
-        _contentController.text = content;
-      }
+      final parts = post.contentParts;
+      _titleController.text = parts.title ?? '';
+      _contentController.text = parts.body;
       _selectedPostType = post.postType;
       // PostUpdate preserves type and choices. Keep vote indices intact.
       if (post.postType == 'poll') {
@@ -1091,7 +1086,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 ),
                 child: TextField(
                   controller: _titleController,
-                  maxLength: 100,
+                  maxLength: PostModel.titleLimit,
                   onChanged: (val) => _saveLocalDraft(),
                   decoration: InputDecoration(
                     hintText: _t(context, 'शीर्षक (वैकल्पिक)', 'Title (optional)'),
