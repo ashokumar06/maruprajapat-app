@@ -222,10 +222,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   bool get _hasYoutube => _youtubeController.text.trim().isNotEmpty;
 
   // The API stores captions in text_content alongside the main post body.
+  String get _feelingLabel {
+    final feeling = _selectedFeeling;
+    if (feeling == null) return '';
+    return _t(
+      context,
+      'महसूस कर रहे हैं $feeling',
+      'Feeling ${_feelings[feeling] ?? feeling}',
+    );
+  }
+
   String get _postBody => [
     _contentController.text,
     if (_hasImage) _photoDescController.text,
     if (_hasYoutube) ...[_ytTitleController.text, _ytDescController.text],
+    _feelingLabel,
   ].map((text) => text.trim()).where((text) => text.isNotEmpty).join('\n\n');
 
   void _onYoutubeChanged(String url) {
@@ -1145,7 +1156,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     const SizedBox(width: 8),
                   ],
                   _buildOtherOptionButton(
-                    _t(context, 'भावना', 'Feeling'),
+                    _selectedFeeling == null
+                        ? _t(context, 'भावना', 'Feeling')
+                        : _t(context, _selectedFeeling!, _feelings[_selectedFeeling] ?? _selectedFeeling!),
                     Icons.sentiment_satisfied_alt,
                     Colors.green,
                     _showFeelingsDialog,
@@ -1912,14 +1925,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                if (_selectedFeeling != null)
-                                  Text(
-                                    _t(context, '• महसूस कर रहे हैं ${_selectedFeeling!}', '• Feeling ${_feelings[_selectedFeeling] ?? _selectedFeeling!}'),
-                                    style: const TextStyle(
-                                      color: Colors.grey,
-                                      fontSize: 12,
-                                    ),
-                                  ),
                               ],
                             ),
                           ),
