@@ -57,7 +57,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   // Pinned toggle (Admins only)
   bool _isPinned = false;
-  String _selectedVisibility = 'public';
+  String _legacyDraftVisibility = 'public';
 
   // Coordinates
   double? _latitude;
@@ -151,7 +151,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       _longitude = prefs.getDouble('${prefix}lng');
       _youtubeController.text = prefs.getString('${prefix}youtube') ?? '';
       _selectedFeeling = prefs.getString('${prefix}feeling');
-      _selectedVisibility = prefs.getString('${prefix}visibility') ?? 'public';
+      _legacyDraftVisibility = prefs.getString('${prefix}visibility') ?? 'public';
 
       // Secondary fields
       _photoDescController.text =
@@ -196,7 +196,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       else
         prefs.remove('${prefix}lng'),
       prefs.setString('${prefix}youtube', _youtubeController.text),
-      prefs.setString('${prefix}visibility', _selectedVisibility),
+      prefs.setString('${prefix}visibility', _legacyDraftVisibility),
       if (_selectedFeeling != null)
         prefs.setString('${prefix}feeling', _selectedFeeling!)
       else
@@ -258,88 +258,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }).length;
   }
 
-  Widget _buildVisibilityTile({
-    required String title,
-    required String subtitle,
-    required String value,
-    required IconData icon,
-  }) {
-    final selected = _selectedVisibility == value;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: ThemeConfig.primary),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle),
-      trailing: selected
-          ? const Icon(Icons.check, color: ThemeConfig.success)
-          : null,
-      onTap: () => Navigator.pop(context, value),
-    );
-  }
-
-  String _getVisibilityLabel(BuildContext context) {
-    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-    switch (_selectedVisibility) {
-      case 'members':
-        return isEnglish ? 'Members only' : 'केवल सदस्य';
-      case 'admin':
-        return isEnglish ? 'Admins only' : 'केवल एडमिन';
-      default:
-        return isEnglish ? 'Public' : 'सार्वजनिक';
-    }
-  }
-
-  Future<void> _showVisibilityDialog(UserModel? user) async {
-    if (!_isMemberOrAdmin(user)) return;
-
-    final selected = await showModalBottomSheet<String>(
+  Future<bool> _confirmPublicDraft() async {
+    return await showDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (dialogContext) {
-        final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-        return _scrollableSheet(
-          dialogContext,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                isEnglish ? 'Choose visibility' : 'दर्शक चुनें',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              _buildVisibilityTile(
-                title: isEnglish ? 'Public' : 'सार्वजनिक',
-                subtitle: isEnglish ? 'Everyone can see' : 'सभी लोग देख सकते हैं',
-                value: 'public',
-                icon: Icons.public,
-              ),
-              _buildVisibilityTile(
-                title: isEnglish ? 'Members only' : 'केवल सदस्य',
-                subtitle: isEnglish ? 'Only member/admin' : 'सिर्फ सदस्य/एडमिन',
-                value: 'members',
-                icon: Icons.groups,
-              ),
-              _buildVisibilityTile(
-                title: isEnglish ? 'Admins only' : 'केवल एडमिन',
-                subtitle: isEnglish ? 'Admins only' : 'सिर्फ एडमिन देखेंगे',
-                value: 'admin',
-                icon: Icons.admin_panel_settings,
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        title: Text(_t(context, 'सार्वजनिक पोस्ट', 'Public post')),
+        content: Text(_t(
+          context,
+          'इस ड्राफ्ट के लिए चुनी गई दर्शक सीमा उपलब्ध नहीं है। प्रकाशित होने पर पोस्ट सार्वजनिक होगी।',
+          'The audience restriction saved with this draft is unavailable. Anyone can see the post once published.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_t(context, 'रद्द करें', 'Cancel')),
           ),
-        );
-      },
-    );
-
-    if (selected != null && mounted) {
-      setState(() => _selectedVisibility = selected);
-      _saveLocalDraft();
-    }
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(_t(context, 'सार्वजनिक रखें', 'Allow public access')),
+          ),
+        ],
+      ),
+    ) ?? false;
   }
 
   // Auto quality reduction (Max 10 KB limit)
@@ -779,6 +719,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ? '$title\n\n$content'
               : content;
 
+      // Server drafts also lose the old local audience setting.
+      if (_legacyDraftVisibility != 'public') {
+        if (!await _confirmPublicDraft() || !mounted) return;
+      }
       setState(() => _isSubmitting = true);
 
     try {
@@ -825,7 +769,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     : locationName,
                 latitude: _latitude,
                 longitude: _longitude,
-                visibility: _selectedVisibility,
               )
             : await newsProvider.createPost(
                 text: effectiveText,
@@ -838,7 +781,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 latitude: _latitude,
                 longitude: _longitude,
                 pollOptions: pollOptions,
-                visibility: _selectedVisibility,
                 communityId: widget.communityId,
               );
 
@@ -993,45 +935,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ),
                           ],
                         ),
-                        InkWell(
-                          onTap: () => _showVisibilityDialog(user),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: Colors.grey.shade300),
-                              borderRadius: BorderRadius.circular(16),
-                              color: Colors.white,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.public,
-                                  size: 13,
-                                  color: Colors.grey.shade700,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _getVisibilityLabel(context),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey.shade700,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.arrow_drop_down,
-                                  size: 16,
-                                  color: Colors.grey,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                        const Icon(Icons.public, size: 14),
+                        const SizedBox(width: 4),
+                        Text(_t(context, 'सार्वजनिक', 'Public')),
                       ],
                     ),
                   ),
@@ -1887,7 +1793,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               ],
                             ),
                             Text(
-                              '${_getVisibilityLabel(context)} • ${isEnglish ? 'just now' : 'अभी कुछ सेकंड पहले'}',
+                              '${_t(context, 'सार्वजनिक', 'Public')} • ${isEnglish ? 'just now' : 'अभी कुछ सेकंड पहले'}',
                               style: const TextStyle(
                                 color: Colors.grey,
                                 fontSize: 11,

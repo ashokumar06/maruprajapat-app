@@ -201,7 +201,6 @@ class NewsProvider extends ChangeNotifier {
     double? latitude,
     double? longitude,
     List<String>? pollOptions,
-    String? visibility,
     int? communityId,
   }) async {
     try {
@@ -217,7 +216,6 @@ class NewsProvider extends ChangeNotifier {
         'latitude': latitude,
         'longitude': longitude,
         'poll_options': pollOptions,
-        'visibility': visibility,
         'community_id': communityId,
       });
 
@@ -249,7 +247,6 @@ class NewsProvider extends ChangeNotifier {
     double? latitude,
     double? longitude,
     List<String>? pollOptions,
-    String? visibility,
   }) async {
     try {
       final client = ApiClient().dio;
@@ -264,7 +261,6 @@ class NewsProvider extends ChangeNotifier {
         'latitude': latitude,
         'longitude': longitude,
         'poll_options': pollOptions,
-        'visibility': visibility,
       });
       if (response.statusCode == 200) {
         if (isDraft == false) {
@@ -283,7 +279,6 @@ class NewsProvider extends ChangeNotifier {
                 'youtube_url': edited.youtubeUrl,
                 'is_draft': edited.isDraft,
                 'is_pinned': edited.isPinned,
-                'visibility': edited.visibility,
                 'location_name': edited.locationName,
                 'latitude': edited.latitude,
                 'longitude': edited.longitude,
