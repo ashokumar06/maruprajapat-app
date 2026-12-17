@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../home/photo_url.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'pratibha_category.dart';
@@ -144,7 +145,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       _emailCtrl.text = widget.editBhamashah!.email ?? '';
       _donationAmountCtrl.text = widget.editBhamashah!.donationAmount?.toString() ?? '';
       _detailsCtrl.text = widget.editBhamashah!.details ?? '';
-      _photoUrl = widget.editBhamashah!.photoUrl;
+      _photoUrl = validatedPhotoUrl(widget.editBhamashah!.photoUrl);
     } else if (widget.editPratibha != null) {
       _nameCtrl.text = widget.editPratibha!.name;
       _fatherNameCtrl.text = widget.editPratibha!.fatherHusbandName ?? '';
@@ -160,7 +161,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       _rankCtrl.text = widget.editPratibha!.rankPlace ?? '';
       _locationCtrl.text = widget.editPratibha!.location ?? '';
       _detailsCtrl.text = widget.editPratibha!.details ?? '';
-      _photoUrl = widget.editPratibha!.photoUrl;
+      _photoUrl = validatedPhotoUrl(widget.editPratibha!.photoUrl);
     }
     _initialDraft = _draft;
   }
@@ -221,17 +222,17 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
       if (!mounted) return;
 
       final data = response.data;
-      final url = data is Map ? data['url'] : null;
+      final rawUrl = data is Map ? data['url'] : null;
+      final url = rawUrl is String ? validatedPhotoUrl(rawUrl) : null;
       if (response.statusCode != 200 ||
           data is! Map ||
           data['success'] != true ||
-          url is! String ||
-          url.trim().isEmpty) {
+          url == null) {
         throw const FormatException('Invalid photo upload response');
       }
 
       setState(() {
-        _photoUrl = url.trim();
+        _photoUrl = url;
         _photoReplacementPending = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(

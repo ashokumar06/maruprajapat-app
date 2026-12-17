@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'pratibha_category.dart';
+import '../home/photo_url.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
@@ -318,20 +319,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: ThemeConfig.background,
-                        borderRadius: BorderRadius.circular(12),
-                        image: item.photoUrl != null && item.photoUrl!.isNotEmpty
-                            ? DecorationImage(image: NetworkImage(item.photoUrl!), fit: BoxFit.cover)
-                            : null,
-                      ),
-                      child: item.photoUrl == null || item.photoUrl!.isEmpty
-                          ? const Icon(Icons.person, color: ThemeConfig.textSecondary, size: 30)
-                          : null,
-                    ),
+                    _thumbnail(item.photoUrl, const Icon(Icons.person, color: ThemeConfig.textSecondary, size: 30)),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
@@ -417,20 +405,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: ThemeConfig.background,
-                        borderRadius: BorderRadius.circular(12),
-                        image: item.photoUrl != null && item.photoUrl!.isNotEmpty
-                            ? DecorationImage(image: NetworkImage(item.photoUrl!), fit: BoxFit.cover)
-                            : null,
-                      ),
-                      child: item.photoUrl == null || item.photoUrl!.isEmpty
-                          ? const Icon(Icons.military_tech, color: ThemeConfig.primary, size: 30)
-                          : null,
-                    ),
+                    _thumbnail(item.photoUrl, const Icon(Icons.military_tech, color: ThemeConfig.primary, size: 30)),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
@@ -474,4 +449,24 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
       ],
     );
   }
+}
+
+Widget _thumbnail(String? rawUrl, Icon fallback) {
+  final url = validatedPhotoUrl(rawUrl);
+  return Container(
+    width: 60,
+    height: 60,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: ThemeConfig.background,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: url == null
+        ? fallback
+        : Image.network(
+            url,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => fallback,
+          ),
+  );
 }

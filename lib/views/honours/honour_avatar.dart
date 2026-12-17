@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../home/photo_url.dart';
 
 class HonourAvatar extends StatelessWidget {
   const HonourAvatar({super.key, required this.photoUrl, required this.fallback});
@@ -8,11 +9,11 @@ class HonourAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = photoUrl?.trim() ?? '';
+    final url = validatedPhotoUrl(photoUrl);
     return CircleAvatar(
       radius: 50,
       backgroundColor: Colors.white,
-      child: url.isEmpty
+      child: url == null
           ? fallback
           : ClipOval(
               child: Image.network(
