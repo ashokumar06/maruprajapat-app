@@ -41,6 +41,16 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  final _searchController = TextEditingController();
+
+  void _searchMembers() {
+    final query = _searchController.text.trim();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => MembersListScreen(initialQuery: query)),
+    );
+  }
+
   bool _isSearching = false;
   int _unreadCount = 0;
   int _unreadGeneration = 0;
@@ -58,6 +68,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -163,12 +174,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           Row(
                             children: [
                               IconButton(
+                                tooltip: _isSearching
+                                    ? (isEnglish ? 'Close search' : 'खोज बंद करें')
+                                    : (isEnglish ? 'Search members' : 'सदस्य खोजें'),
                                 icon: Icon(
                                   _isSearching ? Icons.close : Icons.search,
                                   color: ThemeConfig.textPrimary,
                                 ),
                                 onPressed: () {
                                   setState(() {
+                                    if (_isSearching) _searchController.clear();
                                     _isSearching = !_isSearching;
                                   });
                                 },
@@ -221,7 +236,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
 
-                  // 2. Search Bar & Filter Row (Mockup Style)
+                  // 2. Member search
                   if (_isSearching)
                     SliverToBoxAdapter(
                       child: Padding(
@@ -239,28 +254,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   border: Border.all(color: ThemeConfig.border),
                                 ),
                                 child: TextField(
-                                  onSubmitted: (val) {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => MembersListScreen(
-                                          initialQuery: val.trim(),
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                  controller: _searchController,
+                                  textInputAction: TextInputAction.search,
+                                  onSubmitted: (_) => _searchMembers(),
                                   autofocus: true,
-                                  decoration: const InputDecoration(
-                                    hintText: 'खोजें...',
-                                    hintStyle: TextStyle(
-                                      color: ThemeConfig.textHint,
-                                    ),
-                                    prefixIcon: Icon(
-                                      Icons.search,
+                                  decoration: InputDecoration(
+                                    hintText: isEnglish ? 'Search members...' : 'सदस्य खोजें...',
+                                    hintStyle: const TextStyle(
                                       color: ThemeConfig.textHint,
                                     ),
                                     border: InputBorder.none,
-                                    contentPadding: EdgeInsets.symmetric(
+                                    contentPadding: const EdgeInsets.symmetric(
                                       vertical: 12,
                                       horizontal: 16,
                                     ),
@@ -269,18 +273,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: ThemeConfig.border),
-                              ),
-                              child: const Icon(
-                                Icons.tune,
-                                color: ThemeConfig.primary,
-                                size: 20,
-                              ),
+                            IconButton(
+                              tooltip: isEnglish ? 'Search members' : 'सदस्य खोजें',
+                              onPressed: _searchMembers,
+                              icon: const Icon(Icons.search, color: ThemeConfig.primary),
                             ),
                           ],
                         ),
