@@ -21,6 +21,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   final _myCommunities = _CommunityList();
   final _allCommunities = _CommunityList();
   final _pendingRequests = _CommunityList();
+  final _joiningCommunityIds = <int>{};
   final _reviewingCommunityIds = <int>{};
 
   String _searchQuery = "";
@@ -250,6 +251,8 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   }
 
   Future<void> _joinCommunity(int id) async {
+    if (_joiningCommunityIds.contains(id)) return;
+    setState(() => _joiningCommunityIds.add(id));
     try {
       final response = await ApiClient().dio.post('/api/v1/communities/$id/join');
       if (!mounted) return;
@@ -259,14 +262,15 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
               ? 'Successfully joined community!' 
               : 'समुदाय सफलतापूर्वक जॉइन किया गया!')),
         );
-        _fetchMyCommunities();
-        _fetchAllCommunities();
+        await Future.wait([_fetchMyCommunities(), _fetchAllCommunities()]);
       }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, e))),
       );
+    } finally {
+      if (mounted) setState(() => _joiningCommunityIds.remove(id));
     }
   }
 
@@ -732,6 +736,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
 
   Widget _buildCommunityCard(dynamic c, bool isEnglish, {required bool isMy}) {
     final role = c['role_in_community'] as String?;
+    final isJoining = _joiningCommunityIds.contains(c['id']);
     final isApproved = c['is_approved'] as bool;
     final int membersCount = c['members_count'] ?? 0;
     final int postsCount = c['posts_count'] ?? 0;
@@ -801,7 +806,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
             trailing: isMy || role != null
                 ? const Icon(Icons.chevron_right, color: ThemeConfig.textHint)
                 : ElevatedButton(
-                    onPressed: () => _joinCommunity(c['id']),
+                    onPressed: isJoining ? null : () => _joinCommunity(c['id']),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ThemeConfig.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -809,8 +814,10 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
                     child: Text(
-                      isEnglish ? 'Join' : 'जॉइन',
-                      style: const TextStyle(fontSize: 11, color: Colors.white),
+                      isJoining
+                          ? (isEnglish ? 'Joining…' : 'जुड़ रहे हैं…')
+                          : (isEnglish ? 'Join' : 'जॉइन'),
+                      style: TextStyle(fontSize: 11, color: isJoining ? ThemeConfig.textSecondary : Colors.white),
                     ),
                   ),
             onTap: isMy || role != null
