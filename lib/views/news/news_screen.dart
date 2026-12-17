@@ -1503,7 +1503,9 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               Expanded(
                 child: TextField(
                   controller: _commentController,
-                  enabled: !hasHitLimit && !_commentPending,
+                  enabled: !_commentPending &&
+                      (!hasHitLimit || _commentController.text.isNotEmpty),
+                  readOnly: hasHitLimit,
                   decoration: InputDecoration(
                     hintText: hasHitLimit
                         ? _t(context, 'सीमा समाप्त', 'Limit reached')

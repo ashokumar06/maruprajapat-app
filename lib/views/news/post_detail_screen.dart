@@ -877,7 +877,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         Expanded(
                           child: TextField(
                             controller: _commentController,
-                            enabled: !hasHitLimit && !_commentPending,
+                            enabled: !_commentPending &&
+                                (!hasHitLimit || _commentController.text.isNotEmpty),
+                            readOnly: hasHitLimit,
                             decoration: InputDecoration(
                               hintText: hasHitLimit
                                   ? _label('Limit reached (100)', 'सीमा समाप्त (100)')
