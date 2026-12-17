@@ -652,7 +652,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     if (hasDuplicatePollOptions(context, pollOptions)) return;
 
-      if (!isDraft) {
+    if (!isDraft) {
       if (!_isMemberOrAdmin(authUser)) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -700,11 +700,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         );
         return;
       }
+    }
 
-      if (authUser != null) {
+    setState(() => _isSubmitting = true);
+    try {
+      if (!isDraft && authUser != null) {
         if (newsProvider.trendingPosts.isEmpty) {
           await newsProvider.fetchNewsFeed();
-          if (!mounted || _isPickingImage || _isSubmitting) return;
+          if (!mounted) return;
         }
         final todayCount = _countTodayPostsForUser(newsProvider.trendingPosts, authUser.id);
         if (todayCount >= _dailyPostLimit) {
@@ -723,7 +726,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           return;
         }
       }
-      }
 
       final effectiveText = _selectedPostType == 'poll'
           ? [
@@ -739,9 +741,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       if (_legacyDraftVisibility != 'public') {
         if (!await _confirmPublicDraft() || !mounted) return;
       }
-      setState(() => _isSubmitting = true);
 
-    try {
       String? uploadedUrl = _existingImageUrl;
       if (_selectedImage != null) {
         uploadedUrl = validatedPhotoUrl(await _uploadImage(_selectedImage!));
