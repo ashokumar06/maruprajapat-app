@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
@@ -21,6 +22,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController _gotraController;
   late TextEditingController _phoneController;
 
+  late final Map<String, String> _initialData;
+  bool _hasChanges = false;
+  Map<String, String> get _profileData => {
+      'full_name': _nameController.text.trim(),
+      'father_name': _fatherNameController.text.trim(),
+      'village': _villageController.text.trim(),
+      'district': _districtController.text.trim(),
+      'gotra': _gotraController.text.trim(),
+      'phone': normalizeDevanagariDigits(_phoneController.text.trim()),
+    };
+
   bool _isSaving = false;
 
   String _label(String english, String hindi) =>
@@ -36,6 +48,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _districtController = TextEditingController(text: user?.district ?? '');
     _gotraController = TextEditingController(text: user?.gotra ?? '');
     _phoneController = TextEditingController(text: user?.contactNumber ?? '');
+    _initialData = _profileData;
   }
 
   @override
@@ -49,20 +62,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_label('Discard changes?', 'बदलाव छोड़ें?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_label('Keep editing', 'संपादन जारी रखें')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(_label('Discard', 'छोड़ें')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true && !_isSaving && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context);
+    }
+  }
+
   Future<void> _saveProfile() async {
     if (_isSaving || !validateAndRevealError(_formKey.currentState!)) return;
     setState(() => _isSaving = true);
 
     try {
       final authProvider = context.read<AuthProvider>();
-      await authProvider.updateProfile({
-        'full_name': _nameController.text.trim(),
-        'father_name': _fatherNameController.text.trim(),
-        'village': _villageController.text.trim(),
-        'district': _districtController.text.trim(),
-        'gotra': _gotraController.text.trim(),
-        'phone': normalizeDevanagariDigits(_phoneController.text.trim()),
-      });
+      await authProvider.updateProfile(_profileData);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(_label('Profile updated successfully', 'प्रोफाइल सफलतापूर्वक अपडेट हो गई'))),
@@ -95,6 +123,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         padding: const EdgeInsets.all(16.0),
         child: Form(
           key: _formKey,
+          onChanged: () {
+            final changed = !mapEquals(_profileData, _initialData);
+            if (changed != _hasChanges) setState(() => _hasChanges = changed);
+          },
           child: Column(
             children: [
               _buildTextField(_label('Full name', 'पूरा नाम'), _nameController, Icons.person, true),
@@ -127,7 +159,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_isSaving, child: scaffold);
+    return PopScope(
+      canPop: !_isSaving && !_hasChanges,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isSaving && _hasChanges) _confirmDiscard();
+      },
+      child: scaffold,
+    );
   }
 
   Widget _buildTextField(String label, TextEditingController controller, IconData icon, bool isRequired, [TextInputType type = TextInputType.text]) {
