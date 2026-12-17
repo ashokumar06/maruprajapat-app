@@ -52,21 +52,55 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       _email.text = b.email ?? '';
       _website.text = b.websiteUrl ?? '';
     }
+    _initialText = {
+      for (final field in [
+        _businessName,
+        _ownerName,
+        _category,
+        _description,
+        _address,
+        _mobile,
+        _whatsapp,
+        _email,
+        _website,
+      ])
+        field: field.text.trim(),
+    };
+  }
+
+  late final Map<TextEditingController, String> _initialText;
+
+  bool get _hasChanges => _initialText.entries.any(
+    (entry) => entry.key.text.trim() != entry.value,
+  );
+
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop || _isSubmitting) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_label('बदलाव छोड़ें?', 'Discard changes?')),
+        content: Text(
+          _label('आपके बदलाव सहेजे नहीं जाएंगे।', 'Your changes will be lost.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(_label('संपादन जारी रखें', 'Keep editing')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(_label('छोड़ें', 'Discard')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && discard == true) Navigator.pop(context, result);
   }
 
   @override
   void dispose() {
-    for (final c in [
-      _businessName,
-      _ownerName,
-      _category,
-      _description,
-      _address,
-      _mobile,
-      _whatsapp,
-      _email,
-      _website,
-    ]) {
+    for (final c in _initialText.keys) {
       c.dispose();
     }
     super.dispose();
@@ -322,6 +356,14 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
         ),
       ),
     );
-    return PopScope(canPop: !_isSubmitting, child: scaffold);
+    return ListenableBuilder(
+      listenable: Listenable.merge(_initialText.keys.toList()),
+      builder: (context, child) => PopScope<Object?>(
+        canPop: !_isSubmitting && !_hasChanges,
+        onPopInvokedWithResult: _onPop,
+        child: child!,
+      ),
+      child: scaffold,
+    );
   }
 }
