@@ -347,13 +347,17 @@ class _MembersListScreenState extends State<_MembersList> {
 Future<void> _showContactSheet(BuildContext context, String phone) {
   final isEnglish = Localizations.localeOf(context).languageCode == 'en';
   final messenger = ScaffoldMessenger.of(context);
-  final dialNumber = normalizeDevanagariDigits(phone);
-  final number = dialNumber.replaceAll(RegExp(r'[\s().-]'), '');
+  final copyNumber = normalizeDevanagariDigits(phone);
+  final number = copyNumber.trim().replaceAll(RegExp(r'[ ().\u00a0\u202f-]'), '');
+  final international = RegExp(r'^(?:\+|00)([1-9]\d{7,14})$').firstMatch(number)?.group(1);
+  final dialNumber = international != null
+      ? '+$international'
+      : RegExp(r'^0?[1-9]\d{6,14}$').hasMatch(number) ? number : null;
   String? whatsapp;
   if (RegExp(r'^(?:0|91)?[1-9]\d{9}$').hasMatch(number)) {
     whatsapp = '91${number.substring(number.length - 10)}';
   } else {
-    whatsapp = RegExp(r'^(?:\+|00)([1-9]\d{7,14})$').firstMatch(number)?.group(1);
+    whatsapp = international;
   }
 
   Future<void> open(Uri uri) async {
@@ -371,14 +375,14 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
   Future<void> copy() async {
     final message = isEnglish ? 'Number copied.' : 'नंबर कॉपी किया गया।';
     try {
-      await Clipboard.setData(ClipboardData(text: dialNumber));
+      await Clipboard.setData(ClipboardData(text: copyNumber));
     } on PlatformException {
       if (!context.mounted) return;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(isEnglish ? 'Could not copy number.' : 'नंबर कॉपी नहीं हो सका।'),
-          content: SelectableText(dialNumber),
+          content: SelectableText(copyNumber),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
@@ -400,14 +404,15 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
         padding: EdgeInsets.zero,
         children: [
           ListTile(title: Text(phone, style: const TextStyle(fontWeight: FontWeight.bold))),
-          ListTile(
-            leading: const Icon(Icons.call, color: ThemeConfig.success),
-            title: Text(isEnglish ? 'Call' : 'कॉल करें'),
-            onTap: () {
-              Navigator.pop(sheetContext);
-              open(Uri(scheme: 'tel', path: dialNumber));
-            },
-          ),
+          if (dialNumber != null)
+            ListTile(
+              leading: const Icon(Icons.call, color: ThemeConfig.success),
+              title: Text(isEnglish ? 'Call' : 'कॉल करें'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                open(Uri(scheme: 'tel', path: dialNumber));
+              },
+            ),
           if (whatsapp != null)
             ListTile(
               leading: const Icon(Icons.chat, color: ThemeConfig.success),
