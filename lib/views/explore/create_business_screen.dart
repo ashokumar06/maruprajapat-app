@@ -76,8 +76,14 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
       : null;
 
   String? _normalizedPhone(String? value) {
-    final digits = value?.trim().replaceAll(' ', '') ?? '';
-    return digits.isEmpty ? null : normalizeDevanagariDigits(digits);
+    final raw = value?.trim() ?? '';
+    if (raw.isEmpty) return null;
+    // Validate after removing formatting so pasted numbers keep every digit.
+    final number = normalizeDevanagariDigits(raw).replaceAll(RegExp(r'[\s().-]'), '');
+    if (RegExp(r'^0091[0-9]{10}$').hasMatch(number)) {
+      return '+${number.substring(2)}';
+    }
+    return number;
   }
 
   String? _phone(String? v) {
@@ -274,14 +280,12 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
               _field(
                 _mobile,
                 _label('मोबाइल', 'Mobile number'),
-                maxLength: 15,
                 keyboardType: TextInputType.phone,
                 validator: _phone,
               ),
               _field(
                 _whatsapp,
                 _label('व्हाट्सएप', 'WhatsApp'),
-                maxLength: 15,
                 keyboardType: TextInputType.phone,
                 validator: _phone,
               ),
