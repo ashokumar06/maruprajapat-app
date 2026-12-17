@@ -81,7 +81,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
     _descriptionController.text = e.description ?? '';
     _eligibilityController.text = e.eligibility ?? '';
     _linkController.text = e.externalLink ?? '';
-    if (_types.containsKey(e.scholarshipType)) _type = e.scholarshipType;
+    _type = e.scholarshipType;
     final d = e.applicationDeadline == null ? null : DateTime.tryParse(e.applicationDeadline!);
     _deadline = d == null ? null : DateUtils.dateOnly(d);
   }
@@ -174,7 +174,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
         : oldDeadline.substring(0, 10);
     return {
       'title': _titleController.text.trim(),
-      'scholarship_type': _type,
+      if (_type != existing.scholarshipType) 'scholarship_type': _type,
       'description': opt(_descriptionController.text),
       'eligibility': opt(_eligibilityController.text),
       'external_link': opt(_linkController.text),
@@ -256,6 +256,13 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
                     border: const OutlineInputBorder(),
                   ),
                   items: [
+                    if (widget.existing case final existing? when !_types.containsKey(existing.scholarshipType))
+                      DropdownMenuItem(
+                        value: existing.scholarshipType,
+                        child: Text(existing.scholarshipType.trim().isEmpty
+                            ? _label('निर्दिष्ट नहीं', 'Unspecified')
+                            : existing.scholarshipType),
+                      ),
                     for (final entry in _types.entries)
                       DropdownMenuItem(value: entry.key, child: Text(_english ? entry.value.$2 : entry.value.$1)),
                   ],
