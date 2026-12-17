@@ -15,7 +15,6 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -24,7 +23,6 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   void dispose() {
-    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -87,8 +85,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   Future<void> _requestExit() async {
     if (_isLoading || ModalRoute.of(context)?.isCurrent != true) return;
-    if (_nameController.text.trim().isNotEmpty ||
-        _emailController.text.trim().isNotEmpty ||
+    if (_emailController.text.trim().isNotEmpty ||
         _passwordController.text.isNotEmpty ||
         _confirmPasswordController.text.isNotEmpty) {
       final discard = await showDialog<bool>(
@@ -198,19 +195,6 @@ class _SignupScreenState extends State<SignupScreen> {
                       ],
 
                       // Input fields (No prefix icons, styled like the mockup)
-                      CustomTextField(
-                        controller: _nameController,
-                        labelText: _label('Full name', 'पूरा नाम'),
-                        hintText: _label('Enter your full name', 'अपना पूरा नाम दर्ज करें'),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return _label('Please enter your full name', 'कृपया अपना पूरा नाम दर्ज करें');
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 8),
-
                       CustomTextField(
                         controller: _emailController,
                         labelText: _label('Email', 'ईमेल'),
