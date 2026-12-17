@@ -62,16 +62,6 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
       _tabLength = newTabLength;
       _tabController.dispose();
       _tabController = TabController(length: _tabLength, vsync: this);
-      _tabController.addListener(() {
-        if (_tabLength == 1) return;
-        if (_tabController.index == 0) {
-          _fetchMyCommunities();
-        } else if (_tabController.index == 1) {
-          _fetchAllCommunities();
-        } else if (_tabController.index == 2 && _isAdmin) {
-          _fetchPendingRequests();
-        }
-      });
 
       // Fetch data after the current frame is laid out
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -113,26 +103,13 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     }
 
     _tabController = TabController(length: _tabLength, vsync: this);
-    _tabController.addListener(() {
-      if (_tabLength == 1) return;
-      
-      if (_tabController.index == 0) {
-        _fetchMyCommunities();
-      } else if (_tabController.index == 1) {
-        _fetchAllCommunities();
-      } else if (_tabController.index == 2 && _isAdmin) {
-        _fetchPendingRequests();
-      }
-    });
 
     _searchController.addListener(() {
       if (_searchController.text == _searchQuery) return;
       setState(() {
         _searchQuery = _searchController.text;
       });
-      if (_tabLength == 1 || _tabController.index == 1) {
-        _fetchAllCommunities(clearItems: true);
-      }
+      _fetchAllCommunities(clearItems: true);
     });
 
     if (!_isRegularUser) {
@@ -352,6 +329,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     return RefreshIndicator(
       onRefresh: _fetchMyCommunities,
       child: ListView(
+        key: const PageStorageKey('communities-my'),
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         children: [
@@ -464,6 +442,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                     isEnglish ? 'No communities found.' : 'कोई समुदाय नहीं मिला।',
                   )
                 : ListView.builder(
+                    key: const PageStorageKey('communities-all'),
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.zero,
                     itemCount: _allCommunities.items.length + 1,
@@ -520,6 +499,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                   isEnglish ? 'No pending approval requests.' : 'कोई लंबित स्वीकृति अनुरोध नहीं है।',
                 )
               : ListView.builder(
+                  key: const PageStorageKey('communities-pending'),
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16.0),
                   itemCount: _pendingRequests.items.length + 1,
