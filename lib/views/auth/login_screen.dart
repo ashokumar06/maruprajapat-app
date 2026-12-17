@@ -51,8 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
             decoration: InputDecoration(labelText: _label('Email', 'ईमेल')),
             onChanged: (value) => address = value.trim(),
             validator: (value) {
-              if (!RegExp(r'^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$')
-                  .hasMatch(value?.trim() ?? '')) {
+              if (!isValidEmail(value)) {
                 return _label('Enter a valid email', 'सही ईमेल दर्ज करें');
               }
               return null;
@@ -350,8 +349,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         if (value == null || value.isEmpty) {
                           return _label('Please enter your email', 'कृपया ईमेल दर्ज करें');
                         }
-                        if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                            .hasMatch(value)) {
+                        if (!isValidEmail(value)) {
                           return _label('Please enter a valid email address', 'कृपया सही ईमेल दर्ज करें');
                         }
                         return null;

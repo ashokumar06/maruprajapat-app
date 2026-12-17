@@ -204,8 +204,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           if (value == null || value.isEmpty) {
                             return _label('Please enter your email', 'कृपया ईमेल दर्ज करें');
                           }
-                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                              .hasMatch(value)) {
+                          if (!isValidEmail(value)) {
                             return _label('Please enter a valid email address', 'कृपया सही ईमेल दर्ज करें');
                           }
                           return null;
