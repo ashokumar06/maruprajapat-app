@@ -208,8 +208,17 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final hasPhoto =
         photo != null && (photoScheme == 'https' || photoScheme == 'http');
     final address = temple.address?.trim();
-    final dialNumber = normalizeDevanagariDigits(temple.contact ?? '')
-        .replaceAll(RegExp(r'[^0-9+]'), '');
+    final number = normalizeDevanagariDigits(temple.contact ?? '')
+        .trim()
+        .replaceAll(RegExp(r'[ ().\u00a0\u202f-]'), '');
+    final international = RegExp(r'^(?:\+|00)([1-9]\d{7,14})$')
+        .firstMatch(number)
+        ?.group(1);
+    final dialNumber = international != null
+        ? '+$international'
+        : RegExp(r'^(?:0?[1-9]\d{6,9}|91[1-9]\d{9})$').hasMatch(number)
+            ? number
+            : null;
     final location =
         address != null && address.isNotEmpty && address != temple.city
         ? '$address, ${temple.city}'
@@ -264,14 +273,18 @@ class _TemplesScreenState extends State<TemplesScreen> {
                   if (temple.contact?.isNotEmpty == true) ...[
                     const SizedBox(height: 6),
                     InkWell(
-                      onTap: RegExp(r'[0-9]').hasMatch(dialNumber)
+                      onTap: dialNumber != null
                           ? () => _open(Uri(scheme: 'tel', path: dialNumber))
                           : null,
                       child: Row(
                         children: [
                           const Icon(Icons.phone, size: 16),
                           const SizedBox(width: 6),
-                          Flexible(child: Text(temple.contact!)),
+                          Flexible(
+                            child: dialNumber == null
+                                ? SelectableText(temple.contact!)
+                                : Text(temple.contact!),
+                          ),
                         ],
                       ),
                     ),
