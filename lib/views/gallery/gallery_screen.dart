@@ -5,6 +5,7 @@ import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
 import '../../models/post_model.dart';
 import '../../services/api_client.dart';
+import '../home/photo_url.dart';
 import '../news/create_post_screen.dart';
 
 class GalleryScreen extends StatefulWidget {
@@ -75,7 +76,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       final photos = (data['items'] as List)
           .whereType<Map>()
           .map((e) => PostModel.fromJson(Map<String, dynamic>.from(e)))
-          .where((p) => (p.mediaUrl ?? '').trim().startsWith('http'))
+          .where((p) => validatedPhotoUrl(p.mediaUrl) != null)
           .toList();
       setState(() {
         if (refresh) _items.clear();

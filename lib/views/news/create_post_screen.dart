@@ -14,6 +14,7 @@ import '../../models/user_model.dart';
 import '../../models/post_model.dart';
 import 'poll_validation.dart';
 import '../../services/api_client.dart';
+import '../home/photo_url.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_author_avatar.dart';
 import '../widgets/post_content_view.dart';
@@ -768,7 +769,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     try {
       String? uploadedUrl = _existingImageUrl;
       if (_selectedImage != null) {
-        uploadedUrl = await _uploadImage(_selectedImage!);
+        uploadedUrl = validatedPhotoUrl(await _uploadImage(_selectedImage!));
         if (uploadedUrl == null) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
