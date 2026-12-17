@@ -23,6 +23,7 @@ import '../widgets/post_author_avatar.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_location_link.dart';
 import '../widgets/post_image_fallback.dart';
+import 'photo_url.dart';
 import 'community_members_screen.dart';
 import 'create_event_screen.dart';
 
@@ -1030,15 +1031,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
               const SizedBox(height: 12),
             ]
             // Image Content
-            else if (post.mediaUrl != null && post.mediaUrl!.isNotEmpty) ...[
+            else if (post.mediaUrl != null && post.mediaUrl!.trim().isNotEmpty) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  post.mediaUrl!,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  errorBuilder: (_, _, _) => const PostImageFallback(),
-                ),
+                child: PostImage(post.mediaUrl),
               ),
               const SizedBox(height: 12),
             ],
@@ -1474,11 +1470,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
 
   Widget _buildGalleryTab(bool isEnglish, List<PostModel> posts) {
     final images = posts
-        .where((p) =>
-            p.postType != 'video' &&
-            p.mediaUrl != null &&
-            p.mediaUrl!.trim().isNotEmpty)
-        .map((p) => p.mediaUrl!.trim())
+        .where((p) => p.postType != 'video')
+        .map((p) => validatedPhotoUrl(p.mediaUrl))
+        .whereType<String>()
         .toList();
     if (images.isEmpty) {
       if (_isLoadingPosts) {
