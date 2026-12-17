@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
@@ -185,15 +184,30 @@ class _TemplesScreenState extends State<TemplesScreen> {
     );
   }
 
-  Future<void> _open(Uri uri) async {
-    final messenger = ScaffoldMessenger.of(context);
+  Future<void> _open(Uri uri, String fallbackText) async {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-    } on PlatformException {
-      // No app available to handle this link.
+    } on Exception {
+      // Offer manual copy when the platform cannot launch the handler.
     }
     if (!mounted) return;
-    messenger.showSnackBar(SnackBar(content: Text(_english ? 'Could not open link.' : 'लिंक नहीं खुल सका।')));
+    final calling = uri.scheme == 'tel';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: Text(calling
+            ? (_english ? 'Could not open dialer' : 'डायलर नहीं खुल सका')
+            : (_english ? 'Could not open map' : 'मैप नहीं खुल सका')),
+        content: SelectableText(fallbackText),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_english ? 'Close' : 'बंद करें'),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _placeholder() => Container(
@@ -251,7 +265,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
                     onTap: location.trim().isEmpty
                         ? null
                         : () => _open(Uri.https('www.google.com', '/maps/search/',
-                            {'api': '1', 'query': location})),
+                            {'api': '1', 'query': location}), location),
                     child: Text(location),
                   ),
                   if (temple.description?.isNotEmpty == true) ...[
@@ -262,7 +276,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
                     const SizedBox(height: 6),
                     InkWell(
                       onTap: dialNumber != null
-                          ? () => _open(Uri(scheme: 'tel', path: dialNumber))
+                          ? () => _open(Uri(scheme: 'tel', path: dialNumber), dialNumber)
                           : null,
                       child: Row(
                         children: [
