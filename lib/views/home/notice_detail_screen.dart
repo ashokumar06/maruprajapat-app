@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/notice_model.dart';
+import '../widgets/link_failure_dialog.dart';
 import 'notice_categories.dart';
 import '../../services/api_client.dart';
 import 'notices_screen.dart';
@@ -91,13 +92,7 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
     } on PlatformException {
       // Some platforms throw instead of returning false.
     }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(Localizations.localeOf(context).languageCode == 'en' ? 'Could not open link' : 'लिंक नहीं खुल सका'),
-        ),
-      );
-    }
+    if (mounted) await showLinkFailureDialog(context, url.trim());
   }
 
   void _share(NoticeModel notice, bool isEnglish) {
@@ -194,7 +189,7 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
                     height: 1.5,
                   ),
                 ),
-                if (notice.mediaUrl != null && notice.mediaUrl!.isNotEmpty) ...[
+                if (notice.mediaUrl != null && notice.mediaUrl!.trim().isNotEmpty) ...[
                   const SizedBox(height: 16),
                   OutlinedButton.icon(
                     onPressed: () => _openMedia(notice.mediaUrl!),
