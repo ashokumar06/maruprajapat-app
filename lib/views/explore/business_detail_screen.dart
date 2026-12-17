@@ -51,16 +51,27 @@ class BusinessDetailScreen extends StatelessWidget {
     }
   }
 
+  String? _contactNumber(String? raw) {
+    if (raw == null) return null;
+    // Strip display formatting only. Extensions must never become dial digits.
+    final number = normalizeDevanagariDigits(raw.trim())
+        .replaceAll(RegExp(r'[ ().\u00a0\u202f-]'), '');
+    if (RegExp(r'^(?:\+|00)[1-9][0-9]{7,14}$').hasMatch(number)) {
+      return number.startsWith('00') ? '+${number.substring(2)}' : number;
+    }
+    return RegExp(r'^(?:0[1-9][0-9]{9}|[1-9][0-9]{9,12})$').hasMatch(number)
+        ? number
+        : null;
+  }
+
   Uri _whatsappUri(String number) {
-    var digits = number.replaceAll(RegExp(r'[^0-9]'), '');
-    if (!number.startsWith('+')) {
-      if (digits.startsWith('00')) {
-        digits = digits.substring(2);
-      } else if (digits.length == 11 && digits.startsWith('0')) {
-        digits = '91${digits.substring(1)}';
-      } else if (digits.length == 10) {
-        digits = '91$digits';
-      }
+    var digits = number;
+    if (number.startsWith('+')) {
+      digits = number.substring(1);
+    } else if (number.startsWith('0')) {
+      digits = '91${number.substring(1)}';
+    } else if (number.length == 10) {
+      digits = '91$number';
     }
     return Uri.parse('https://wa.me/$digits');
   }
@@ -97,8 +108,8 @@ class BusinessDetailScreen extends StatelessWidget {
     final english = Localizations.localeOf(context).languageCode == 'en';
     final b = business;
     final images = (b.images ?? const <String>[]).where((e) => e.isNotEmpty).toList();
-    final phone = _has(b.mobile) ? normalizeDevanagariDigits(b.mobile!.trim()) : null;
-    final wa = _has(b.whatsapp) ? normalizeDevanagariDigits(b.whatsapp!.trim()) : phone;
+    final phone = _contactNumber(b.mobile);
+    final wa = _has(b.whatsapp) ? _contactNumber(b.whatsapp) : phone;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
