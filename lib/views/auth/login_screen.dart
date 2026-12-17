@@ -22,6 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _isGoogleLoading = false;
   bool _isAnonLoading = false;
+  bool get _isSigningIn => _isLoading || _isGoogleLoading || _isAnonLoading;
   String? _errorMessage;
 
   @override
@@ -33,6 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Handle Email & Password login
   Future<void> _handleLogin() async {
+    if (_isSigningIn) return;
     if (!validateAndRevealError(_formKey.currentState!)) return;
 
     setState(() {
@@ -62,6 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Handle Google Sign In
   Future<void> _handleGoogleSignIn() async {
+    if (_isSigningIn) return;
     setState(() {
       _isGoogleLoading = true;
       _errorMessage = null;
@@ -86,6 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Handle Anonymous Sign In (Browse as Guest)
   Future<void> _handleAnonymousSignIn() async {
+    if (_isSigningIn) return;
     setState(() {
       _isAnonLoading = true;
       _errorMessage = null;
@@ -328,7 +332,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Login Button
                     CustomButton(
                       text: _label('Sign in', 'लॉगिन करें'),
-                      onPressed: _handleLogin,
+                      onPressed: _isSigningIn ? null : _handleLogin,
                       isLoading: _isLoading,
                       backgroundColor: ThemeConfig.primary,
                     ),
@@ -337,7 +341,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // Create new account link
                     GestureDetector(
-                      onTap: () {
+                      onTap: _isSigningIn ? null : () {
+                        if (_isSigningIn) return;
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (context) => const SignupScreen(),
@@ -402,7 +407,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: double.infinity,
                       child: OutlinedButton(
                         onPressed:
-                            _isGoogleLoading ? null : _handleGoogleSignIn,
+                            _isSigningIn ? null : _handleGoogleSignIn,
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 52),
                           shape: RoundedRectangleBorder(
@@ -459,7 +464,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: double.infinity,
                       child: TextButton(
                         onPressed:
-                            _isAnonLoading ? null : _handleAnonymousSignIn,
+                            _isSigningIn ? null : _handleAnonymousSignIn,
                         style: TextButton.styleFrom(
                           minimumSize: const Size(0, 52),
                           shape: RoundedRectangleBorder(
