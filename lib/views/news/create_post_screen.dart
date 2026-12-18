@@ -774,7 +774,7 @@ class _PostEditorState extends State<_PostEditor> {
 
     setState(() => _isSubmitting = true);
     try {
-      if (!isDraft && authUser != null) {
+      if (!isDraft && existing?.isDraft != false && authUser != null) {
         if (newsProvider.trendingPosts.isEmpty) {
           await newsProvider.fetchNewsFeed();
           if (!mounted || !_sameAccount) return;
