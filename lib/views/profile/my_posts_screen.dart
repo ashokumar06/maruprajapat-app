@@ -297,25 +297,34 @@ class _MyPostsScreenState extends State<MyPostsScreen>
                 ),
                 const SizedBox(height: 12),
               ],
-              Row(
+              Wrap(
+                spacing: 16,
+                runSpacing: 4,
                 children: [
-                  const Icon(Icons.favorite_border,
-                      size: 18, color: ThemeConfig.textSecondary),
-                  const SizedBox(width: 4),
-                  Text('${post.likesCount}',
-                      style: const TextStyle(color: ThemeConfig.textSecondary)),
-                  const SizedBox(width: 16),
-                  const Icon(Icons.chat_bubble_outline,
-                      size: 18, color: ThemeConfig.textSecondary),
-                  const SizedBox(width: 4),
-                  Text('${post.commentsCount}',
-                      style: const TextStyle(color: ThemeConfig.textSecondary)),
+                  _postCount(Icons.favorite_border, post.likesCount),
+                  _postCount(Icons.chat_bubble_outline, post.commentsCount),
                 ],
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _postCount(IconData icon, int count) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: ThemeConfig.textSecondary),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            '$count',
+            style: const TextStyle(color: ThemeConfig.textSecondary),
+          ),
+        ),
+      ],
     );
   }
 }
