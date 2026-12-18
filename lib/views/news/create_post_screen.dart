@@ -2054,32 +2054,29 @@ class _PostEditorState extends State<_PostEditor> {
     bool isActive,
   ) {
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isActive ? ThemeConfig.primary : Colors.grey.shade200,
-              width: isActive ? 1.5 : 1,
-            ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          side: BorderSide(
+            color: isActive ? ThemeConfig.primary : Colors.grey.shade200,
+            width: isActive ? 1.5 : 1,
           ),
-          child: Column(
-            children: [
-              Icon(icon, color: iconColor, size: 28),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: ThemeConfig.textPrimary,
-                ),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, color: iconColor, size: 28),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+                color: ThemeConfig.textPrimary,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -2115,24 +2112,27 @@ class _PostEditorState extends State<_PostEditor> {
     final bg = isSelected ? ThemeConfig.primary : Colors.transparent;
     final border = isSelected ? ThemeConfig.primary : Colors.grey.shade300;
 
-    return Padding(
-      padding: const EdgeInsets.only(right: 8.0),
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedPostType = type;
-            _saveLocalDraft();
-            if (type == 'poll') {
-              _currentStep = 3; // Open poll config directly!
-            }
-          });
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: border),
+    return Semantics(
+      selected: isSelected,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: OutlinedButton(
+          onPressed: () {
+            setState(() {
+              _selectedPostType = type;
+              _saveLocalDraft();
+              if (type == 'poll') {
+                _currentStep = 3; // Open poll config directly!
+              }
+            });
+          },
+          style: OutlinedButton.styleFrom(
+            foregroundColor: color,
+            backgroundColor: bg,
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            side: BorderSide(color: border),
           ),
           child: Row(
             children: [
