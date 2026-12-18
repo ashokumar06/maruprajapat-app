@@ -163,30 +163,28 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                     child: Row(
                       children: _filters.map((filter) {
                         final isSelected = _selectedCategory == filter;
-                        return GestureDetector(
-                          onTap: () {
-                            if (isSelected) return;
-                            setState(() {
-                              _selectedCategory = filter;
-                            });
-                            context.read<HonoursProvider>().fetchPratibhas(filter);
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isSelected ? ThemeConfig.primary : ThemeConfig.background,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: isSelected ? ThemeConfig.primary : ThemeConfig.border),
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            selected: isSelected,
+                            showCheckmark: false,
+                            selectedColor: ThemeConfig.primary,
+                            backgroundColor: ThemeConfig.background,
+                            shape: const StadiumBorder(),
+                            side: BorderSide(
+                              color: isSelected ? ThemeConfig.primary : ThemeConfig.border,
                             ),
-                            child: Text(
-                              pratibhaCategoryLabel(context, filter),
-                              style: TextStyle(
-                                color: isSelected ? Colors.white : ThemeConfig.textPrimary,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                fontSize: 13,
-                              ),
+                            label: Text(pratibhaCategoryLabel(context, filter)),
+                            labelStyle: TextStyle(
+                              color: isSelected ? Colors.white : ThemeConfig.textPrimary,
+                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                              fontSize: 13,
                             ),
+                            onSelected: (selected) {
+                              if (!selected) return;
+                              setState(() => _selectedCategory = filter);
+                              context.read<HonoursProvider>().fetchPratibhas(filter);
+                            },
                           ),
                         );
                       }).toList(),
