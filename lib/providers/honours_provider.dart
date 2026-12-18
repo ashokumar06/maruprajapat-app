@@ -450,10 +450,13 @@ class HonoursProvider with ChangeNotifier {
     return 'विफल रहा। पुनः प्रयास करें।';
   }
 
-  Future<String?> deleteBhamashah(int id) async {
+  Future<String?> deleteBhamashah(int id, {required String expectedUid}) async {
     try {
       final client = ApiClient().dio;
-      final res = await client.delete('/api/v1/honours/bhamashah/$id');
+      final res = await client.delete(
+        '/api/v1/honours/bhamashah/$id',
+        options: ApiClient.forUser(expectedUid),
+      );
       if (res.statusCode == 200) {
         await refreshHonours();
         return null;
@@ -484,10 +487,13 @@ class HonoursProvider with ChangeNotifier {
     return 'विफल रहा। पुनः प्रयास करें।';
   }
 
-  Future<String?> deletePratibha(int id) async {
+  Future<String?> deletePratibha(int id, {required String expectedUid}) async {
     try {
       final client = ApiClient().dio;
-      final res = await client.delete('/api/v1/honours/pratibha/$id');
+      final res = await client.delete(
+        '/api/v1/honours/pratibha/$id',
+        options: ApiClient.forUser(expectedUid),
+      );
       if (res.statusCode == 200) {
         await refreshHonours();
         return null;

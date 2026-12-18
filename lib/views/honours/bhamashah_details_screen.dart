@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/share_text.dart';
@@ -61,6 +62,8 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
   Future<void> _delete() async {
     if (_isDeleting) return;
 
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -73,11 +76,16 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
       ),
     );
     if (confirm != true || !mounted || _isDeleting) return;
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
     setState(() => _isDeleting = true);
 
     final error = await context.read<HonoursProvider>()
-        .deleteBhamashah(widget.bhamashah.id);
+        .deleteBhamashah(widget.bhamashah.id, expectedUid: uid);
     if (!mounted) return;
+    if (FirebaseAuth.instance.currentUser?.uid != uid) {
+      setState(() => _isDeleting = false);
+      return;
+    }
 
     if (error != null) {
       setState(() => _isDeleting = false);

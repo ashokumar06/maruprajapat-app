@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'pratibha_category.dart';
 import 'package:provider/provider.dart';
@@ -62,6 +63,8 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
   Future<void> _delete() async {
     if (_isDeleting) return;
 
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -74,11 +77,16 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
       ),
     );
     if (confirm != true || !mounted || _isDeleting) return;
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
     setState(() => _isDeleting = true);
 
     final error = await context.read<HonoursProvider>()
-        .deletePratibha(widget.pratibha.id);
+        .deletePratibha(widget.pratibha.id, expectedUid: uid);
     if (!mounted) return;
+    if (FirebaseAuth.instance.currentUser?.uid != uid) {
+      setState(() => _isDeleting = false);
+      return;
+    }
 
     if (error != null) {
       setState(() => _isDeleting = false);
