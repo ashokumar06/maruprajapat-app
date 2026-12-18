@@ -26,7 +26,7 @@ class ComplaintProvider extends ChangeNotifier {
   Object? get listError => _listError;
   String? get error => _error;
 
-  /// Server error message from the last failed cancel/status update, or null.
+  /// Server error message from the last failed complaint action, or null.
   String? _actionError;
   String? get actionError => _actionError;
 
@@ -171,6 +171,32 @@ class ComplaintProvider extends ChangeNotifier {
     try {
       final dio = ApiClient().dio;
       final r = await dio.post('/api/v1/complaints/$id/cancel', options: ApiClient.forUser(uid), data: {'reason': reason});
+      return r.statusCode == 200;
+    } catch (e) {
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return false;
+      _actionError = apiServerErrorText(e);
+    }
+    return false;
+  }
+
+  Future<bool> confirmComplaint(int id, {required String uid}) async {
+    _actionError = null;
+    try {
+      final dio = ApiClient().dio;
+      final r = await dio.post('/api/v1/complaints/$id/confirm', options: ApiClient.forUser(uid));
+      return r.statusCode == 200;
+    } catch (e) {
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return false;
+      _actionError = apiServerErrorText(e);
+    }
+    return false;
+  }
+
+  Future<bool> reopenComplaint(int id, String reason, {required String uid}) async {
+    _actionError = null;
+    try {
+      final dio = ApiClient().dio;
+      final r = await dio.post('/api/v1/complaints/$id/reopen', options: ApiClient.forUser(uid), data: {'reason': reason});
       return r.statusCode == 200;
     } catch (e) {
       if (FirebaseAuth.instance.currentUser?.uid != uid) return false;

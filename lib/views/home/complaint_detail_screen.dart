@@ -40,6 +40,8 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   bool _isUpdatingStatus = false;
   String? _retryStatus;
   String _retryNote = '';
+  bool _isFollowingUp = false;
+  String _retryReopenReason = '';
 
   String _t(String hi, String en) {
     return Localizations.localeOf(context).languageCode == 'en' ? en : hi;
@@ -116,6 +118,17 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       case 'cancelled': return isEn ? 'Cancelled' : 'रद्द';
       default: return status;
     }
+  }
+
+  bool _isReopened(StatusHistoryItem item) =>
+      item.newStatus == 'open' &&
+      item.oldStatus != null &&
+      item.oldStatus != 'open';
+
+  String _historyLabel(StatusHistoryItem item) {
+    return _isReopened(item)
+        ? _t('फिर से खोली गई', 'Reopened')
+        : _statusLabel(item.newStatus);
   }
 
   Widget _scrollableSheet(BuildContext context, {required Widget child}) {
@@ -383,11 +396,152 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     );
   }
 
+  Future<void> _followUp(
+    Future<bool> Function(ComplaintProvider provider) action, {
+    required String success,
+    required String failure,
+    VoidCallback? onSuccess,
+  }) async {
+    if (!_isCurrent || _isFollowingUp) return;
+    final provider = context.read<ComplaintProvider>();
+    final refreshList = widget.onRefresh;
+    setState(() => _isFollowingUp = true);
+    try {
+      final ok = await action(provider);
+      if (!_isCurrent) return;
+      if (ok) {
+        onSuccess?.call();
+        refreshList?.call();
+      }
+      if (!mounted || !_isCurrent) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ok ? success : provider.actionError ?? failure),
+          backgroundColor: ok ? ThemeConfig.success : ThemeConfig.error,
+        ),
+      );
+      if (ok) await _load();
+    } finally {
+      if (mounted) setState(() => _isFollowingUp = false);
+    }
+  }
+
+  void _showConfirmDialog() {
+    if (!_isCurrent || _isFollowingUp) return;
+    final complaintId = _complaint!.id;
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        if (!_watchOwner(ctx)) return const SizedBox.shrink();
+        return AlertDialog(
+          scrollable: true,
+          title: Text(_t('समाधान की पुष्टि करें?', 'Confirm resolution?')),
+          content: Text(_t(
+            'पुष्टि करने पर शिकायत बंद हो जाएगी।',
+            'The complaint will be closed once you confirm.',
+          )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(_t('वापस', 'Back')),
+            ),
+            TextButton(
+              onPressed: () {
+                if (!_isCurrent || _isFollowingUp) return;
+                Navigator.pop(ctx);
+                _followUp(
+                  (provider) => provider.confirmComplaint(complaintId, uid: _uid!),
+                  success: _t('समाधान की पुष्टि हो गई', 'Resolution confirmed'),
+                  failure: _t('पुष्टि नहीं हो सकी', 'Could not confirm the resolution'),
+                );
+              },
+              child: Text(_t('पुष्टि करें', 'Confirm')),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showReopenDialog() {
+    if (!_isCurrent || _isFollowingUp) return;
+    final complaintId = _complaint!.id;
+    final reasonKey = GlobalKey<FormFieldState<String>>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) {
+        if (!_watchOwner(ctx)) return const SizedBox.shrink();
+        return _scrollableSheet(
+          ctx,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(child: Text(_t('शिकायत फिर से खोलें', 'Reopen Complaint'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: ThemeConfig.textPrimary))),
+                  IconButton(
+                    tooltip: _t('बंद करें', 'Close'),
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(_t('फिर से खोलने का कारण *', 'Reason for reopening *'), style: const TextStyle(fontWeight: FontWeight.w600, color: ThemeConfig.textPrimary, fontSize: 14)),
+              const SizedBox(height: 8),
+              TextFormField(
+                key: reasonKey,
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+                initialValue: _retryReopenReason,
+                validator: (value) => (value ?? '').trim().isEmpty
+                    ? _t('कृपया कारण लिखें', 'Please enter a reason')
+                    : null,
+                maxLines: 3,
+                maxLength: 300,
+                decoration: InputDecoration(
+                  hintText: _t('कारण लिखें...', 'Write reason...'),
+                  filled: true,
+                  fillColor: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: ElevatedButton(
+                  onPressed: () {
+                    if (!_isCurrent || _isFollowingUp) return;
+                    final field = reasonKey.currentState!;
+                    if (!field.validate()) return;
+                    final reason = field.value!.trim();
+                    _retryReopenReason = reason;
+                    Navigator.pop(ctx);
+                    _followUp(
+                      (provider) => provider.reopenComplaint(complaintId, reason, uid: _uid!),
+                      success: _t('शिकायत फिर से खोल दी गई', 'Complaint reopened'),
+                      failure: _t('शिकायत फिर से नहीं खुल सकी', 'Could not reopen the complaint'),
+                      onSuccess: () => _retryReopenReason = '',
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: ThemeConfig.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  child: Text(_t('फिर से खोलें', 'Reopen'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_watchOwner(context)) return Scaffold(appBar: AppBar());
     return PopScope(
-      canPop: !_isCancelling && !_isUpdatingStatus,
+      canPop: !_isCancelling && !_isUpdatingStatus && !_isFollowingUp,
       child: _buildScaffold(),
     );
   }
@@ -427,15 +581,23 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
         .whereType<String>()
         .toList();
     final photo = validatedPhotoUrl(c.userPhoto);
-    final statusNote = c.resolutionNote?.trim() ?? '';
+    // After a reopen the old note lives only in the timeline until a newer note is sent.
+    final reopenedAt = c.statusHistory.lastIndexWhere(_isReopened);
+    final noteIsStale = reopenedAt >= 0 &&
+        !c.statusHistory
+            .skip(reopenedAt + 1)
+            .any((h) => (h.note ?? '').trim().isNotEmpty);
+    final statusNote = noteIsStale ? '' : c.resolutionNote?.trim() ?? '';
     final sColor = _statusColor(c.status);
     final dateFormat = DateFormat('dd MMM yyyy - hh:mm a', _t('hi', 'en'));
     final dateStr = c.createdAt != null
         ? dateFormat.format(c.createdAt!.toLocal())
         : '';
-    final role = context.watch<AuthProvider>().currentUserModel?.role;
+    final currentUser = context.watch<AuthProvider>().currentUserModel;
+    final role = currentUser?.role;
     final isAdmin = role == 'admin' || role == 'superadmin';
     final canCancel = !isAdmin && c.status == 'open';
+    final canFollowUp = c.status == 'resolved' && c.userId == currentUser?.id;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -646,7 +808,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(_statusLabel(h.newStatus), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: hColor)),
+                            Text(_historyLabel(h), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: hColor)),
                             const SizedBox(height: 4),
                             Text(hDate, style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12)),
                             if (h.note != null && h.note!.isNotEmpty) ...[
@@ -668,6 +830,41 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
 
             const SizedBox(height: 16),
 
+            if (canFollowUp) ...[
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
+                child: ElevatedButton(
+                  onPressed: _isFollowingUp ? null : _showConfirmDialog,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ThemeConfig.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text(
+                    _t('समाधान की पुष्टि करें', 'Confirm Resolution'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
+                child: OutlinedButton(
+                  onPressed: _isFollowingUp ? null : _showReopenDialog,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ThemeConfig.error,
+                    side: const BorderSide(color: ThemeConfig.error),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text(
+                    _t('फिर से खोलें', 'Reopen Complaint'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
             if (canCancel)
               ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
