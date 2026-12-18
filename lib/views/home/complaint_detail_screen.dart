@@ -20,6 +20,16 @@ class ComplaintDetailScreen extends StatefulWidget {
 }
 
 class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
+  late final String? _uid;
+
+  bool get _isCurrent => mounted && _uid != null &&
+      context.read<AuthProvider>().firebaseUser?.uid == _uid;
+
+  bool _watchOwner(BuildContext ctx) {
+    final uid = ctx.select((AuthProvider auth) => auth.firebaseUser?.uid);
+    return mounted && uid != null && uid == _uid;
+  }
+
   ComplaintModel? _complaint;
   Object? _loadFailure;
   bool _isLoading = true;
@@ -37,20 +47,21 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _uid = context.read<AuthProvider>().firebaseUser?.uid;
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   Future<void> _load() async {
-    if (!mounted) return;
+    if (!_isCurrent) return;
     setState(() => _isLoading = true);
     ComplaintModel? complaint;
     Object? failure;
     try {
-      complaint = await context.read<ComplaintProvider>().fetchDetail(widget.complaintId);
+      complaint = await context.read<ComplaintProvider>().fetchDetail(widget.complaintId, uid: _uid!);
     } catch (error) {
       failure = error;
     }
-    if (!mounted) return;
+    if (!_isCurrent) return;
     setState(() {
       _complaint = complaint;
       _loadFailure = failure;
@@ -120,7 +131,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   }
 
   void _showCancelDialog() {
-    if (_isCancelling) return;
+    if (!_isCurrent || _isCancelling) return;
     final detailsKey = GlobalKey<FormFieldState<String>>();
     String? selectedReason = _retryCancelReason;
     final reasons = {
@@ -133,6 +144,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
+        if (!_watchOwner(ctx)) return const SizedBox.shrink();
         return _scrollableSheet(
           ctx,
           child: Column(
@@ -200,7 +212,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 constraints: const BoxConstraints(minHeight: 48),
                 child: ElevatedButton(
                   onPressed: () async {
-                    if (_isCancelling) return;
+                    if (!_isCurrent || _isCancelling) return;
                     final field = detailsKey.currentState!;
                     if (!field.validate()) return;
                     final preset = reasons[selectedReason];
@@ -215,13 +227,14 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                     Navigator.pop(ctx);
                     final refreshList = widget.onRefresh;
                     try {
-                      final ok = await context.read<ComplaintProvider>().cancelComplaint(_complaint!.id, reason);
+                      final ok = await context.read<ComplaintProvider>().cancelComplaint(_complaint!.id, reason, uid: _uid!);
+                      if (!_isCurrent) return;
                       if (ok) {
                         _retryCancelReason = null;
                         _retryCancelDetails = '';
                         refreshList?.call();
                       }
-                      if (!mounted) return;
+                      if (!mounted || !_isCurrent) return;
                       if (!ok) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -252,7 +265,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   }
 
   void _showStatusUpdateDialog() {
-    if (_isUpdatingStatus) return;
+    if (!_isCurrent || _isUpdatingStatus) return;
     final statusKey = GlobalKey<FormFieldState<String>>();
     var noteText = _retryNote;
     showModalBottomSheet(
@@ -260,6 +273,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
+        if (!_watchOwner(ctx)) return const SizedBox.shrink();
         return _scrollableSheet(
           ctx,
           child: Column(
@@ -309,7 +323,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 constraints: const BoxConstraints(minHeight: 48),
                 child: ElevatedButton(
                   onPressed: () async {
-                    if (_isUpdatingStatus) return;
+                    if (!_isCurrent || _isUpdatingStatus) return;
                     final field = statusKey.currentState!;
                     if (!field.validate()) return;
                     final status = field.value!;
@@ -325,14 +339,16 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                       final ok = await provider.updateStatus(
                         complaintId,
                         status,
+                        uid: _uid!,
                         note: note.isEmpty ? null : note,
                       );
+                      if (!_isCurrent) return;
                       if (ok) {
                         _retryStatus = null;
                         _retryNote = '';
                         refreshList?.call();
                       }
-                      if (!mounted) return;
+                      if (!mounted || !_isCurrent) return;
                       if (!ok) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -363,6 +379,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_watchOwner(context)) return Scaffold(appBar: AppBar());
     return PopScope(
       canPop: !_isCancelling && !_isUpdatingStatus,
       child: _buildScaffold(),
@@ -669,7 +686,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   void _showFullImage(String url) {
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
+      builder: (ctx) => !_watchOwner(ctx) ? const SizedBox.shrink() : Dialog(
         backgroundColor: Colors.transparent,
         child: Stack(
           children: [

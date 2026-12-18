@@ -7,7 +7,6 @@ import '../services/api_error.dart';
 class ComplaintProvider extends ChangeNotifier {
   List<ComplaintModel> _myComplaints = [];
   List<ComplaintModel> _allComplaints = [];
-  ComplaintModel? _selectedComplaint;
   bool _isLoading = false;
   bool _listLoadFailed = false;
   Object? _listError;
@@ -22,7 +21,6 @@ class ComplaintProvider extends ChangeNotifier {
 
   List<ComplaintModel> get myComplaints => _myComplaints;
   List<ComplaintModel> get allComplaints => _allComplaints;
-  ComplaintModel? get selectedComplaint => _selectedComplaint;
   bool get isLoading => _isLoading;
   bool get listLoadFailed => _listLoadFailed;
   Object? get listError => _listError;
@@ -111,15 +109,12 @@ class ComplaintProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<ComplaintModel?> fetchDetail(int id) async {
+  Future<ComplaintModel?> fetchDetail(int id, {required String uid}) async {
     final dio = ApiClient().dio;
-    final response = await dio.get('/api/v1/complaints/$id');
+    final response = await dio.get('/api/v1/complaints/$id', options: ApiClient.forUser(uid));
     if (response.statusCode != 200) return null;
 
-    final complaint = ComplaintModel.fromJson(response.data);
-    _selectedComplaint = complaint;
-    notifyListeners();
-    return complaint;
+    return ComplaintModel.fromJson(response.data);
   }
 
   Future<ComplaintModel?> submitComplaint({
@@ -152,30 +147,30 @@ class ComplaintProvider extends ChangeNotifier {
     return null;
   }
 
-  Future<bool> cancelComplaint(int id, String reason) async {
+  Future<bool> cancelComplaint(int id, String reason, {required String uid}) async {
     _actionError = null;
     try {
       final dio = ApiClient().dio;
-      final r = await dio.post('/api/v1/complaints/$id/cancel', data: {'reason': reason});
+      final r = await dio.post('/api/v1/complaints/$id/cancel', options: ApiClient.forUser(uid), data: {'reason': reason});
       return r.statusCode == 200;
     } catch (e) {
-      _error = e.toString();
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return false;
       _actionError = apiServerErrorText(e);
     }
     return false;
   }
 
-  Future<bool> updateStatus(int id, String status, {String? note}) async {
+  Future<bool> updateStatus(int id, String status, {required String uid, String? note}) async {
     _actionError = null;
     try {
       final dio = ApiClient().dio;
-      final r = await dio.patch('/api/v1/complaints/$id/status', data: {
+      final r = await dio.patch('/api/v1/complaints/$id/status', options: ApiClient.forUser(uid), data: {
         'status': status,
         'resolution_note': note,
       });
       return r.statusCode == 200;
     } catch (e) {
-      _error = e.toString();
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return false;
       _actionError = apiServerErrorText(e);
     }
     return false;
