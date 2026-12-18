@@ -122,6 +122,7 @@ class _SignupScreenState extends State<SignupScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
+          tooltip: _label('Back', 'वापस'),
           icon: const Icon(Icons.arrow_back_ios, color: ThemeConfig.textPrimary, size: 20),
           onPressed: _isLoading ? null : _requestExit,
         ),
@@ -262,18 +263,20 @@ class _SignupScreenState extends State<SignupScreen> {
                       const SizedBox(height: 24),
 
                       // Already have an account link
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             _label('Already have an account? ', 'पहले से खाता है? '),
+                            textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: ThemeConfig.textSecondary,
                               fontSize: 14.0,
                             ),
                           ),
-                          GestureDetector(
-                            onTap: _isLoading ? null : _requestExit,
+                          TextButton(
+                            onPressed: _isLoading ? null : _requestExit,
                             child: Text(
                               _label('Sign in', 'लॉगिन करें'),
                               style: const TextStyle(
