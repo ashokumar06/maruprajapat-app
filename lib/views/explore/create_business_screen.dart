@@ -7,10 +7,11 @@ import '../forms/form_validation.dart';
 import 'business_contact.dart';
 
 class CreateBusinessScreen extends StatefulWidget {
-  const CreateBusinessScreen({super.key, this.existing});
+  const CreateBusinessScreen({super.key, this.existing, this.onUpdated});
 
   /// When set, the form edits this business (PUT) instead of creating one.
   final BusinessModel? existing;
+  final ValueChanged<BusinessModel>? onUpdated;
 
   @override
   State<CreateBusinessScreen> createState() => _CreateBusinessScreenState();
@@ -167,6 +168,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
         ? await provider.updateBusiness(
             existing.id,
             payload,
+            onUpdated: widget.onUpdated,
             isEnglish: _english,
           )
         : await provider.createBusiness(payload, isEnglish: _english);

@@ -136,11 +136,24 @@ class ExploreProvider extends ChangeNotifier {
     unawaited(fetchBusinesses(category: _category, search: _search));
   }
 
-  Future<String?> updateBusiness(int id, Map<String, dynamic> payload, {bool isEnglish = false}) async {
+  Future<String?> updateBusiness(
+    int id,
+    Map<String, dynamic> payload, {
+    bool isEnglish = false,
+    ValueChanged<BusinessModel>? onUpdated,
+  }) async {
     try {
       final response = await ApiClient().dio.put('/api/v1/businesses/$id', data: payload);
       if (response.statusCode == 200) {
         refreshAfterOwnerChange(id);
+        BusinessModel? saved;
+        try {
+          saved = BusinessModel.fromJson(response.data);
+        } catch (_) {
+          // PUT succeeded. Caller can reload instead of resubmitting.
+          return null;
+        }
+        if (saved.id == id) onUpdated?.call(saved);
         return null;
       }
       return isEnglish ? 'Could not update business.' : 'व्यवसाय अपडेट नहीं हो सका।';

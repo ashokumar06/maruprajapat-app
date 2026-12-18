@@ -140,10 +140,23 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
 
   Future<void> _edit(BusinessModel business) async {
     if (!_canReload) return;
+    BusinessModel? saved;
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => CreateBusinessScreen(existing: business)),
+      MaterialPageRoute(
+        builder: (_) => CreateBusinessScreen(
+          existing: business,
+          onUpdated: (updated) => saved = updated,
+        ),
+      ),
     );
-    if (changed == true && mounted) await _load();
+    if (changed != true || !mounted) return;
+    final updated = saved;
+    final index = _items.indexWhere((item) => item.id == business.id);
+    if (updated == null || index < 0) {
+      await _load();
+      return;
+    }
+    setState(() => _items[index] = updated);
   }
 
   ({String label, Color color}) _status(BusinessModel b) {
