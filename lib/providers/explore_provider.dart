@@ -117,9 +117,12 @@ class ExploreProvider extends ChangeNotifier {
       .toList();
 
   /// Submits a business for admin approval. Returns null on success, else an error message.
-  Future<String?> createBusiness(Map<String, dynamic> payload, {bool isEnglish = false}) async {
+  Future<String?> createBusiness(Map<String, dynamic> payload, {required String uid, bool isEnglish = false}) async {
     try {
-      final response = await ApiClient().dio.post('/api/v1/businesses/', data: payload);
+      final response = await ApiClient().dio.post('/api/v1/businesses/',
+        data: payload,
+        options: ApiClient.forUser(uid),
+      );
       if (response.statusCode == 201 || response.statusCode == 200) return null;
       return isEnglish ? 'Could not submit business.' : 'व्यवसाय जमा नहीं हो सका।';
     } catch (error) {
@@ -139,11 +142,15 @@ class ExploreProvider extends ChangeNotifier {
   Future<String?> updateBusiness(
     int id,
     Map<String, dynamic> payload, {
+    required String uid,
     bool isEnglish = false,
     ValueChanged<BusinessModel>? onUpdated,
   }) async {
     try {
-      final response = await ApiClient().dio.put('/api/v1/businesses/$id', data: payload);
+      final response = await ApiClient().dio.put('/api/v1/businesses/$id',
+        data: payload,
+        options: ApiClient.forUser(uid),
+      );
       if (response.statusCode == 200) {
         refreshAfterOwnerChange(id);
         BusinessModel? saved;

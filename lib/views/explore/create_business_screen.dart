@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'business_owner.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
 import '../../providers/explore_provider.dart';
@@ -7,7 +8,9 @@ import '../forms/form_validation.dart';
 import 'business_contact.dart';
 
 class CreateBusinessScreen extends StatefulWidget {
-  const CreateBusinessScreen({super.key, this.existing, this.onUpdated});
+  const CreateBusinessScreen({super.key, this.existing, this.onUpdated, this.editUid});
+
+  final String? editUid;
 
   /// When set, the form edits this business (PUT) instead of creating one.
   final BusinessModel? existing;
@@ -17,7 +20,10 @@ class CreateBusinessScreen extends StatefulWidget {
   State<CreateBusinessScreen> createState() => _CreateBusinessScreenState();
 }
 
-class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
+class _CreateBusinessScreenState extends State<CreateBusinessScreen> with BusinessOwner<CreateBusinessScreen> {
+  @override
+  String? get ownerUid => widget.existing == null ? super.ownerUid : widget.editUid;
+
   final _formKey = GlobalKey<FormState>();
   final _businessName = TextEditingController();
   final _ownerName = TextEditingController();
@@ -144,7 +150,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) {
+    if (!isOwner || _isSubmitting || !validateAndRevealError(_formKey.currentState!)) {
       return;
     }
     FocusScope.of(context).unfocus();
@@ -168,12 +174,14 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
         ? await provider.updateBusiness(
             existing.id,
             payload,
+            uid: ownerUid!,
             onUpdated: widget.onUpdated,
             isEnglish: _english,
           )
-        : await provider.createBusiness(payload, isEnglish: _english);
+        : await provider.createBusiness(payload, uid: ownerUid!, isEnglish: _english);
     if (!mounted) return;
     setState(() => _isSubmitting = false);
+    if (!isOwner) return;
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
@@ -249,7 +257,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     final scaffold = Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(

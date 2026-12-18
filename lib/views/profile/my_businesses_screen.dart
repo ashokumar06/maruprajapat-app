@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../explore/business_owner.dart';
 import '../../providers/explore_provider.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
@@ -15,7 +16,7 @@ class MyBusinessesScreen extends StatefulWidget {
   State<MyBusinessesScreen> createState() => _MyBusinessesScreenState();
 }
 
-class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
+class _MyBusinessesScreenState extends State<MyBusinessesScreen> with BusinessOwner<MyBusinessesScreen> {
   bool get _english => Localizations.localeOf(context).languageCode == 'en';
 
   static const int _perPage = 20;
@@ -39,6 +40,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   Future<List<BusinessModel>> _fetch(int page) async {
     final response = await ApiClient().dio.get(
       '/api/v1/businesses/mine',
+      options: ApiClient.forUser(ownerUid!),
       queryParameters: {'page': page, 'per_page': _perPage},
     );
     final data = response.data;
@@ -52,14 +54,14 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   }
 
   Future<void> _load() async {
-    if (!_canReload) return;
+    if (!isOwner || !_canReload) return;
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
       final items = await _fetch(1);
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       setState(() {
         _page = 1;
         _items
@@ -67,7 +69,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
           ..addAll(items);
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       if (_items.isEmpty) {
         setState(() => _error = e);
       } else {
@@ -81,18 +83,18 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   }
 
   Future<void> _loadMore() async {
-    if (_isLoading || _isLoadingMore || _page >= _totalPages) return;
+    if (!isOwner || _isLoading || _isLoadingMore || _page >= _totalPages) return;
     setState(() => _isLoadingMore = true);
     try {
       final items = await _fetch(_page + 1);
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       final existing = _items.map((b) => b.id).toSet();
       setState(() {
         _page += 1;
         _items.addAll(items.where((b) => !existing.contains(b.id)));
       });
     } catch (e) {
-      if (mounted) {
+      if (mounted && isOwner) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(apiErrorMessage(context, e))),
         );
@@ -103,7 +105,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   }
 
   Future<void> _setHidden(BusinessModel business, bool hidden) async {
-    if (_isLoading) return;
+    if (!isOwner || _isLoading) return;
     if (_busy.contains(business.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     final explore = context.read<ExploreProvider>();
@@ -111,12 +113,13 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
     try {
       final response = await ApiClient().dio.patch(
         '/api/v1/businesses/${business.id}/visibility',
+        options: ApiClient.forUser(ownerUid!),
         data: {'hidden': hidden},
       );
       if (response.statusCode == 200) {
         explore.refreshAfterOwnerChange(business.id);
       }
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       final data = response.data;
       if (response.statusCode == 200 && data is Map) {
         final updated = BusinessModel.fromJson(Map<String, dynamic>.from(data));
@@ -130,7 +133,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
         );
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && isOwner) {
         messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
       }
     } finally {
@@ -139,17 +142,18 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   }
 
   Future<void> _edit(BusinessModel business) async {
-    if (!_canReload) return;
+    if (!isOwner || !_canReload) return;
     BusinessModel? saved;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => CreateBusinessScreen(
+          editUid: ownerUid!,
           existing: business,
           onUpdated: (updated) => saved = updated,
         ),
       ),
     );
-    if (changed != true || !mounted) return;
+    if (changed != true || !isOwner) return;
     final updated = saved;
     final index = _items.indexWhere((item) => item.id == business.id);
     if (updated == null || index < 0) {
@@ -166,7 +170,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
