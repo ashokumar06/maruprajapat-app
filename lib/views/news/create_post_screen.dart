@@ -277,6 +277,23 @@ class _PostEditorState extends State<_PostEditor> {
     );
   }
 
+  bool get _hasDetachedCaption =>
+      !_hasImage && _photoDescController.text.trim().isNotEmpty;
+
+  String get _captionReminder => _t(
+    context,
+    'ड्राफ़्ट में फोटो सेव नहीं हुई। फिर से फोटो चुनें या कैप्शन हटाएँ।',
+    'The draft did not save the photo. Select a photo again or discard the caption.',
+  );
+
+  bool _checkPhotoCaption() {
+    if (!_hasDetachedCaption) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_captionReminder)),
+    );
+    return false;
+  }
+
   String get _postBody => [
     _contentController.text,
     if (_hasImage) _photoDescController.text,
@@ -708,6 +725,7 @@ class _PostEditorState extends State<_PostEditor> {
     if (!mounted || !_sameAccount) return;
     if (_isPickingImage || _isSubmitting) return;
 
+    if (!_checkPhotoCaption()) return;
     final content = _postBody;
     final ytUrl = _youtubeController.text.trim();
     final title = _titleController.text.trim();
@@ -957,6 +975,7 @@ class _PostEditorState extends State<_PostEditor> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton(
               onPressed: () {
+                if (!_checkPhotoCaption()) return;
                 setState(() => _currentStep = 4); // Go to Preview Screen!
               },
               style: ElevatedButton.styleFrom(
@@ -1180,6 +1199,18 @@ class _PostEditorState extends State<_PostEditor> {
                 ),
               ),
               const SizedBox(height: 8),
+
+              if (_hasDetachedCaption) ...[
+                Text(_captionReminder),
+                SelectableText(_photoDescController.text),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _isPickingImage ? null : _removeImage,
+                    child: Text(_t(context, 'कैप्शन हटाएँ', 'Discard caption')),
+                  ),
+                ),
+              ],
 
               // Media Row Boxes
               Row(
