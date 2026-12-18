@@ -734,6 +734,12 @@ class _PostEditorState extends State<_PostEditor> {
       return;
     }
 
+    final effectiveText = _selectedPostType == 'poll'
+        ? _pollText(title, pollQuestion, content)
+        : title.isNotEmpty
+            ? '$title\n\n$content'
+            : content;
+
     if (!isDraft) {
       if (!_isMemberOrAdmin(authUser)) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -747,11 +753,13 @@ class _PostEditorState extends State<_PostEditor> {
         return;
       }
 
-      if (title.isEmpty && content.isEmpty && !_hasImage && ytUrl.isEmpty && _selectedPostType != 'poll') {
+      if (effectiveText.isEmpty && !_hasImage && ytUrl.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              _t(context, 'कम से कम एक शीर्षक, विवरण, फोटो या वीडियो जोड़ें।', 'Add at least a title, description, photo, or video.'),
+              _selectedPostType == 'poll'
+                  ? _t(context, 'पोल में सवाल, शीर्षक, विवरण, फोटो या वीडियो जोड़ें।', 'Add a poll question, title, description, photo, or video.')
+                  : _t(context, 'कम से कम एक शीर्षक, विवरण, फोटो या वीडियो जोड़ें।', 'Add at least a title, description, photo, or video.'),
             ),
             backgroundColor: ThemeConfig.error,
           ),
@@ -796,12 +804,6 @@ class _PostEditorState extends State<_PostEditor> {
           return;
         }
       }
-
-      final effectiveText = _selectedPostType == 'poll'
-          ? _pollText(title, pollQuestion, content)
-          : title.isNotEmpty
-              ? '$title\n\n$content'
-              : content;
 
       // Server drafts also lose the old local audience setting.
       if (_legacyDraftVisibility != 'public') {
