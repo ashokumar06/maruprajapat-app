@@ -4,6 +4,26 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
 
+// Keep a little context before late matches without splitting Hindi clusters.
+String searchPreview(String text, String query) {
+  final match = RegExp(
+    RegExp.escape(query),
+    caseSensitive: false,
+    unicode: true,
+  ).firstMatch(text);
+  if (match == null) return text;
+
+  final clusters = text.characters.iterator;
+  var offset = 0;
+  var count = 0;
+  while (offset < match.start && clusters.moveNext()) {
+    offset += clusters.current.length;
+    if (offset <= match.start) count++;
+  }
+  final snippet = count > 10 ? '…${text.characters.skip(count - 10)}' : text;
+  return snippet.replaceAll(RegExp(r'\s+'), ' ');
+}
+
 class FeedSearch extends StatefulWidget {
   const FeedSearch({
     super.key,
@@ -17,7 +37,8 @@ class FeedSearch extends StatefulWidget {
   final String hint;
   final String? category;
   final bool Function(BuildContext, Map<String, dynamic>)? isVisible;
-  final Widget Function(BuildContext, Map<String, dynamic>) itemBuilder;
+  final Widget Function(BuildContext, Map<String, dynamic>, String)
+      itemBuilder;
 
   @override
   State<FeedSearch> createState() => _FeedSearchState();
@@ -120,7 +141,7 @@ class _FeedSearchState extends State<FeedSearch> {
         itemCount: rows.length + 1,
         itemBuilder: (context, index) {
           if (index < rows.length)
-            return widget.itemBuilder(context, rows[index]);
+            return widget.itemBuilder(context, rows[index], _query);
           if (_tooLong) {
             return ListTile(
               title: Text(

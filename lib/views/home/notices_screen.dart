@@ -224,11 +224,11 @@ class _NoticesScreenState extends State<NoticesScreen> {
               path: noticesApiPath(ApiClient().dio),
               category: widget.category,
               hint: isEnglish ? 'Search notices' : 'सूचनाएं खोजें',
-              itemBuilder: (context, row) {
+              itemBuilder: (context, row, query) {
                 final notice = NoticeModel.fromJson(row);
                 return ListTile(
                   title: Text(notice.title),
-                  subtitle: Text(notice.content, maxLines: 3,
+                  subtitle: Text(searchPreview(notice.content, query), maxLines: 3,
                       overflow: TextOverflow.ellipsis),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => NoticeDetailScreen(

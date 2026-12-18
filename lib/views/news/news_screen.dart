@@ -169,11 +169,11 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
                 return !news.isDeleted(row['id'] as int) &&
                     !news.isBlocked(authorId);
               },
-              itemBuilder: (context, row) {
+              itemBuilder: (context, row, query) {
                 final post = PostModel.fromJson(row);
                 return ListTile(
                   title: Text(post.authorName ?? ''),
-                  subtitle: Text(post.textContent ?? '', maxLines: 4,
+                  subtitle: Text(searchPreview(post.textContent ?? '', query), maxLines: 4,
                       overflow: TextOverflow.ellipsis),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => PostDetailScreen(postId: post.id),
