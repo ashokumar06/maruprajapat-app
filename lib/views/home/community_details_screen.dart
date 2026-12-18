@@ -592,7 +592,6 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                       ),
                       const SizedBox(height: 20),
 
-                      // Stats Grid (3 columns or 4 columns)
                       Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
@@ -600,8 +599,11 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: ThemeConfig.border),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceAround,
+                          spacing: 8,
+                          runSpacing: 12,
                           children: [
                             _buildStatItem('$membersCount', isEnglish ? 'Members' : 'सदस्य'),
                             _buildStatItem('$postsCount', isEnglish ? 'Posts' : 'पोस्ट'),
