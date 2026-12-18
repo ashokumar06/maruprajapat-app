@@ -2232,7 +2232,15 @@ class _PostEditorState extends State<_PostEditor> {
       );
     }
 
-    return _buildBody(user, isAdmin);
+    return PopScope<Object?>(
+      canPop: _currentStep == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _currentStep != 0) {
+          setState(() => _currentStep = 0);
+        }
+      },
+      child: _buildBody(user, isAdmin),
+    );
   }
 
   Widget _buildBody(UserModel? user, bool isAdmin) {
