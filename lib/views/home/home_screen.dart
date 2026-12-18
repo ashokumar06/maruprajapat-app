@@ -71,6 +71,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         .listen((_) {
       if (!mounted) return;
       setState(() => _unreadCount = 0);
+      context.read<NewsProvider>().loadSavedPosts();
       _refreshUnread();
     });
   }
@@ -1127,33 +1128,58 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('पोस्ट सेव की गई।'),
-                        duration: Duration(seconds: 1),
+                Selector<NewsProvider, bool>(
+                  selector: (_, news) => news.isPostSaved(post.id),
+                  builder: (context, saved, _) {
+                    final english = Localizations.localeOf(context).languageCode == 'en';
+                    return TextButton.icon(
+                      onPressed: _pendingBookmarks.contains(post.id)
+                          ? null
+                          : () => _toggleBookmark(post),
+                      icon: Icon(
+                        saved ? Icons.bookmark : Icons.bookmark_border,
+                        color: saved ? ThemeConfig.primary : ThemeConfig.textSecondary,
+                        size: 18,
+                      ),
+                      label: Text(
+                        saved
+                            ? (english ? 'Saved' : 'सेव किया')
+                            : (english ? 'Save' : 'सेव करें'),
+                        style: const TextStyle(fontSize: 11),
                       ),
                     );
                   },
-                  icon: const Icon(
-                    Icons.bookmark_border,
-                    color: ThemeConfig.textSecondary,
-                    size: 18,
-                  ),
-                  label: const Text(
-                    'सेव करें',
-                    style: TextStyle(
-                      color: ThemeConfig.textSecondary,
-                      fontSize: 11,
-                    ),
-                  ),
                 ),
               ],
             ),
           ],
         ),
       );
+  }
+
+  final _pendingBookmarks = <int>{};
+
+  Future<void> _toggleBookmark(PostModel post) async {
+    if (_pendingBookmarks.contains(post.id)) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    setState(() => _pendingBookmarks.add(post.id));
+    try {
+      final saved = await context.read<NewsProvider>().toggleSavePost(post);
+      if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
+      final english = Localizations.localeOf(context).languageCode == 'en';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(switch (saved) {
+            true => english ? 'Post saved.' : 'पोस्ट सेव की गई।',
+            false => english ? 'Post removed from saved posts.' : 'पोस्ट सेव की गई सूची से हटाई गई।',
+            null => english ? 'Could not update saved posts.' : 'सेव की गई पोस्ट अपडेट नहीं हो सकी।',
+          }),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _pendingBookmarks.remove(post.id));
+    }
   }
 
   final _pendingLikes = <(String?, int), ({bool liked, int count})>{};
