@@ -13,6 +13,7 @@ Future<bool> confirmPostDeletion(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: Text(title),
       content: Text(
         english ? 'This cannot be undone.' : 'इसे वापस नहीं लाया जा सकेगा।',
@@ -40,6 +41,7 @@ Future<bool> confirmDraftPublication(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: Text(english ? 'Publish draft?' : 'ड्राफ्ट प्रकाशित करें?'),
       content: Text(
         english

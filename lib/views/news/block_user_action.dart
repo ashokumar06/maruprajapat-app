@@ -17,6 +17,7 @@ Future<bool> confirmAndBlockUser(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: Text(en ? 'Block user?' : 'उपयोगकर्ता ब्लॉक करें?'),
       content: Text(
         en

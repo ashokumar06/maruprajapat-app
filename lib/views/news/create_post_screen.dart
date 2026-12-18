@@ -321,6 +321,7 @@ class _PostEditorState extends State<_PostEditor> {
     return await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(_t(context, 'सार्वजनिक पोस्ट', 'Public post')),
         content: Text(_t(
           context,
