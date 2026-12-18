@@ -148,7 +148,9 @@ class _PollViewState extends State<PollView> {
                   onTap: _isVoting
                       ? null
                       : () async {
-                          if (currentUserIdStr == null) {
+                          final uid = authUser?.uid;
+                          final auth = context.read<AuthProvider>();
+                          if (uid == null || auth.firebaseUser?.uid != uid) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -166,7 +168,13 @@ class _PollViewState extends State<PollView> {
                           final homeProvider = context.read<HomeProvider>();
                           
                           final onVoted = widget.onVoted;
-                          final updatedPost = await newsProvider.votePoll(post.id, index);
+                          final updatedPost = await newsProvider.votePoll(
+                            post.id,
+                            index,
+                            expectedUid: uid,
+                          );
+                          if (mounted) setState(() => _isVoting = false);
+                          if (auth.firebaseUser?.uid != uid) return;
                           if (updatedPost != null) {
                             homeProvider.updatePollLocally(updatedPost);
                             onVoted?.call(updatedPost);
@@ -193,9 +201,6 @@ class _PollViewState extends State<PollView> {
                                 backgroundColor: ThemeConfig.error,
                               ),
                             );
-                          }
-                          if (mounted) {
-                            setState(() => _isVoting = false);
                           }
                         },
                   borderRadius: BorderRadius.circular(12),

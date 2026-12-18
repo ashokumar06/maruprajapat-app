@@ -470,12 +470,18 @@ class NewsProvider extends ChangeNotifier {
     }
   }
 
-  Future<PostModel?> votePoll(int postId, int optionIndex) async {
+  Future<PostModel?> votePoll(
+    int postId,
+    int optionIndex, {
+    required String expectedUid,
+  }) async {
+    if (FirebaseAuth.instance.currentUser?.uid != expectedUid) return null;
     final key = _trendingKey;
     try {
       final client = ApiClient().dio;
       final response = await client.post(
         '/api/v1/posts/$postId/vote',
+        options: ApiClient.forUser(expectedUid),
         queryParameters: {'option_index': optionIndex},
       );
       if (response.statusCode == 200) {
