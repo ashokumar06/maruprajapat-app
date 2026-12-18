@@ -169,8 +169,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -183,13 +186,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: const TextStyle(color: ThemeConfig.success, fontSize: 12),
                   ),
                 ),
-                if (user != null && user.role != 'guest' && user.id > 0) ...[
-                  const SizedBox(width: 8),
+                if (user != null && user.role != 'guest' && user.id > 0)
                   Text(
                     "${isEnglish ? 'Member ID' : 'सदस्य ID'}: MP${user.id}",
+                    textAlign: TextAlign.center,
                     style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12),
                   ),
-                ]
               ],
             ),
             const SizedBox(height: 16),
