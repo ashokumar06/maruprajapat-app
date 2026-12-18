@@ -143,6 +143,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _fetchComments() async {
+    if (_post?.isDraft != false) return;
     final requestId = ++_commentsRequestId;
     bool isCurrent() =>
         mounted &&
@@ -513,6 +514,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
     }
 
+    final published = !_post!.isDraft;
     final hasHitLimit = _comments.length >= 100;
     final currentUser = context.read<AuthProvider>().currentUserModel;
     final onPostChanged = widget.onPostChanged;
@@ -681,8 +683,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               ),
                               const SizedBox(height: 4),
                             ],
-                            const Divider(color: ThemeConfig.divider),
-                            SizedBox(
+                            if (published) const Divider(color: ThemeConfig.divider),
+                            if (published) SizedBox(
                               width: double.infinity,
                               child: Wrap(
                                 alignment: WrapAlignment.spaceBetween,
@@ -705,8 +707,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            SizedBox(
+                            if (published) const SizedBox(height: 8),
+                            if (published) SizedBox(
                               width: double.infinity,
                               child: Wrap(
                                 alignment: WrapAlignment.spaceEvenly,
@@ -753,6 +755,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                       ),
                     ),
+                    if (published) ...[
                     const SizedBox(height: 16),
 
                     // Comments Header
@@ -882,13 +885,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           );
                         },
                       ),
+                    ],
                   ],
                 ),
               ),
             ),
 
             // Message input bar
-            Container(
+            if (published) Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: Colors.white,
