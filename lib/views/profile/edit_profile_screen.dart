@@ -176,6 +176,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> with RouteOwner<E
 
   Widget _buildTextField(String label, TextEditingController controller, IconData icon, bool isRequired, [TextInputType type = TextInputType.text]) {
     return TextFormField(
+      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       enabled: !_isSaving,
       controller: controller,
       keyboardType: type,

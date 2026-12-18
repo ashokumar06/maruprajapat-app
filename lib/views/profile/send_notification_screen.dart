@@ -163,6 +163,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextFormField(
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 controller: _titleController,
                 enabled: !_isSending,
                 decoration: InputDecoration(
@@ -193,6 +194,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
               ),
               const SizedBox(height: 12),
               TextFormField(
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 controller: _bodyController,
                 enabled: !_isSending,
                 minLines: 3,
