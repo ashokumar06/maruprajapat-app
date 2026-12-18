@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/material.dart';
 import 'post_deletion.dart';
@@ -416,6 +417,9 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   Widget _buildPostCard(PostModel post, {required bool isTrending}) {
+    final pending = _pendingLikes[(FirebaseAuth.instance.currentUser?.uid, post.id)];
+    final isLiked = pending?.liked ?? post.isLiked;
+    final likesCount = pending?.count ?? post.likesCount;
     final currentUserId = context.read<AuthProvider>().currentUserModel?.id;
     final isAuthor = post.authorId == currentUserId;
     final isBookmarked = context.watch<NewsProvider>().isPostSaved(post.id);
@@ -767,7 +771,7 @@ class _NewsScreenState extends State<NewsScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '${post.likesCount}',
+                      '$likesCount',
                       style: const TextStyle(
                         color: ThemeConfig.textSecondary,
                         fontSize: 12,
@@ -797,20 +801,20 @@ class _NewsScreenState extends State<NewsScreen> {
               children: [
                 // Like Button
                 TextButton.icon(
-                  onPressed: _pendingLikes.contains(post.id)
+                  onPressed: pending != null
                       ? null
                       : () => _toggleLike(post.id),
                   icon: Icon(
-                    post.isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                    color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
+                    isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
+                    color: isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
                     size: 18,
                   ),
                   label: Text(
                     _t(context, 'लाइक', 'Like'),
                     style: TextStyle(
-                      color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
+                      color: isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
                       fontSize: 11,
-                      fontWeight: post.isLiked ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isLiked ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
                 ),
@@ -976,26 +980,26 @@ class _NewsScreenState extends State<NewsScreen> {
     if (!published || post?.isDraft == true) await _fetchDrafts();
   }
 
-  final Set<int> _pendingLikes = {};
+  final _pendingLikes = <(String?, int), ({bool liked, int count})>{};
 
   void _toggleLike(int postId) async {
-    if (_pendingLikes.contains(postId)) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final pendingKey = (uid, postId);
+    if (uid == null || _pendingLikes.containsKey(pendingKey)) return;
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
     final index = newsProvider.trendingPosts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
     final post = newsProvider.trendingPosts[index];
-    final originalIsLiked = post.isLiked;
-    final originalLikesCount = post.likesCount;
-
+    final updateNewsLike = newsProvider.likeUpdater(post);
     final communityKey = NewsProvider.communityPostsKey(post.communityId);
-    setState(() => _pendingLikes.add(postId));
-
-    // Optimistically update locally
-    final updatedIsLiked = !post.isLiked;
-    final updatedLikesCount = post.likesCount + (updatedIsLiked ? 1 : -1);
-    newsProvider.toggleLikeLocally(postId, isLiked: updatedIsLiked, likesCount: updatedLikesCount);
+    setState(() {
+      _pendingLikes[pendingKey] = (
+        liked: !post.isLiked,
+        count: post.likesCount + (post.isLiked ? -1 : 1),
+      );
+    });
 
     try {
       final dio = ApiClient().dio;
@@ -1009,6 +1013,7 @@ class _NewsScreenState extends State<NewsScreen> {
           (action != 'liked' && action != 'unliked')) {
         throw const FormatException('Invalid like response');
       }
+      if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       newsProvider.cacheCommunityLike(
         communityKey,
         post.id,
@@ -1016,23 +1021,14 @@ class _NewsScreenState extends State<NewsScreen> {
         isLiked: action == 'liked',
         likesCount: newLikesCount,
       );
-      newsProvider.toggleLikeLocally(
-        postId,
-        isLiked: action == 'liked',
-        likesCount: newLikesCount,
-      );
+      updateNewsLike(action == 'liked', newLikesCount);
       homeProvider.toggleLikeLocally(
         postId,
         isLiked: action == 'liked',
         likesCount: newLikesCount,
       );
     } catch (_) {
-      newsProvider.toggleLikeLocally(
-        postId,
-        isLiked: originalIsLiked,
-        likesCount: originalLikesCount,
-      );
-      if (!mounted) return;
+      if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_t(context, 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।', 'Could not update like. Try again.')),
@@ -1040,7 +1036,7 @@ class _NewsScreenState extends State<NewsScreen> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _pendingLikes.remove(postId));
+      if (mounted) setState(() => _pendingLikes.remove(pendingKey));
     }
   }
 
