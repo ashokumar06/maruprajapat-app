@@ -78,6 +78,7 @@ class _AddScholarshipScreenState extends State<_SchemeEditor> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(_label('बदलाव छोड़ें?', 'Discard changes?')),
         actions: [
           TextButton(

@@ -97,6 +97,7 @@ class _AddNoticeScreenState extends State<_NoticeEditor> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(english ? 'Discard changes?' : 'बदलाव छोड़ें?'),
         actions: [
           TextButton(

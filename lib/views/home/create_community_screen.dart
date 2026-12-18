@@ -87,6 +87,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(english ? 'Discard changes?' : 'बदलाव छोड़ें?'),
         actions: [
           TextButton(
