@@ -332,10 +332,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildBusinessCard(BusinessModel business, bool isLast) {
     final photo = business.images?.map(validatedPhotoUrl).whereType<String>().firstOrNull;
     const fallback = Icon(Icons.person, color: Colors.white, size: 30);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _push(BusinessDetailScreen(business: business)),
-      child: Container(
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -351,67 +348,75 @@ class _ExploreScreenState extends State<ExploreScreen> {
           bottom: isLast ? const BorderSide(color: ThemeConfig.border) : BorderSide.none,
         ),
       ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+      child: Semantics(
+        button: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () => _push(BusinessDetailScreen(business: business)),
+            child: Column(
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: ThemeConfig.border,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: photo == null
-                      ? fallback
-                      : Image.network(
-                          photo,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => fallback,
-                        ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
                     children: [
-                      Text(
-                        business.businessName,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: ThemeConfig.textPrimary,
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: ThemeConfig.border,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: photo == null
+                            ? fallback
+                            : Image.network(
+                                photo,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => fallback,
+                              ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              business.businessName,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: ThemeConfig.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              business.address ?? _label('स्थान उपलब्ध नहीं', 'Location not available'),
+                              style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            if (business.category.isNotEmpty)
+                              Text(
+                                business.category,
+                                style: const TextStyle(fontSize: 13, color: Colors.deepOrange, fontWeight: FontWeight.w600),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        business.address ?? _label('स्थान उपलब्ध नहीं', 'Location not available'),
-                        style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      if (business.category.isNotEmpty)
-                        Text(
-                          business.category,
-                          style: const TextStyle(fontSize: 13, color: Colors.deepOrange, fontWeight: FontWeight.w600),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      const Icon(Icons.chevron_right, color: ThemeConfig.textHint),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: ThemeConfig.textHint),
+                if (!isLast)
+                  const Divider(height: 1, indent: 88, endIndent: 16, color: ThemeConfig.border),
               ],
             ),
           ),
-          if (!isLast)
-            const Divider(height: 1, indent: 88, endIndent: 16, color: ThemeConfig.border),
-        ],
-      ),
+        ),
       ),
     );
   }
