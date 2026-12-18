@@ -86,6 +86,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(_t('यह शिकायत छोड़ें?', 'Discard this complaint?')),
         content: Text(_t('आपके बदलाव सहेजे नहीं जाएंगे।', 'Your changes will be lost.')),
         actions: [
@@ -250,6 +251,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
