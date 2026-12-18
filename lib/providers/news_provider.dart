@@ -383,12 +383,18 @@ class NewsProvider extends ChangeNotifier {
   }
 
   Future<bool> deletePost(int postId, {int? communityId}) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return false;
     try {
       final client = ApiClient().dio;
       final trendingKey = _trendingKey;
       final cacheKey = communityId == null ? null : communityPostsKey(communityId);
       final bookmarks = _bookmarks;
-      final response = await client.delete('/api/v1/posts/$postId');
+      final response = await client.delete(
+        '/api/v1/posts/$postId',
+        options: ApiClient.forUser(uid),
+      );
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return false;
       if (response.statusCode == 200) {
         _deletedPostIds.add(postId);
         _trendingPosts = _trendingPosts.where((p) => p.id != postId).toList();
@@ -400,6 +406,7 @@ class NewsProvider extends ChangeNotifier {
         if (await _updateSavedPosts(bookmarks, postId) == null) {
           debugPrint('Could not remove deleted post from saved posts');
         }
+        if (FirebaseAuth.instance.currentUser?.uid != uid) return false;
         await fetchNewsFeed();
         return true;
       }
