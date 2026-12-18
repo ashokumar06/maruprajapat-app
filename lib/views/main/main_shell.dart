@@ -162,26 +162,28 @@ class _MainShellState extends State<MainShell> {
                 },
                 child: Semantics(
                   link: true,
-                  child: AnimatedPadding(
-                    duration: const Duration(milliseconds: 200),
-                    padding: EdgeInsets.only(
-                      bottom: _showNavBar ? 8 : 10,
-                      top: _showNavBar ? 2 : 10,
-                    ),
-                    child: RichText(
-                      text: const TextSpan(
-                        style: TextStyle(fontSize: 10, color: ThemeConfig.textSecondary),
-                        children: [
-                          TextSpan(text: 'Charity by '),
-                          TextSpan(
-                            text: 'AVIRASTRA',
-                            style: TextStyle(
-                              color: Colors.orange,
-                              fontWeight: FontWeight.bold,
-                              decoration: TextDecoration.underline,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: const Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Text.rich(
+                        TextSpan(
+                          style: TextStyle(fontSize: 10, color: ThemeConfig.textSecondary),
+                          children: [
+                            TextSpan(text: 'Charity by '),
+                            TextSpan(
+                              text: 'AVIRASTRA',
+                              style: TextStyle(
+                                color: Colors.orange,
+                                fontWeight: FontWeight.bold,
+                                decoration: TextDecoration.underline,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
                       ),
                     ),
                   ),
