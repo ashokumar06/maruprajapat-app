@@ -123,9 +123,6 @@ class _PostEditorState extends State<_PostEditor> {
   // Emoji/Feeling
   String? _selectedFeeling;
 
-  // Aspect ratio selected for photo
-  String _selectedAspectRatio = 'free';
-
   String? _existingImageUrl;
   String? _draftPrefix;
   bool _draftChanged = false;
@@ -1420,7 +1417,7 @@ class _PostEditorState extends State<_PostEditor> {
               image: photo,
               width: double.infinity,
               height: height,
-              fit: BoxFit.cover,
+              fit: thumbnail ? BoxFit.cover : BoxFit.contain,
               errorBuilder: (_, error, stackTrace) => unavailable(),
             ),
     );
@@ -1493,6 +1490,15 @@ class _PostEditorState extends State<_PostEditor> {
               ),
             const SizedBox(height: 12),
 
+            if (_hasImage) ...[
+              Text(_t(
+                context,
+                'पूरी फोटो अपलोड होगी। काटने के लिए पहले गैलरी में फोटो एडिट करें।',
+                'The full photo will be uploaded. To crop it, edit it in your gallery first.',
+              )),
+              const SizedBox(height: 12),
+            ],
+
             // Mock thumbnails
             Row(
               children: [
@@ -1532,29 +1538,6 @@ class _PostEditorState extends State<_PostEditor> {
                   border: InputBorder.none,
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-
-            Text(
-              _t(context, 'फोटो क्रॉप करें (वैकल्पिक)', 'Crop photo (optional)'),
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: ['free', '1:1', '16:9', '4:3', '3:4'].map((ratio) {
-                final isSelected = _selectedAspectRatio == ratio;
-                return ChoiceChip(
-                  label: Text(ratio == 'free' ? _t(context, 'स्वतंत्र', 'Free') : ratio),
-                  selected: isSelected,
-                  onSelected: (val) {
-                    setState(() {
-                      _selectedAspectRatio = ratio;
-                    });
-                  },
-                  selectedColor: Colors.orange.shade100,
-                );
-              }).toList(),
             ),
           ],
         ),
