@@ -343,6 +343,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _titleCtrl,
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(
                   hintText: _t('मुख्य सड़क / पानी की समस्या...', 'Main road / water issue...'),
@@ -373,6 +374,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _descCtrl,
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(
                   hintText: _t('अपनी शिकायत का विस्तृत विवरण लिखें...', 'Describe your complaint in detail...'),
