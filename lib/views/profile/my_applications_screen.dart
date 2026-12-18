@@ -246,9 +246,11 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                     children: [
                       Icon(statusIcon, color: statusColor, size: 28),
                       const SizedBox(width: 12),
-                      Text(
-                        statusText,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: statusColor),
+                      Flexible(
+                        child: Text(
+                          statusText,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: statusColor),
+                        ),
                       ),
                     ],
                   ),
