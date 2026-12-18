@@ -247,6 +247,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
+          tooltip: isEnglish ? 'Back' : 'वापस जाएँ',
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
           onPressed: _isSubmitting ? null : () => Navigator.maybePop(context),
         ),

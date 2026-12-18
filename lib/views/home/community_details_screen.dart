@@ -485,6 +485,7 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
+          tooltip: isEnglish ? 'Back' : 'वापस जाएँ',
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
@@ -1623,6 +1624,9 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
               top: 4,
               right: 4,
               child: IconButton(
+                tooltip: Localizations.localeOf(ctx).languageCode == 'en'
+                    ? 'Close image'
+                    : 'तस्वीर बंद करें',
                 icon: const Icon(Icons.close, color: Colors.white),
                 onPressed: () => Navigator.of(ctx).pop(),
               ),

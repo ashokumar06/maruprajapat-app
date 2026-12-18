@@ -379,6 +379,7 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
                 prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
+                        tooltip: _text('Clear search', 'खोज साफ़ करें'),
                         icon: const Icon(Icons.clear, color: ThemeConfig.textHint),
                         onPressed: () {
                           _searchController.clear();
@@ -450,6 +451,9 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
                         }
 
                         final person = _people[showErrorFirst ? index - 1 : index];
+                        final name = person.fullName.trim().isEmpty
+                            ? _text('Unnamed', 'अनाम')
+                            : person.fullName.trim();
                         return Container(
                           decoration: const BoxDecoration(
                             border: Border(bottom: BorderSide(color: ThemeConfig.divider, width: 1.0)),
@@ -470,7 +474,7 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
                                       Row(
                                         children: [
                                           Text(
-                                            person.fullName.isNotEmpty ? person.fullName : _text('Unnamed', 'अनाम'),
+                                            name,
                                             style: const TextStyle(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
@@ -513,6 +517,10 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
                                 // Phone Action
                                 if (person.contactNumber.isNotEmpty)
                                   IconButton(
+                                    tooltip: _text(
+                                      'Show contact number for $name',
+                                      '$name का संपर्क नंबर दिखाएँ',
+                                    ),
                                     icon: const Icon(Icons.phone, color: ThemeConfig.success),
                                     onPressed: () {
                                       final messenger = ScaffoldMessenger.of(context);
