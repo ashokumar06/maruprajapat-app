@@ -80,8 +80,8 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
   Widget build(BuildContext context) {
     final provider = context.watch<ScholarshipProvider>();
     final auth = context.watch<AuthProvider>();
-    final role = (auth.currentUserModel?.role ?? '').toLowerCase();
-    final isAdmin = role == 'admin' || role == 'superadmin';
+    final adminUid = schemeAdminUid(auth);
+    final isAdmin = adminUid != null;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -95,7 +95,7 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
       floatingActionButton: isAdmin
           ? FloatingActionButton(
               tooltip: _label('Add scheme', 'योजना जोड़ें'),
-              onPressed: _openAddScholarship,
+              onPressed: () => _openAddScholarship(adminUid),
               child: const Icon(Icons.add),
             )
           : null,
@@ -116,10 +116,11 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
     ]);
   }
 
-  Future<void> _openAddScholarship() async {
+  Future<void> _openAddScholarship(String uid) async {
+    if (schemeAdminUid(context.read<AuthProvider>()) != uid) return;
     final provider = context.read<ScholarshipProvider>();
     final added = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const AddScholarshipScreen()),
+      MaterialPageRoute(builder: (_) => AddScholarshipScreen(uid: uid)),
     );
     if (added == true && mounted) await provider.fetchScholarships(activeOnly: !_isAdmin);
   }
@@ -340,15 +341,17 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
     }
   }
 
-  Future<void> _edit() async {
+  Future<void> _edit(String uid) async {
+    if (schemeAdminUid(context.read<AuthProvider>()) != uid) return;
     final navigator = Navigator.of(context);
     final saved = await navigator.push<bool>(
-      MaterialPageRoute(builder: (_) => AddScholarshipScreen(existing: widget.item)),
+      MaterialPageRoute(builder: (_) => AddScholarshipScreen(uid: uid, existing: widget.item)),
     );
-    if (saved == true && mounted) navigator.pop(true);
+    if (saved == true && mounted && schemeAdminUid(context.read<AuthProvider>()) == uid) navigator.pop(true);
   }
 
-  Future<void> _toggleActive() async {
+  Future<void> _toggleActive(String uid) async {
+    if (schemeAdminUid(context.read<AuthProvider>()) != uid) return;
     if (_submitting) return;
     final provider = context.read<ScholarshipProvider>();
     final navigator = Navigator.of(context);
@@ -358,8 +361,12 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
       _submitting = true;
       _updateError = null;
     });
-    final error = await provider.updateScholarship(widget.item.id, {'is_active': !closing}, isEnglish: _isEnglish);
+    final error = await provider.updateScholarship(widget.item.id, {'is_active': !closing}, uid: uid, isEnglish: _isEnglish);
     if (!mounted) return;
+    if (schemeAdminUid(context.read<AuthProvider>()) != uid) {
+      setState(() => _submitting = false);
+      return;
+    }
     setState(() {
       _submitting = false;
       _updateError = error;
@@ -389,8 +396,8 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
   Widget build(BuildContext context) {
     final item = widget.item;
     final applied = context.watch<ScholarshipProvider>().isApplied(item.id);
-    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
-    final isAdmin = role == 'admin' || role == 'superadmin';
+    final adminUid = schemeAdminUid(context.watch<AuthProvider>());
+    final isAdmin = adminUid != null;
     final result = _result;
     final sheet = SafeArea(
       child: SingleChildScrollView(
@@ -474,13 +481,13 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: _submitting ? null : _edit,
+                onPressed: _submitting ? null : () => _edit(adminUid),
                 icon: const Icon(Icons.edit_outlined),
                 label: Text(_label('Edit', 'संपादित करें')),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: _submitting ? null : _toggleActive,
+                onPressed: _submitting ? null : () => _toggleActive(adminUid),
                 icon: Icon(item.isActive ? Icons.lock_outline : Icons.lock_open),
                 label: Text(item.isActive ? _label('Close scheme', 'योजना बंद करें') : _label('Reopen', 'फिर से खोलें')),
               ),

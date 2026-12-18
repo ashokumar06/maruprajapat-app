@@ -1,22 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/auth_provider.dart';
 import '../../providers/scholarship_provider.dart';
 import '../forms/form_validation.dart';
 import 'scheme_link.dart';
 
-/// Admin form to add a scholarship (POST /scholarships/), or edit [existing]
-/// (PATCH /scholarships/{id}). Pops `true` on success.
-class AddScholarshipScreen extends StatefulWidget {
-  final ScholarshipModel? existing;
-
-  const AddScholarshipScreen({super.key, this.existing});
-
-  @override
-  State<AddScholarshipScreen> createState() => _AddScholarshipScreenState();
+String? schemeAdminUid(AuthProvider auth) {
+  final user = auth.currentUserModel;
+  final role = user?.role.toLowerCase();
+  if (role != 'admin' && role != 'superadmin') return null;
+  return user?.uid == auth.firebaseUser?.uid ? user?.uid : null;
 }
 
-class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
+/// Admin form to add a scholarship (POST /scholarships/), or edit [existing]
+/// (PATCH /scholarships/{id}). Pops `true` on success.
+class AddScholarshipScreen extends StatelessWidget {
+  final String uid;
+  final ScholarshipModel? existing;
+
+  const AddScholarshipScreen({super.key, required this.uid, this.existing});
+
+  @override
+  Widget build(BuildContext context) {
+    if (schemeAdminUid(context.watch<AuthProvider>()) != uid) {
+      return Scaffold(appBar: AppBar());
+    }
+    return _SchemeEditor(uid, existing);
+  }
+}
+
+class _SchemeEditor extends StatefulWidget {
+  const _SchemeEditor(this.uid, this.existing);
+  final String uid;
+  final ScholarshipModel? existing;
+
+  @override
+  State<_SchemeEditor> createState() => _AddScholarshipScreenState();
+}
+
+class _AddScholarshipScreenState extends State<_SchemeEditor> {
+  bool get _ownsDraft =>
+      mounted && schemeAdminUid(context.read<AuthProvider>()) == widget.uid;
+
   bool get _english => Localizations.localeOf(context).languageCode == 'en';
   String _label(String hindi, String english) => _english ? english : hindi;
 
@@ -65,7 +91,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
         ],
       ),
     );
-    if (mounted && discard == true) Navigator.pop(context, result);
+    if (mounted && _ownsDraft && discard == true) Navigator.pop(context, result);
   }
 
   @override
@@ -122,11 +148,11 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
       firstDate: today,
       lastDate: lastDate,
     );
-    if (picked != null && mounted) setState(() => _deadline = picked);
+    if (picked != null && _ownsDraft) setState(() => _deadline = picked);
   }
 
   Future<void> _submit() async {
-    if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
+    if (!_ownsDraft || _submitting || !validateAndRevealError(_formKey.currentState!)) return;
     final existing = widget.existing;
     final changes = existing == null ? null : _changes(existing);
     final sendsDeadline = changes == null || changes.containsKey('application_deadline');
@@ -142,6 +168,7 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final error = existing == null
         ? await provider.createScholarship(
+            uid: widget.uid,
             isEnglish: _english,
             title: _titleController.text,
             scholarshipType: _type,
@@ -150,8 +177,8 @@ class _AddScholarshipScreenState extends State<AddScholarshipScreen> {
             applicationDeadline: _deadlineIso,
             externalLink: _linkController.text,
           )
-        : await provider.updateScholarship(existing.id, changes!, isEnglish: _english);
-    if (!mounted) return;
+        : await provider.updateScholarship(existing.id, changes!, uid: widget.uid, isEnglish: _english);
+    if (!_ownsDraft) return;
     setState(() => _submitting = false);
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));

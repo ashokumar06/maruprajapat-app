@@ -251,6 +251,7 @@ class ScholarshipProvider with ChangeNotifier {
 
   /// Admin only (POST /scholarships/). Returns null on success, else an error message.
   Future<String?> createScholarship({
+    required String uid,
     bool isEnglish = false,
     required String title,
     required String scholarshipType,
@@ -262,7 +263,7 @@ class ScholarshipProvider with ChangeNotifier {
     String? opt(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
     final failed = isEnglish ? 'Could not add scheme.' : 'योजना जोड़ी नहीं जा सकी।';
     try {
-      final res = await ApiClient().dio.post('/api/v1/scholarships/', data: {
+      final res = await ApiClient().dio.post('/api/v1/scholarships/', options: ApiClient.forUser(uid), data: {
         'title': title.trim(),
         'scholarship_type': scholarshipType,
         if (opt(description) != null) 'description': opt(description),
@@ -284,10 +285,10 @@ class ScholarshipProvider with ChangeNotifier {
 
   /// Admin only (PATCH /scholarships/{id}). Sends only the given fields.
   /// Returns null on success, else an error message.
-  Future<String?> updateScholarship(int id, Map<String, dynamic> changes, {bool isEnglish = false}) async {
+  Future<String?> updateScholarship(int id, Map<String, dynamic> changes, {required String uid, bool isEnglish = false}) async {
     final failed = isEnglish ? 'Could not update scheme.' : 'योजना अपडेट नहीं हो सकी।';
     try {
-      final res = await ApiClient().dio.patch('/api/v1/scholarships/$id', data: changes);
+      final res = await ApiClient().dio.patch('/api/v1/scholarships/$id', options: ApiClient.forUser(uid), data: changes);
       return res.statusCode == 200 ? null : failed;
     } on DioException catch (e) {
       if (isEnglish) {
