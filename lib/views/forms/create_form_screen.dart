@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../config/theme_config.dart';
 import 'form_validation.dart';
 import '../../services/api_client.dart';
@@ -19,16 +21,48 @@ class _FieldDraft {
   }
 }
 
-class CreateFormScreen extends StatefulWidget {
-  const CreateFormScreen({super.key});
+class CreateFormScreen extends StatelessWidget {
+  const CreateFormScreen({super.key, required this.uid});
+
+  final String uid;
 
   @override
-  State<CreateFormScreen> createState() => _CreateFormScreenState();
+  Widget build(BuildContext context) {
+    final current = context.select((AuthProvider auth) => auth.firebaseUser?.uid);
+    if (current != uid) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(Localizations.localeOf(context).languageCode == 'en'
+            ? 'Account changed. Reopen the form editor.'
+            : 'खाता बदल गया है। फ़ॉर्म एडिटर फिर से खोलें।')),
+      );
+    }
+    return _FormEditor(uid: uid);
+  }
 }
 
-class _CreateFormScreenState extends State<CreateFormScreen> {
-  String _t(String en, String hi) =>
-      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+class _FormEditor extends StatefulWidget {
+  const _FormEditor({required this.uid});
+
+  final String uid;
+
+  @override
+  State<_FormEditor> createState() => _FormEditorState();
+}
+
+class _FormEditorState extends State<_FormEditor> {
+  bool get _isCurrent =>
+      context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
+
+  bool _english = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _english = Localizations.localeOf(context).languageCode == 'en';
+  }
+
+  String _t(String en, String hi) => _english ? en : hi;
 
   String? _validateFormText(String? value, String name) {
     final text = value?.trim() ?? '';
@@ -75,7 +109,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
           ],
         ),
       );
-      if (!mounted || remove != true || _isSubmitting) return;
+      if (!mounted || !_isCurrent || remove != true || _isSubmitting) return;
     }
     setState(() {
       if (_fields.remove(field)) field.dispose();
@@ -101,7 +135,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
         ],
       ),
     );
-    if (mounted && discard == true && !_isSubmitting && ModalRoute.of(context)?.isCurrent == true) {
+    if (mounted && _isCurrent && discard == true && !_isSubmitting && ModalRoute.of(context)?.isCurrent == true) {
       Navigator.pop(context);
     }
   }
@@ -120,7 +154,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
       raw.split(',').map((o) => o.trim()).where((o) => o.isNotEmpty).toSet().toList();
 
   Future<void> _submit() async {
-    if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;
+    if (!mounted || !_isCurrent || _isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;
     final messenger = ScaffoldMessenger.of(context);
     if (_fields.isEmpty) {
       messenger.showSnackBar(SnackBar(content: Text(_t('Add at least one field', 'कम से कम एक फ़ील्ड जोड़ें'))));
@@ -129,7 +163,7 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
     setState(() => _isSubmitting = true);
     final desc = _descController.text.trim();
     try {
-      await ApiClient().dio.post('/api/v1/forms/', data: {
+      await ApiClient().dio.post('/api/v1/forms/', options: ApiClient.forUser(widget.uid), data: {
         'title': _titleController.text.trim(),
         if (desc.isNotEmpty) 'description': desc,
         'is_active': true,
@@ -144,11 +178,11 @@ class _CreateFormScreenState extends State<CreateFormScreen> {
             },
         ],
       });
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       messenger.showSnackBar(SnackBar(content: Text(_t('Form created', 'फॉर्म बनाया गया'))));
       Navigator.pop(context, true);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
       setState(() => _isSubmitting = false);
     }

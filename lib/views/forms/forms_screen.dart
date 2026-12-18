@@ -45,12 +45,17 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
           ? FloatingActionButton(
               tooltip: _label('New form', 'नया फॉर्म'),
               onPressed: () async {
+                final uid = context.read<AuthProvider>().firebaseUser?.uid;
+                if (uid == null) return;
                 final forms = context.read<FormsProvider>();
                 final created = await Navigator.push<bool>(
                   context,
-                  MaterialPageRoute(builder: (_) => const CreateFormScreen()),
+                  MaterialPageRoute(builder: (_) => CreateFormScreen(uid: uid)),
                 );
-                if (created == true && mounted) await forms.fetchForms();
+                if (created == true && context.mounted &&
+                    context.read<AuthProvider>().firebaseUser?.uid == uid) {
+                  await forms.fetchForms();
+                }
               },
               child: const Icon(Icons.add),
             )
