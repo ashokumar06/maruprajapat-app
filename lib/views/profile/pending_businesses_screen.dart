@@ -20,6 +20,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
   final List<BusinessModel> _items = [];
   final Set<int> _approving = {};
   int _page = 1;
+  int _nextOffset = 0;
   int _totalPages = 1;
   bool _isLoading = false;
   bool _isLoadingMore = false;
@@ -58,6 +59,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
       if (!mounted) return;
       setState(() {
         _page = 1;
+        _nextOffset = items.length;
         _items
           ..clear()
           ..addAll(items);
@@ -80,14 +82,15 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     if (_isLoading || _isLoadingMore || _approving.isNotEmpty || _page >= _totalPages) return;
     setState(() => _isLoadingMore = true);
     try {
-      // Approvals shrink the server-side pending list, so page numbers shift.
-      // Fetch the page holding the next unseen row (offset = loaded count).
-      final nextPage = _items.length ~/ _perPage + 1;
+      // New submissions can push seen rows onto the next server page.
+      // Deduplicated list length then understates the offset.
+      final nextPage = _nextOffset ~/ _perPage + 1;
       final items = await _fetch(nextPage);
       if (!mounted) return;
       final existing = _items.map((b) => b.id).toSet();
       setState(() {
         _page = nextPage;
+        _nextOffset = (nextPage - 1) * _perPage + items.length;
         _items.addAll(items.where((b) => !existing.contains(b.id)));
       });
     } catch (e) {
@@ -101,6 +104,14 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     }
   }
 
+  void _removePending(int id) {
+    setState(() {
+      _items.removeWhere((business) => business.id == id);
+      // Approval and rejection shift later rows back one position.
+      if (_nextOffset > 0) _nextOffset--;
+    });
+  }
+
   Future<void> _approve(BusinessModel business) async {
     if (_isLoading || _isLoadingMore || _approving.contains(business.id)) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -109,7 +120,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
       final response = await ApiClient().dio.patch('/api/v1/businesses/${business.id}/approve');
       if (!mounted) return;
       if (response.statusCode == 200) {
-        setState(() => _items.removeWhere((b) => b.id == business.id));
+        _removePending(business.id);
         messenger.showSnackBar(
           SnackBar(content: Text(_english ? 'Approved "${business.businessName}"' : '"${business.businessName}" अनुमोदित किया गया')),
         );
@@ -202,7 +213,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
       );
       if (!mounted) return;
       if (response.statusCode == 200) {
-        setState(() => _items.removeWhere((b) => b.id == business.id));
+        _removePending(business.id);
         messenger.showSnackBar(
           SnackBar(content: Text(_english ? 'Rejected "${business.businessName}"' : '"${business.businessName}" अस्वीकृत किया गया')),
         );
