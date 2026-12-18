@@ -205,6 +205,7 @@ class _FormEditorState extends State<_FormEditor> {
                     onChanged: (_) => setState(() {}),
                     enabled: !_isSubmitting,
                     decoration: InputDecoration(labelText: _t('Field ${index + 1} label', 'फ़ील्ड ${index + 1} लेबल')),
+                    autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                     validator: (v) => _validateFormText(v, _t('Label', 'लेबल')),
                   ),
                 ),
@@ -234,6 +235,7 @@ class _FormEditorState extends State<_FormEditor> {
                 onChanged: (_) => setState(() {}),
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(labelText: _t('Options (comma-separated)', 'विकल्प (कॉमा से अलग)')),
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (v) => _parseOptions(v ?? '').isEmpty ? _t('Enter at least one option', 'कम से कम एक विकल्प दें') : null,
               ),
             SwitchListTile(
@@ -270,6 +272,7 @@ class _FormEditorState extends State<_FormEditor> {
                 onChanged: (_) => setState(() {}),
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(labelText: _t('Title', 'शीर्षक')),
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (v) => _validateFormText(v, _t('Title', 'शीर्षक')),
               ),
               const SizedBox(height: 12),

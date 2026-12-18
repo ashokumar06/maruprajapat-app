@@ -317,6 +317,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> with Rout
         fillColor: ThemeConfig.surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       ),
+      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       validator: (value) {
         if (isRequired && (value == null || value.trim().isEmpty)) {
           return _text('This field is required', '$label अनिवार्य है');

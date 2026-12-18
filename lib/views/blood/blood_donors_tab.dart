@@ -688,6 +688,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                     DropdownMenuItem(value: g, child: Text(g)),
                 ],
                 onChanged: _saving ? null : (v) => setState(() => _myGroup = v),
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (v) => v == null
                     ? _text('Select a blood group', 'ब्लड ग्रुप चुनें')
                     : null,
@@ -698,6 +699,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 decoration: InputDecoration(
                   labelText: _text('District', 'ज़िला'),
                 ),
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (v) {
                   final length = v?.trim().runes.length ?? 0;
                   if (length < 2) return _text('Enter district', 'ज़िला लिखें');
@@ -712,6 +714,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 decoration: InputDecoration(
                   labelText: _text('Village (optional)', 'गाँव (वैकल्पिक)'),
                 ),
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (v) => (v?.trim().runes.length ?? 0) > 255
                     ? _text('Maximum 255 characters', 'अधिकतम 255 अक्षर')
                     : null,
@@ -723,6 +726,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 decoration: InputDecoration(
                   labelText: _text('Mobile number', 'मोबाइल'),
                 ),
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (v) =>
                     isValidBloodPhone(v)
                     ? null

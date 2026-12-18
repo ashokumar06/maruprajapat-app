@@ -308,6 +308,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (val) => validateCommunityName(val, isEnglish),
               ),
               const SizedBox(height: 16),
@@ -342,6 +343,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                     _selectedCategory = val;
                   });
                 },
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (val) {
                   if (val == null) {
                     return isEnglish ? 'Category is required' : 'श्रेणी चुनना अनिवार्य है';
@@ -402,6 +404,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                           _selectedAdminId = val;
                         });
                       },
+                      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                       validator: (val) {
                         if (val == null) {
                           return isEnglish ? 'Admin is required' : 'एडमिन चुनना अनिवार्य है';
@@ -445,6 +448,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                   counterText: "",
                 ),
                 onChanged: (val) => setState(() {}),
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (val) => validateCommunityDescription(val, isEnglish),
               ),
               Align(
