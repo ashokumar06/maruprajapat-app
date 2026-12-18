@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth, User;
+import '../widgets/route_owner.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -47,7 +49,8 @@ class CommunityMembersScreen extends StatefulWidget {
   State<CommunityMembersScreen> createState() => _CommunityMembersScreenState();
 }
 
-class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
+class _CommunityMembersScreenState extends State<CommunityMembersScreen>
+    with RouteOwner<CommunityMembersScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<dynamic> _members = [];
   bool _isLoadingMembers = true;
@@ -59,7 +62,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
 
   String? get _membersCacheKey {
     final owner = _rosterOwnerId;
-    if (!mounted || owner == null ||
+    if (!mounted || !isOwner || owner == null ||
         context.read<AuthProvider>().currentUserModel?.id != owner) {
       return null;
     }
@@ -81,7 +84,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   @override
   void initState() {
     super.initState();
-    _rosterOwnerId = context.read<AuthProvider>().currentUserModel?.id;
+    final user = context.read<AuthProvider>().currentUserModel;
+    _rosterOwnerId = user?.uid == ownerUid ? user?.id : null;
     _loadCachedMembers().then((_) {
       _fetchMembers();
     });
@@ -104,7 +108,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
       final cachedString = prefs.getString(key);
       if (cachedString != null) {
         final decoded = jsonDecode(cachedString);
-        if (mounted && decoded is List) {
+        if (isOwner && decoded is List) {
           setState(() {
             _members = decoded;
             _isLoadingMembers = false;
@@ -146,7 +150,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   Future<void> _fetchMembers() => _loadMembers(1);
 
   Future<void> _loadMembers(int page) async {
-    if (!mounted) return;
+    if (!mounted || !isOwner) return;
     final fetchId = ++_membersFetchId;
     setState(() {
       _isLoadingMembers = true;
@@ -159,11 +163,12 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/communities/${widget.communityId}/members',
+        options: ApiClient.forUser(ownerUid!),
         queryParameters: {'page': page},
       );
       final items = response.data['items'] as List<dynamic>;
       final totalPages = response.data['total_pages'] as int;
-      if (!mounted || fetchId != _membersFetchId) return;
+      if (!mounted || !isOwner || fetchId != _membersFetchId) return;
       // New approvals can shift members across offset-based pages.
       final roster = {
         if (page > 1)
@@ -178,7 +183,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
       });
       if (page == 1) await _cacheMembers(roster);
     } catch (error) {
-      if (!mounted || fetchId != _membersFetchId) return;
+      if (!mounted || !isOwner || fetchId != _membersFetchId) return;
       setState(() {
         _membersLoadError = apiErrorMessage(context, error);
         _isLoadingMembers = false;
@@ -187,7 +192,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Future<void> _fetchRequests([int page = 1]) async {
-    if (!mounted) return;
+    if (!mounted || !isOwner) return;
     final isFirstPage = page == 1;
     if (!isFirstPage &&
         (_isLoadingRequests ||
@@ -205,11 +210,12 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/communities/${widget.communityId}/members/requests',
+        options: ApiClient.forUser(ownerUid!),
         queryParameters: {'page': page},
       );
       final items = response.data['items'] as List<dynamic>;
       final totalPages = response.data['total_pages'] as int;
-      if (!mounted || fetchId != _requestsFetchId) return;
+      if (!mounted || !isOwner || fetchId != _requestsFetchId) return;
       final knownUserIds = {
         if (!isFirstPage)
           for (final request in _requests) request['user_id'],
@@ -225,7 +231,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         _isLoadingMoreRequests = false;
       });
     } catch (error) {
-      if (!mounted || fetchId != _requestsFetchId) return;
+      if (!mounted || !isOwner || fetchId != _requestsFetchId) return;
       final message = apiErrorMessage(context, error);
       setState(() {
         _requestsLoadError = isFirstPage ? message : null;
@@ -237,14 +243,15 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Future<void> _reviewMemberRequest(int userId, bool approve) async {
-    if (_reviewingUserIds.contains(userId)) return;
+    if (!isOwner || _reviewingUserIds.contains(userId)) return;
     setState(() => _reviewingUserIds.add(userId));
     try {
       final response = await ApiClient().dio.post(
         '/api/v1/communities/${widget.communityId}/members/$userId/review',
+        options: ApiClient.forUser(ownerUid!),
         data: {'approve': approve},
       );
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       if (response.data != null && response.data['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -258,7 +265,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         await Future.wait([_fetchRequests(), _fetchMembers()]);
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, e))),
       );
@@ -278,9 +285,10 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   }
 
   Future<void> _confirmRemoveMember(int userId, String name, bool isEnglish) async {
+    if (!isOwner) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => _ownerDialog(AlertDialog(
         title: Text(isEnglish ? 'Remove member?' : 'सदस्य हटाएं?'),
         content: Text(isEnglish
             ? 'Remove $name from this community?'
@@ -298,25 +306,26 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || !isOwner) return;
     await _removeMember(userId, isEnglish);
   }
 
   Future<void> _removeMember(int userId, bool isEnglish) async {
-    if (_removingUserIds.contains(userId)) return;
+    if (!isOwner || _removingUserIds.contains(userId)) return;
     final cacheKey = _membersCacheKey;
     setState(() => _removingUserIds.add(userId));
     try {
       final response = await ApiClient().dio.delete(
         '/api/v1/communities/${widget.communityId}/members/$userId',
+        options: ApiClient.forUser(ownerUid!),
       );
       if (response.data != null && response.data['success'] == true) {
         final prune = cacheKey == null
             ? Future<void>.value()
             : _pruneCachedMember(cacheKey, userId);
-        if (!mounted) return await prune;
+        if (!mounted || !isOwner) return await prune;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Colors.green,
@@ -327,7 +336,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         await Future.wait([prune, _fetchMembers()]);
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, e))),
       );
@@ -336,22 +345,43 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     }
   }
 
+  Widget _ownerDialog(Widget child) => StreamBuilder<User?>(
+    stream: FirebaseAuth.instance.authStateChanges(),
+    initialData: FirebaseAuth.instance.currentUser,
+    builder: (context, snapshot) {
+      if (isOwner && snapshot.data?.uid == ownerUid) return child;
+      return AlertDialog(
+        content: Text(Localizations.localeOf(context).languageCode == "en"
+            ? "Account changed. Reopen this screen."
+            : "खाता बदल गया है। यह स्क्रीन फिर से खोलें।"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+          ),
+        ],
+      );
+    },
+  );
+
   void _showAddMemberDialog(bool isEnglish) {
+    if (!isOwner) return;
     showDialog(
       context: context,
       builder: (context) {
-        return AddMemberDialog(
+        return _ownerDialog(AddMemberDialog(
+          ownerUid: ownerUid!,
           communityId: widget.communityId,
           isEnglish: isEnglish,
           existingMembers: _members,
           onMemberAdded: _fetchMembers,
-        );
+        ));
       },
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
 
     if (widget.isCommunityAdmin) {
@@ -755,6 +785,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
 }
 
 class AddMemberDialog extends StatefulWidget {
+  final String ownerUid;
   final int communityId;
   final bool isEnglish;
   final List<dynamic> existingMembers;
@@ -762,6 +793,7 @@ class AddMemberDialog extends StatefulWidget {
 
   const AddMemberDialog({
     super.key,
+    required this.ownerUid,
     required this.communityId,
     required this.isEnglish,
     required this.existingMembers,
@@ -773,6 +805,8 @@ class AddMemberDialog extends StatefulWidget {
 }
 
 class _AddMemberDialogState extends State<AddMemberDialog> {
+  bool get isOwner => FirebaseAuth.instance.currentUser?.uid == widget.ownerUid;
+
   List<dynamic> _users = [];
   bool _isLoading = false;
   bool _isAdding = false;
@@ -800,6 +834,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
     int page = 1,
     bool debounce = false,
   }) async {
+    if (!isOwner) return;
     if (page > 1 && (_isLoading || !_hasMore || page != _page + 1)) return;
     final query = input.trim();
     if (debounce && query == _query) return;
@@ -818,18 +853,19 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
     });
     if (debounce && query.isNotEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
-      if (!mounted || token.isCancelled) return;
+      if (!mounted || !isOwner || token.isCancelled) return;
     }
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/users/',
+        options: ApiClient.forUser(widget.ownerUid),
         cancelToken: token,
         queryParameters: {
           'page': page,
           if (query.isNotEmpty) 'search': query,
         },
       );
-      if (!mounted || token.isCancelled) return;
+      if (!mounted || !isOwner || token.isCancelled) return;
       final users = response.data['items'] as List<dynamic>;
       final totalPages = response.data['total_pages'] as int;
       setState(() {
@@ -840,7 +876,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
         _isLoading = false;
       });
     } catch (_) {
-      if (!mounted || token.isCancelled) return;
+      if (!mounted || !isOwner || token.isCancelled) return;
       setState(() {
         _searchFailed = true;
         _isLoading = false;
@@ -864,14 +900,15 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
   }
 
   Future<void> _addMember(int userId) async {
-    if (_isAdding) return;
+    if (!isOwner || _isAdding) return;
     setState(() => _isAdding = true);
     try {
       final response = await ApiClient().dio.post(
         '/api/v1/communities/${widget.communityId}/members',
+        options: ApiClient.forUser(widget.ownerUid),
         data: {'user_id': userId, 'role': 'member'},
       );
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       if (response.data?['success'] != true) {
         throw StateError('Add member did not succeed');
       }
@@ -898,7 +935,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
       Navigator.pop(context);
       widget.onMemberAdded();
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       setState(() => _isAdding = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, e))),
