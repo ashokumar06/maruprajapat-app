@@ -92,8 +92,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     });
     try {
       final dio = ApiClient().dio;
-      final response = await dio.get('/api/v1/posts/${widget.postId}');
-      if (!mounted) return;
+      final response = await dio.get(
+        '/api/v1/posts/${widget.postId}',
+        options: ApiClient.forViewer(_commentUid),
+      );
+      if (!mounted || _commentUid != FirebaseAuth.instance.currentUser?.uid) return;
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid post response');
       }
@@ -119,7 +122,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       setState(() => _post = post);
       _fetchComments();
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || _commentUid != FirebaseAuth.instance.currentUser?.uid) return;
       final missing = e is DioException && e.response?.statusCode == 404;
       if (missing || _post == null) {
         setState(() {
@@ -141,6 +144,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   Future<void> _fetchComments() async {
     final requestId = ++_commentsRequestId;
+    bool isCurrent() =>
+        mounted &&
+        requestId == _commentsRequestId &&
+        _commentUid == FirebaseAuth.instance.currentUser?.uid;
     setState(() {
       _isLoadingComments = true;
       _commentsLoadFailed = false;
@@ -148,9 +155,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     try {
       final comments = await fetchCommentPages(
         widget.postId,
-        () => mounted && requestId == _commentsRequestId,
+        _commentUid,
+        isCurrent,
       );
-      if (!mounted || requestId != _commentsRequestId || comments == null) return;
+      if (!isCurrent() || comments == null) return;
       removeBlockedComments(comments, context.read<NewsProvider>().isBlocked);
       setState(() {
         _comments = comments;
@@ -160,7 +168,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         }
       });
     } catch (_) {
-      if (mounted && requestId == _commentsRequestId) {
+      if (isCurrent()) {
         setState(() => _commentsLoadFailed = true);
       }
     } finally {
@@ -179,8 +187,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
     final communityKey = NewsProvider.communityPostsKey(post.communityId);
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
+    final uid = _commentUid;
+    if (uid == null || uid != FirebaseAuth.instance.currentUser?.uid) return;
     final updateNewsLike = newsProvider.likeUpdater(post);
     setState(() => _likePending = true);
     try {

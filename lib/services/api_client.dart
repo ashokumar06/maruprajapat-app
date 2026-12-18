@@ -7,7 +7,10 @@ class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   late Dio dio;
 
-  static Options forUser(String uid) => Options(extra: {'expectedUid': uid});
+  static Options forUser(String uid) => forViewer(uid);
+
+  // Explicit null pins a guest request. Omitted key leaves auth unscoped.
+  static Options forViewer(String? uid) => Options(extra: {'expectedUid': uid});
 
   factory ApiClient() {
     return _instance;
@@ -42,7 +45,7 @@ class ApiClient {
         } catch (e) {
           // Ignore auth errors during request interception
         }
-        if (expectedUid != null &&
+        if (options.extra.containsKey('expectedUid') &&
             (tokenUid != expectedUid ||
                 FirebaseAuth.instance.currentUser?.uid != expectedUid)) {
           return handler.reject(DioException(

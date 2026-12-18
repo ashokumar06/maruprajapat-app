@@ -4,6 +4,7 @@ import '../../services/api_client.dart';
 /// Restart once, then let the view offer retry without replacing its list.
 Future<List<dynamic>?> fetchCommentPages(
   int postId,
+  String? viewerUid,
   bool Function() isCurrent,
 ) async {
   final dio = ApiClient().dio;
@@ -13,6 +14,7 @@ Future<List<dynamic>?> fetchCommentPages(
     for (var page = 1; ; page++) {
       final response = await dio.get(
         '/api/v1/posts/$postId/comments',
+        options: ApiClient.forViewer(viewerUid),
         queryParameters: {'page': page, 'per_page': 50},
       );
       if (!isCurrent()) return null;

@@ -1166,6 +1166,10 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
 
   Future<void> _fetchComments() async {
     final requestId = ++_commentRequestId;
+    bool isCurrent() =>
+        mounted &&
+        requestId == _commentRequestId &&
+        _commentUid == FirebaseAuth.instance.currentUser?.uid;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -1173,9 +1177,10 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     try {
       final comments = await fetchCommentPages(
         widget.post.id,
-        () => mounted && requestId == _commentRequestId,
+        _commentUid,
+        isCurrent,
       );
-      if (!mounted || requestId != _commentRequestId || comments == null) return;
+      if (!isCurrent() || comments == null) return;
       removeBlockedComments(comments, context.read<NewsProvider>().isBlocked);
       setState(() {
         _comments
@@ -1187,7 +1192,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         }
       });
     } catch (error) {
-      if (!mounted || requestId != _commentRequestId) return;
+      if (!isCurrent()) return;
       setState(() {
         _error = apiServerErrorText(error) ??
             _t(context, 'टिप्पणियाँ लोड नहीं हो सकीं।', 'Could not load comments.');
