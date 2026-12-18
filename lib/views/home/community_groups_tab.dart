@@ -549,28 +549,32 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                OutlinedButton(
-                                  onPressed: isReviewing ? null : () => _reviewRequest(id, false),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: ThemeConfig.error,
-                                    side: const BorderSide(color: ThemeConfig.error),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Wrap(
+                                alignment: WrapAlignment.end,
+                                spacing: 12,
+                                runSpacing: 8,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: isReviewing ? null : () => _reviewRequest(id, false),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: ThemeConfig.error,
+                                      side: const BorderSide(color: ThemeConfig.error),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    ),
+                                    child: Text(isEnglish ? 'Reject' : 'अस्वीकार करें'),
                                   ),
-                                  child: Text(isEnglish ? 'Reject' : 'अस्वीकार करें'),
-                                ),
-                                const SizedBox(width: 12),
-                                ElevatedButton(
-                                  onPressed: isReviewing ? null : () => _reviewRequest(id, true),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.green,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  ElevatedButton(
+                                    onPressed: isReviewing ? null : () => _reviewRequest(id, true),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.green,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    ),
+                                    child: Text(isEnglish ? 'Approve' : 'स्वीकार करें'),
                                   ),
-                                  child: Text(isEnglish ? 'Approve' : 'स्वीकार करें'),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
@@ -615,7 +619,9 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
                   style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary, height: 1.4),
                 ),
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     ElevatedButton(
                       onPressed: () {
@@ -634,7 +640,6 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
                       ),
                       child: Text(isEnglish ? 'Create' : 'समुदाय बनाएं', style: const TextStyle(fontSize: 12, color: Colors.white)),
                     ),
-                    const SizedBox(width: 8),
                     OutlinedButton(
                       onPressed: () {
                         _tabController.animateTo(1);
