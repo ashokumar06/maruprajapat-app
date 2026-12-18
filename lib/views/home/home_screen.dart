@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/api_client.dart';
@@ -779,6 +780,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildPostCard(PostModel post) {
+    final pending = _pendingLikes[(FirebaseAuth.instance.currentUser?.uid, post.id)];
+    final isLiked = pending?.liked ?? post.isLiked;
+    final likesCount = pending?.count ?? post.likesCount;
     return Container(
       decoration: const BoxDecoration(
         color: Colors.transparent,
@@ -1036,7 +1040,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '${post.likesCount}',
+                      '$likesCount',
                       style: const TextStyle(
                         color: ThemeConfig.textSecondary,
                         fontSize: 12,
@@ -1059,20 +1063,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 TextButton.icon(
-                  onPressed: _pendingLikes.contains(post.id)
+                  onPressed: pending != null
                       ? null
                       : () => _toggleLike(post.id),
                   icon: Icon(
-                    post.isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                    color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
+                    isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
+                    color: isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
                     size: 18,
                   ),
                   label: Text(
                     'लाइक',
                     style: TextStyle(
-                      color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
+                      color: isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
                       fontSize: 11,
-                      fontWeight: post.isLiked ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isLiked ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
                 ),
@@ -1135,27 +1139,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
   }
 
-  final Set<int> _pendingLikes = {};
+  final _pendingLikes = <(String?, int), ({bool liked, int count})>{};
 
   void _toggleLike(int postId) async {
-    if (_pendingLikes.contains(postId)) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final pendingKey = (uid, postId);
+    if (uid == null || _pendingLikes.containsKey(pendingKey)) return;
     final homeProvider = context.read<HomeProvider>();
     final newsProvider = context.read<NewsProvider>();
     final index = homeProvider.posts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
     final post = homeProvider.posts[index];
-    final originalIsLiked = post.isLiked;
-    final originalLikesCount = post.likesCount;
-
-    final communityKey = NewsProvider.communityPostsKey(post.communityId);
     final updateNewsLike = newsProvider.likeUpdater(post);
-    setState(() => _pendingLikes.add(postId));
-
-    // Optimistically update locally
-    final updatedIsLiked = !post.isLiked;
-    final updatedLikesCount = post.likesCount + (updatedIsLiked ? 1 : -1);
-    homeProvider.toggleLikeLocally(postId, isLiked: updatedIsLiked, likesCount: updatedLikesCount);
+    final communityKey = NewsProvider.communityPostsKey(post.communityId);
+    setState(() {
+      _pendingLikes[pendingKey] = (
+        liked: !post.isLiked,
+        count: post.likesCount + (post.isLiked ? -1 : 1),
+      );
+    });
 
     try {
       final dio = ApiClient().dio;
@@ -1169,6 +1172,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           (action != 'liked' && action != 'unliked')) {
         throw const FormatException('Invalid like response');
       }
+      if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       homeProvider.toggleLikeLocally(
         postId,
         isLiked: action == 'liked',
@@ -1183,12 +1187,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
       updateNewsLike(action == 'liked', newLikesCount);
     } catch (_) {
-      homeProvider.toggleLikeLocally(
-        postId,
-        isLiked: originalIsLiked,
-        likesCount: originalLikesCount,
-      );
-      if (!mounted) return;
+      if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
@@ -1196,7 +1195,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
     } finally {
-      if (mounted) setState(() => _pendingLikes.remove(postId));
+      if (mounted) setState(() => _pendingLikes.remove(pendingKey));
     }
   }
 
