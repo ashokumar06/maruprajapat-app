@@ -51,9 +51,9 @@ void main() {
       final fetch = admin
           ? provider.fetchAllComplaints
           : provider.fetchMyComplaints;
-      final oldSuccess = fetch(status: 'open');
-      final oldFailure = fetch(status: 'assigned');
-      final latest = fetch(status: 'closed');
+      final oldSuccess = fetch(uid: 'test-uid', status: 'open');
+      final oldFailure = fetch(uid: 'test-uid', status: 'assigned');
+      final latest = fetch(uid: 'test-uid', status: 'closed');
 
       (await requests['assigned']!.future)(null);
       await oldFailure;
