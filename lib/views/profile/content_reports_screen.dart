@@ -113,6 +113,7 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
               );
             }
             return AlertDialog(
+              scrollable: true,
               title: Text(
                 commentId != null
                     ? _label(

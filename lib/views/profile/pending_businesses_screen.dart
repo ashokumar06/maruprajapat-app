@@ -170,6 +170,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
         final uid = dialogContext.select((AuthProvider auth) => auth.firebaseUser?.uid);
         if (!mounted || uid != widget.uid) {
           return AlertDialog(
+            scrollable: true,
             title: Text(english ? 'Account changed' : 'खाता बदल गया है'),
             actions: [
               TextButton(
@@ -187,6 +188,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
                 await showDialog<bool>(
                   context: dialogContext,
                   builder: (prompt) => AlertDialog(
+                    scrollable: true,
                     title: Text(english ? 'Discard rejection reason?' : 'अस्वीकृति का कारण हटाएँ?'),
                     actions: [
                       TextButton(
