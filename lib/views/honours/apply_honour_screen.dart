@@ -653,25 +653,36 @@ class _HonourEditorState extends State<_HonourEditor> {
                 children: List.generate(categories.length, (index) {
                   final cat = categories[index];
                   final isSelected = _selectedCategory == cat['id'];
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedCategory = cat['id']),
-                    child: Container(
+                  return Semantics(
+                    selected: isSelected,
+                    child: SizedBox(
                       width: tileWidth,
-                      constraints: const BoxConstraints(minHeight: 96),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: isSelected ? ThemeConfig.primary.withOpacity(0.1) : Colors.white,
-                        border: Border.all(color: isSelected ? ThemeConfig.primary : ThemeConfig.border, width: isSelected ? 2 : 1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(cat['icon'], color: cat['color'], size: 32),
-                          const SizedBox(height: 8),
-                          Text(pratibhaCategoryLabel(context, cat['id']), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                        ],
+                      child: OutlinedButton(
+                        onPressed: () => setState(() => _selectedCategory = cat['id']),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 96),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          backgroundColor: isSelected
+                              ? ThemeConfig.primary.withValues(alpha: 0.1)
+                              : Colors.white,
+                          foregroundColor: Theme.of(context).colorScheme.onSurface,
+                          side: BorderSide(
+                            color: isSelected ? ThemeConfig.primary : ThemeConfig.border,
+                            width: isSelected ? 2 : 1,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(cat['icon'], color: cat['color'], size: 32),
+                            const SizedBox(height: 8),
+                            Text(pratibhaCategoryLabel(context, cat['id']), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
                       ),
                     ),
                   );
