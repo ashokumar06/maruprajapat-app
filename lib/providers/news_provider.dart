@@ -477,26 +477,26 @@ class NewsProvider extends ChangeNotifier {
       if (response.statusCode == 200) {
         if (key != _trendingKey) return null;
         final updatedPost = PostModel.fromJson(response.data);
-        final communityId = updatedPost.communityId;
-        if (communityId != null) {
-          final communityKey = communityPostsKey(communityId);
-          if (communityKey != null) {
-            await _patchCachedPost(communityKey, updatedPost, {
-              'poll_options': updatedPost.pollOptions,
-              'poll_votes': updatedPost.pollVotes,
-            });
-            if (key != _trendingKey) return null;
-          }
+        final pollFields = {
+          'poll_options': updatedPost.pollOptions,
+          'poll_votes': updatedPost.pollVotes,
+        };
+        final communityKey = communityPostsKey(updatedPost.communityId);
+        if (communityKey != null) {
+          await _patchCachedPost(communityKey, updatedPost, pollFields);
+          if (key != _trendingKey) return null;
         }
-        if (key != _feedOwner) return updatedPost;
-        final index = _trendingPosts.indexWhere((p) => p.id == postId);
+        final index = trendingPosts.indexWhere((p) => p.id == postId);
         if (index != -1) {
           final requestId = _feedRequestId;
           _trendingPosts[index] = _trendingPosts[index].withPollResults(updatedPost);
           notifyListeners();
           await _cacheTrendingFeed(key, requestId);
-          if (key != _trendingKey) return null;
+        } else if (key != null) {
+          // Votes from Home can precede the first News load.
+          await _patchCachedPost(key, updatedPost, pollFields);
         }
+        if (key != _trendingKey) return null;
         return updatedPost;
       }
     } catch (e) {
