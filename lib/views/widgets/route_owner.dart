@@ -2,7 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 /// Keep an owner route tied to the account that opened it.
-mixin BusinessOwner<T extends StatefulWidget> on State<T> {
+mixin RouteOwner<T extends StatefulWidget> on State<T> {
   final _accounts = FirebaseAuth.instance.authStateChanges();
   final _openingUid = FirebaseAuth.instance.currentUser?.uid;
 

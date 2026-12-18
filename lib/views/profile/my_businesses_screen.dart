@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../explore/business_owner.dart';
+import '../widgets/route_owner.dart';
 import '../../providers/explore_provider.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
@@ -16,7 +16,7 @@ class MyBusinessesScreen extends StatefulWidget {
   State<MyBusinessesScreen> createState() => _MyBusinessesScreenState();
 }
 
-class _MyBusinessesScreenState extends State<MyBusinessesScreen> with BusinessOwner<MyBusinessesScreen> {
+class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner<MyBusinessesScreen> {
   bool get _english => Localizations.localeOf(context).languageCode == 'en';
 
   static const int _perPage = 20;

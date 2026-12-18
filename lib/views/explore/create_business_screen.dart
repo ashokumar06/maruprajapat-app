@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'business_owner.dart';
+import '../widgets/route_owner.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
 import '../../providers/explore_provider.dart';
@@ -20,7 +20,7 @@ class CreateBusinessScreen extends StatefulWidget {
   State<CreateBusinessScreen> createState() => _CreateBusinessScreenState();
 }
 
-class _CreateBusinessScreenState extends State<CreateBusinessScreen> with BusinessOwner<CreateBusinessScreen> {
+class _CreateBusinessScreenState extends State<CreateBusinessScreen> with RouteOwner<CreateBusinessScreen> {
   @override
   String? get ownerUid => widget.existing == null ? super.ownerUid : widget.editUid;
 

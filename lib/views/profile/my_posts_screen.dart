@@ -8,6 +8,7 @@ import '../widgets/inline_youtube_player.dart';
 import '../widgets/poll_view.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_image_fallback.dart';
+import '../widgets/route_owner.dart';
 
 class MyPostsScreen extends StatefulWidget {
   const MyPostsScreen({super.key});
@@ -21,7 +22,8 @@ class MyPostsScreen extends StatefulWidget {
   State<MyPostsScreen> createState() => _MyPostsScreenState();
 }
 
-class _MyPostsScreenState extends State<MyPostsScreen> {
+class _MyPostsScreenState extends State<MyPostsScreen>
+    with RouteOwner<MyPostsScreen> {
   static const int _perPage = 20;
 
   final List<PostModel> _posts = [];
@@ -39,7 +41,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   }
 
   Future<void> _load({bool reset = false}) async {
-    if (_isLoading) return;
+    if (!isOwner || _isLoading) return;
     final beforeRefresh = {
       if (reset) for (final post in _posts) post.id: post,
     };
@@ -51,13 +53,14 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/posts/mine',
+        options: ApiClient.forUser(ownerUid!),
         queryParameters: {'page': nextPage, 'per_page': _perPage},
       );
       final data = response.data;
       final List items = (data is Map ? data['items'] : null) ?? [];
       final posts = items.map((item) => PostModel.fromJson(item)).toList();
       final totalPages = (data is Map ? data['total_pages'] as int? : null) ?? 1;
-      if (!mounted) return;
+      if (!isOwner) return;
       setState(() {
         if (reset) {
           // A vote or detail refresh can replace a card while this page loads.
@@ -76,7 +79,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
         _totalPages = totalPages;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       final message = apiErrorText(
         error,
         isEnglish: Localizations.localeOf(context).languageCode == 'en',
@@ -97,7 +100,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
@@ -197,12 +200,15 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   final Map<int, Object> _pendingUpdates = {};
 
   Future<void> _refreshPost(int id) async {
-    if (!mounted) return;
+    if (!isOwner) return;
     final request = Object();
     _pendingUpdates[id] = request;
     try {
-      final response = await ApiClient().dio.get('/api/v1/posts/$id');
-      if (!mounted || _pendingUpdates[id] != request) return;
+      final response = await ApiClient().dio.get(
+        '/api/v1/posts/$id',
+        options: ApiClient.forUser(ownerUid!),
+      );
+      if (!isOwner || _pendingUpdates[id] != request) return;
       final updated = PostModel.fromJson(response.data);
       if (updated.id == id) _applyPost(updated);
     } catch (_) {
@@ -213,7 +219,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
   }
 
   void _applyPost(PostModel updated) {
-    if (!mounted) return;
+    if (!isOwner) return;
     final index = _posts.indexWhere((post) => post.id == updated.id);
     if (index < 0) return;
     _pendingUpdates.remove(updated.id);
@@ -237,6 +243,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
+          if (!isOwner) return;
           Navigator.push(
             context,
             MaterialPageRoute(
