@@ -371,11 +371,14 @@ class HonoursProvider with ChangeNotifier {
     }
   }
 
-  Future<String?> applyBhamashah(Map<String, dynamic> data) async {
+  Future<String?> applyBhamashah(Map<String, dynamic> data, {
+    required String expectedUid,
+  }) async {
     try {
       final client = ApiClient().dio;
       final res = await client.post(
         '/api/v1/honours/bhamashah',
+        options: ApiClient.forUser(expectedUid),
         data: data,
       );
       if (res.statusCode == 201) {
@@ -388,11 +391,14 @@ class HonoursProvider with ChangeNotifier {
     return 'विफल रहा। पुनः प्रयास करें।';
   }
 
-  Future<String?> applyPratibha(Map<String, dynamic> data) async {
+  Future<String?> applyPratibha(Map<String, dynamic> data, {
+    required String expectedUid,
+  }) async {
     try {
       final client = ApiClient().dio;
       final res = await client.post(
         '/api/v1/honours/pratibha',
+        options: ApiClient.forUser(expectedUid),
         data: data,
       );
       if (res.statusCode == 201) {
@@ -405,11 +411,14 @@ class HonoursProvider with ChangeNotifier {
     return 'विफल रहा। पुनः प्रयास करें।';
   }
 
-  Future<String?> updateBhamashah(int id, Map<String, dynamic> data) async {
+  Future<String?> updateBhamashah(int id, Map<String, dynamic> data, {
+    String? expectedUid,
+  }) async {
     try {
       final client = ApiClient().dio;
       final res = await client.put(
         '/api/v1/honours/bhamashah/$id',
+        options: expectedUid == null ? null : ApiClient.forUser(expectedUid),
         data: data,
       );
       if (res.statusCode == 200) {
@@ -436,11 +445,14 @@ class HonoursProvider with ChangeNotifier {
     return 'भामाशाह को हटा नहीं सके। फिर कोशिश करें।';
   }
 
-  Future<String?> updatePratibha(int id, Map<String, dynamic> data) async {
+  Future<String?> updatePratibha(int id, Map<String, dynamic> data, {
+    String? expectedUid,
+  }) async {
     try {
       final client = ApiClient().dio;
       final res = await client.put(
         '/api/v1/honours/pratibha/$id',
+        options: expectedUid == null ? null : ApiClient.forUser(expectedUid),
         data: data,
       );
       if (res.statusCode == 200) {

@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
 import '../../config/theme_config.dart';
 import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/honours_provider.dart';
 import '../../providers/news_provider.dart';
 import '../../services/api_client.dart';
@@ -34,6 +35,53 @@ class ApplyHonourScreen extends StatefulWidget {
 }
 
 class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
+  late final String? _uid;
+
+  @override
+  void initState() {
+    super.initState();
+    _uid = context.read<AuthProvider>().firebaseUser?.uid;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = _uid;
+    if (uid == null || !_ownsDraft(context.watch<AuthProvider>(), uid)) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(_accountMessage(context))),
+      );
+    }
+    return _HonourEditor(uid, widget);
+  }
+}
+
+bool _ownsDraft(AuthProvider auth, String uid) =>
+    auth.firebaseUser?.uid == uid && auth.currentUserModel?.uid == uid;
+
+String _accountMessage(BuildContext context) =>
+    Localizations.localeOf(context).languageCode == 'en'
+        ? 'Sign in and reopen the application.'
+        : 'साइन इन करें और आवेदन फिर से खोलें।';
+
+class _HonourEditor extends StatefulWidget {
+  const _HonourEditor(this.uid, this.settings);
+
+  final String uid;
+  final ApplyHonourScreen settings;
+  bool get isBhamashah => settings.isBhamashah;
+  bool get isAdminOrMember => settings.isAdminOrMember;
+  BhamashahModel? get editBhamashah => settings.editBhamashah;
+  PratibhaModel? get editPratibha => settings.editPratibha;
+
+  @override
+  State<_HonourEditor> createState() => _HonourEditorState();
+}
+
+class _HonourEditorState extends State<_HonourEditor> {
+  bool get _sameAccount =>
+      _ownsDraft(context.read<AuthProvider>(), widget.uid);
+
   final _stepScroll = ScrollController();
   int _currentStep = 0;
   final _formKey0 = GlobalKey<FormState>();
@@ -98,23 +146,24 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
 
   Future<void> _onPop(bool didPop, bool? result) async {
     if (didPop || _isSubmitting) return;
+    final dialogLabel = _dialogLabel(context);
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(label('बदलाव छोड़ें?', 'Discard changes?')),
+        title: Text(dialogLabel('बदलाव छोड़ें?', 'Discard changes?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: Text(label('संपादन जारी रखें', 'Keep editing')),
+            child: Text(dialogLabel('संपादन जारी रखें', 'Keep editing')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: Text(label('छोड़ें', 'Discard')),
+            child: Text(dialogLabel('छोड़ें', 'Discard')),
           ),
         ],
       ),
     );
-    if (mounted && discard == true) Navigator.pop(context, result);
+    if (mounted && _sameAccount && discard == true) Navigator.pop(context, result);
   }
 
   @override
@@ -169,19 +218,19 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
 
 
   Future<void> _pickImage() async {
-    if (_isUploading) return;
+    if (!mounted || !_sameAccount || _isUploading) return;
     setState(() => _isUploading = true);
     try {
       final pickedFile = await ImagePicker().pickImage(
         source: ImageSource.gallery,
         imageQuality: 70,
       );
-      if (!mounted || pickedFile == null) return;
+      if (!mounted || !_sameAccount || pickedFile == null) return;
       _photoReplacementPending = _photoUrl?.trim().isNotEmpty == true;
 
       final file = File(pickedFile.path);
       final size = await file.length();
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
       if (size > 5 * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(label(
@@ -198,7 +247,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         context,
         onError: (error, stackTrace) => readable = false,
       );
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
       if (!readable) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(label(
@@ -213,13 +262,14 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         'file': await MultipartFile.fromFile(pickedFile.path),
         'folder': 'honours',
       });
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
 
       final response = await ApiClient().dio.post(
         '/api/v1/upload/image',
+        options: ApiClient.forUser(widget.uid),
         data: formData,
       );
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
 
       final data = response.data;
       final rawUrl = data is Map ? data['url'] : null;
@@ -239,7 +289,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         SnackBar(content: Text(label('फोटो अपलोड हो गया!', 'Photo uploaded.'))),
       );
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
       final message = error is DioException && error.response?.statusCode == 413
           ? label('फोटो बहुत बड़ी है। छोटी फोटो चुनें।', 'Photo too large. Choose a smaller photo.')
           : label('फोटो अपलोड विफल रहा। फिर से कोशिश करें।', 'Photo upload failed. Try again.');
@@ -247,15 +297,20 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         SnackBar(content: Text(message)),
       );
     } finally {
-      if (mounted) setState(() => _isUploading = false);
+      if (mounted && _sameAccount) setState(() => _isUploading = false);
     }
+  }
+
+  static String Function(String, String) _dialogLabel(BuildContext context) {
+    final english = Localizations.localeOf(context).languageCode == "en";
+    return (hi, en) => english ? en : hi;
   }
 
   String label(String hi, String en) =>
       Localizations.localeOf(context).languageCode == 'en' ? en : hi;
 
   Future<void> _submit() async {
-    if (_isSubmitting || _isUploading || _photoReplacementPending) return;
+    if (!mounted || !_sameAccount || _isSubmitting || _isUploading || _photoReplacementPending) return;
 
     // Validation is done per step.
     if (_photoUrl?.trim().isNotEmpty != true) {
@@ -284,7 +339,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
         'photo_url': _photoUrl,
         'donation_amount': amount,
         'details': _detailsCtrl.text,
-      });
+      }, expectedUid: widget.uid);
       } else {
         saveError = await provider.applyBhamashah({
           'name': _nameCtrl.text,
@@ -297,7 +352,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'photo_url': _photoUrl,
           'donation_amount': amount,
           'details': _detailsCtrl.text,
-        });
+        }, expectedUid: widget.uid);
       }
     } else {
       if (_isEditMode) {
@@ -317,7 +372,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'rank_place': _rankCtrl.text,
           'location': _locationCtrl.text,
           'details': _detailsCtrl.text,
-        });
+        }, expectedUid: widget.uid);
       } else {
         saveError = await provider.applyPratibha({
           'name': _nameCtrl.text,
@@ -335,11 +390,11 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
           'rank_place': _rankCtrl.text,
           'location': _locationCtrl.text,
           'details': _detailsCtrl.text,
-        });
+        }, expectedUid: widget.uid);
       }
     }
 
-    if (!mounted) return;
+    if (!mounted || !_sameAccount) return;
     if (saveError == null) {
       var shareFeedback = '';
       if (widget.isAdminOrMember && !_isEditMode) {
@@ -352,48 +407,56 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
                 'समाज को गर्व है! नई प्रतिभा ${_nameCtrl.text} ने ${_achievementCtrl.text} में सफलता प्राप्त की है।\nविवरण: ${_detailsCtrl.text}',
                 'Congratulations to ${_nameCtrl.text} on this achievement: ${_achievementCtrl.text}\nDetails: ${_detailsCtrl.text}',
               );
+        final uid = widget.uid;
         final wantToPost = await showDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            scrollable: true,
-            title: Text(label('न्यूज़ फीड में पोस्ट करें?', 'Post to the news feed?')),
-            content: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label(
-                  'आपकी अपलोड की गई फोटो के साथ यह संदेश शेयर होगा।',
-                  'This message will be shared with the uploaded photo.',
-                )),
-                const SizedBox(height: 12),
-                Text(content),
+          builder: (ctx) {
+            final dialogLabel = _dialogLabel(ctx);
+            if (!mounted || !_ownsDraft(ctx.watch<AuthProvider>(), uid)) {
+              return AlertDialog(content: Text(_accountMessage(ctx)));
+            }
+            return AlertDialog(
+              scrollable: true,
+              title: Text(dialogLabel('न्यूज़ फीड में पोस्ट करें?', 'Post to the news feed?')),
+              content: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(dialogLabel(
+                    'आपकी अपलोड की गई फोटो के साथ यह संदेश शेयर होगा।',
+                    'This message will be shared with the uploaded photo.',
+                  )),
+                  const SizedBox(height: 12),
+                  Text(content),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(dialogLabel('नहीं', 'Skip')),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(dialogLabel('हाँ, पोस्ट करें', 'Post')),
+                ),
               ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(label('नहीं', 'Skip')),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(label('हाँ, पोस्ट करें', 'Post')),
-              ),
-            ],
-          ),
+            );
+          },
         );
-        if (wantToPost == true && mounted) {
+        if (wantToPost == true && mounted && _sameAccount) {
           final shared = await context.read<NewsProvider>().createPost(
+            expectedUid: widget.uid,
             text: content,
             mediaUrl: _photoUrl,
             postType: _photoUrl != null ? 'image' : 'text',
           );
-          if (!mounted) return;
+          if (!mounted || !_sameAccount) return;
           shareFeedback = shared
               ? label(' पोस्ट शेयर कर दी गई है।', ' Shared to the news feed.')
               : label(' न्यूज़ फीड में पोस्ट शेयर नहीं हो सकी।', ' Could not share to the news feed.');
         }
       }
 
-      if (mounted) {
+      if (mounted && _sameAccount) {
         final saveFeedback = _isEditMode
             ? label('बदलाव सफलतापूर्वक सहेजे गए हैं।', 'Changes saved.')
             : widget.isAdminOrMember
@@ -649,7 +712,7 @@ class _ApplyHonourScreenState extends State<ApplyHonourScreen> {
               firstDate: first,
               lastDate: today,
             );
-            if (mounted && date != null) {
+            if (mounted && _sameAccount && date != null) {
               setState(() => _dobCtrl.text = format.format(date));
             }
           },
