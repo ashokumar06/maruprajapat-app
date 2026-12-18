@@ -1,17 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 
 /// Admin list of open content reports with resolve / hide / delete actions.
-class ContentReportsScreen extends StatefulWidget {
+class ContentReportsScreen extends StatelessWidget {
   const ContentReportsScreen({super.key});
 
   @override
-  State<ContentReportsScreen> createState() => _ContentReportsScreenState();
+  Widget build(BuildContext context) {
+    final uid = context.select((AuthProvider auth) => auth.firebaseUser?.uid);
+    return uid == null
+        ? Scaffold(appBar: AppBar())
+        : _ReportQueue(key: ValueKey(uid), uid: uid);
+  }
 }
 
-class _ContentReportsScreenState extends State<ContentReportsScreen> {
+class _ReportQueue extends StatefulWidget {
+  const _ReportQueue({super.key, required this.uid});
+
+  final String uid;
+
+  @override
+  State<_ReportQueue> createState() => _ContentReportsScreenState();
+}
+
+class _ContentReportsScreenState extends State<_ReportQueue> {
+  bool get _isCurrent =>
+      context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
+
   String _label(String english, String hindi) =>
       Localizations.localeOf(context).languageCode == 'en' ? english : hindi;
 
@@ -35,7 +54,7 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
   }
 
   Future<void> _load() async {
-    if (_loading || _pending.isNotEmpty) return;
+    if (!mounted || !_isCurrent || _loading || _pending.isNotEmpty) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -43,16 +62,17 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/reports',
+        options: ApiClient.forUser(widget.uid),
         queryParameters: {'status': 'open', 'per_page': 100},
       );
       final items = (response.data['items'] as List? ?? [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       setState(() => _reports = items);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       if (_reports.isNotEmpty) {
         ScaffoldMessenger.of(
           context,
@@ -61,13 +81,13 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
         setState(() => _error = e);
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && _isCurrent) setState(() => _loading = false);
     }
   }
 
   Future<void> _act(Map<String, dynamic> report, String action) async {
     final id = report['id'] as int;
-    if (_loading || _pending.contains(id)) return;
+    if (!mounted || !_isCurrent || _loading || _pending.contains(id)) return;
 
     setState(() => _pending.add(id));
     try {
@@ -76,43 +96,61 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
         final postId = report['post_id'];
         final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(
-              commentId != null
-                  ? _label(
-                      'Delete comment #$commentId?',
-                      'टिप्पणी #$commentId हटाएँ?',
-                    )
-                  : _label('Delete post #$postId?', 'पोस्ट #$postId हटाएँ?'),
-            ),
-            content: Text(
-              _label(
-                'This removes the reported content for everyone.',
-                'रिपोर्ट की गई सामग्री सभी के लिए हट जाएगी।',
+          builder: (dialogContext) {
+            final uid = dialogContext.select(
+              (AuthProvider auth) => auth.firebaseUser?.uid,
+            );
+            if (!mounted || uid != widget.uid) {
+              return AlertDialog(
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: Text(
+                      MaterialLocalizations.of(dialogContext).closeButtonLabel,
+                    ),
+                  ),
+                ],
+              );
+            }
+            return AlertDialog(
+              title: Text(
+                commentId != null
+                    ? _label(
+                        'Delete comment #$commentId?',
+                        'टिप्पणी #$commentId हटाएँ?',
+                      )
+                    : _label('Delete post #$postId?', 'पोस्ट #$postId हटाएँ?'),
               ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(_label('Cancel', 'रद्द करें')),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(
-                  _label('Delete', 'हटाएँ'),
-                  style: const TextStyle(color: ThemeConfig.error),
+              content: Text(
+                _label(
+                  'This removes the reported content for everyone.',
+                  'रिपोर्ट की गई सामग्री सभी के लिए हट जाएगी।',
                 ),
               ),
-            ],
-          ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text(_label('Cancel', 'रद्द करें')),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(
+                    _label('Delete', 'हटाएँ'),
+                    style: const TextStyle(color: ThemeConfig.error),
+                  ),
+                ),
+              ],
+            );
+          },
         );
-        if (!mounted || confirmed != true) return;
+        if (!mounted || !_isCurrent || confirmed != true) return;
       }
       await ApiClient().dio.patch(
         '/api/v1/reports/$id',
+        options: ApiClient.forUser(widget.uid),
         data: {'action': action},
       );
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_label('Report handled.', 'रिपोर्ट निपटा दी गई।')),
@@ -120,14 +158,14 @@ class _ContentReportsScreenState extends State<ContentReportsScreen> {
       );
       setState(() => _reports.removeWhere((item) => item['id'] == id));
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
     } finally {
-      if (mounted) setState(() => _pending.remove(id));
+      if (mounted && _isCurrent) setState(() => _pending.remove(id));
     }
-    if (mounted) await _load();
+    if (mounted && _isCurrent) await _load();
   }
 
   Widget _buildReport(Map<String, dynamic> report) {
