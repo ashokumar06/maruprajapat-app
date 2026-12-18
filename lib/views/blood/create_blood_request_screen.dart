@@ -121,6 +121,8 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
 
   @override
   Widget buildOwnerView(BuildContext context) {
+    final neededBy = _neededBy;
+    final dateLabel = _text('Needed by', 'आवश्यकता तिथि');
     final scaffold = Scaffold(
       appBar: AppBar(title: Text(_text('Add blood donation request', 'रक्तदान अनुरोध जोड़ें'))),
       body: Form(
@@ -176,12 +178,13 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.calendar_today),
-                title: Text(_neededBy == null
+                title: Text(neededBy == null
                     ? _text('Needed by (optional)', 'आवश्यकता तिथि (वैकल्पिक)')
-                    : '${_neededBy!.day.toString().padLeft(2, '0')}/${_neededBy!.month.toString().padLeft(2, '0')}/${_neededBy!.year}'),
-                trailing: _neededBy == null
+                    : '$dateLabel: ${MaterialLocalizations.of(context).formatShortDate(neededBy)}'),
+                trailing: neededBy == null
                     ? null
                     : IconButton(
+                        tooltip: _text('Clear needed-by date', 'आवश्यकता तिथि हटाएँ'),
                         icon: const Icon(Icons.clear),
                         onPressed: _submitting
                             ? null

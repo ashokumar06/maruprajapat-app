@@ -465,6 +465,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
               isDense: true,
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
+                tooltip: _text('Search donors by district', 'ज़िले के अनुसार रक्तदाता खोजें'),
                 icon: const Icon(Icons.search),
                 onPressed: _searchDistrict,
               ),
