@@ -80,15 +80,23 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  String? _signingOutUid;
+
   Future<void> signOut() async {
+    final uid = firebaseUser?.uid;
+    if (uid == null || _signingOutUid == uid) return;
+    _signingOutUid = uid;
     _setLoading(true);
     try {
       await FirebaseService().unsubscribeFromAllTopics();
-      await FirebaseService().unbindToken();
+      if (firebaseUser?.uid != uid) return;
+      await FirebaseService().unbindToken(expectedUid: uid);
+      if (firebaseUser?.uid != uid) return;
       await _authService.signOut();
     } catch (e) {
       _setError(e.toString());
     } finally {
+      if (_signingOutUid == uid) _signingOutUid = null;
       _setLoading(false);
     }
   }
@@ -110,6 +118,7 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return false;
     }
+    _signingOutUid = uid;
     try {
       if (firebaseUser?.uid != uid) return true;
       await FirebaseService().unsubscribeFromAllTopics();
@@ -122,6 +131,7 @@ class AuthProvider extends ChangeNotifier {
         debugPrint('Post-delete sign-out failed: $e');
       }
     } finally {
+      if (_signingOutUid == uid) _signingOutUid = null;
       _setLoading(false);
     }
     return true;
@@ -134,14 +144,14 @@ class AuthProvider extends ChangeNotifier {
     try {
       // Calling our FastAPI backend to get the user's profile
       final response = await ApiClient().dio.get('/api/v1/auth/me', options: ApiClient.forUser(uid));
-      if (firebaseUser?.uid != uid) return;
+      if (firebaseUser?.uid != uid || _signingOutUid == uid) return;
       if (response.statusCode == 200) {
         _currentUserModel = UserModel.fromJson(response.data, uid);
         _error = null;
-        unawaited(FirebaseService().bindTokenToUser());
+        unawaited(FirebaseService().bindTokenToUser(uid));
       }
     } catch (_) {
-      if (firebaseUser?.uid != uid) return;
+      if (firebaseUser?.uid != uid || _signingOutUid == uid) return;
       if (kDebugMode) {
         debugPrint('Profile fetch failed. Attempting registration.');
       }
@@ -154,14 +164,14 @@ class AuthProvider extends ChangeNotifier {
           'phone': user.phoneNumber ?? '',
         });
         
-        if (firebaseUser?.uid != uid) return;
+        if (firebaseUser?.uid != uid || _signingOutUid == uid) return;
         if (registerResponse.statusCode == 201 || registerResponse.statusCode == 200) {
           _currentUserModel = UserModel.fromJson(registerResponse.data, uid);
           _error = null;
-          unawaited(FirebaseService().bindTokenToUser());
+          unawaited(FirebaseService().bindTokenToUser(uid));
         }
       } catch (_) {
-        if (firebaseUser?.uid != uid) return;
+        if (firebaseUser?.uid != uid || _signingOutUid == uid) return;
         _error = 'Failed to load or register user profile.';
         if (kDebugMode) {
           debugPrint('Profile registration failed.');

@@ -25,6 +25,7 @@ class FirebaseService {
   late final FirebaseMessaging _messaging;
   late final FirebaseAnalytics _analytics;
   StreamSubscription<String>? _tokenRefreshSub;
+  int _tokenGeneration = 0;
 
   static const List<String> _topics = [
     'all_members',
@@ -128,10 +129,11 @@ class FirebaseService {
     await Future.wait(_topics.map(unsubscribe));
   }
 
-  Future<void> _sendToken(String token) async {
+  Future<void> _sendToken(String token, String uid) async {
     try {
       await ApiClient().dio.post(
         '/api/v1/auth/fcm-token',
+        options: ApiClient.forUser(uid),
         data: {'token': token},
       );
     } catch (e) {
@@ -143,21 +145,33 @@ class FirebaseService {
 
   // Bind this device's FCM token to the signed-in user and follow rotations.
   // Call after the backend profile exists. Never throws.
-  Future<void> bindTokenToUser() async {
+  Future<void> bindTokenToUser(String uid) async {
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+    final generation = ++_tokenGeneration;
+    bool active() => generation == _tokenGeneration &&
+        FirebaseAuth.instance.currentUser?.uid == uid;
+    final previous = _tokenRefreshSub;
+    _tokenRefreshSub = null;
     try {
-      final token = await _messaging.getToken();
-      if (token != null && token.isNotEmpty) {
-        await _sendToken(token);
-      }
-      await _tokenRefreshSub?.cancel();
+      await previous?.cancel();
+      if (!active()) return;
+      var refreshed = false;
       _tokenRefreshSub = _messaging.onTokenRefresh.listen(
-        (token) => unawaited(_sendToken(token)),
+        (token) {
+          if (!active() || token.isEmpty) return;
+          refreshed = true;
+          unawaited(_sendToken(token, uid));
+        },
         onError: (Object e) {
           if (kDebugMode) {
             debugPrint('FCM token refresh failed: $e');
           }
         },
       );
+      final token = await _messaging.getToken();
+      if (active() && !refreshed && token != null && token.isNotEmpty) {
+        await _sendToken(token, uid);
+      }
     } catch (e) {
       if (kDebugMode) {
         debugPrint('FCM token bind failed: $e');
@@ -168,18 +182,21 @@ class FirebaseService {
   // Unbind on sign-out: stop rotation uploads, clear server copy, drop device
   // token. Must run before Firebase signOut (needs the ID token). Never throws.
   Future<void> unbindToken({String? expectedUid}) async {
-    bool switched() => expectedUid != null &&
-        FirebaseAuth.instance.currentUser?.uid != expectedUid;
-    if (switched()) return;
-    await _tokenRefreshSub?.cancel();
-    if (switched()) return;
+    final uid = expectedUid ?? FirebaseAuth.instance.currentUser?.uid;
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+    final generation = ++_tokenGeneration;
+    bool switched() => generation != _tokenGeneration ||
+        FirebaseAuth.instance.currentUser?.uid != uid;
+    final previous = _tokenRefreshSub;
     _tokenRefreshSub = null;
+    await previous?.cancel();
+    if (switched() || uid == null) return;
     try {
       await ApiClient()
           .dio
           .delete(
             '/api/v1/auth/fcm-token',
-            options: expectedUid == null ? null : ApiClient.forUser(expectedUid),
+            options: ApiClient.forUser(uid),
           )
           .timeout(const Duration(seconds: 5));
     } catch (e) {
