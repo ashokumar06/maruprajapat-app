@@ -583,6 +583,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     }
     return Form(
       key: _formKey,
+      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
