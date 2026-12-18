@@ -701,6 +701,9 @@ class _PostEditorState extends State<_PostEditor> {
     await _submitPost(isDraft: true);
   }
 
+  String _pollText(String title, String question, String body) =>
+      [title, question, body].where((part) => part.isNotEmpty).join('\n\n');
+
   Future<void> _submitPost({required bool isDraft}) async {
     if (!mounted || !_sameAccount) return;
     if (_isPickingImage || _isSubmitting) return;
@@ -795,11 +798,7 @@ class _PostEditorState extends State<_PostEditor> {
       }
 
       final effectiveText = _selectedPostType == 'poll'
-          ? [
-              if (title.isNotEmpty) title,
-              if (pollQuestion.isNotEmpty) pollQuestion,
-              if (content.isNotEmpty) content,
-            ].join('\n\n')
+          ? _pollText(title, pollQuestion, content)
           : title.isNotEmpty
               ? '$title\n\n$content'
               : content;
@@ -1787,7 +1786,10 @@ class _PostEditorState extends State<_PostEditor> {
     final title = _titleController.text.trim();
     final content = _postBody;
     final locationName = _locationController.text.trim();
-    final pollQuestion = _pollQuestionController.text.trim();
+    final isPoll = _selectedPostType == 'poll';
+    final previewBody = isPoll
+        ? _pollText(title, _pollQuestionController.text.trim(), content)
+        : content;
     final pollOptions = _pollOptionControllers
         .map((c) => c.text.trim())
         .where((t) => t.isNotEmpty)
@@ -1896,7 +1898,7 @@ class _PostEditorState extends State<_PostEditor> {
                     ),
                     const SizedBox(height: 16),
 
-                    if (title.isNotEmpty) ...[
+                    if (!isPoll && title.isNotEmpty) ...[
                       Text(
                         title,
                         style: const TextStyle(
@@ -1907,9 +1909,9 @@ class _PostEditorState extends State<_PostEditor> {
                       const SizedBox(height: 8),
                     ],
 
-                    if (content.isNotEmpty) ...[
+                    if (previewBody.isNotEmpty) ...[
                       PostContentView(
-                        text: content,
+                        text: previewBody,
                         style: const TextStyle(
                           fontSize: 14,
                           color: ThemeConfig.textPrimary,
@@ -1934,20 +1936,13 @@ class _PostEditorState extends State<_PostEditor> {
                     ],
 
                     // Poll choices layout
-                    if (_selectedPostType == 'poll') ...[
+                    if (isPoll) ...[
                       const Divider(height: 24, color: ThemeConfig.divider),
                       Text(
                         _t(context, 'आपकी क्या राय है?', 'What do you think?'),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
-                      if (pollQuestion.isNotEmpty) ...[
-                        Text(
-                          pollQuestion,
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
                       ...pollOptions.map(
                         (option) => Container(
                           margin: const EdgeInsets.only(bottom: 8),
