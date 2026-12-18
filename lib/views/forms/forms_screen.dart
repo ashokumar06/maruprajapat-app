@@ -37,11 +37,14 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? 'guest').toLowerCase();
-    final isAdmin = role == 'admin' || role == 'superadmin';
+    final auth = context.watch<AuthProvider>();
+    final role = (auth.currentUserModel?.role ?? 'guest').toLowerCase();
+    final adminUid = role == 'admin' || role == 'superadmin'
+        ? auth.firebaseUser?.uid
+        : null;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      floatingActionButton: isAdmin
+      floatingActionButton: adminUid != null
           ? FloatingActionButton(
               tooltip: _label('New form', 'नया फॉर्म'),
               onPressed: () async {
@@ -94,9 +97,9 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
           return TabBarView(
             controller: _tabController,
             children: [
-              _buildFormsList(provider.forms, provider, isAdmin: isAdmin),
-              _buildFormsList(activeForms, provider, isAdmin: isAdmin),
-              _buildFormsList(inactiveForms, provider, isAdmin: isAdmin),
+              _buildFormsList(provider.forms, provider, adminUid: adminUid),
+              _buildFormsList(activeForms, provider, adminUid: adminUid),
+              _buildFormsList(inactiveForms, provider, adminUid: adminUid),
             ],
           );
         },
@@ -107,7 +110,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
   Widget _buildFormsList(
     List<FormModel> formList,
     FormsProvider provider, {
-    required bool isAdmin,
+    required String? adminUid,
   }) {
     final showFooter =
         provider.isLoading || provider.error != null || provider.hasMore;
@@ -121,7 +124,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
         itemCount: formList.length + (showFooter || showEmpty ? 1 : 0),
         itemBuilder: (context, index) {
           if (index < formList.length) {
-            return _buildFormCard(formList[index], isAdmin: isAdmin);
+            return _buildFormCard(formList[index], adminUid: adminUid);
           }
           if (showEmpty) {
             return Text(
@@ -150,17 +153,18 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
     );
   }
 
-  Future<void> _toggleForm(FormModel form) async {
+  Future<void> _toggleForm(FormModel form, String uid) async {
+    if (context.read<AuthProvider>().firebaseUser?.uid != uid) return;
     final provider = context.read<FormsProvider>();
     final messenger = ScaffoldMessenger.of(context);
-    final error = await provider.setFormActive(form.id, !form.isActive);
-    if (!mounted) return;
+    final error = await provider.setFormActive(form.id, !form.isActive, uid: uid);
+    if (!mounted || context.read<AuthProvider>().firebaseUser?.uid != uid) return;
     messenger.showSnackBar(SnackBar(
       content: Text(error ?? (form.isActive ? _label('Form closed.', 'फॉर्म बंद किया गया।') : _label('Form reopened.', 'फॉर्म फिर से खोला गया।'))),
     ));
   }
 
-  Widget _buildFormCard(FormModel form, {required bool isAdmin}) {
+  Widget _buildFormCard(FormModel form, {required String? adminUid}) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
@@ -206,7 +210,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
               ),
             ),
             const SizedBox(height: 4),
-            if (isAdmin)
+            if (adminUid != null)
               SizedBox(
                 height: 28,
                 child: IconButton(
@@ -217,7 +221,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
                     form.isActive ? Icons.lock_outline : Icons.lock_open,
                     color: ThemeConfig.textSecondary,
                   ),
-                  onPressed: () => _toggleForm(form),
+                  onPressed: () => _toggleForm(form, adminUid),
                 ),
               )
             else
@@ -225,7 +229,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
           ],
         ),
         onTap: () {
-          if (!form.isActive && !isAdmin) {
+          if (!form.isActive && adminUid == null) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(_label('This form is no longer active.', 'यह फॉर्म अब सक्रिय नहीं है।'))),
             );
