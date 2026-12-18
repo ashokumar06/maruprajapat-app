@@ -313,6 +313,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_label('Delete comment?', 'टिप्पणी हटाएँ?')),
         content: Text(_label(
           'This comment and all replies to it will be deleted.',
@@ -427,6 +428,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(_label('Discard comment?', 'टिप्पणी छोड़ें?')),
         actions: [
           TextButton(

@@ -1274,6 +1274,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_t(dialogContext, 'टिप्पणी हटाएँ?', 'Delete comment?')),
         content: Text(_t(
           dialogContext,
@@ -1344,6 +1345,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(_t(context, 'टिप्पणी छोड़ें?', 'Discard comment?')),
         actions: [
           TextButton(
