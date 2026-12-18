@@ -397,6 +397,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
             backgroundColor: Colors.white,
             elevation: 0.5,
             leading: IconButton(
+              tooltip: isEnglish ? 'Back' : 'वापस जाएँ',
               icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
               onPressed: () => Navigator.pop(context),
             ),
@@ -432,6 +433,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
           backgroundColor: Colors.white,
           elevation: 0.5,
           leading: IconButton(
+            tooltip: isEnglish ? 'Back' : 'वापस जाएँ',
             icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
             onPressed: () => Navigator.pop(context),
           ),
@@ -618,7 +620,9 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
                                       ),
                                 trailing: _canRemoveMember(m['user_id'] as int, role)
                                     ? IconButton(
-                                        tooltip: isEnglish ? 'Remove member' : 'सदस्य हटाएं',
+                                        tooltip: name.trim().isEmpty
+                                            ? (isEnglish ? 'Remove member' : 'सदस्य हटाएं')
+                                            : (isEnglish ? 'Remove $name' : '$name को हटाएं'),
                                         icon: const Icon(Icons.person_remove_outlined, color: Colors.red),
                                         onPressed: _removingUserIds.contains(m['user_id'])
                                             ? null
@@ -742,12 +746,16 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
                             IconButton(
                               icon: const Icon(Icons.check_circle, color: Colors.green),
                               onPressed: reviewDisabled ? null : () => _reviewMemberRequest(userId, true),
-                              tooltip: isEnglish ? 'Approve' : 'स्वीकार करें',
+                              tooltip: name.trim().isEmpty
+                                  ? (isEnglish ? 'Approve' : 'स्वीकार करें')
+                                  : (isEnglish ? 'Approve request from $name' : '$name का अनुरोध स्वीकार करें'),
                             ),
                             IconButton(
                               icon: const Icon(Icons.cancel, color: ThemeConfig.error),
                               onPressed: reviewDisabled ? null : () => _reviewMemberRequest(userId, false),
-                              tooltip: isEnglish ? 'Reject' : 'अस्वीकार करें',
+                              tooltip: name.trim().isEmpty
+                                  ? (isEnglish ? 'Reject' : 'अस्वीकार करें')
+                                  : (isEnglish ? 'Reject request from $name' : '$name का अनुरोध अस्वीकार करें'),
                             ),
                           ],
                         ),
