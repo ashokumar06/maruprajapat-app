@@ -264,6 +264,16 @@ class _PostEditorState extends State<_PostEditor> {
   }
 
   bool get _hasImage => _selectedImage != null || _existingImageUrl != null;
+  List<String> get _pollOptions => _pollOptionControllers
+      .map((c) => c.text.trim())
+      .where((t) => t.isNotEmpty)
+      .toList();
+
+  bool _checkNewPollOptions() =>
+      widget.postToEdit != null ||
+      _selectedPostType != 'poll' ||
+      !hasInvalidPollOptions(context, _pollOptions);
+
   bool get _hasYoutube => _youtubeController.text.trim().isNotEmpty;
 
   // The API stores captions in text_content alongside the main post body.
@@ -765,14 +775,9 @@ class _PostEditorState extends State<_PostEditor> {
     final newsProvider = Provider.of<NewsProvider>(context, listen: false);
     final authUser = Provider.of<AuthProvider>(context, listen: false).currentUserModel;
 
-    // Poll options logic
-    List<String>? pollOptions;
-    if (widget.postToEdit == null && _selectedPostType == 'poll') {
-      pollOptions = _pollOptionControllers
-          .map((c) => c.text.trim())
-          .where((t) => t.isNotEmpty)
-          .toList();
-    }
+    final pollOptions = widget.postToEdit == null && _selectedPostType == 'poll'
+        ? _pollOptions
+        : null;
 
     final existing = widget.postToEdit;
     if (_selectedPostType == 'poll' &&
@@ -994,6 +999,7 @@ class _PostEditorState extends State<_PostEditor> {
             child: ElevatedButton(
               onPressed: () {
                 if (!_checkPhotoCaption() || !_checkVideo()) return;
+                if (!_checkNewPollOptions()) return;
                 setState(() => _currentStep = 4); // Go to Preview Screen!
               },
               style: ElevatedButton.styleFrom(
@@ -1737,7 +1743,9 @@ class _PostEditorState extends State<_PostEditor> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton(
-              onPressed: () => setState(() => _currentStep = 0),
+              onPressed: () {
+                if (_checkNewPollOptions()) setState(() => _currentStep = 0);
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: ThemeConfig.primary,
               ),
@@ -1852,10 +1860,7 @@ class _PostEditorState extends State<_PostEditor> {
     final previewBody = isPoll
         ? _pollText(title, _pollQuestionController.text.trim(), content)
         : content;
-    final pollOptions = _pollOptionControllers
-        .map((c) => c.text.trim())
-        .where((t) => t.isNotEmpty)
-        .toList();
+    final pollOptions = _pollOptions;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
 
     return Scaffold(
