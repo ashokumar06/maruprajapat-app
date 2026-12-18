@@ -471,7 +471,10 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Row(
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
                                         children: [
                                           Text(
                                             name,
@@ -481,7 +484,6 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
                                               color: ThemeConfig.textPrimary,
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                             decoration: BoxDecoration(

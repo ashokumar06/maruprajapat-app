@@ -617,10 +617,13 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Widget _buildDetailRow(String label, String value) {
-    return Padding(
+    return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 8,
+        runSpacing: 2,
         children: [
           Text(label, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 13)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary, fontSize: 13)),
