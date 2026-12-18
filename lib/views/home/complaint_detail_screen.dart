@@ -155,7 +155,11 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(child: Text(_t('शिकायत रद्द करें', 'Cancel Complaint'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: ThemeConfig.textPrimary))),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                  IconButton(
+                    tooltip: _t('बंद करें', 'Close'),
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
                 ],
               ),
               if (_complaint != null) ...[
@@ -557,22 +561,29 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                   itemBuilder: (ctx, i) {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: GestureDetector(
-                        onTap: () => _showFullImage(photos[i]),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            photos[i],
-                            width: 100,
-                            height: 100,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => SizedBox(
+                      child: Semantics(
+                        button: true,
+                        label: _t(
+                          '${photos.length} में से फ़ोटो ${i + 1} खोलें',
+                          'Open photo ${i + 1} of ${photos.length}',
+                        ),
+                        child: GestureDetector(
+                          onTap: () => _showFullImage(photos[i]),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.network(
+                              photos[i],
                               width: 100,
                               height: 100,
-                              child: Icon(
-                                Icons.broken_image_outlined,
-                                color: ThemeConfig.textSecondary,
-                                semanticLabel: _t('फ़ोटो लोड नहीं हुई', 'Photo could not load'),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) => SizedBox(
+                                width: 100,
+                                height: 100,
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  color: ThemeConfig.textSecondary,
+                                  semanticLabel: _t('फ़ोटो लोड नहीं हुई', 'Photo could not load'),
+                                ),
                               ),
                             ),
                           ),
@@ -707,7 +718,15 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 ),
               ),
             ),
-            Positioned(top: 8, right: 8, child: IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 28), onPressed: () => Navigator.pop(ctx))),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                tooltip: _t('बंद करें', 'Close'),
+                icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                onPressed: () => Navigator.pop(ctx),
+              ),
+            ),
           ],
         ),
       ),
