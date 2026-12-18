@@ -111,6 +111,9 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
         elevation: 0,
         actions: [
           IconButton(
+            tooltip: _isSearching
+                ? (isEnglish ? 'Close search' : 'खोज बंद करें')
+                : (isEnglish ? 'Search by name' : 'नाम से खोजें'),
             icon: Icon(_isSearching ? Icons.close : Icons.search, color: ThemeConfig.primary),
             onPressed: () {
               setState(() {
@@ -122,11 +125,13 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
             },
           ),
           IconButton(
+            tooltip: isEnglish ? 'About Honours' : 'सम्मान रत्न के बारे में',
             icon: const Icon(Icons.info_outline, color: ThemeConfig.primary),
             onPressed: () => _showInfoDialog(isEnglish),
           ),
           if (isAdmin)
             IconButton(
+              tooltip: isEnglish ? 'Manage honours' : 'सम्मान रत्न प्रबंधित करें',
               icon: const Icon(Icons.admin_panel_settings, color: ThemeConfig.primary),
               onPressed: () {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminHonoursScreen()));

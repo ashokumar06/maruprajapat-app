@@ -126,6 +126,7 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
               tooltip: _text('Delete', 'डिलीट करें'),
             ),
           IconButton(
+            tooltip: _text('Share', 'शेयर करें'),
             icon: const Icon(Icons.share, color: ThemeConfig.textPrimary),
             onPressed: _isDeleting ? null : _share,
           ),

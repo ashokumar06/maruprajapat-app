@@ -52,6 +52,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
         actions: [
           IconButton(
+            tooltip: _text('Refresh', 'रीफ़्रेश करें'),
             icon: const Icon(Icons.refresh),
             onPressed: () {
               final provider = _queue;
