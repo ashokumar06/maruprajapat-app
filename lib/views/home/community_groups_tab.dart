@@ -720,20 +720,19 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: _buildCategoryIcon(c['category'] ?? ''),
-            title: Row(
+            title: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
-                    c['name'] ?? '',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: ThemeConfig.textPrimary),
-                  ),
+                Text(
+                  c['name'] ?? '',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: ThemeConfig.textPrimary),
                 ),
                 if (role != null) ...[
-                  const SizedBox(width: 6),
                   _buildRoleBadge(role, isEnglish),
                 ],
                 if (!isApproved) ...[
-                  const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
