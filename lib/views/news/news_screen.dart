@@ -1012,7 +1012,10 @@ class _NewsScreenState extends State<NewsScreen> {
 
     try {
       final dio = ApiClient().dio;
-      final response = await dio.post('/api/v1/posts/$postId/like');
+      final response = await dio.post(
+        '/api/v1/posts/$postId/like',
+        options: ApiClient.forUser(uid),
+      );
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }

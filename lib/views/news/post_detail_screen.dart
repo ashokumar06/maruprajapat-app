@@ -180,11 +180,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final homeProvider = context.read<HomeProvider>();
     final communityKey = NewsProvider.communityPostsKey(post.communityId);
     final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
     final updateNewsLike = newsProvider.likeUpdater(post);
     setState(() => _likePending = true);
     try {
       final dio = ApiClient().dio;
-      final response = await dio.post('/api/v1/posts/${post.id}/like');
+      final response = await dio.post(
+        '/api/v1/posts/${post.id}/like',
+        options: ApiClient.forUser(uid),
+      );
       if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');

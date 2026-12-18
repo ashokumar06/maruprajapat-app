@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'community_category.dart';
 import '../news/post_deletion.dart';
@@ -1264,7 +1265,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   final Set<int> _pendingLikes = {};
 
   void _toggleLike(int postId) async {
-    if (_pendingLikes.contains(postId)) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || _pendingLikes.contains(postId)) return;
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
 
@@ -1277,7 +1279,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     setState(() => _pendingLikes.add(postId));
     try {
       final dio = ApiClient().dio;
-      final response = await dio.post('/api/v1/posts/$postId/like');
+      final response = await dio.post(
+        '/api/v1/posts/$postId/like',
+        options: ApiClient.forUser(uid),
+      );
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }
