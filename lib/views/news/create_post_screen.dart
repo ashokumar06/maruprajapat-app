@@ -559,17 +559,14 @@ class _PostEditorState extends State<_PostEditor> {
         final text = _contentController.text;
         final selection = _contentController.selection;
         if (selection.isValid && selection.start >= 0 && selection.end >= 0) {
-          final replacement = selectedText.isNotEmpty
-              ? '[$selectedText]($url)'
-              : insertedText;
           final newText = text.replaceRange(
             selection.start,
             selection.end,
-            replacement,
+            insertedText,
           );
           _contentController.text = newText;
           _contentController.selection = TextSelection.collapsed(
-            offset: selection.start + replacement.length,
+            offset: selection.start + insertedText.length,
           );
         } else {
           _contentController.text = '$text$insertedText';
