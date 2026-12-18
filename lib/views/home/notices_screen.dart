@@ -1,3 +1,4 @@
+import '../feed_search.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
@@ -217,6 +218,26 @@ class _NoticesScreenState extends State<NoticesScreen> {
           : null,
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        actions: [
+          if (!_deleting)
+            SearchButton(search: FeedSearch(
+              path: noticesApiPath(ApiClient().dio),
+              category: widget.category,
+              hint: isEnglish ? 'Search notices' : 'सूचनाएं खोजें',
+              itemBuilder: (context, row) {
+                final notice = NoticeModel.fromJson(row);
+                return ListTile(
+                  title: Text(notice.title),
+                  subtitle: Text(notice.content, maxLines: 3,
+                      overflow: TextOverflow.ellipsis),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => NoticeDetailScreen(
+                        noticeId: notice.id, notice: notice),
+                  )),
+                );
+              },
+            )),
+        ],
         automaticallyImplyLeading: !_deleting,
         title: Text(
           isEnglish

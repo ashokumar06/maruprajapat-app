@@ -1,0 +1,160 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
+import '../services/api_client.dart';
+
+class FeedSearch extends StatefulWidget {
+  const FeedSearch({
+    super.key,
+    required this.path,
+    required this.hint,
+    required this.itemBuilder,
+    this.category,
+  });
+  final String path;
+  final String hint;
+  final String? category;
+  final Widget Function(BuildContext, Map<String, dynamic>) itemBuilder;
+
+  @override
+  State<FeedSearch> createState() => _FeedSearchState();
+}
+
+class _FeedSearchState extends State<FeedSearch> {
+  final _controller = TextEditingController();
+  final _items = <int, Map<String, dynamic>>{};
+  Timer? _timer;
+  String _query = '';
+  int _generation = 0;
+  int _page = 0;
+  bool _busy = false, _failed = false, _more = false;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _change(String value) {
+    _timer?.cancel();
+    _generation++;
+    setState(() {
+      _query = value.trim();
+      _items.clear();
+      _page = 0;
+      _failed = _more = false;
+      _busy = _query.isNotEmpty;
+    });
+    if (_busy) _timer = Timer(const Duration(milliseconds: 350), _load);
+  }
+
+  Future<void> _load() async {
+    final generation = _generation;
+    final page = _page + 1;
+    setState(() => _busy = true);
+    try {
+      final response = await ApiClient().dio.get<Map<String, dynamic>>(
+        widget.path,
+        queryParameters: {
+          'q': _query,
+          'page': page,
+          if (widget.category != null) 'category': widget.category,
+        },
+      );
+      if (!mounted || generation != _generation) return;
+      final data = response.data!;
+      final rows = (data['items'] as List).cast<Map<String, dynamic>>();
+      final more = page < (data['total_pages'] as int);
+      setState(() {
+        for (final row in rows) {
+          _items[row['id'] as int] = row;
+        }
+        _page = page;
+        _more = more;
+        _failed = _busy = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _failed = true;
+        _busy = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final en = Localizations.localeOf(context).languageCode == 'en';
+    final rows = _items.values.toList();
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLength: 100,
+          onChanged: _change,
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            counterText: '',
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.clear),
+              tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+              onPressed: () {
+                _controller.clear();
+                _change('');
+              },
+            ),
+          ),
+        ),
+      ),
+      body: ListView.builder(
+        key: ValueKey(_generation),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        itemCount: rows.length + 1,
+        itemBuilder: (context, index) {
+          if (index < rows.length)
+            return widget.itemBuilder(context, rows[index]);
+          if (_busy) return const LinearProgressIndicator();
+          if (_failed || _more) {
+            return Center(
+              child: TextButton(
+                onPressed: _load,
+                child: Text(
+                  _failed
+                      ? (en ? 'Retry' : 'फिर कोशिश करें')
+                      : (en ? 'Load more' : 'और देखें'),
+                ),
+              ),
+            );
+          }
+          if (rows.isEmpty && _query.isNotEmpty) {
+            return Center(
+              child: Text(en ? 'No results' : 'कोई परिणाम नहीं मिला'),
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+}
+
+class SearchButton extends StatelessWidget {
+  const SearchButton({super.key, required this.search});
+  final FeedSearch search;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Icons.search),
+    tooltip: search.hint,
+    onPressed: () => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) {
+          final uid = context.watch<AuthProvider>().firebaseUser?.uid;
+          return KeyedSubtree(key: ValueKey(uid), child: search);
+        },
+      ),
+    ),
+  );
+}

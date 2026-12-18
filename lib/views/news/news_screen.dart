@@ -1,3 +1,5 @@
+import 'post_detail_screen.dart';
+import '../feed_search.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/material.dart';
@@ -156,6 +158,28 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        actions: [
+          if (!_showDrafts)
+            SearchButton(search: FeedSearch(
+              path: '/api/v1/posts/feed',
+              hint: _t(context, 'पोस्ट खोजें', 'Search posts'),
+              itemBuilder: (context, row) {
+                final post = PostModel.fromJson(row);
+                final news = context.watch<NewsProvider>();
+                if (news.isDeleted(post.id) || news.isBlocked(post.authorId)) {
+                  return const SizedBox.shrink();
+                }
+                return ListTile(
+                  title: Text(post.authorName ?? ''),
+                  subtitle: Text(post.textContent ?? '', maxLines: 4,
+                      overflow: TextOverflow.ellipsis),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => PostDetailScreen(postId: post.id),
+                  )),
+                );
+              },
+            )),
+        ],
         title: Text(
           _t(context, 'समाज फीड', 'Community Feed'),
           style: const TextStyle(
