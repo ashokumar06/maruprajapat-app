@@ -760,16 +760,39 @@ class _PostEditorState extends State<_PostEditor> {
   String _pollText(String title, String question, String body) =>
       [title, question, body].where((part) => part.isNotEmpty).join('\n\n');
 
+  String get _effectiveText {
+    final content = _postBody;
+    final title = _titleController.text.trim();
+    final pollQuestion = _pollQuestionController.text.trim();
+    return _selectedPostType == 'poll'
+        ? _pollText(title, pollQuestion, content)
+        : title.isNotEmpty
+            ? '$title\n\n$content'
+            : content;
+  }
+
+  bool _checkPublishContent(String text) {
+    if (text.isNotEmpty || _hasImage || _hasYoutube) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _selectedPostType == 'poll'
+              ? _t(context, 'पोल में सवाल, शीर्षक, विवरण, फोटो या वीडियो जोड़ें।', 'Add a poll question, title, description, photo, or video.')
+              : _t(context, 'कम से कम एक शीर्षक, विवरण, फोटो या वीडियो जोड़ें।', 'Add at least a title, description, photo, or video.'),
+        ),
+        backgroundColor: ThemeConfig.error,
+      ),
+    );
+    return false;
+  }
+
   Future<void> _submitPost({required bool isDraft}) async {
     if (!mounted || !_sameAccount) return;
     if (_isPickingImage || _isSubmitting) return;
 
     if (!_checkPhotoCaption() || !_checkVideo(isDraft: isDraft)) return;
-    final content = _postBody;
     final ytUrl = _youtubeController.text.trim();
-    final title = _titleController.text.trim();
     final locationName = _locationController.text.trim();
-    final pollQuestion = _pollQuestionController.text.trim();
     final homeProvider = context.read<HomeProvider>();
     final editedPostId = widget.postToEdit?.id;
     final newsProvider = Provider.of<NewsProvider>(context, listen: false);
@@ -786,11 +809,7 @@ class _PostEditorState extends State<_PostEditor> {
       return;
     }
 
-    final effectiveText = _selectedPostType == 'poll'
-        ? _pollText(title, pollQuestion, content)
-        : title.isNotEmpty
-            ? '$title\n\n$content'
-            : content;
+    final effectiveText = _effectiveText;
 
     if (!isDraft) {
       if (!_isMemberOrAdmin(authUser)) {
@@ -805,19 +824,7 @@ class _PostEditorState extends State<_PostEditor> {
         return;
       }
 
-      if (effectiveText.isEmpty && !_hasImage && ytUrl.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _selectedPostType == 'poll'
-                  ? _t(context, 'पोल में सवाल, शीर्षक, विवरण, फोटो या वीडियो जोड़ें।', 'Add a poll question, title, description, photo, or video.')
-                  : _t(context, 'कम से कम एक शीर्षक, विवरण, फोटो या वीडियो जोड़ें।', 'Add at least a title, description, photo, or video.'),
-            ),
-            backgroundColor: ThemeConfig.error,
-          ),
-        );
-        return;
-      }
+      if (!_checkPublishContent(effectiveText)) return;
     }
 
     setState(() => _isSubmitting = true);
@@ -1000,6 +1007,7 @@ class _PostEditorState extends State<_PostEditor> {
               onPressed: () {
                 if (!_checkPhotoCaption() || !_checkVideo()) return;
                 if (!_checkNewPollOptions()) return;
+                if (!_checkPublishContent(_effectiveText)) return;
                 setState(() => _currentStep = 4); // Go to Preview Screen!
               },
               style: ElevatedButton.styleFrom(
