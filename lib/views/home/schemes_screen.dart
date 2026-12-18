@@ -323,7 +323,53 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
         child: Text(message, style: const TextStyle(color: ThemeConfig.error)),
       );
 
+  late final DateTime? _expiresAt;
+  late final AppLifecycleListener _lifecycle;
+  Timer? _expiryTimer;
+
+  bool get _expired {
+    final expiry = _expiresAt;
+    return expiry != null && !DateTime.now().isBefore(expiry);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final date = DateTime.tryParse(widget.item.applicationDeadline ?? '');
+    // Applications close at midnight IST following the inclusive deadline.
+    _expiresAt = date == null
+        ? null
+        : DateTime.utc(date.year, date.month, date.day + 1)
+            .subtract(const Duration(hours: 5, minutes: 30));
+    _lifecycle = AppLifecycleListener(onResume: _refreshExpiry);
+    _scheduleExpiry();
+  }
+
+  void _scheduleExpiry() {
+    _expiryTimer?.cancel();
+    final remaining = _expiresAt?.difference(DateTime.now());
+    if (remaining != null && remaining > Duration.zero) {
+      _expiryTimer = Timer(remaining, _refreshExpiry);
+    }
+  }
+
+  void _refreshExpiry() {
+    _scheduleExpiry();
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _expiryTimer?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   Future<void> _apply() async {
+    if (_expired) {
+      _refreshExpiry();
+      return;
+    }
     if (_submitting) return;
     final provider = context.read<ScholarshipProvider>();
     setState(() {
@@ -454,6 +500,11 @@ class _ScholarshipDetailSheetState extends State<_ScholarshipDetailSheet> with _
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: ThemeConfig.error, fontWeight: FontWeight.bold),
               )
+            else if (!applied && !_submitting && _expired)
+              _inlineError(_label(
+                'The application deadline has passed.',
+                'आवेदन की अंतिम तिथि निकल चुकी है।',
+              ))
             else
               ElevatedButton(
                 onPressed: applied || _submitting ? null : _apply,
