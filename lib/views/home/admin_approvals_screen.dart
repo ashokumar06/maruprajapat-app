@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../widgets/route_owner.dart';
 import 'photo_url.dart';
 
 class AdminApprovalsScreen extends StatefulWidget {
@@ -13,7 +15,7 @@ class AdminApprovalsScreen extends StatefulWidget {
   State<AdminApprovalsScreen> createState() => _AdminApprovalsScreenState();
 }
 
-class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with SingleTickerProviderStateMixin {
+class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with SingleTickerProviderStateMixin, RouteOwner<AdminApprovalsScreen> {
   late TabController _tabController;
   final List<dynamic> _pendingList = [];
   final List<dynamic> _correctionList = [];
@@ -43,7 +45,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   }
 
   Future<void> _fetchRequests({int page = 1}) async {
-    if (_isLoadingMore) return;
+    if (!isOwner || _isLoadingMore) return;
 
     final isFirstPage = page == 1;
     setState(() {
@@ -67,9 +69,10 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/memberships/',
+        options: ApiClient.forUser(ownerUid!),
         queryParameters: {'page': page, 'per_page': 50},
       );
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
 
       final data = response.data;
       if (response.statusCode != 200 || data is! Map || data['success'] != true) {
@@ -98,11 +101,11 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       _page = page;
       _totalPages = totalPages;
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       _loadFailed = isFirstPage;
       _loadMoreFailed = !isFirstPage;
     } finally {
-      if (mounted) {
+      if (isOwner) {
         setState(() {
           _isLoading = false;
           _isLoadingMore = false;
@@ -112,7 +115,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   }
 
   Future<void> _reviewApplication(int id, String status, String? note, bool isEnglish) async {
-    if (_isLoading || _isLoadingMore || _isReviewing) return;
+    if (!isOwner || _isLoading || _isLoadingMore || _isReviewing) return;
 
     setState(() {
       _isLoading = true;
@@ -122,6 +125,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       final client = ApiClient().dio;
       final response = await client.patch(
         '/api/v1/memberships/$id/review',
+        options: ApiClient.forUser(ownerUid!),
         data: {
           'status': status,
           'admin_note': note,
@@ -129,7 +133,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       );
 
       if (response.statusCode == 200) {
-        if (!mounted) return;
+        if (!mounted || !isOwner) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(isEnglish ? 'Application updated successfully' : 'आवेदन सफलतापूर्वक अपडेट कर दिया गया'),
@@ -139,7 +143,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         await _fetchRequests();
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !isOwner) return;
       final alreadyReviewed = e is DioException && e.response?.statusCode == 409;
       final message = alreadyReviewed
           ? (isEnglish ? 'This application has already been reviewed' : 'इस आवेदन की समीक्षा पहले ही हो चुकी है')
@@ -154,7 +158,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         await _fetchRequests();
       }
     } finally {
-      if (mounted) {
+      if (isOwner) {
         setState(() {
           _isLoading = false;
           _isReviewing = false;
@@ -164,55 +168,76 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   }
 
   void _showReviewDialog(int id, String status, bool isEnglish) {
-    if (_isLoadingMore) return;
+    if (!isOwner || _isLoadingMore) return;
 
     final noteController = TextEditingController();
+    Widget buildDialog(BuildContext context) {
+      String title = '';
+      if (status == 'approved') {
+        title = isEnglish ? 'Approve Application' : 'आवेदन स्वीकार करें';
+      } else if (status == 'rejected') {
+        title = isEnglish ? 'Reject Application' : 'आवेदन अस्वीकार करें';
+      } else {
+        title = isEnglish ? 'Request Correction' : 'सुधार के लिए भेजें';
+      }
+
+      return AlertDialog(
+        scrollable: true,
+        title: Text(title),
+        content: TextField(
+          controller: noteController,
+          decoration: InputDecoration(
+            hintText: isEnglish ? 'Enter note (optional)...' : 'टिप्पणी दर्ज करें (वैकल्पिक)...',
+            border: const OutlineInputBorder(),
+          ),
+          maxLines: 3,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(isEnglish ? 'Cancel' : 'रद्द करें'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _reviewApplication(
+                id,
+                status,
+                noteController.text.trim().isNotEmpty ? noteController.text.trim() : null,
+                isEnglish
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: status == 'approved' ? ThemeConfig.success : ThemeConfig.error,
+            ),
+            child: Text(isEnglish ? 'Confirm' : 'पुष्टि करें', style: const TextStyle(color: Colors.white)),
+          ),
+        ],
+      );
+    }
+
     showDialog(
       context: context,
-      builder: (context) {
-        String title = '';
-        if (status == 'approved') {
-          title = isEnglish ? 'Approve Application' : 'आवेदन स्वीकार करें';
-        } else if (status == 'rejected') {
-          title = isEnglish ? 'Reject Application' : 'आवेदन अस्वीकार करें';
-        } else {
-          title = isEnglish ? 'Request Correction' : 'सुधार के लिए भेजें';
-        }
-
-        return AlertDialog(
-          scrollable: true,
-          title: Text(title),
-          content: TextField(
-            controller: noteController,
-            decoration: InputDecoration(
-              hintText: isEnglish ? 'Enter note (optional)...' : 'टिप्पणी दर्ज करें (वैकल्पिक)...',
-              border: const OutlineInputBorder(),
-            ),
-            maxLines: 3,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(isEnglish ? 'Cancel' : 'रद्द करें'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-                _reviewApplication(
-                  id, 
-                  status, 
-                  noteController.text.trim().isNotEmpty ? noteController.text.trim() : null, 
-                  isEnglish
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: status == 'approved' ? ThemeConfig.success : ThemeConfig.error,
-              ),
-              child: Text(isEnglish ? 'Confirm' : 'पुष्टि करें', style: const TextStyle(color: Colors.white)),
-            ),
-          ],
-        );
-      },
+      builder: (_) => StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        initialData: FirebaseAuth.instance.currentUser,
+        builder: (context, snapshot) {
+          if (!isOwner || snapshot.data?.uid != ownerUid) {
+            return AlertDialog(
+              content: Text(isEnglish
+                  ? 'Account changed. Reopen this screen.'
+                  : 'खाता बदल गया है। यह स्क्रीन फिर से खोलें।'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(isEnglish ? 'Close' : 'बंद करें'),
+                ),
+              ],
+            );
+          }
+          return buildDialog(context);
+        },
+      ),
     );
   }
 
@@ -256,6 +281,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         style: const TextStyle(fontSize: 11),
       ),
       onPressed: () async {
+        if (!isOwner) return;
         final uri = Uri.tryParse(url);
         try {
           if (uri != null &&
@@ -266,7 +292,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         } on PlatformException {
           // Some platforms throw instead of returning false.
         }
-        if (!mounted) return;
+        if (!mounted || !isOwner) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(isEnglish
@@ -523,7 +549,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
 
     final scaffold = Scaffold(
