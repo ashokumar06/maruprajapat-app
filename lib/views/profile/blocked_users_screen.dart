@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/news_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../home/photo_url.dart';
 
 /// Lists users the current user has blocked, with an Unblock action.
-class BlockedUsersScreen extends StatefulWidget {
+class BlockedUsersScreen extends StatelessWidget {
   const BlockedUsersScreen({super.key});
 
   static String title(BuildContext context) =>
@@ -16,10 +17,31 @@ class BlockedUsersScreen extends StatefulWidget {
           : 'ब्लॉक किए गए उपयोगकर्ता';
 
   @override
-  State<BlockedUsersScreen> createState() => _BlockedUsersScreenState();
+  Widget build(BuildContext context) {
+    final uid = context.select((AuthProvider auth) => auth.firebaseUser?.uid);
+    return Scaffold(
+      backgroundColor: ThemeConfig.background,
+      appBar: AppBar(title: Text(title(context))),
+      body: uid == null
+          ? const SizedBox.shrink()
+          : _BlockedUsers(key: ValueKey(uid), uid: uid),
+    );
+  }
 }
 
-class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
+class _BlockedUsers extends StatefulWidget {
+  const _BlockedUsers({super.key, required this.uid});
+
+  final String uid;
+
+  @override
+  State<_BlockedUsers> createState() => _BlockedUsersState();
+}
+
+class _BlockedUsersState extends State<_BlockedUsers> {
+  bool get _isCurrent =>
+      mounted && context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
+
   bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
 
   List<Map<String, dynamic>> _users = [];
@@ -35,25 +57,28 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   }
 
   Future<void> _load() async {
-    if (_loading || _pending.isNotEmpty) return;
+    if (!_isCurrent || _loading || _pending.isNotEmpty) return;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final response = await ApiClient().dio.get('/api/v1/users/blocked');
+      final response = await ApiClient().dio.get(
+        '/api/v1/users/blocked',
+        options: ApiClient.forUser(widget.uid),
+      );
       final items = (response.data['items'] as List? ?? [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
-      if (!mounted) return;
+      if (!_isCurrent) return;
       setState(() {
         _users = items;
         _hasLoaded = true;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       final message = apiErrorText(e, isEnglish: _isEnglish);
       if (_hasLoaded) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -68,14 +93,17 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   }
 
   Future<void> _unblock(int userId) async {
-    if (_loading || _pending.contains(userId)) return;
+    if (!_isCurrent || _loading || _pending.contains(userId)) return;
     final messenger = ScaffoldMessenger.of(context);
     final news = context.read<NewsProvider>();
     setState(() => _pending.add(userId));
     try {
-      await ApiClient().dio.delete('/api/v1/users/$userId/block');
+      await ApiClient().dio.delete(
+        '/api/v1/users/$userId/block',
+        options: ApiClient.forUser(widget.uid),
+      );
+      if (!_isCurrent) return;
       news.markAuthorUnblocked(userId);
-      if (!mounted) return;
       setState(() => _users.removeWhere((u) => u['id'] == userId));
       messenger.showSnackBar(
         SnackBar(
@@ -85,25 +113,17 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
         ),
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrent) return;
       messenger.showSnackBar(
         SnackBar(content: Text(apiErrorText(e, isEnglish: _isEnglish))),
       );
     } finally {
-      if (mounted) setState(() => _pending.remove(userId));
+      if (_isCurrent) setState(() => _pending.remove(userId));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: ThemeConfig.background,
-      appBar: AppBar(title: Text(BlockedUsersScreen.title(context))),
-      body: _buildBody(),
-    );
-  }
-
-  Widget _buildBody() {
     if (_loading && !_hasLoaded) {
       return const Center(child: CircularProgressIndicator());
     }
