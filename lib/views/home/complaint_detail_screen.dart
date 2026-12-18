@@ -194,6 +194,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 key: detailsKey,
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 initialValue: _retryCancelDetails,
                 validator: (value) {
                   if (reasons.containsKey(selectedReason) ||
