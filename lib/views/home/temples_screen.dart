@@ -261,7 +261,9 @@ class _TemplesScreenState extends State<TemplesScreen> {
                       children: [
                         const Icon(Icons.visibility_off, size: 14, color: Colors.red),
                         const SizedBox(width: 4),
-                        Text(_english ? 'Hidden' : 'छिपा हुआ', style: const TextStyle(color: Colors.red, fontSize: 12)),
+                        Flexible(
+                          child: Text(_english ? 'Hidden' : 'छिपा हुआ', style: const TextStyle(color: Colors.red, fontSize: 12)),
+                        ),
                       ],
                     ),
                   ],
