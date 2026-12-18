@@ -26,6 +26,8 @@ class _FeedSearchState extends State<FeedSearch> {
   final _items = <int, Map<String, dynamic>>{};
   Timer? _timer;
   String _query = '';
+  // API counts Unicode code points. TextField.maxLength counts graphemes.
+  bool get _tooLong => _query.runes.length > 100;
   int _generation = 0;
   int _page = 0;
   bool _busy = false, _failed = false, _more = false;
@@ -45,12 +47,13 @@ class _FeedSearchState extends State<FeedSearch> {
       _items.clear();
       _page = 0;
       _failed = _more = false;
-      _busy = _query.isNotEmpty;
+      _busy = _query.isNotEmpty && !_tooLong;
     });
     if (_busy) _timer = Timer(const Duration(milliseconds: 350), _load);
   }
 
   Future<void> _load() async {
+    if (_tooLong || _query.isEmpty) return;
     final generation = _generation;
     final page = _page + 1;
     setState(() => _busy = true);
@@ -93,11 +96,9 @@ class _FeedSearchState extends State<FeedSearch> {
         title: TextField(
           controller: _controller,
           autofocus: true,
-          maxLength: 100,
           onChanged: _change,
           decoration: InputDecoration(
             hintText: widget.hint,
-            counterText: '',
             suffixIcon: IconButton(
               icon: const Icon(Icons.clear),
               tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
@@ -116,6 +117,13 @@ class _FeedSearchState extends State<FeedSearch> {
         itemBuilder: (context, index) {
           if (index < rows.length)
             return widget.itemBuilder(context, rows[index]);
+          if (_tooLong) {
+            return ListTile(
+              title: Text(
+                en ? 'Shorten your search' : 'खोज के लिए कम अक्षर लिखें',
+              ),
+            );
+          }
           if (_busy) return const LinearProgressIndicator();
           if (_failed || _more) {
             return Center(
