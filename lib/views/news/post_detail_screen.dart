@@ -956,6 +956,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               ? Colors.grey
                               : ThemeConfig.primary,
                           child: IconButton(
+                            tooltip: _replyTo == null
+                                ? _label('Send comment', 'टिप्पणी भेजें')
+                                : _label('Send reply', 'जवाब भेजें'),
                             icon: const Icon(Icons.send, color: Colors.white),
                             onPressed: hasHitLimit || _commentBusy || _replyUnavailable
                                 ? null

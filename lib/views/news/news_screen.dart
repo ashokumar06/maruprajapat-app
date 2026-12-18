@@ -1424,6 +1424,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                 ),
               ),
               IconButton(
+                tooltip: _t(context, 'टिप्पणियाँ बंद करें', 'Close comments'),
                 icon: const Icon(Icons.close),
                 onPressed: _commentPending ? null : () => Navigator.maybePop(context),
               ),
@@ -1592,6 +1593,9 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               ),
               const SizedBox(width: 8),
               IconButton(
+                tooltip: _replyTo == null
+                    ? _t(context, 'टिप्पणी भेजें', 'Send comment')
+                    : _t(context, 'जवाब भेजें', 'Send reply'),
                 icon: const Icon(Icons.send),
                 color: ThemeConfig.primary,
                 onPressed: hasHitLimit || _commentBusy || _replyUnavailable
