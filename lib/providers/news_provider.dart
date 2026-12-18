@@ -271,10 +271,9 @@ class NewsProvider extends ChangeNotifier {
         try {
           final edited = PostModel.fromJson(response.data);
           if (edited.id == postId) {
-            final key = communityPostsKey(edited.communityId);
-            if (key != null && bookmarks != null && bookmarks == _bookmarks) {
-              // Keep viewer reactions and comment totals from the community feed.
-              await _patchCommunityPost(key, edited, {
+            if (bookmarks != null && bookmarks == _bookmarks) {
+              // Preserve viewer reactions and comment totals in both feeds.
+              final fields = <String, dynamic>{
                 'text_content': edited.textContent,
                 'media_url': edited.mediaUrl,
                 'youtube_url': edited.youtubeUrl,
@@ -287,7 +286,25 @@ class NewsProvider extends ChangeNotifier {
                   'poll_options': edited.pollOptions,
                   'poll_votes': edited.pollVotes,
                 },
-              });
+              };
+              if (!edited.isDraft && trendingKey != null && !isDeleted(postId)) {
+                if (_feedOwner == trendingKey) {
+                  _feedRequestId++;
+                  _trendingPosts = [
+                    for (final post in _trendingPosts)
+                      if (post.id == postId)
+                        PostModel.fromJson({...post.toJson(), ...fields})
+                      else
+                        post,
+                  ];
+                  notifyListeners();
+                }
+                await _patchCachedPost(trendingKey, edited, fields);
+              }
+              final key = communityPostsKey(edited.communityId);
+              if (key != null && bookmarks == _bookmarks) {
+                await _patchCachedPost(key, edited, fields);
+              }
             }
             if (await _updateSavedPosts(bookmarks, postId, replacement: edited) == null) {
               debugPrint('Could not refresh saved post');
@@ -418,10 +435,10 @@ class NewsProvider extends ChangeNotifier {
     int delta,
   ) async {
     if (key == null) return;
-    await _patchCommunityPost(key, post, const {}, commentDelta: delta);
+    await _patchCachedPost(key, post, const {}, commentDelta: delta);
   }
 
-  Future<void> _patchCommunityPost(
+  Future<void> _patchCachedPost(
     String key,
     PostModel post,
     Map<String, dynamic> fields, {
@@ -429,7 +446,8 @@ class NewsProvider extends ChangeNotifier {
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (key != communityPostsKey(post.communityId) || isDeleted(post.id)) return;
+      if (isDeleted(post.id)) return;
+      if (key != _trendingKey && key != communityPostsKey(post.communityId)) return;
       final cached = prefs.getString(key);
       if (cached == null) return;
       final rows = json.decode(cached) as List;
@@ -444,7 +462,7 @@ class NewsProvider extends ChangeNotifier {
         return;
       }
     } catch (_) {
-      debugPrint('Could not update cached community post');
+      debugPrint('Could not update cached post');
     }
   }
 
@@ -463,7 +481,7 @@ class NewsProvider extends ChangeNotifier {
         if (communityId != null) {
           final communityKey = communityPostsKey(communityId);
           if (communityKey != null) {
-            await _patchCommunityPost(communityKey, updatedPost, {
+            await _patchCachedPost(communityKey, updatedPost, {
               'poll_options': updatedPost.pollOptions,
               'poll_votes': updatedPost.pollVotes,
             });
