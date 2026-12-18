@@ -301,13 +301,27 @@ class _PostEditorState extends State<_PostEditor> {
     _feelingLabel,
   ].map((text) => text.trim()).where((text) => text.isNotEmpty).join('\n\n');
 
-  void _onYoutubeChanged(String url) {
-    setState(() {
-      if (url.trim().isEmpty) {
-        _ytTitleController.clear();
-        _ytDescController.clear();
-      }
-    });
+  bool _checkVideoText() {
+    if (_hasYoutube ||
+        (_ytTitleController.text.trim().isEmpty &&
+            _ytDescController.text.trim().isEmpty)) {
+      return true;
+    }
+    _openYoutubeComposer();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(_t(
+          context,
+          'YouTube लिंक जोड़ें या वीडियो का शीर्षक और विवरण हटाएँ।',
+          'Add a YouTube link or clear the video title and description.',
+        )),
+      ),
+    );
+    return false;
+  }
+
+  void _onYoutubeChanged(String _) {
+    setState(() {});
     _saveLocalDraft();
   }
 
@@ -377,6 +391,7 @@ class _PostEditorState extends State<_PostEditor> {
       return;
     }
 
+    if (!_checkVideoText()) return;
     setState(() => _isPickingImage = true);
     try {
       final pickedFile = await ImagePicker().pickImage(
@@ -725,7 +740,7 @@ class _PostEditorState extends State<_PostEditor> {
     if (!mounted || !_sameAccount) return;
     if (_isPickingImage || _isSubmitting) return;
 
-    if (!_checkPhotoCaption()) return;
+    if (!_checkPhotoCaption() || !_checkVideoText()) return;
     final content = _postBody;
     final ytUrl = _youtubeController.text.trim();
     final title = _titleController.text.trim();
@@ -975,7 +990,7 @@ class _PostEditorState extends State<_PostEditor> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton(
               onPressed: () {
-                if (!_checkPhotoCaption()) return;
+                if (!_checkPhotoCaption() || !_checkVideoText()) return;
                 setState(() => _currentStep = 4); // Go to Preview Screen!
               },
               style: ElevatedButton.styleFrom(
@@ -1601,7 +1616,9 @@ class _PostEditorState extends State<_PostEditor> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton(
-              onPressed: () => setState(() => _currentStep = 0),
+              onPressed: () {
+                if (_checkVideoText()) setState(() => _currentStep = 0);
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: ThemeConfig.primary,
               ),
