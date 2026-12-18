@@ -969,6 +969,7 @@ class _PostEditorState extends State<_PostEditor> {
       : _t(context, 'सदस्य', 'Member');
 
   Widget _buildMainFormScreen(UserModel? user, bool isAdmin) {
+    final locationName = _locationController.text.trim();
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
@@ -1265,7 +1266,9 @@ class _PostEditorState extends State<_PostEditor> {
               Row(
                 children: [
                   _buildOtherOptionButton(
-                    _t(context, 'स्थान जोड़ें', 'Add location'),
+                    locationName.isEmpty
+                        ? _t(context, 'स्थान जोड़ें', 'Add location')
+                        : _t(context, 'स्थान बदलें', 'Edit location'),
                     Icons.location_on_outlined,
                     Colors.blue,
                     _showLocationDialog,
@@ -1297,6 +1300,13 @@ class _PostEditorState extends State<_PostEditor> {
                 ],
               ),
 
+              if (locationName.isNotEmpty)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.location_on_outlined, color: Colors.blue),
+                  title: Text(locationName),
+                  onTap: _showLocationDialog,
+                ),
               // Render Poll Preview if selected type is poll
               if (_selectedPostType == 'poll') ...[
                 const SizedBox(height: 16),
