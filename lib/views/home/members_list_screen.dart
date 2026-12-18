@@ -16,10 +16,10 @@ class MembersListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAnonymous = context.select(
-      (AuthProvider auth) => auth.firebaseUser?.isAnonymous ?? false,
-    );
-    if (!isAnonymous) return _MembersList(initialQuery: initialQuery);
+    final uid = context.select(_directoryUid);
+    if (uid != null) {
+      return _MembersList(key: ValueKey(uid), uid: uid, initialQuery: initialQuery);
+    }
 
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     return Scaffold(
@@ -37,9 +37,23 @@ class MembersListScreen extends StatelessWidget {
   }
 }
 
+String? _directoryUid(AuthProvider auth) {
+  final user = auth.firebaseUser;
+  return user == null || user.isAnonymous ? null : user.uid;
+}
+
+bool _canContact(AuthProvider auth, String uid) {
+  final profile = auth.currentUserModel;
+  return _directoryUid(auth) == uid &&
+      profile != null &&
+      profile.uid == uid &&
+      const {'member', 'admin', 'superadmin'}.contains(profile.role);
+}
+
 class _MembersList extends StatefulWidget {
   final String initialQuery;
-  const _MembersList({this.initialQuery = ''});
+  final String uid;
+  const _MembersList({super.key, required this.uid, this.initialQuery = ''});
 
   @override
   State<_MembersList> createState() => _MembersListScreenState();
@@ -108,6 +122,7 @@ class _MembersListScreenState extends State<_MembersList> {
       final client = ApiClient().dio;
       final response = await client.get(
         '/api/v1/users/public',
+        options: ApiClient.forUser(widget.uid),
         cancelToken: _activeRead,
         queryParameters: {
           'page': page,
@@ -196,11 +211,7 @@ class _MembersListScreenState extends State<_MembersList> {
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final unavailable = isEnglish ? 'Unavailable' : 'अप्राप्य';
-    final currentUser = context.read<AuthProvider>().currentUserModel;
-    final isVerifiedMember = currentUser != null &&
-        (currentUser.role == 'member' ||
-            currentUser.role == 'admin' ||
-            currentUser.role == 'superadmin');
+    final isVerifiedMember = _canContact(context.watch<AuthProvider>(), widget.uid);
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -328,7 +339,7 @@ class _MembersListScreenState extends State<_MembersList> {
                                 if (isVerifiedMember && member.contactNumber.isNotEmpty)
                                   IconButton(
                                     icon: const Icon(Icons.phone, color: ThemeConfig.success),
-                                    onPressed: () => _showContactSheet(context, member.contactNumber),
+                                    onPressed: () => _showContactSheet(context, widget.uid, member.contactNumber),
                                   ),
                               ],
                             ),
@@ -344,7 +355,17 @@ class _MembersListScreenState extends State<_MembersList> {
   }
 }
 
-Future<void> _showContactSheet(BuildContext context, String phone) {
+Future<void> _showContactSheet(BuildContext context, String uid, String phone) {
+  bool allowed() => context.mounted && _canContact(context.read<AuthProvider>(), uid);
+  if (!allowed()) return Future<void>.value();
+
+  Widget guard(BuildContext routeContext, Widget child) {
+    if (_canContact(routeContext.watch<AuthProvider>(), uid)) return child;
+    return const SafeArea(
+      child: Center(heightFactor: 1, child: Material(child: CloseButton())),
+    );
+  }
+
   final isEnglish = Localizations.localeOf(context).languageCode == 'en';
   final messenger = ScaffoldMessenger.of(context);
   final copyNumber = normalizeDevanagariDigits(phone);
@@ -358,6 +379,7 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
   }
 
   Future<void> open(Uri uri) async {
+    if (!allowed()) return;
     var ok = false;
     try {
       ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -370,14 +392,15 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
   }
 
   Future<void> copy() async {
+    if (!allowed()) return;
     final message = isEnglish ? 'Number copied.' : 'नंबर कॉपी किया गया।';
     try {
       await Clipboard.setData(ClipboardData(text: copyNumber));
     } on PlatformException {
-      if (!context.mounted) return;
+      if (!context.mounted || !allowed()) return;
       await showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => guard(dialogContext, AlertDialog(
           title: Text(isEnglish ? 'Could not copy number.' : 'नंबर कॉपी नहीं हो सका।'),
           content: SelectableText(copyNumber),
           actions: [
@@ -386,7 +409,7 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
               child: Text(isEnglish ? 'Close' : 'बंद करें'),
             ),
           ],
-        ),
+        )),
       );
       return;
     }
@@ -395,7 +418,7 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
 
   return showModalBottomSheet<void>(
     context: context,
-    builder: (sheetContext) => SafeArea(
+    builder: (sheetContext) => guard(sheetContext, SafeArea(
       child: ListView(
         shrinkWrap: true,
         padding: EdgeInsets.zero,
@@ -429,6 +452,6 @@ Future<void> _showContactSheet(BuildContext context, String phone) {
           ),
         ],
       ),
-    ),
+    )),
   );
 }
