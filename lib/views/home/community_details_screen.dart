@@ -1384,7 +1384,11 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   void _handlePostMenuOption(String option, PostModel post) async {
-    if (_pendingPostMenuUpdates.contains(post.id)) return;
+    final key = _cacheKey;
+    final communityId = widget.communityId;
+    if (key == null || key != _postsOwnerKey ||
+        !_posts.any((item) => identical(item, post)) ||
+        _pendingPostMenuUpdates.contains(post.id)) return;
     if (option == 'publish' || option == 'delete') {
       final newsProvider = context.read<NewsProvider>();
       setState(() => _pendingPostMenuUpdates.add(post.id));
@@ -1399,12 +1403,14 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           final confirmed = await confirmPostDeletion(context, isDraft: post.isDraft);
           if (!mounted || !confirmed) return;
         }
+        if (key != _cacheKey || key != _postsOwnerKey) return;
         final homeProvider = context.read<HomeProvider>();
         final success = isPublish
             ? await newsProvider.publishDraft(post.id)
             : await newsProvider.deletePost(post.id, communityId: widget.communityId);
+        if (key != NewsProvider.communityPostsKey(communityId)) return;
         if (success && !isPublish) homeProvider.removePostLocally(post.id);
-        if (!mounted) return;
+        if (!mounted || key != _cacheKey || key != _postsOwnerKey) return;
 
         final String message;
         if (isPublish) {
@@ -1435,7 +1441,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           '/api/v1/posts/${post.id}',
           data: {'is_pinned': !post.isPinned},
         );
-        if (response.statusCode == 200 && mounted) {
+        if (response.statusCode == 200 && mounted &&
+            key == _cacheKey && key == _postsOwnerKey) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -1459,7 +1466,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         MaterialPageRoute(
           builder: (context) => CreatePostScreen(postToEdit: post),
         ),
-      ).then((_) => _fetchPosts());
+      ).then((_) {
+        if (mounted && key == _cacheKey && key == _postsOwnerKey) _fetchPosts();
+      });
     }
   }
 
