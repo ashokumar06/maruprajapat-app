@@ -687,12 +687,11 @@ class _EventListWidgetState extends State<EventListWidget>
 
     Color statusBgColor = Colors.green.shade50;
     Color statusTextColor = Colors.green.shade700;
-    String statusLabel = (english ? 'Upcoming' : 'आगामी');
+    final statusLabel = eventStatusLabel(event, english: english);
 
     if (tabIndex == 1) {
       statusBgColor = Colors.blue.shade50;
       statusTextColor = Colors.blue.shade700;
-      statusLabel = (english ? 'Past' : 'बीता');
     }
 
     final coverUrl = validatedPhotoUrl(event.coverImageUrl);

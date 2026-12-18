@@ -242,7 +242,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> with EventDay<E
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        isPast ? (english ? 'Past' : 'बीता') : (english ? 'Upcoming' : 'आगामी'),
+                        eventStatusLabel(event, english: english),
                         style: TextStyle(
                           color: isPast
                               ? ThemeConfig.textSecondary

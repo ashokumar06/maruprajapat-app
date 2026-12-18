@@ -2,11 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../../models/event_model.dart';
+
 /// Keep event tabs and badges on the current local calendar day.
 mixin EventDay<T extends StatefulWidget> on State<T> {
   late DateTime eventDay;
   late final AppLifecycleListener _listener;
   Timer? _midnight;
+
+  String eventStatusLabel(EventModel event, {required bool english}) {
+    if (event.isPastOn(eventDay)) return english ? 'Past' : 'बीता';
+    final start = event.startDate;
+    final firstDay = DateTime(start.year, start.month, start.day);
+    if (firstDay.isAfter(eventDay)) return english ? 'Upcoming' : 'आगामी';
+    return english ? 'Today' : 'आज';
+  }
 
   @override
   void initState() {
