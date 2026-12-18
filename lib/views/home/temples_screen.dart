@@ -30,13 +30,12 @@ class _TemplesScreenState extends State<TemplesScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TempleProvider>();
-    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? '').toLowerCase();
-    final isAdmin = role == 'admin' || role == 'superadmin';
+    final adminUid = _adminUid(context.watch<AuthProvider>());
     return Scaffold(
       appBar: AppBar(
         title: Text(_english ? 'Temples and monasteries' : 'मन्दिर/मठ'),
         actions: [
-          if (isAdmin)
+          if (adminUid != null)
             IconButton(
               tooltip: provider.showHidden
                   ? (_english ? 'Show visible temples only' : 'छिपे मन्दिर न दिखाएँ')
@@ -46,8 +45,8 @@ class _TemplesScreenState extends State<TemplesScreen> {
             ),
         ],
       ),
-      body: _buildBody(provider, isAdmin),
-      floatingActionButton: isAdmin
+      body: _buildBody(provider, adminUid),
+      floatingActionButton: adminUid != null
           ? FloatingActionButton(
               tooltip: _english ? 'Add temple' : 'मन्दिर जोड़ें',
               onPressed: _openAddTemple,
@@ -69,7 +68,17 @@ class _TemplesScreenState extends State<TemplesScreen> {
     if (saved == true && mounted) await provider.fetchTemples();
   }
 
-  Future<void> _confirmHide(TempleModel temple) async {
+  String? _adminUid(AuthProvider auth) {
+    final user = auth.currentUserModel;
+    final role = user?.role.toLowerCase();
+    if (role != 'admin' && role != 'superadmin') return null;
+    return user?.uid == auth.firebaseUser?.uid ? user?.uid : null;
+  }
+
+  bool _stillAdmin(String uid) =>
+      mounted && _adminUid(context.read<AuthProvider>()) == uid;
+
+  Future<void> _confirmHide(TempleModel temple, String uid) async {
     final provider = context.read<TempleProvider>();
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
@@ -89,23 +98,23 @@ class _TemplesScreenState extends State<TemplesScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
-    final error = await provider.hideTemple(temple.id, isEnglish: _english);
-    if (!mounted) return;
+    if (confirmed != true || !_stillAdmin(uid)) return;
+    final error = await provider.hideTemple(temple.id, uid: uid, isEnglish: _english);
+    if (!_stillAdmin(uid)) return;
     messenger.showSnackBar(SnackBar(content: Text(error ?? (_english ? 'Temple hidden.' : 'मन्दिर छिपा दिया गया।'))));
     if (error == null) await provider.fetchTemples();
   }
 
-  Future<void> _unhide(TempleModel temple) async {
+  Future<void> _unhide(TempleModel temple, String uid) async {
     final provider = context.read<TempleProvider>();
     final messenger = ScaffoldMessenger.of(context);
-    final error = await provider.unhideTemple(temple.id, isEnglish: _english);
-    if (!mounted) return;
+    final error = await provider.unhideTemple(temple.id, uid: uid, isEnglish: _english);
+    if (!_stillAdmin(uid)) return;
     messenger.showSnackBar(SnackBar(content: Text(error ?? (_english ? 'Temple visible again.' : 'मन्दिर फिर से दिखने लगा।'))));
     if (error == null) await provider.fetchTemples();
   }
 
-  Widget _buildBody(TempleProvider provider, bool isAdmin) {
+  Widget _buildBody(TempleProvider provider, String? adminUid) {
     if (provider.temples.isEmpty) {
       if (provider.isLoading) return const Center(child: CircularProgressIndicator());
       if (provider.errorFor(_english) != null) {
@@ -145,7 +154,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
           }
           final cardIndex = refreshError != null ? index - 1 : index;
           if (cardIndex == provider.temples.length) return _buildFooter(provider);
-          return _buildCard(provider.temples[cardIndex], isAdmin);
+          return _buildCard(provider.temples[cardIndex], adminUid);
         },
       ),
     );
@@ -213,7 +222,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
         child: const Icon(Icons.account_balance_outlined, color: ThemeConfig.primary),
       );
 
-  Widget _buildCard(TempleModel temple, bool isAdmin) {
+  Widget _buildCard(TempleModel temple, String? adminUid) {
     final photo = validatedPhotoUrl(temple.photoUrl);
     final address = temple.address?.trim();
     final dialNumber = templeDialNumber(temple.contact ?? '');
@@ -290,13 +299,15 @@ class _TemplesScreenState extends State<TemplesScreen> {
                 ],
               ),
             ),
-            if (isAdmin)
+            if (adminUid != null)
               PopupMenuButton<String>(
+                key: ValueKey((adminUid, temple.id)),
                 tooltip: _english ? 'Options' : 'विकल्प',
                 onSelected: (value) {
+                  if (!_stillAdmin(adminUid)) return;
                   if (value == 'edit') _openEditTemple(temple);
-                  if (value == 'hide') _confirmHide(temple);
-                  if (value == 'unhide') _unhide(temple);
+                  if (value == 'hide') _confirmHide(temple, adminUid);
+                  if (value == 'unhide') _unhide(temple, adminUid);
                 },
                 itemBuilder: (_) => temple.isActive
                     ? [

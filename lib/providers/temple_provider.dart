@@ -151,9 +151,9 @@ class TempleProvider extends ChangeNotifier {
   }
 
   /// Admin only. Hides the temple from the directory. Returns null on success.
-  Future<String?> hideTemple(int id, {bool isEnglish = false}) async {
+  Future<String?> hideTemple(int id, {required String uid, bool isEnglish = false}) async {
     try {
-      final response = await ApiClient().dio.delete('/api/v1/temples/$id');
+      final response = await ApiClient().dio.delete('/api/v1/temples/$id', options: ApiClient.forUser(uid));
       if (response.statusCode != 204 && response.statusCode != 200) {
         return isEnglish ? 'Could not hide temple.' : 'मन्दिर छिपाया नहीं जा सका।';
       }
@@ -164,9 +164,9 @@ class TempleProvider extends ChangeNotifier {
   }
 
   /// Admin only. Restores a hidden temple. Returns null on success.
-  Future<String?> unhideTemple(int id, {bool isEnglish = false}) async {
+  Future<String?> unhideTemple(int id, {required String uid, bool isEnglish = false}) async {
     try {
-      final response = await ApiClient().dio.patch('/api/v1/temples/$id/unhide');
+      final response = await ApiClient().dio.patch('/api/v1/temples/$id/unhide', options: ApiClient.forUser(uid));
       if (response.statusCode != 200) return isEnglish ? 'Could not restore temple.' : 'मन्दिर वापस नहीं दिखाया जा सका।';
       return null;
     } catch (error) {
