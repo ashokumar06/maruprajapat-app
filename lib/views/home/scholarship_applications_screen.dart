@@ -333,30 +333,34 @@ class _ReviewQueueState extends State<_ReviewQueue> {
               Text(item.adminNote!, style: const TextStyle(color: ThemeConfig.textSecondary)),
             ],
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (busy)
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  if (busy)
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  TextButton(
+                    onPressed: _loading || busy || item.status == 'rejected'
+                        ? null
+                        : () => _setStatus(item, 'rejected'),
+                    child: Text(_english ? 'Reject' : 'अस्वीकार'),
                   ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: _loading || busy || item.status == 'rejected'
-                      ? null
-                      : () => _setStatus(item, 'rejected'),
-                  child: Text(_english ? 'Reject' : 'अस्वीकार'),
-                ),
-                const SizedBox(width: 4),
-                ElevatedButton(
-                  onPressed: _loading || busy || item.status == 'approved'
-                      ? null
-                      : () => _setStatus(item, 'approved'),
-                  child: Text(_english ? 'Approve' : 'स्वीकार'),
-                ),
-              ],
+                  ElevatedButton(
+                    onPressed: _loading || busy || item.status == 'approved'
+                        ? null
+                        : () => _setStatus(item, 'approved'),
+                    child: Text(_english ? 'Approve' : 'स्वीकार'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
