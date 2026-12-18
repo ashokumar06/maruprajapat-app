@@ -269,12 +269,16 @@ class _EventEditorState extends State<_EventEditor> {
     final today = DateUtils.dateOnly(DateTime.now());
     final lastDate = DateTime(today.year, today.month, today.day + 365);
     final selectedDate = _selectedDate;
+    final firstDate = widget.existingEvent != null &&
+            selectedDate != null &&
+            selectedDate.isBefore(today)
+        ? selectedDate
+        : today;
+    final initialDate = selectedDate ?? DateTime(today.year, today.month, today.day + 1);
     final picked = await showDatePicker(
       context: context,
-      initialDate: selectedDate ?? DateTime(today.year, today.month, today.day + 1),
-      firstDate: selectedDate != null && selectedDate.isBefore(today)
-          ? selectedDate
-          : today,
+      initialDate: initialDate.isBefore(firstDate) ? firstDate : initialDate,
+      firstDate: firstDate,
       lastDate: selectedDate != null && selectedDate.isAfter(lastDate)
           ? selectedDate
           : lastDate,
@@ -331,6 +335,20 @@ class _EventEditorState extends State<_EventEditor> {
     return null;
   }
 
+  bool _dateExpired(DateTime date) {
+    if (widget.existingEvent != null ||
+        !date.isBefore(DateUtils.dateOnly(DateTime.now()))) {
+      return false;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_t(
+        'आज या उसके बाद की तिथि चुनें',
+        'Choose today or a later date',
+      ))),
+    );
+    return true;
+  }
+
   Future<void> _submit() async {
     if (!_sameAccount || _isLoading || _isPickingImage || !validateAndRevealError(_formKey.currentState!)) {
       return;
@@ -341,6 +359,7 @@ class _EventEditorState extends State<_EventEditor> {
       );
       return;
     }
+    if (_dateExpired(_selectedDate!)) return;
     if (_selectedTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_t('कृपया कार्यक्रम का समय चुनें', 'Select the event time'))),
@@ -414,7 +433,7 @@ class _EventEditorState extends State<_EventEditor> {
           }
           return;
         }
-        if (!mounted || !_sameAccount) return;
+        if (!mounted || !_sameAccount || _dateExpired(selectedDate)) return;
       }
 
       final description = _descController.text.trim();
