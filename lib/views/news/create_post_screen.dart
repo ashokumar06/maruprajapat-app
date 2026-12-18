@@ -314,16 +314,21 @@ class _PostEditorState extends State<_PostEditor> {
     _feelingLabel,
   ].map((text) => text.trim()).where((text) => text.isNotEmpty).join('\n\n');
 
-  bool _checkVideo({bool isDraft = false}) {
+  String? get _youtubeLinkError {
     final url = _youtubeController.text.trim();
-    if (!isDraft && url.isNotEmpty &&
-        YoutubePlayerController.convertUrlToId(url) == null) {
+    if (url.isEmpty || YoutubePlayerController.convertUrlToId(url) != null) {
+      return null;
+    }
+    return _t(context, 'मान्य YouTube लिंक डालें।', 'Please enter a valid YouTube link.');
+  }
+
+  bool _checkVideo({bool isDraft = false}) {
+    final linkError = isDraft ? null : _youtubeLinkError;
+    if (linkError != null) {
       _openYoutubeComposer();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            _t(context, 'मान्य YouTube लिंक डालें।', 'Please enter a valid YouTube link.'),
-          ),
+          content: Text(linkError),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -1617,6 +1622,7 @@ class _PostEditorState extends State<_PostEditor> {
 
   // STEP 2: YouTube configure screen
   Widget _buildYoutubeConfigScreen() {
+    final linkError = _youtubeLinkError;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
@@ -1674,6 +1680,7 @@ class _PostEditorState extends State<_PostEditor> {
               smartDashesType: SmartDashesType.disabled,
               onChanged: _onYoutubeChanged,
               decoration: InputDecoration(
+                errorText: linkError,
                 hintText: 'https://youtu.be/9abcXYZ1234',
                 border: const OutlineInputBorder(),
                 suffixIcon: _youtubeController.text.isNotEmpty
@@ -1690,8 +1697,7 @@ class _PostEditorState extends State<_PostEditor> {
             ),
             const SizedBox(height: 16),
 
-            // Mock video preview
-            if (_youtubeController.text.isNotEmpty) ...[
+            if (_hasYoutube && linkError == null) ...[
               InlineYoutubePlayer(
                 videoUrl: _youtubeController.text.trim(),
                 borderRadius: BorderRadius.circular(12),
