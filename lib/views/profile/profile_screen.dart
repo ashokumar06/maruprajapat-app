@@ -53,19 +53,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _handleDeleteAccount(BuildContext context) async {
+  Future<void> _handleDeleteAccount(BuildContext context, String uid) async {
     final authProvider = context.read<AuthProvider>();
     final scholarshipProvider = context.read<ScholarshipProvider>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    if (authProvider.firebaseUser?.uid != uid) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => const _DeleteAccountDialog(),
     );
-    if (confirmed != true) return;
-    final ok = await authProvider.deleteAccount();
+    if (!mounted || confirmed != true || authProvider.firebaseUser?.uid != uid) {
+      return;
+    }
+    final ok = await authProvider.deleteAccount(uid);
     if (!mounted) return;
+    final activeUid = authProvider.firebaseUser?.uid;
+    if (activeUid != uid && !(ok && activeUid == null)) return;
     if (!ok) {
       messenger.showSnackBar(
         SnackBar(
@@ -294,7 +299,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: TextButton.icon(
                   onPressed: authProvider.isLoading
                       ? null
-                      : () => _handleDeleteAccount(context),
+                      : () => _handleDeleteAccount(context, user.uid),
                   icon: const Icon(Icons.delete_forever_outlined),
                   label: Text(isEnglish ? 'Delete account' : 'खाता हटाएँ'),
                   style: TextButton.styleFrom(foregroundColor: ThemeConfig.error),

@@ -91,18 +91,27 @@ class AuthProvider extends ChangeNotifier {
 
   /// Deletes the account on the server, then signs out locally.
   /// Returns false (and sets [error]) if the server call fails.
-  Future<bool> deleteAccount() async {
+  Future<bool> deleteAccount(String uid) async {
+    if (_isLoading || firebaseUser?.uid != uid) return false;
     _setLoading(true);
     try {
-      await ApiClient().dio.delete('/api/v1/auth/me');
+      await ApiClient().dio.delete(
+        '/api/v1/auth/me',
+        options: ApiClient.forUser(uid),
+      );
     } catch (e) {
-      _setError('खाता हटाया नहीं जा सका, फिर से प्रयास करें');
+      if (firebaseUser?.uid == uid) {
+        _setError('खाता हटाया नहीं जा सका, फिर से प्रयास करें');
+      }
       _setLoading(false);
       return false;
     }
     try {
+      if (firebaseUser?.uid != uid) return true;
       await FirebaseService().unsubscribeFromAllTopics();
-      await FirebaseService().unbindToken();
+      if (firebaseUser?.uid != uid) return true;
+      await FirebaseService().unbindToken(expectedUid: uid);
+      if (firebaseUser?.uid != uid) return true;
       await _authService.signOut();
     } catch (e) {
       if (kDebugMode) {

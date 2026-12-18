@@ -7,6 +7,8 @@ class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   late Dio dio;
 
+  static Options forUser(String uid) => Options(extra: {'expectedUid': uid});
+
   factory ApiClient() {
     return _instance;
   }
@@ -26,16 +28,27 @@ class ApiClient {
 
     dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) async {
+        final expectedUid = options.extra['expectedUid'];
+        String? tokenUid;
         try {
           final user = FirebaseAuth.instance.currentUser;
           if (user != null) {
             final token = await user.getIdToken();
             if (token != null) {
+              tokenUid = user.uid;
               options.headers['Authorization'] = 'Bearer $token';
             }
           }
         } catch (e) {
           // Ignore auth errors during request interception
+        }
+        if (expectedUid != null &&
+            (tokenUid != expectedUid ||
+                FirebaseAuth.instance.currentUser?.uid != expectedUid)) {
+          return handler.reject(DioException(
+            requestOptions: options,
+            type: DioExceptionType.cancel,
+          ));
         }
         return handler.next(options);
       },

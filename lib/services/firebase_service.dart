@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -166,19 +167,27 @@ class FirebaseService {
 
   // Unbind on sign-out: stop rotation uploads, clear server copy, drop device
   // token. Must run before Firebase signOut (needs the ID token). Never throws.
-  Future<void> unbindToken() async {
+  Future<void> unbindToken({String? expectedUid}) async {
+    bool switched() => expectedUid != null &&
+        FirebaseAuth.instance.currentUser?.uid != expectedUid;
+    if (switched()) return;
     await _tokenRefreshSub?.cancel();
+    if (switched()) return;
     _tokenRefreshSub = null;
     try {
       await ApiClient()
           .dio
-          .delete('/api/v1/auth/fcm-token')
+          .delete(
+            '/api/v1/auth/fcm-token',
+            options: expectedUid == null ? null : ApiClient.forUser(expectedUid),
+          )
           .timeout(const Duration(seconds: 5));
     } catch (e) {
       if (kDebugMode) {
         debugPrint('FCM token clear failed: $e');
       }
     }
+    if (switched()) return;
     try {
       await _messaging.deleteToken().timeout(const Duration(seconds: 5));
     } catch (e) {
