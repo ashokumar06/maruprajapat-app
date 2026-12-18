@@ -43,23 +43,44 @@ const String _kLegacyLastSeenNotificationIdKey = 'notifications_last_seen_id';
 
 /// Per-user SharedPreferences key holding the newest notification id seen,
 /// or null when no user is signed in. Also drops the legacy global key.
-Future<String?> lastSeenNotificationKey(SharedPreferences prefs) async {
+Future<String?> lastSeenNotificationKey(SharedPreferences prefs, String? uid) async {
   if (prefs.containsKey(_kLegacyLastSeenNotificationIdKey)) {
     await prefs.remove(_kLegacyLastSeenNotificationIdKey);
   }
-  final uid = FirebaseAuth.instance.currentUser?.uid;
   if (uid == null || uid.isEmpty) return null;
   return '${_kLegacyLastSeenNotificationIdKey}_$uid';
 }
 
-class NotificationsTab extends StatefulWidget {
+class NotificationsTab extends StatelessWidget {
   const NotificationsTab({super.key});
 
   @override
-  State<NotificationsTab> createState() => _NotificationsTabState();
+  Widget build(BuildContext context) {
+    final auth = FirebaseAuth.instance;
+    return StreamBuilder<User?>(
+      stream: auth.authStateChanges(),
+      initialData: auth.currentUser,
+      builder: (context, snapshot) {
+        final uid = snapshot.data?.uid;
+        return _Inbox(key: ValueKey(uid), uid: uid);
+      },
+    );
+  }
 }
 
-class _NotificationsTabState extends State<NotificationsTab> {
+class _Inbox extends StatefulWidget {
+  const _Inbox({super.key, required this.uid});
+
+  final String? uid;
+
+  @override
+  State<_Inbox> createState() => _NotificationsTabState();
+}
+
+class _NotificationsTabState extends State<_Inbox> {
+  bool get _isCurrent =>
+      mounted && FirebaseAuth.instance.currentUser?.uid == widget.uid;
+
   static const int _pageSize = 20;
 
   final List<NotificationItem> _items = [];
@@ -80,6 +101,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
   Future<List<NotificationItem>> _fetch(int skip) async {
     final response = await ApiClient().dio.get(
       '/notifications/',
+      options: ApiClient.forViewer(widget.uid),
       queryParameters: {'skip': skip, 'limit': _pageSize},
     );
     final data = response.data;
@@ -99,7 +121,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
     });
     try {
       final page = await _fetch(0);
-      if (!mounted || gen != _generation) return;
+      if (!_isCurrent || gen != _generation) return;
       setState(() {
         _items
           ..clear()
@@ -112,7 +134,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
       _markSeen(page);
     } catch (e) {
       debugPrint('Notifications load error: $e');
-      if (!mounted || gen != _generation) return;
+      if (!_isCurrent || gen != _generation) return;
       setState(() {
         _hasError = true;
         _isLoading = false;
@@ -124,9 +146,10 @@ class _NotificationsTabState extends State<NotificationsTab> {
     if (page.isEmpty) return;
     final newest = page.map((e) => e.id).reduce((a, b) => a > b ? a : b);
     try {
+      final uid = widget.uid;
       final prefs = await SharedPreferences.getInstance();
-      final key = await lastSeenNotificationKey(prefs);
-      if (key == null) return;
+      final key = await lastSeenNotificationKey(prefs, uid);
+      if (key == null || FirebaseAuth.instance.currentUser?.uid != uid) return;
       final prev = prefs.getInt(key) ?? 0;
       if (newest > prev) {
         await prefs.setInt(key, newest);
@@ -145,7 +168,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
     });
     try {
       final page = await _fetch(_nextSkip);
-      if (!mounted || gen != _generation) return;
+      if (!_isCurrent || gen != _generation) return;
       setState(() {
         // New arrivals can shift older rows onto the next offset page.
         _nextSkip += page.length;
@@ -156,7 +179,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
       });
     } catch (e) {
       debugPrint('Notifications load more error: $e');
-      if (!mounted || gen != _generation) return;
+      if (!_isCurrent || gen != _generation) return;
       setState(() {
         _moreFailed = true;
         _isLoadingMore = false;

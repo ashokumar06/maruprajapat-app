@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -53,6 +54,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   bool _isSearching = false;
+  late final StreamSubscription<String?> _viewerChanges;
   int _unreadCount = 0;
   int _unreadGeneration = 0;
 
@@ -63,11 +65,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<HomeProvider>().fetchHomeData();
     });
-    _refreshUnread();
+    _viewerChanges = FirebaseAuth.instance.authStateChanges()
+        .map((user) => user?.uid)
+        .distinct()
+        .listen((_) {
+      if (!mounted) return;
+      setState(() => _unreadCount = 0);
+      _refreshUnread();
+    });
   }
 
   @override
   void dispose() {
+    _viewerChanges.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     super.dispose();
@@ -81,15 +91,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _refreshUnread() async {
     if (!mounted) return;
     final generation = ++_unreadGeneration;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) return;
     try {
       final response = await ApiClient().dio.get(
         '/notifications/',
+        options: ApiClient.forUser(uid),
         queryParameters: {'skip': 0, 'limit': 20},
       );
       final data = response.data;
       if (data is! List) return;
       final prefs = await SharedPreferences.getInstance();
-      final key = await lastSeenNotificationKey(prefs);
+      final key = await lastSeenNotificationKey(prefs, uid);
       // No signed-in uid: no badge (never reuse another user's marker).
       final count = key == null
           ? 0
@@ -98,7 +111,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               .where((e) =>
                   ((e['id'] as num?)?.toInt() ?? 0) > (prefs.getInt(key) ?? 0))
               .length;
-      if (!mounted || generation != _unreadGeneration) return;
+      if (!mounted ||
+          generation != _unreadGeneration ||
+          FirebaseAuth.instance.currentUser?.uid != uid) {
+        return;
+      }
       setState(() => _unreadCount = count);
     } catch (e) {
       debugPrint('Unread notifications error: $e');
