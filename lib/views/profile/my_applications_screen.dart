@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/membership_provider.dart';
 import '../../providers/scholarship_provider.dart';
 import '../../services/api_client.dart';
+import '../widgets/route_owner.dart';
 import 'apply_membership_screen.dart';
 
 class MyApplicationsScreen extends StatefulWidget {
@@ -14,7 +15,7 @@ class MyApplicationsScreen extends StatefulWidget {
   State<MyApplicationsScreen> createState() => _MyApplicationsScreenState();
 }
 
-class _MyApplicationsScreenState extends State<MyApplicationsScreen> with SingleTickerProviderStateMixin {
+class _MyApplicationsScreenState extends State<MyApplicationsScreen> with SingleTickerProviderStateMixin, RouteOwner<MyApplicationsScreen> {
   String _label(String english, String hindi) =>
       Localizations.localeOf(context).languageCode == 'en' ? english : hindi;
 
@@ -38,7 +39,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!isOwner) return;
       final user = context.read<AuthProvider>().currentUserModel;
       if (user != null) {
         context.read<MembershipProvider>().fetchMyRequests();
@@ -61,7 +62,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     final membershipProvider = Provider.of<MembershipProvider>(context);
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.currentUserModel;
@@ -96,7 +97,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
           _buildMembershipTab(context, user != null, membershipProvider),
           _buildFormsTab(user != null),
           _buildHonoursTab(user != null),
-          _buildScholarshipsTab(user != null),
+          _buildScholarshipsTab(context, user != null),
         ],
       ),
     );
@@ -300,6 +301,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Future<void> _loadForms() async {
+    if (!isOwner) return;
     final request = ++_formsRequest;
     setState(() {
       _formsLoading = true;
@@ -308,9 +310,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     });
     try {
       final r = await ApiClient().dio.get('/api/v1/forms/responses/my',
+          options: ApiClient.forUser(ownerUid!),
           queryParameters: {'page': 1, 'per_page': _formsPerPage});
       final items = (r.data['items'] as List? ?? []).cast<Map<String, dynamic>>();
-      if (!mounted || request != _formsRequest) return;
+      if (!isOwner || request != _formsRequest) return;
       setState(() {
         _forms = items;
         _formsPage = 1;
@@ -318,7 +321,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         _formsLoading = false;
       });
     } catch (_) {
-      if (!mounted || request != _formsRequest) return;
+      if (!isOwner || request != _formsRequest) return;
       setState(() {
         _formsError = true;
         _formsLoading = false;
@@ -327,14 +330,16 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Future<void> _loadMoreForms() async {
+    if (!isOwner) return;
     if (_formsLoading || _formsLoadingMore || _formsPage >= _formsTotalPages) return;
     final request = _formsRequest;
     setState(() => _formsLoadingMore = true);
     try {
       final r = await ApiClient().dio.get('/api/v1/forms/responses/my',
+          options: ApiClient.forUser(ownerUid!),
           queryParameters: {'page': _formsPage + 1, 'per_page': _formsPerPage});
       final items = (r.data['items'] as List? ?? []).cast<Map<String, dynamic>>();
-      if (!mounted || request != _formsRequest) return;
+      if (!isOwner || request != _formsRequest) return;
       final seen = _forms.map((f) => f['id']).toSet();
       setState(() {
         _forms = [..._forms, ...items.where((f) => !seen.contains(f['id']))];
@@ -343,7 +348,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         _formsLoadingMore = false;
       });
     } catch (_) {
-      if (!mounted || request != _formsRequest) return;
+      if (!mounted || !isOwner || request != _formsRequest) return;
       setState(() => _formsLoadingMore = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_label('Could not load more forms.', 'और फ़ॉर्म लोड नहीं हो सके।'))),
@@ -352,21 +357,23 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Future<void> _loadHonours() async {
+    if (!isOwner) return;
     final request = ++_honoursRequest;
     setState(() {
       _honoursLoading = true;
       _honoursError = false;
     });
     try {
-      final r = await ApiClient().dio.get('/api/v1/honours/my');
+      final r = await ApiClient().dio.get('/api/v1/honours/my',
+          options: ApiClient.forUser(ownerUid!));
       final items = (r.data as List? ?? []).cast<Map<String, dynamic>>();
-      if (!mounted || request != _honoursRequest) return;
+      if (!isOwner || request != _honoursRequest) return;
       setState(() {
         _honours = items;
         _honoursLoading = false;
       });
     } catch (_) {
-      if (!mounted || request != _honoursRequest) return;
+      if (!isOwner || request != _honoursRequest) return;
       setState(() {
         _honoursError = true;
         _honoursLoading = false;
@@ -540,7 +547,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     );
   }
 
-  Widget _buildScholarshipsTab(bool loggedIn) {
+  Widget _buildScholarshipsTab(BuildContext context, bool loggedIn) {
     final provider = context.watch<ScholarshipProvider>();
     if (loggedIn && provider.applicationsLoading && provider.applications.isEmpty) {
       return const Center(child: CircularProgressIndicator());
