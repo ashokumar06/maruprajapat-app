@@ -7,32 +7,22 @@ import '../services/api_error.dart';
 
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-class BloodRequestProvider extends ChangeNotifier {
+/// Paging state of one blood request list.
+class BloodRequestFeed {
+  BloodRequestFeed(this._path);
+
+  final String _path;
   List<BloodRequestModel> _requests = [];
   bool _isLoading = false;
   Object? _error;
   int? _nextPage;
   int? _failedPage;
-  String? _bloodGroup;
   int _requestToken = 0;
-
-  String? _uid;
-
-  void bindUser(String? uid) {
-    if (_uid == uid) return;
-    _uid = uid;
-    _requestToken++;
-    _requests = [];
-    _isLoading = false;
-    _error = null;
-    _nextPage = _failedPage = null;
-    _bloodGroup = null;
-    notifyListeners();
-  }
 
   List<BloodRequestModel> get requests => _requests;
   bool get isLoading => _isLoading;
-  String? get error => errorMessage();
+  bool get refreshFailed => _error != null && _failedPage == 1;
+  bool get hasMore => _nextPage != null;
 
   String? errorMessage({bool isEnglish = false}) {
     if (_error == null) return null;
@@ -40,49 +30,79 @@ class BloodRequestProvider extends ChangeNotifier {
     return isEnglish ? 'Could not load blood donation requests.' : 'रक्तदान अनुरोध लोड नहीं हो सके।';
   }
 
-  bool get refreshFailed => _error != null && _failedPage == 1;
-  bool get hasMore => _nextPage != null;
+  void _reset() {
+    _requestToken++;
+    _requests = [];
+    _isLoading = false;
+    _error = null;
+    _nextPage = _failedPage = null;
+  }
+}
+
+class BloodRequestProvider extends ChangeNotifier {
+  /// Open, non-expired requests of all members.
+  final open = BloodRequestFeed('/api/v1/blood-requests/');
+
+  /// The signed-in member's own requests, including expired and closed ones.
+  final mine = BloodRequestFeed('/api/v1/blood-requests/mine');
+
+  String? _bloodGroup;
+  String? _uid;
+
+  void bindUser(String? uid) {
+    if (_uid == uid) return;
+    _uid = uid;
+    open._reset();
+    mine._reset();
+    _bloodGroup = null;
+    notifyListeners();
+  }
+
   String? get bloodGroup => _bloodGroup;
 
-  Future<void> fetchRequests() {
-    _isLoading = false;
-    return _fetchPage(1);
+  Future<void> fetchRequests() => refresh(open);
+
+  Future<void> refreshAll() => Future.wait([refresh(open), refresh(mine)]);
+
+  Future<void> refresh(BloodRequestFeed feed) {
+    feed._isLoading = false;
+    return _fetchPage(feed, 1);
   }
 
   Future<void> setBloodGroup(String? group) {
     if (group == _bloodGroup) return fetchRequests();
     _bloodGroup = group;
-    _requests = [];
-    _nextPage = null;
-    _failedPage = null;
+    open._requests = [];
+    open._nextPage = null;
+    open._failedPage = null;
     return fetchRequests();
   }
 
-  Future<void> loadMore() async {
-    final page = _failedPage ?? _nextPage;
-    if (page != null) await _fetchPage(page);
+  Future<void> loadMore(BloodRequestFeed feed) async {
+    final page = feed._failedPage ?? feed._nextPage;
+    if (page != null) await _fetchPage(feed, page);
   }
 
-  Future<void> _fetchPage(int page) async {
+  Future<void> _fetchPage(BloodRequestFeed feed, int page) async {
     final uid = _uid;
-    if (_isLoading || uid == null) return;
-    final token = ++_requestToken;
+    if (feed._isLoading || uid == null) return;
+    final token = ++feed._requestToken;
 
-    _isLoading = true;
-    _error = null;
+    feed._isLoading = true;
+    feed._error = null;
     notifyListeners();
 
     try {
       final response = await ApiClient().dio.get(
-        '/api/v1/blood-requests/',
+        feed._path,
         options: ApiClient.forUser(uid),
         queryParameters: {
           'page': page,
           'per_page': 20,
-          if (_bloodGroup != null) 'blood_group': _bloodGroup,
+          if (feed == open && _bloodGroup != null) 'blood_group': _bloodGroup,
         },
       );
-      if (token != _requestToken) return;
+      if (token != feed._requestToken) return;
       final data = response.data;
       if (response.statusCode != 200 || data is! Map || data['success'] != true) {
         throw const FormatException('Invalid blood requests response');
@@ -92,24 +112,37 @@ class BloodRequestProvider extends ChangeNotifier {
           .toList();
       final totalPages = data['total_pages'] as int;
       if (page == 1) {
-        _requests = rows;
+        feed._requests = rows;
       } else {
-        final ids = _requests.map((r) => r.id).toSet();
-        _requests = [..._requests, ...rows.where((r) => !ids.contains(r.id))];
+        final ids = feed._requests.map((r) => r.id).toSet();
+        feed._requests = [...feed._requests, ...rows.where((r) => !ids.contains(r.id))];
       }
-      _nextPage = page < totalPages ? page + 1 : null;
-      _failedPage = null;
+      feed._nextPage = page < totalPages ? page + 1 : null;
+      feed._failedPage = null;
     } catch (error) {
-      if (token != _requestToken) return;
-      _error = error;
-      _failedPage = page;
+      if (token != feed._requestToken) return;
+      feed._error = error;
+      feed._failedPage = page;
     } finally {
-      if (token == _requestToken) {
-        _isLoading = false;
+      if (token == feed._requestToken) {
+        feed._isLoading = false;
         notifyListeners();
       }
     }
   }
+
+  /// Show a saved change at once, then reload: it can shift page offsets.
+  Future<void> _applySaved(BloodRequestModel saved) {
+    mine._requests = [for (final r in mine._requests) r.id == saved.id ? saved : r];
+    open._requests = [
+      for (final r in open._requests)
+        if (r.id != saved.id) r else if (!saved.isClosed && !saved.isExpired) saved,
+    ];
+    return refreshAll();
+  }
+
+  static String _apiDate(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   /// Returns null on success, else an error message.
   Future<String?> createRequest({
@@ -128,13 +161,45 @@ class BloodRequestProvider extends ChangeNotifier {
         'city': city.trim(),
         'hospital': hospital.trim(),
         'contact_phone': contactPhone.trim(),
-        if (neededBy != null)
-          'needed_by':
-              '${neededBy.year.toString().padLeft(4, '0')}-${neededBy.month.toString().padLeft(2, '0')}-${neededBy.day.toString().padLeft(2, '0')}',
+        if (neededBy != null) 'needed_by': _apiDate(neededBy),
       });
       if (response.statusCode != 201 || _uid != uid || FirebaseAuth.instance.currentUser?.uid != uid) return failure;
       // Keep the all-groups view, but never filter out the new request.
-      await setBloodGroup(_bloodGroup == null ? null : bloodGroup);
+      await Future.wait([
+        setBloodGroup(_bloodGroup == null ? null : bloodGroup),
+        refresh(mine),
+      ]);
+      return null;
+    } on DioException catch (error) {
+      return apiErrorText(error, isEnglish: isEnglish);
+    } catch (_) {
+      return failure;
+    }
+  }
+
+  /// Returns null on success, else an error message. [neededBy] is sent only
+  /// when [dateChanged]; null then clears the date.
+  Future<String?> updateRequest(
+    int id, {
+    required String uid,
+    required String city,
+    required String hospital,
+    required String contactPhone,
+    required bool dateChanged,
+    DateTime? neededBy,
+    bool isEnglish = false,
+  }) async {
+    final failure = isEnglish ? 'Could not save the request.' : 'अनुरोध सहेजा नहीं जा सका।';
+    try {
+      if (_uid != uid) return failure;
+      final response = await ApiClient().dio.patch('/api/v1/blood-requests/$id', options: ApiClient.forUser(uid), data: {
+        'city': city.trim(),
+        'hospital': hospital.trim(),
+        'contact_phone': contactPhone.trim(),
+        if (dateChanged) 'needed_by': neededBy == null ? null : _apiDate(neededBy),
+      });
+      if (response.statusCode != 200 || _uid != uid || FirebaseAuth.instance.currentUser?.uid != uid) return failure;
+      await _applySaved(BloodRequestModel.fromJson(response.data));
       return null;
     } on DioException catch (error) {
       return apiErrorText(error, isEnglish: isEnglish);
@@ -156,9 +221,7 @@ class BloodRequestProvider extends ChangeNotifier {
           FirebaseAuth.instance.currentUser?.uid != uid) {
         return failure;
       }
-      _requests = _requests.where((r) => r.id != id).toList();
-      // Closing a request shifts the offsets of the remaining open requests.
-      await fetchRequests();
+      await _applySaved(BloodRequestModel.fromJson(response.data));
       return null;
     } on DioException catch (error) {
       return apiErrorText(error, isEnglish: isEnglish);

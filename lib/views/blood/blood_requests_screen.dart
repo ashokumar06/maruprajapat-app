@@ -43,11 +43,18 @@ class _BloodRequests extends StatefulWidget {
 class _BloodRequestsScreenState extends State<_BloodRequests>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   Timer? _midnight;
-  DateTime _today = DateUtils.dateOnly(DateTime.now());
+  static const _istOffset = Duration(hours: 5, minutes: 30);
+
+  static DateTime _istMidnight() {
+    final now = DateTime.now().toUtc().add(_istOffset);
+    return DateTime.utc(now.year, now.month, now.day).subtract(_istOffset);
+  }
+
+  DateTime _today = _istMidnight();
 
   final Set<int> _closingRequestIds = {};
   late final TabController _tabs = TabController(
-    length: 2,
+    length: 3,
     initialIndex: widget.showDonorsInitially ? 1 : 0,
     vsync: this,
   )
@@ -73,13 +80,13 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
     WidgetsBinding.instance.addObserver(this);
     _scheduleMidnight();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<BloodRequestProvider>().fetchRequests();
+      if (mounted) context.read<BloodRequestProvider>().refreshAll();
     });
   }
 
   void _scheduleMidnight() {
     _midnight?.cancel();
-    final tomorrow = DateUtils.addDaysToDate(_today, 1);
+    final tomorrow = _today.add(const Duration(days: 1));
     _midnight = Timer(tomorrow.difference(DateTime.now()), _checkDay);
   }
 
@@ -89,11 +96,11 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
   }
 
   void _checkDay() {
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = _istMidnight();
     if (today != _today) {
       setState(() => _today = today);
       // Expired rows shift the server's page boundaries.
-      context.read<BloodRequestProvider>().fetchRequests();
+      context.read<BloodRequestProvider>().refreshAll();
     }
     _scheduleMidnight();
   }
@@ -106,6 +113,17 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
     if (!mounted || created != true) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(_text('Blood donation request added.', 'रक्तदान अनुरोध जोड़ा गया।'))),
+    );
+  }
+
+  Future<void> _openEdit(BloodRequestModel req) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => CreateBloodRequestScreen(request: req)),
+    );
+    if (!mounted || saved != true) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_text('Request updated.', 'अनुरोध अपडेट किया गया।'))),
     );
   }
 
@@ -136,7 +154,7 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
         builder: (dialog) => _accountDialog(dialog, (ctx) => AlertDialog(
           scrollable: true,
           title: Text(_text('Close request?', 'अनुरोध बंद करें?')),
-          content: Text(_text('This request will be removed from the list.', 'यह अनुरोध सूची से हट जाएगा।')),
+          content: Text(_text('Other members will no longer see this request.', 'अन्य सदस्यों को यह अनुरोध नहीं दिखेगा।')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_text('Cancel', 'रद्द करें'))),
             TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_text('Close', 'बंद करें'))),
@@ -212,10 +230,11 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
           tabs: [
             Tab(text: _text('Requests', 'अनुरोध')),
             Tab(text: _text('Donors', 'रक्तदाता')),
+            Tab(text: _text('My requests', 'मेरे अनुरोध')),
           ],
         ),
       ),
-      floatingActionButton: _tabs.index == 0
+      floatingActionButton: _tabs.index != 1
           ? FloatingActionButton.extended(
               onPressed: _openCreate,
               icon: const Icon(Icons.add),
@@ -227,6 +246,7 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
         children: [
           _buildRequestsTab(provider),
           BloodDonorsTab(uid: widget.uid, onCall: _call),
+          _buildBody(provider, provider.mine, provider.mine.requests),
         ],
       ),
     );
@@ -264,36 +284,46 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
               ],
             ),
           ),
-          Expanded(child: _buildBody(provider)),
+          Expanded(
+            child: _buildBody(
+              provider,
+              provider.open,
+              provider.open.requests.where((request) => !request.isExpired).toList(),
+            ),
+          ),
         ],
     );
   }
 
-  Widget _buildBody(BloodRequestProvider provider) {
-    final requests = provider.requests
-        .where((request) => !(request.neededBy?.isBefore(_today) ?? false))
-        .toList();
-    if (requests.isEmpty && !provider.hasMore) {
-      if (provider.isLoading) return const Center(child: CircularProgressIndicator());
-      if (provider.error != null) {
+  Widget _buildBody(BloodRequestProvider provider, BloodRequestFeed feed, List<BloodRequestModel> requests) {
+    final isMine = feed == provider.mine;
+    Future<void> refresh() => provider.refresh(feed);
+    final error = feed.errorMessage(isEnglish: _english);
+    if (requests.isEmpty && !feed.hasMore) {
+      if (feed.isLoading) return const Center(child: CircularProgressIndicator());
+      if (error != null) {
         return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(provider.errorMessage(isEnglish: _english)!),
+              Text(error),
               const SizedBox(height: 12),
-              ElevatedButton(onPressed: provider.fetchRequests, child: Text(_text('Retry', 'पुनः प्रयास करें'))),
+              ElevatedButton(onPressed: refresh, child: Text(_text('Retry', 'पुनः प्रयास करें'))),
             ],
           ),
         );
       }
       return RefreshIndicator(
-        onRefresh: provider.fetchRequests,
+        onRefresh: refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             const SizedBox(height: 160),
-            Center(child: Text(_text('No open requests.', 'कोई खुला अनुरोध नहीं है।'))),
+            Center(
+              child: Text(isMine
+                  ? _text('You have not made any requests.', 'आपने कोई अनुरोध नहीं किया है।')
+                  : _text('No open requests.', 'कोई खुला अनुरोध नहीं है।')),
+            ),
           ],
         ),
       );
@@ -301,20 +331,19 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
 
     return Column(
       children: [
-        if (provider.refreshFailed)
-          _buildRetry(provider.errorMessage(isEnglish: _english)!, provider.fetchRequests),
+        if (feed.refreshFailed) _buildRetry(error!, refresh),
         Expanded(
           child: RefreshIndicator(
-            onRefresh: provider.fetchRequests,
+            onRefresh: refresh,
             child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
               itemCount: requests.length + 1,
               itemBuilder: (context, index) {
                 if (index == requests.length) {
-                  return _buildFooter(provider);
+                  return _buildFooter(provider, feed);
                 }
-                return _buildCard(requests[index]);
+                return _buildCard(requests[index], isMine: isMine);
               },
             ),
           ),
@@ -323,20 +352,19 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
     );
   }
 
-  Widget _buildFooter(BloodRequestProvider provider) {
-    if (provider.isLoading) {
+  Widget _buildFooter(BloodRequestProvider provider, BloodRequestFeed feed) {
+    if (feed.isLoading) {
       return const Padding(
         padding: EdgeInsets.all(16),
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    if (provider.refreshFailed) return const SizedBox.shrink();
-    if (provider.error != null) {
-      return _buildRetry(provider.errorMessage(isEnglish: _english)!, provider.loadMore);
-    }
-    if (!provider.hasMore) return const SizedBox.shrink();
+    if (feed.refreshFailed) return const SizedBox.shrink();
+    final error = feed.errorMessage(isEnglish: _english);
+    if (error != null) return _buildRetry(error, () => provider.loadMore(feed));
+    if (!feed.hasMore) return const SizedBox.shrink();
     return Center(
-      child: TextButton(onPressed: provider.loadMore, child: Text(_text('Load more', 'और देखें'))),
+      child: TextButton(onPressed: () => provider.loadMore(feed), child: Text(_text('Load more', 'और देखें'))),
     );
   }
 
@@ -352,7 +380,14 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
     );
   }
 
-  Widget _buildCard(BloodRequestModel req) {
+  String _status(BloodRequestModel req) {
+    if (req.isClosed) return _text('Closed', 'बंद');
+    if (req.isExpired) return _text('Expired', 'तिथि बीत गई');
+    return _text('Open', 'खुला');
+  }
+
+  Widget _buildCard(BloodRequestModel req, {required bool isMine}) {
+    final isClosing = _closingRequestIds.contains(req.id);
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -379,16 +414,21 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
                     ],
                   ),
                 ),
-                if (req.isOwner)
+                if (isMine && !req.isClosed)
+                  IconButton(
+                    onPressed: isClosing ? null : () => _openEdit(req),
+                    tooltip: _text('Edit request', 'अनुरोध बदलें'),
+                    icon: const Icon(Icons.edit),
+                  ),
+                if (req.isOwner && !req.isClosed)
                   TextButton(
-                    onPressed: _closingRequestIds.contains(req.id)
-                        ? null
-                        : () => _close(req),
+                    onPressed: isClosing ? null : () => _close(req),
                     child: Text(_text('Close', 'बंद करें')),
                   ),
               ],
             ),
             const SizedBox(height: 8),
+            if (isMine) Text(_text('Status: ${_status(req)}', 'स्थिति: ${_status(req)}')),
             if (req.requesterName != null && req.requesterName!.isNotEmpty)
               Text(_text('Requested by: ${req.requesterName}', 'अनुरोधकर्ता: ${req.requesterName}')),
             if (req.neededBy != null) Text(_text('Needed by: ${_date(req.neededBy!)}', 'आवश्यकता तिथि: ${_date(req.neededBy!)}')),

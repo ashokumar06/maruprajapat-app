@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/blood_request_model.dart';
 import '../../providers/blood_request_provider.dart';
 import '../forms/form_validation.dart';
 import '../widgets/route_owner.dart';
 import 'blood_phone.dart';
 
 class CreateBloodRequestScreen extends StatefulWidget {
-  const CreateBloodRequestScreen({super.key});
+  const CreateBloodRequestScreen({super.key, this.request});
+
+  /// Request to edit; null adds a new one.
+  final BloodRequestModel? request;
 
   @override
   State<CreateBloodRequestScreen> createState() => _CreateBloodRequestScreenState();
@@ -14,11 +18,12 @@ class CreateBloodRequestScreen extends StatefulWidget {
 
 class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> with RouteOwner<CreateBloodRequestScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _cityController = TextEditingController();
-  final _hospitalController = TextEditingController();
-  final _phoneController = TextEditingController();
-  String? _bloodGroup;
-  DateTime? _neededBy;
+  late final _request = widget.request;
+  late final _cityController = TextEditingController(text: _request?.city);
+  late final _hospitalController = TextEditingController(text: _request?.hospital);
+  late final _phoneController = TextEditingController(text: _request?.contactPhone);
+  late String? _bloodGroup = _request?.bloodGroup;
+  late DateTime? _neededBy = _request?.neededBy;
   bool _submitting = false;
 
   bool get _english => Localizations.localeOf(context).languageCode == 'en';
@@ -28,9 +33,9 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
   bool _hasText = false;
 
   void _onTextChanged(String _) {
-    final hasText = _cityController.text.trim().isNotEmpty ||
-        _hospitalController.text.trim().isNotEmpty ||
-        _phoneController.text.trim().isNotEmpty;
+    final hasText = _cityController.text.trim() != (_request?.city ?? '') ||
+        _hospitalController.text.trim() != (_request?.hospital ?? '') ||
+        _phoneController.text.trim() != (_request?.contactPhone ?? '');
     if (hasText != _hasText) setState(() => _hasText = hasText);
   }
 
@@ -40,7 +45,9 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: Text(_text('Discard this blood request?', 'यह रक्तदान अनुरोध छोड़ें?')),
+        title: Text(_request == null
+            ? _text('Discard this blood request?', 'यह रक्तदान अनुरोध छोड़ें?')
+            : _text('Discard changes?', 'बदलाव छोड़ें?')),
         content: Text(_text('Your changes will be lost.', 'आपके बदलाव मिट जाएंगे।')),
         actions: [
           TextButton(
@@ -84,7 +91,13 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
 
   Future<void> _submit() async {
     if (!isOwner || _submitting || !validateAndRevealError(_formKey.currentState!)) return;
-    if (_neededBy?.isBefore(DateUtils.dateOnly(DateTime.now())) ?? false) {
+    final request = _request;
+    final dateChanged = _neededBy != request?.neededBy;
+    // The server decides whether an unchanged date has passed.
+    final datePassed = dateChanged
+        ? _neededBy?.isBefore(DateUtils.dateOnly(DateTime.now())) ?? false
+        : request?.isExpired ?? false;
+    if (datePassed) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_text('The selected date has passed. Choose another date or clear it.', 'आवश्यकता तिथि बीत चुकी है। नई तिथि चुनें या तिथि हटाएँ।'))),
       );
@@ -94,15 +107,26 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
     final provider = context.read<BloodRequestProvider>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final error = await provider.createRequest(
-      uid: ownerUid!,
-      bloodGroup: _bloodGroup!,
-      city: _cityController.text,
-      hospital: _hospitalController.text,
-      contactPhone: normalizeBloodPhone(_phoneController.text),
-      neededBy: _neededBy,
-      isEnglish: _english,
-    );
+    final error = request == null
+        ? await provider.createRequest(
+            uid: ownerUid!,
+            bloodGroup: _bloodGroup!,
+            city: _cityController.text,
+            hospital: _hospitalController.text,
+            contactPhone: normalizeBloodPhone(_phoneController.text),
+            neededBy: _neededBy,
+            isEnglish: _english,
+          )
+        : await provider.updateRequest(
+            request.id,
+            uid: ownerUid!,
+            city: _cityController.text,
+            hospital: _hospitalController.text,
+            contactPhone: normalizeBloodPhone(_phoneController.text),
+            dateChanged: dateChanged,
+            neededBy: _neededBy,
+            isEnglish: _english,
+          );
     if (!mounted) return;
     setState(() => _submitting = false);
     if (!isOwner) return;
@@ -125,7 +149,9 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
     final neededBy = _neededBy;
     final dateLabel = _text('Needed by', 'आवश्यकता तिथि');
     final scaffold = Scaffold(
-      appBar: AppBar(title: Text(_text('Add blood donation request', 'रक्तदान अनुरोध जोड़ें'))),
+      appBar: AppBar(title: Text(_request == null
+          ? _text('Add blood donation request', 'रक्तदान अनुरोध जोड़ें')
+          : _text('Edit blood donation request', 'रक्तदान अनुरोध बदलें'))),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -141,7 +167,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
                 initialValue: _bloodGroup,
                 decoration: InputDecoration(labelText: _text('Blood group', 'रक्त समूह'), border: const OutlineInputBorder()),
                 items: [for (final g in bloodGroups) DropdownMenuItem(value: g, child: Text(g))],
-                onChanged: _submitting
+                onChanged: _submitting || _request != null
                     ? null
                     : (v) => setState(() => _bloodGroup = v),
                 validator: (v) => v == null ? _text('Select a blood group', 'रक्त समूह चुनें') : null,
@@ -198,7 +224,9 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
                 onPressed: _submitting ? null : _submit,
                 child: _submitting
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(_text('Submit request', 'अनुरोध भेजें')),
+                    : Text(_request == null
+                        ? _text('Submit request', 'अनुरोध भेजें')
+                        : _text('Save changes', 'बदलाव सहेजें')),
               ),
             ],
           ),
@@ -206,7 +234,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
       ),
     );
     return PopScope<bool>(
-      canPop: !_submitting && !_hasText && _bloodGroup == null && _neededBy == null,
+      canPop: !_submitting && !_hasText && _bloodGroup == _request?.bloodGroup && _neededBy == _request?.neededBy,
       onPopInvokedWithResult: _onPop,
       child: scaffold,
     );

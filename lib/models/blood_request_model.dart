@@ -11,6 +11,9 @@ class BloodRequestModel {
   final DateTime? createdAt;
   final bool isOwner;
 
+  /// Server-side (IST) expiry; false when an older backend omits it.
+  final bool isExpired;
+
   BloodRequestModel({
     required this.id,
     required this.userId,
@@ -23,7 +26,10 @@ class BloodRequestModel {
     required this.status,
     this.createdAt,
     required this.isOwner,
+    this.isExpired = false,
   });
+
+  bool get isClosed => status == 'closed';
 
   factory BloodRequestModel.fromJson(Map<String, dynamic> json) {
     return BloodRequestModel(
@@ -38,6 +44,7 @@ class BloodRequestModel {
       status: json['status'] ?? 'open',
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
       isOwner: json['is_owner'] ?? false,
+      isExpired: json['is_expired'] ?? false,
     );
   }
 }
