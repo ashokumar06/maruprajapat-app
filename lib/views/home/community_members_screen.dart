@@ -164,13 +164,19 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
       final items = response.data['items'] as List<dynamic>;
       final totalPages = response.data['total_pages'] as int;
       if (!mounted || fetchId != _membersFetchId) return;
+      // New approvals can shift members across offset-based pages.
+      final roster = {
+        if (page > 1)
+          for (final member in _members) member['user_id']: member,
+        for (final member in items) member['user_id']: member,
+      }.values.toList();
       setState(() {
-        _members = page == 1 ? items : [..._members, ...items];
+        _members = roster;
         _membersPage = page;
         _hasMoreMembers = page < totalPages;
         _isLoadingMembers = false;
       });
-      if (page == 1) await _cacheMembers(items);
+      if (page == 1) await _cacheMembers(roster);
     } catch (error) {
       if (!mounted || fetchId != _membersFetchId) return;
       setState(() {
