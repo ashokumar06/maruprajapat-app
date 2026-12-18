@@ -1271,7 +1271,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final homeProvider = context.read<HomeProvider>();
     final newsProvider = context.read<NewsProvider>();
     final key = _cacheKey;
-    if (key != _postsOwnerKey) return;
+    final communityId = widget.communityId;
+    if (key == null || key != _postsOwnerKey) return;
     final updateNewsLike = newsProvider.likeUpdater(_posts[index]);
     setState(() => _pendingLikes.add(postId));
     try {
@@ -1286,7 +1287,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
           (action != 'liked' && action != 'unliked')) {
         throw const FormatException('Invalid like response');
       }
-      if (!mounted || key != _cacheKey || key != _postsOwnerKey) return;
+      if (key != NewsProvider.communityPostsKey(communityId)) return;
       final isLiked = action == 'liked';
       homeProvider.toggleLikeLocally(
         postId,
@@ -1294,8 +1295,15 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         likesCount: newLikesCount,
       );
       updateNewsLike(isLiked, newLikesCount);
+      await newsProvider.cacheCommunityLike(
+        key,
+        postId,
+        communityId,
+        isLiked: isLiked,
+        likesCount: newLikesCount,
+      );
 
-      if (!mounted) return;
+      if (!mounted || key != _cacheKey || key != _postsOwnerKey) return;
       final currentIndex = _posts.indexWhere((post) => post.id == postId);
       if (currentIndex == -1) return;
 
@@ -1304,16 +1312,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         post.likesCount = newLikesCount;
         post.isLiked = isLiked;
       });
-
-      await newsProvider.cacheCommunityLike(
-        key,
-        post.id,
-        post.communityId ?? widget.communityId,
-        isLiked: isLiked,
-        likesCount: newLikesCount,
-      );
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || key != _cacheKey || key != _postsOwnerKey) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(Localizations.localeOf(context).languageCode == 'en'
