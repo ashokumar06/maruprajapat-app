@@ -191,6 +191,7 @@ class NewsProvider extends ChangeNotifier {
   }
 
   Future<bool> createPost({
+    String? expectedUid,
     required String text,
     String? mediaUrl,
     bool isDraft = false,
@@ -205,7 +206,7 @@ class NewsProvider extends ChangeNotifier {
   }) async {
     try {
       final client = ApiClient().dio;
-      final response = await client.post('/api/v1/posts/', data: {
+      final response = await client.post('/api/v1/posts/', options: expectedUid == null ? null : ApiClient.forUser(expectedUid), data: {
         'post_type': postType,
         'text_content': text,
         'media_url': mediaUrl,
@@ -220,6 +221,7 @@ class NewsProvider extends ChangeNotifier {
       });
 
       if (response.statusCode == 201) {
+        if (expectedUid != null && FirebaseAuth.instance.currentUser?.uid != expectedUid) return false;
         await fetchNewsFeed();
         return true;
       }
@@ -238,6 +240,7 @@ class NewsProvider extends ChangeNotifier {
       (_publicationVersions[postId] ?? 0) > version;
 
   Future<bool> updatePost(int postId, {
+    required String expectedUid,
     String? text,
     String? mediaUrl,
     bool? isDraft,
@@ -252,7 +255,7 @@ class NewsProvider extends ChangeNotifier {
       final client = ApiClient().dio;
       final bookmarks = _bookmarks;
       final trendingKey = _trendingKey;
-      final response = await client.put('/api/v1/posts/$postId', data: {
+      final response = await client.put('/api/v1/posts/$postId', options: ApiClient.forUser(expectedUid), data: {
         'text_content': text,
         'media_url': mediaUrl,
         'is_draft': isDraft,
@@ -264,6 +267,7 @@ class NewsProvider extends ChangeNotifier {
         'poll_options': pollOptions,
       });
       if (response.statusCode == 200) {
+        if (FirebaseAuth.instance.currentUser?.uid != expectedUid) return false;
         if (isDraft == false) {
           _publicationVersions[postId] = ++_publicationVersion;
           notifyListeners();
@@ -333,7 +337,9 @@ class NewsProvider extends ChangeNotifier {
   }
 
   Future<bool> publishDraft(int postId) async {
-    return updatePost(postId, isDraft: false);
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return false;
+    return updatePost(postId, expectedUid: uid, isDraft: false);
   }
 
   /// Hides posts by [authorId] after the user blocks them.

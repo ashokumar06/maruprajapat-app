@@ -31,6 +31,46 @@ class CreatePostScreen extends StatefulWidget {
 }
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
+  late final String? _uid;
+
+  @override
+  void initState() {
+    super.initState();
+    _uid = context.read<AuthProvider>().firebaseUser?.uid;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final uid = _uid;
+    if (uid == null || auth.firebaseUser?.uid != uid ||
+        auth.currentUserModel?.uid != uid) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(Localizations.localeOf(context).languageCode == 'en'
+            ? 'Account changed. Reopen the post editor.'
+            : 'खाता बदल गया है। पोस्ट एडिटर फिर से खोलें।')),
+      );
+    }
+    return _PostEditor(uid, widget.postToEdit, widget.communityId);
+  }
+}
+
+class _PostEditor extends StatefulWidget {
+  const _PostEditor(this.uid, this.postToEdit, this.communityId);
+
+  final String uid;
+  final PostModel? postToEdit;
+  final int? communityId;
+
+  @override
+  State<_PostEditor> createState() => _PostEditorState();
+}
+
+class _PostEditorState extends State<_PostEditor> {
+  bool get _sameAccount =>
+      context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
+
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _contentFocus = FocusNode();
@@ -373,7 +413,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         'file': await MultipartFile.fromFile(file.path, filename: fileName),
       });
 
-      final response = await dio.post('/api/v1/upload/image', data: formData);
+      final response = await dio.post('/api/v1/upload/image', options: ApiClient.forUser(widget.uid), data: formData);
       final data = response.data;
       if (response.statusCode == 200 && data is Map && data['success'] == true) {
         final url = data['url'];
@@ -632,6 +672,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _submitPost({required bool isDraft}) async {
+    if (!mounted || !_sameAccount) return;
     if (_isPickingImage || _isSubmitting) return;
 
     final content = _postBody;
@@ -703,7 +744,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       if (!isDraft && authUser != null) {
         if (newsProvider.trendingPosts.isEmpty) {
           await newsProvider.fetchNewsFeed();
-          if (!mounted) return;
+          if (!mounted || !_sameAccount) return;
         }
         final todayCount = _countTodayPostsForUser(newsProvider.trendingPosts, authUser.id);
         if (todayCount >= _dailyPostLimit) {
@@ -735,14 +776,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
       // Server drafts also lose the old local audience setting.
       if (_legacyDraftVisibility != 'public') {
-        if (!await _confirmPublicDraft() || !mounted) return;
+        if (!await _confirmPublicDraft() || !mounted || !_sameAccount) return;
       }
 
       String? uploadedUrl = _existingImageUrl;
       if (_selectedImage != null) {
         uploadedUrl = validatedPhotoUrl(await _uploadImage(_selectedImage!));
         if (uploadedUrl == null) {
-          if (mounted) {
+          if (mounted && _sameAccount) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(_t(context, 'फोटो अपलोड नहीं हो सका। कृपया फिर से कोशिश करें।', 'Photo upload failed. Please try again.')),
@@ -766,10 +807,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       final resolvedMediaUrl = (uploadedUrl != null && uploadedUrl.isNotEmpty) ? uploadedUrl : null;
       final resolvedYoutubeUrl = ytUrl.isNotEmpty ? ytUrl : null;
 
-      if (mounted) {
+      if (mounted && _sameAccount) {
         final success = widget.postToEdit != null
             ? await newsProvider.updatePost(
                 widget.postToEdit!.id,
+                expectedUid: widget.uid,
                 text: effectiveText,
                 // PUT ignores null. Clear only attachments present before editing.
                 mediaUrl: resolvedMediaUrl ?? (widget.postToEdit!.mediaUrl != null ? '' : null),
@@ -786,6 +828,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 longitude: _longitude,
               )
             : await newsProvider.createPost(
+                expectedUid: widget.uid,
                 text: effectiveText,
                 mediaUrl: resolvedMediaUrl,
                 isDraft: isDraft,
@@ -799,13 +842,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 communityId: widget.communityId,
               );
 
+        if (!mounted || !_sameAccount) return;
         if (success && editedPostId != null) {
           unawaited(homeProvider.refreshAfterEdit(editedPostId));
         }
-        if (success && mounted) {
+        if (success) {
           if (widget.postToEdit == null) {
             await _clearLocalDraft();
-            if (!mounted) return;
+            if (!mounted || !_sameAccount) return;
           }
 
           ScaffoldMessenger.of(context).showSnackBar(
@@ -820,7 +864,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           );
           Navigator.pop(context, !isDraft);
         } else {
-          if (mounted) {
+          if (mounted && _sameAccount) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(_t(context, 'पोस्ट सहेजने/प्रकाशित करने में विफल।', 'Could not save or publish post.')),
@@ -831,7 +875,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && _sameAccount) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_t(context, 'कोई त्रुटि आई।', 'Something went wrong.')),
@@ -840,7 +884,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         );
       }
     } finally {
-      if (mounted) {
+      if (mounted && _sameAccount) {
         setState(() => _isSubmitting = false);
       }
     }
