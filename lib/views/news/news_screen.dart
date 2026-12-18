@@ -741,10 +741,12 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
             const SizedBox(height: 12),
 
             // Likes/Comments indicators
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(
                       width: 28,
@@ -819,8 +821,8 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
             const SizedBox(height: 12),
 
             // Action Buttons
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            Wrap(
+              alignment: WrapAlignment.spaceEvenly,
               children: [
                 // Like Button
                 TextButton.icon(
