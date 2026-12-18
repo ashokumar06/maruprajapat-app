@@ -1344,11 +1344,9 @@ class _PostEditorState extends State<_PostEditor> {
                     children: [
                       if (widget.postToEdit != null)
                         Text(_t(context, 'पोल के विकल्प बदले नहीं जा सकते।', 'Poll options cannot be changed.'))
-                      else
+                      else if (_pollQuestionController.text.trim().isNotEmpty)
                         Text(
-                          _pollQuestionController.text.isNotEmpty
-                              ? _pollQuestionController.text
-                              : _t(context, 'आपकी क्या राय है?', 'What do you think?'),
+                          _pollQuestionController.text.trim(),
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
@@ -1356,7 +1354,7 @@ class _PostEditorState extends State<_PostEditor> {
                           ),
                         ),
                       const SizedBox(height: 12),
-                      ..._pollOptionControllers.map((ctrl) {
+                      ..._pollOptions.map((option) {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8.0),
                           child: Container(
@@ -1372,7 +1370,7 @@ class _PostEditorState extends State<_PostEditor> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    ctrl.text.isNotEmpty ? ctrl.text : _t(context, 'विकल्प', 'Option'),
+                                    option,
                                     style: const TextStyle(fontSize: 13, color: ThemeConfig.textPrimary),
                                   ),
                                 ),
