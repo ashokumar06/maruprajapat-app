@@ -236,6 +236,7 @@ class _EventListWidgetState extends State<EventListWidget>
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
                       ),
                       IconButton(
+                        tooltip: english ? 'Close filters' : 'फ़िल्टर बंद करें',
                         icon: const Icon(Icons.close),
                         onPressed: () => Navigator.pop(context),
                       ),
@@ -471,6 +472,9 @@ class _EventListWidgetState extends State<EventListWidget>
               iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
               actions: [
                 IconButton(
+                  tooltip: _isSearching
+                      ? (english ? 'Close search' : 'खोज बंद करें')
+                      : (english ? 'Search events' : 'कार्यक्रम खोजें'),
                   icon: Icon(_isSearching ? Icons.close : Icons.search),
                   onPressed: () {
                     setState(() {
@@ -483,6 +487,7 @@ class _EventListWidgetState extends State<EventListWidget>
                   },
                 ),
                 IconButton(
+                  tooltip: english ? 'Filter events' : 'कार्यक्रम फ़िल्टर करें',
                   icon: const Icon(Icons.tune),
                   onPressed: _showFilterSheet,
                 ),
