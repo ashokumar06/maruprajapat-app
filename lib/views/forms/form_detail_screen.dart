@@ -279,7 +279,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
                 children: [
                   const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                   const SizedBox(width: 12),
-                  Text(_text('Uploading...', 'अपलोड हो रहा है...')),
+                  Expanded(child: Text(_text('Uploading...', 'अपलोड हो रहा है...'))),
                 ],
               )
             else if (url != null)
