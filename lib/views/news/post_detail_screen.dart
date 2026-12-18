@@ -46,6 +46,20 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   int _commentsRequestId = 0;
   bool _commentPending = false;
   dynamic _replyTo;
+  bool _replyUnavailable = false;
+
+  void _loseReplyTarget() {
+    _replyTo = null;
+    _replyUnavailable = _commentController.text.trim().isNotEmpty;
+  }
+
+  void _selectReply(dynamic target) {
+    setState(() {
+      _replyUnavailable = false;
+      _replyTo = target;
+    });
+  }
+
   int? _deletingCommentId;
   bool get _commentBusy => _commentPending || _deletingCommentId != null;
   final _commentController = TextEditingController();
@@ -139,7 +153,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         _comments = comments;
         if (_replyTo != null &&
             !_comments.any((comment) => comment['id'] == _replyTo['id'])) {
-          _replyTo = null;
+          _loseReplyTarget();
         }
       });
     } catch (_) {
@@ -214,7 +228,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _submitComment() async {
-    if (_commentBusy) return;
+    if (_commentBusy || _replyUnavailable) return;
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
@@ -254,7 +268,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         onPostChanged?.call();
         if (!mounted) return;
         _commentController.clear();
-        setState(() => _replyTo = null);
+        _selectReply(null);
         await _fetchComments();
       }
     } catch (e) {
@@ -323,7 +337,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       setState(() {
         _comments =
             _comments.where((c) => !removed.contains(c['id'])).toList();
-        if (removed.contains(_replyTo?['id'])) _replyTo = null;
+        if (removed.contains(_replyTo?['id'])) _loseReplyTarget();
       });
       // Supersede any refresh that could still return the deleted thread.
       if (_isLoadingComments) _fetchComments();
@@ -352,7 +366,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (_commentBusy || !_comments.any((c) => c['id'] == item['id'])) {
         return;
       }
-      setState(() => _replyTo = item);
+      _selectReply(item);
       return;
     }
     if (value == 'report') {
@@ -376,7 +390,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (!mounted) return;
     setState(() {
       if (int.tryParse(_replyTo?['author_id'].toString() ?? '') == authorId) {
-        _replyTo = null;
+        _loseReplyTarget();
       }
       _comments = _comments
           .where((c) => int.tryParse(c['author_id'].toString()) != authorId)
@@ -857,12 +871,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           ),
                         ),
                       ),
-                    if (_replyTo != null)
+                    if (_replyUnavailable)
+                      MissingReplyNotice(
+                        onContinue: _commentPending ? null : () => _selectReply(null),
+                      )
+                    else if (_replyTo != null)
                       ReplyingToChip(
                         name: (_replyTo['author_name'] ?? _label('Unknown', 'अज्ञात')).toString(),
                         onCancel: _commentPending
                             ? null
-                            : () => setState(() => _replyTo = null),
+                            : () => _selectReply(null),
                       ),
                     Row(
                       children: [
@@ -891,12 +909,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                         const SizedBox(width: 8),
                         CircleAvatar(
-                          backgroundColor: hasHitLimit || _commentBusy
+                          backgroundColor: hasHitLimit || _commentBusy || _replyUnavailable
                               ? Colors.grey
                               : ThemeConfig.primary,
                           child: IconButton(
                             icon: const Icon(Icons.send, color: Colors.white),
-                            onPressed: hasHitLimit || _commentBusy
+                            onPressed: hasHitLimit || _commentBusy || _replyUnavailable
                                 ? null
                                 : _submitComment,
                           ),

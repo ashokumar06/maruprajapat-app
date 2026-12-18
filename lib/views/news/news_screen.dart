@@ -1094,6 +1094,20 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   int? _deletingCommentId;
   bool get _commentBusy => _commentPending || _deletingCommentId != null;
   dynamic _replyTo;
+  bool _replyUnavailable = false;
+
+  void _loseReplyTarget() {
+    _replyTo = null;
+    _replyUnavailable = _commentController.text.trim().isNotEmpty;
+  }
+
+  void _selectReply(dynamic target) {
+    setState(() {
+      _replyUnavailable = false;
+      _replyTo = target;
+    });
+  }
+
   String? _error;
   String? _actionError;
   final _commentController = TextEditingController();
@@ -1133,7 +1147,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
           ..addAll(comments);
         if (_replyTo != null &&
             !_comments.any((comment) => comment['id'] == _replyTo['id'])) {
-          _replyTo = null;
+          _loseReplyTarget();
         }
       });
     } catch (error) {
@@ -1150,7 +1164,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   }
 
   Future<void> _submitComment() async {
-    if (_commentBusy) return;
+    if (_commentBusy || _replyUnavailable) return;
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
@@ -1187,7 +1201,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         onChanged?.call();
         if (!mounted) return;
         _commentController.clear();
-        setState(() => _replyTo = null);
+        _selectReply(null);
         _fetchComments();
       }
     } catch (e) {
@@ -1256,7 +1270,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       if (!mounted) return;
       setState(() {
         _comments.removeWhere((c) => removed.contains(c['id']));
-        if (removed.contains(_replyTo?['id'])) _replyTo = null;
+        if (removed.contains(_replyTo?['id'])) _loseReplyTarget();
       });
       // Supersede any refresh that could still return the deleted thread.
       if (_isLoading) _fetchComments();
@@ -1422,7 +1436,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                         ),
                         if (item['id'] is int && !hasHitLimit && !_commentBusy)
                           GestureDetector(
-                            onTap: () => setState(() => _replyTo = item),
+                            onTap: () => _selectReply(item),
                             child: Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(
@@ -1457,12 +1471,16 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               ),
             ),
 
-          if (_replyTo != null)
+          if (_replyUnavailable)
+            MissingReplyNotice(
+              onContinue: _commentPending ? null : () => _selectReply(null),
+            )
+          else if (_replyTo != null)
             ReplyingToChip(
               name: (_replyTo['author_name'] ?? _t(context, 'अज्ञात', 'Unknown')).toString(),
               onCancel: _commentPending
                   ? null
-                  : () => setState(() => _replyTo = null),
+                  : () => _selectReply(null),
             ),
           if (_actionError != null)
             Row(
@@ -1509,7 +1527,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               IconButton(
                 icon: const Icon(Icons.send),
                 color: ThemeConfig.primary,
-                onPressed: hasHitLimit || _commentBusy
+                onPressed: hasHitLimit || _commentBusy || _replyUnavailable
                     ? null
                     : _submitComment,
               ),

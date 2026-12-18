@@ -96,3 +96,20 @@ class ReplyingToChip extends StatelessWidget {
     );
   }
 }
+
+class MissingReplyNotice extends StatelessWidget {
+  final VoidCallback? onContinue;
+  const MissingReplyNotice({super.key, required this.onContinue});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onContinue,
+      child: Text(
+        Localizations.localeOf(context).languageCode == 'en'
+            ? 'Reply unavailable. Switch to a new comment'
+            : 'जवाब देना संभव नहीं है। नई टिप्पणी लिखें',
+      ),
+    );
+  }
+}
