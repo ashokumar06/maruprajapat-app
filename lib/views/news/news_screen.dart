@@ -848,10 +848,10 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            if (!post.isDraft) const SizedBox(height: 12),
 
             // Action Buttons
-            Wrap(
+            if (!post.isDraft) Wrap(
               alignment: WrapAlignment.spaceEvenly,
               children: [
                 // Like Button

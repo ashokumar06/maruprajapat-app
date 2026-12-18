@@ -1249,10 +1249,10 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                 ],
               ),
             ),
-            const Divider(height: 24, color: ThemeConfig.border),
+            if (!post.isDraft) const Divider(height: 24, color: ThemeConfig.border),
 
             // Action Buttons
-            SizedBox(
+            if (!post.isDraft) SizedBox(
               width: double.infinity,
               child: Wrap(
                 alignment: WrapAlignment.spaceEvenly,
