@@ -1170,7 +1170,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final postId = widget.post.id;
     final onChanged = widget.onCommentsChanged;
     final post = widget.post;
-    final communityKey = NewsProvider.communityPostsKey(post.communityId);
+    final updateCounts = news.commentCountUpdater(post);
     setState(() {
       _actionError = null;
       _commentPending = true;
@@ -1186,8 +1186,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       );
 
       if (response.statusCode == 201) {
-        news.cacheCommunityCommentChange(communityKey, post, 1);
-        news.incrementCommentCountLocally(postId);
+        updateCounts(1);
         home.incrementCommentCountLocally(postId);
         onChanged?.call();
         if (!mounted) return;
@@ -1245,7 +1244,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final postId = widget.post.id;
     final onChanged = widget.onCommentsChanged;
     final post = widget.post;
-    final communityKey = NewsProvider.communityPostsKey(post.communityId);
+    final updateCounts = news.commentCountUpdater(post);
     setState(() {
       _actionError = null;
       _deletingCommentId = commentId;
@@ -1255,8 +1254,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         '/api/v1/posts/$postId/comments/$commentId',
       );
       final removed = commentWithReplyIds(_comments, commentId);
-      news.cacheCommunityCommentChange(communityKey, post, -removed.length);
-      news.decrementCommentCountLocally(postId, removed.length);
+      updateCounts(-removed.length);
       home.decrementCommentCountLocally(postId, removed.length);
       onChanged?.call();
       if (!mounted) return;

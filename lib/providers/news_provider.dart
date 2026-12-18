@@ -429,15 +429,6 @@ class NewsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> cacheCommunityCommentChange(
-    String? key,
-    PostModel post,
-    int delta,
-  ) async {
-    if (key == null) return;
-    await _patchCachedPost(key, post, const {}, commentDelta: delta);
-  }
-
   Future<void> _patchCachedPost(
     String key,
     PostModel post,
@@ -643,29 +634,33 @@ class NewsProvider extends ChangeNotifier {
     return _bookmarks?.posts.any((p) => p.id == postId && _isVisibleBookmark(p)) ?? false;
   }
 
-  void decrementCommentCountLocally(int postId, int removedCount) {
-    _adjustCommentCount(postId, -removedCount);
-  }
+  // Capture the account before sending the comment request.
+  void Function(int) commentCountUpdater(PostModel target) {
+    final key = _trendingKey;
+    return (delta) {
+      if (key == null || key != _trendingKey || isDeleted(target.id)) return;
+      final communityKey = communityPostsKey(target.communityId);
+      if (communityKey != null) {
+        _patchCachedPost(communityKey, target, const {}, commentDelta: delta);
+      }
+      final index = _feedOwner == key
+          ? _trendingPosts.indexWhere((p) => p.id == target.id)
+          : -1;
+      if (index == -1) {
+        _patchCachedPost(key, target, const {}, commentDelta: delta);
+        return;
+      }
 
-  void incrementCommentCountLocally(int postId) {
-    _adjustCommentCount(postId, 1);
-  }
-
-  Future<void> _adjustCommentCount(int postId, int delta) async {
-    final key = _feedOwner;
-    if (key != _trendingKey) return;
-    final requestId = _feedRequestId;
-    final index = _trendingPosts.indexWhere((p) => p.id == postId);
-    if (index == -1) return;
-
-    final post = _trendingPosts[index];
-    final count = post.commentsCount + delta;
-    _trendingPosts[index] = PostModel.fromJson({
-      ...post.toJson(),
-      'comments_count': count < 0 ? 0 : count,
-    });
-    notifyListeners();
-    await _cacheTrendingFeed(key, requestId);
+      final requestId = _feedRequestId;
+      final post = _trendingPosts[index];
+      final count = post.commentsCount + delta;
+      _trendingPosts[index] = PostModel.fromJson({
+        ...post.toJson(),
+        'comments_count': count < 0 ? 0 : count,
+      });
+      notifyListeners();
+      _cacheTrendingFeed(key, requestId);
+    };
   }
 
   // Also fix toggleLikeLocally to ensure object changes to trigger rebuild
