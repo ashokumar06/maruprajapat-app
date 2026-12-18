@@ -541,6 +541,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                             }
                             final m = visibleMembers[index];
                             final name = m['user_name'] ?? '';
+                            final district = m['user_district']?.toString().trim() ?? '';
 
                             final role = m['role'] as String;
 
@@ -570,10 +571,15 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                                     _buildRoleBadge(role, isEnglish),
                                   ],
                                 ),
-                                subtitle: Text(
-                                  m['user_district']?.toString() ?? (isEnglish ? 'Rajasthan' : 'राजस्थान'),
-                                  style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 11),
-                                ),
+                                subtitle: district.isEmpty
+                                    ? null
+                                    : Text(
+                                        district,
+                                        style: const TextStyle(
+                                          color: ThemeConfig.textSecondary,
+                                          fontSize: 11,
+                                        ),
+                                      ),
                                 trailing: _canRemoveMember(m['user_id'] as int, role)
                                     ? IconButton(
                                         tooltip: isEnglish ? 'Remove member' : 'सदस्य हटाएं',
