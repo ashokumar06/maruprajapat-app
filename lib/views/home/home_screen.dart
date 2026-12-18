@@ -13,6 +13,7 @@ import '../../providers/news_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/post_model.dart';
 import '../widgets/inline_youtube_player.dart';
+import '../news/post_date.dart';
 import '../widgets/post_author_avatar.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/post_location_link.dart';
@@ -797,7 +798,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  bool get _english => Localizations.localeOf(context).languageCode == 'en';
+
   Widget _buildPostCard(PostModel post) {
+    final english = _english;
     final pending = _pendingLikes[(FirebaseAuth.instance.currentUser?.uid, post.id)];
     final isLiked = pending?.liked ?? post.isLiked;
     final likesCount = pending?.count ?? post.likesCount;
@@ -821,7 +825,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   const Icon(Icons.push_pin, color: Colors.orange, size: 14),
                   const SizedBox(width: 4),
                   Text(
-                    'पिन की गई पोस्ट',
+                    english ? 'Pinned post' : 'पिन की गई पोस्ट',
                     style: TextStyle(
                       color: Colors.orange.shade800,
                       fontWeight: FontWeight.bold,
@@ -843,7 +847,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       Row(
                         children: [
                           Text(
-                            post.authorName ?? 'अज्ञात',
+                            post.authorName ?? (english ? 'Unknown' : 'अज्ञात'),
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
@@ -859,9 +863,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               color: ThemeConfig.success.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text(
-                              'सदस्य',
-                              style: TextStyle(
+                            child: Text(
+                              english ? 'Member' : 'सदस्य',
+                              style: const TextStyle(
                                 color: ThemeConfig.success,
                                 fontSize: 10,
                               ),
@@ -869,13 +873,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ),
                         ],
                       ),
-                      const Text(
-                        '2 घंटे पहले',
-                        style: TextStyle(
-                          color: ThemeConfig.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
+                      PostDate(post.createdAt),
                     ],
                   ),
                 ),
@@ -1068,7 +1066,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ],
                 ),
                 Text(
-                  '${post.commentsCount} टिप्पणियाँ',
+                  english
+                      ? '${post.commentsCount} ${post.commentsCount == 1 ? "comment" : "comments"}'
+                      : '${post.commentsCount} टिप्पणियाँ',
                   style: const TextStyle(
                     color: ThemeConfig.textSecondary,
                     fontSize: 12,
@@ -1077,8 +1077,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ],
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            Wrap(
+              alignment: WrapAlignment.spaceEvenly,
               children: [
                 TextButton.icon(
                   onPressed: pending != null
@@ -1090,7 +1090,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     size: 18,
                   ),
                   label: Text(
-                    'लाइक',
+                    english ? 'Like' : 'लाइक',
                     style: TextStyle(
                       color: isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
                       fontSize: 11,
@@ -1105,9 +1105,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     color: ThemeConfig.textSecondary,
                     size: 18,
                   ),
-                  label: const Text(
-                    'टिप्पणी',
-                    style: TextStyle(
+                  label: Text(
+                    english ? 'Comment' : 'टिप्पणी',
+                    style: const TextStyle(
                       color: ThemeConfig.textSecondary,
                       fontSize: 11,
                     ),
@@ -1120,9 +1120,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     color: ThemeConfig.textSecondary,
                     size: 18,
                   ),
-                  label: const Text(
-                    'शेयर',
-                    style: TextStyle(
+                  label: Text(
+                    english ? 'Share' : 'शेयर',
+                    style: const TextStyle(
                       color: ThemeConfig.textSecondary,
                       fontSize: 11,
                     ),
@@ -1131,7 +1131,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 Selector<NewsProvider, bool>(
                   selector: (_, news) => news.isPostSaved(post.id),
                   builder: (context, saved, _) {
-                    final english = Localizations.localeOf(context).languageCode == 'en';
                     return TextButton.icon(
                       onPressed: _pendingBookmarks.contains(post.id)
                           ? null
@@ -1235,8 +1234,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (_) {
       if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
+        SnackBar(
+          content: Text(_english ? 'Could not update like. Try again.' : 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -1252,8 +1251,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } on PlatformException {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('शेयर लिंक कॉपी नहीं हो सका।'),
+        SnackBar(
+          content: Text(_english ? 'Could not copy link.' : 'शेयर लिंक कॉपी नहीं हो सका।'),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -1262,8 +1261,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('शेयर लिंक कॉपी कर लिया गया है! इसे शेयर करें।'),
+      SnackBar(
+        content: Text(_english ? 'Link copied. Ready to share!' : 'शेयर लिंक कॉपी कर लिया गया है! इसे शेयर करें।'),
         backgroundColor: ThemeConfig.success,
       ),
     );
