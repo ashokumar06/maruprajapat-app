@@ -353,8 +353,11 @@ class _NoticesScreenState extends State<NoticesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -385,16 +388,20 @@ class _NoticesScreenState extends State<NoticesScreen> {
                       ),
                     ),
                   if (isAdmin)
-                    IconButton(
-                      tooltip: isEnglish ? 'Edit' : 'संपादित करें',
-                      icon: const Icon(Icons.edit_outlined, size: 20),
-                      onPressed: _busy ? null : () => _editNotice(notice),
-                    ),
-                  if (isAdmin)
-                    IconButton(
-                      tooltip: isEnglish ? 'Delete' : 'हटाएं',
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      onPressed: _busy ? null : () => _deleteNotice(notice),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: isEnglish ? 'Edit' : 'संपादित करें',
+                          icon: const Icon(Icons.edit_outlined, size: 20),
+                          onPressed: _busy ? null : () => _editNotice(notice),
+                        ),
+                        IconButton(
+                          tooltip: isEnglish ? 'Delete' : 'हटाएं',
+                          icon: const Icon(Icons.delete_outline, size: 20),
+                          onPressed: _busy ? null : () => _deleteNotice(notice),
+                        ),
+                      ],
                     ),
                 ],
               ),

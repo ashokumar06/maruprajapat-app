@@ -128,7 +128,11 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -148,7 +152,6 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
                         ),
                       ),
                     ),
-                    const Spacer(),
                     if (notice.createdAt != null)
                       Text(
                         MaterialLocalizations.of(
