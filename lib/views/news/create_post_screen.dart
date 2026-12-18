@@ -301,7 +301,21 @@ class _PostEditorState extends State<_PostEditor> {
     _feelingLabel,
   ].map((text) => text.trim()).where((text) => text.isNotEmpty).join('\n\n');
 
-  bool _checkVideoText() {
+  bool _checkVideo({bool isDraft = false}) {
+    final url = _youtubeController.text.trim();
+    if (!isDraft && url.isNotEmpty &&
+        YoutubePlayerController.convertUrlToId(url) == null) {
+      _openYoutubeComposer();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _t(context, 'मान्य YouTube लिंक डालें।', 'Please enter a valid YouTube link.'),
+          ),
+          backgroundColor: ThemeConfig.error,
+        ),
+      );
+      return false;
+    }
     if (_hasYoutube ||
         (_ytTitleController.text.trim().isEmpty &&
             _ytDescController.text.trim().isEmpty)) {
@@ -391,7 +405,7 @@ class _PostEditorState extends State<_PostEditor> {
       return;
     }
 
-    if (!_checkVideoText()) return;
+    if (!_checkVideo()) return;
     setState(() => _isPickingImage = true);
     try {
       final pickedFile = await ImagePicker().pickImage(
@@ -740,7 +754,7 @@ class _PostEditorState extends State<_PostEditor> {
     if (!mounted || !_sameAccount) return;
     if (_isPickingImage || _isSubmitting) return;
 
-    if (!_checkPhotoCaption() || !_checkVideoText()) return;
+    if (!_checkPhotoCaption() || !_checkVideo(isDraft: isDraft)) return;
     final content = _postBody;
     final ytUrl = _youtubeController.text.trim();
     final title = _titleController.text.trim();
@@ -793,18 +807,6 @@ class _PostEditorState extends State<_PostEditor> {
               _selectedPostType == 'poll'
                   ? _t(context, 'पोल में सवाल, शीर्षक, विवरण, फोटो या वीडियो जोड़ें।', 'Add a poll question, title, description, photo, or video.')
                   : _t(context, 'कम से कम एक शीर्षक, विवरण, फोटो या वीडियो जोड़ें।', 'Add at least a title, description, photo, or video.'),
-            ),
-            backgroundColor: ThemeConfig.error,
-          ),
-        );
-        return;
-      }
-
-      if (ytUrl.isNotEmpty && YoutubePlayerController.convertUrlToId(ytUrl) == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _t(context, 'मान्य YouTube लिंक डालें।', 'Please enter a valid YouTube link.'),
             ),
             backgroundColor: ThemeConfig.error,
           ),
@@ -990,7 +992,7 @@ class _PostEditorState extends State<_PostEditor> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton(
               onPressed: () {
-                if (!_checkPhotoCaption() || !_checkVideoText()) return;
+                if (!_checkPhotoCaption() || !_checkVideo()) return;
                 setState(() => _currentStep = 4); // Go to Preview Screen!
               },
               style: ElevatedButton.styleFrom(
@@ -1617,7 +1619,7 @@ class _PostEditorState extends State<_PostEditor> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton(
               onPressed: () {
-                if (_checkVideoText()) setState(() => _currentStep = 0);
+                if (_checkVideo()) setState(() => _currentStep = 0);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: ThemeConfig.primary,
