@@ -18,6 +18,43 @@ class AllPeopleScreen extends StatefulWidget {
 }
 
 class _AllPeopleScreenState extends State<AllPeopleScreen> {
+  late final String? _uid;
+
+  @override
+  void initState() {
+    super.initState();
+    _uid = context.read<AuthProvider>().firebaseUser?.uid;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = _uid;
+    if (uid == null || context.watch<AuthProvider>().firebaseUser?.uid != uid) {
+      return Scaffold(appBar: AppBar());
+    }
+    return _PeopleDirectory(uid);
+  }
+}
+
+class _PeopleDirectory extends StatefulWidget {
+  const _PeopleDirectory(this.uid);
+
+  final String uid;
+
+  @override
+  State<_PeopleDirectory> createState() => _PeopleDirectoryState();
+}
+
+class _PeopleDirectoryState extends State<_PeopleDirectory> {
+  bool get _isCurrent =>
+      mounted && context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
+
+  bool get _canManage {
+    if (!_isCurrent) return false;
+    final user = context.read<AuthProvider>().currentUserModel;
+    return user != null && user.uid == widget.uid && user.role == 'superadmin';
+  }
+
   final List<UserModel> _people = [];
   bool _isLoading = false;
   String? _loadError;
@@ -58,7 +95,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     bool refresh = false,
     bool debounce = false,
   }) async {
-    if (_isLoading && !refresh) return;
+    if (!_isCurrent || (_isLoading && !refresh)) return;
     final requestId = ++_requestId;
     _activeRead?.cancel();
     _activeRead = null;
@@ -73,12 +110,13 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
     try {
       if (debounce && search.isNotEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 300));
-        if (!mounted || requestId != _requestId) return;
+        if (!_isCurrent || requestId != _requestId) return;
       }
       _activeRead = CancelToken();
       final client = ApiClient().dio;
       final response = await client.get(
         '/api/v1/users/',
+        options: ApiClient.forUser(widget.uid),
         cancelToken: _activeRead,
         queryParameters: {
           'page': page,
@@ -87,7 +125,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
         },
       );
 
-      if (!mounted || requestId != _requestId) return;
+      if (!_isCurrent || requestId != _requestId) return;
 
       final data = response.data;
       if (response.statusCode != 200 || data == null || data['success'] != true) {
@@ -112,7 +150,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
         _hasMore = _page <= totalPages;
       });
     } catch (error) {
-      if (!mounted || requestId != _requestId) return;
+      if (!_isCurrent || requestId != _requestId) return;
       setState(() {
         _loadError = apiErrorText(error, isEnglish: _isEnglish);
         _retryRefresh = refresh;
@@ -138,11 +176,11 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
 
   Future<void> _copyNumber(String rawNumber) async {
     final number = normalizeDevanagariDigits(rawNumber);
-    if (!mounted) return;
+    if (!mounted || !_isCurrent) return;
     try {
       await Clipboard.setData(ClipboardData(text: number));
     } on PlatformException {
-      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (!mounted || !_isCurrent || ModalRoute.of(context)?.isCurrent != true) return;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -158,7 +196,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
       );
       return;
     }
-    if (!mounted) return;
+    if (!mounted || !_isCurrent) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(_text('Number copied.', 'नंबर कॉपी किया गया।'))),
     );
@@ -215,21 +253,22 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   }
 
   Future<void> _changeRole(UserModel person, String role) async {
-    if (role == person.role || _busyIds.contains(person.id)) return;
+    if (!_canManage || role == person.role || _busyIds.contains(person.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busyIds.add(person.id));
     try {
       final res = await ApiClient().dio.patch(
         '/api/v1/users/${person.id}/role',
+        options: ApiClient.forUser(widget.uid),
         data: {'role': role},
       );
-      if (!mounted) return;
+      if (!_isCurrent) return;
       _replacePerson(person, res.data);
       messenger.showSnackBar(
         SnackBar(content: Text('${_text('Role changed to', 'भूमिका बदली गई')}: ${_getRoleLabel(role)}')),
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrent) return;
       messenger.showSnackBar(
         SnackBar(content: Text(_errorDetail(e, _text('Could not change role.', 'भूमिका बदलने में विफल')))),
       );
@@ -239,7 +278,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   }
 
   Future<void> _toggleBan(UserModel person) async {
-    if (_busyIds.contains(person.id)) return;
+    if (!_canManage || _busyIds.contains(person.id)) return;
     final ban = !person.isBanned;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -258,21 +297,22 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || !_canManage || _busyIds.contains(person.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busyIds.add(person.id));
     try {
       final res = await ApiClient().dio.patch(
         '/api/v1/users/${person.id}/ban',
+        options: ApiClient.forUser(widget.uid),
         data: {'is_banned': ban},
       );
-      if (!mounted) return;
+      if (!_isCurrent) return;
       _replacePerson(person, res.data);
       messenger.showSnackBar(
         SnackBar(content: Text(ban ? _text('User banned', 'उपयोगकर्ता प्रतिबंधित किया गया') : _text('User unbanned', 'प्रतिबंध हटाया गया'))),
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrent) return;
       messenger.showSnackBar(
         SnackBar(content: Text(_errorDetail(e, _text('Could not update ban status.', 'प्रतिबंध बदलने में विफल')))),
       );
@@ -316,7 +356,7 @@ class _AllPeopleScreenState extends State<AllPeopleScreen> {
   @override
   Widget build(BuildContext context) {
     final currentUser = context.watch<AuthProvider>().currentUserModel;
-    final isSuperadmin = currentUser?.role == 'superadmin';
+    final isSuperadmin = _canManage;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
