@@ -443,16 +443,20 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
                           ),
                         ),
                         Positioned(
-                          top: 2,
-                          right: 2,
-                          child: GestureDetector(
-                            onTap: _isSubmitting
-                                ? null
-                                : () => setState(() => _images.removeAt(entry.key)),
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                              child: const Icon(Icons.close, color: Colors.white, size: 14),
+                          top: 0,
+                          right: 0,
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: IconButton(
+                              tooltip: _t('फ़ोटो हटाएँ', 'Remove photo'),
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => setState(() => _images.removeAt(entry.key)),
+                              icon: const CircleAvatar(
+                                radius: 14,
+                                backgroundColor: Colors.black54,
+                                child: Icon(Icons.close, color: Colors.white, size: 18),
+                              ),
                             ),
                           ),
                         ),
@@ -460,24 +464,13 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
                     );
                   }),
                   if (_images.isEmpty)
-                    GestureDetector(
-                      onTap: _isSubmitting || _isPickingPhoto ? null : _pickImages,
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: ThemeConfig.border, style: BorderStyle.solid),
-                          borderRadius: BorderRadius.circular(12),
-                          color: Colors.white,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.cloud_upload_outlined, color: ThemeConfig.textHint),
-                            Text(_t('फ़ाइल चुनें', 'Choose'), style: const TextStyle(fontSize: 10, color: ThemeConfig.textHint)),
-                          ],
-                        ),
+                    OutlinedButton.icon(
+                      onPressed: _isSubmitting || _isPickingPhoto ? null : _pickImages,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(80, 48),
                       ),
+                      icon: const Icon(Icons.cloud_upload_outlined),
+                      label: Text(_t('फ़ोटो चुनें', 'Choose photo')),
                     ),
                 ],
               ),
