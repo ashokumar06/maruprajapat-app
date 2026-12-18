@@ -868,8 +868,14 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
       if (response.data?['success'] != true) {
         throw StateError('Add member did not succeed');
       }
-      // Both outcomes return success. The API exposes only a message.
+      // All four outcomes return success. The API exposes only a message.
       final feedback = switch (response.data['message']) {
+        'इस उपयोगकर्ता के लिए आमंत्रण अनुरोध पहले से ही लंबित है।' => widget.isEnglish
+            ? 'An invitation is already pending for this user.'
+            : 'इस उपयोगकर्ता के लिए आमंत्रण अनुरोध पहले से ही लंबित है।',
+        'उपयोगकर्ता पहले से ही इस समुदाय का सदस्य है।' => widget.isEnglish
+            ? 'This user is already a member of this community.'
+            : 'उपयोगकर्ता पहले से ही इस समुदाय का सदस्य है।',
         'सदस्यता आमंत्रण अनुरोध एडमिन की स्वीकृति के लिए भेजा गया है।' =>
           widget.isEnglish
               ? 'Invitation sent for admin approval.'
