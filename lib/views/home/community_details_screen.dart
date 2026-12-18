@@ -1163,137 +1163,148 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
             const SizedBox(height: 12),
 
             // Likes/Comments indicators
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 28,
-                      height: 18,
-                      child: Stack(
-                        children: [
-                          Positioned(
-                            left: 0,
-                            child: Container(
-                              padding: const EdgeInsets.all(1),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const CircleAvatar(
-                                radius: 7,
-                                backgroundColor: Colors.blue,
-                                child: Icon(
-                                  Icons.thumb_up,
-                                  size: 7,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 28,
+                        height: 18,
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              left: 0,
+                              child: Container(
+                                padding: const EdgeInsets.all(1),
+                                decoration: const BoxDecoration(
                                   color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const CircleAvatar(
+                                  radius: 7,
+                                  backgroundColor: Colors.blue,
+                                  child: Icon(
+                                    Icons.thumb_up,
+                                    size: 7,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          Positioned(
-                            left: 9,
-                            child: Container(
-                              padding: const EdgeInsets.all(1),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const CircleAvatar(
-                                radius: 7,
-                                backgroundColor: Colors.red,
-                                child: Icon(
-                                  Icons.favorite,
-                                  size: 7,
+                            Positioned(
+                              left: 9,
+                              child: Container(
+                                padding: const EdgeInsets.all(1),
+                                decoration: const BoxDecoration(
                                   color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const CircleAvatar(
+                                  radius: 7,
+                                  backgroundColor: Colors.red,
+                                  child: Icon(
+                                    Icons.favorite,
+                                    size: 7,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${post.likesCount}',
-                      style: const TextStyle(
-                        color: ThemeConfig.textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                      const SizedBox(width: 4),
+                      Text(
+                        '${post.likesCount}',
+                        style: const TextStyle(
+                          color: ThemeConfig.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                Text(
-                  isEnglish 
-                      ? '${post.commentsCount} comments'
-                      : '${post.commentsCount} टिप्पणियाँ',
-                  style: const TextStyle(
-                    color: ThemeConfig.textSecondary,
-                    fontSize: 12,
+                    ],
                   ),
-                ),
-              ],
+                  Text(
+                    isEnglish
+                        ? '${post.commentsCount} comments'
+                        : '${post.commentsCount} टिप्पणियाँ',
+                    style: const TextStyle(
+                      color: ThemeConfig.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const Divider(height: 24, color: ThemeConfig.border),
 
             // Action Buttons
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                // Like Button
-                TextButton.icon(
-                  onPressed: _pendingLikes.contains(post.id)
-                      ? null
-                      : () => _toggleLike(post.id),
-                  icon: Icon(
-                    post.isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                    color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
-                    size: 18,
-                  ),
-                  label: Text(
-                    isEnglish ? 'Like' : 'लाइक',
-                    style: TextStyle(
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceEvenly,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  // Like Button
+                  TextButton.icon(
+                    onPressed: _pendingLikes.contains(post.id)
+                        ? null
+                        : () => _toggleLike(post.id),
+                    icon: Icon(
+                      post.isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
                       color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
-                      fontSize: 11,
-                      fontWeight: post.isLiked ? FontWeight.bold : FontWeight.normal,
+                      size: 18,
+                    ),
+                    label: Text(
+                      isEnglish ? 'Like' : 'लाइक',
+                      style: TextStyle(
+                        color: post.isLiked ? ThemeConfig.primary : ThemeConfig.textSecondary,
+                        fontSize: 11,
+                        fontWeight: post.isLiked ? FontWeight.bold : FontWeight.normal,
+                      ),
                     ),
                   ),
-                ),
-                // Comment Button
-                TextButton.icon(
-                  onPressed: () => _showCommentsSheet(post),
-                  icon: const Icon(
-                    Icons.chat_bubble_outline,
-                    color: ThemeConfig.textSecondary,
-                    size: 18,
-                  ),
-                  label: Text(
-                    isEnglish ? 'Comment' : 'टिप्पणी',
-                    style: const TextStyle(
+                  // Comment Button
+                  TextButton.icon(
+                    onPressed: () => _showCommentsSheet(post),
+                    icon: const Icon(
+                      Icons.chat_bubble_outline,
                       color: ThemeConfig.textSecondary,
-                      fontSize: 11,
+                      size: 18,
+                    ),
+                    label: Text(
+                      isEnglish ? 'Comment' : 'टिप्पणी',
+                      style: const TextStyle(
+                        color: ThemeConfig.textSecondary,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
-                ),
-                // Share Button
-                TextButton.icon(
-                  onPressed: () => _sharePost(post.id),
-                  icon: const Icon(
-                    Icons.share_outlined,
-                    color: ThemeConfig.textSecondary,
-                    size: 18,
-                  ),
-                  label: Text(
-                    isEnglish ? 'Share' : 'शेयर',
-                    style: const TextStyle(
+                  // Share Button
+                  TextButton.icon(
+                    onPressed: () => _sharePost(post.id),
+                    icon: const Icon(
+                      Icons.share_outlined,
                       color: ThemeConfig.textSecondary,
-                      fontSize: 11,
+                      size: 18,
+                    ),
+                    label: Text(
+                      isEnglish ? 'Share' : 'शेयर',
+                      style: const TextStyle(
+                        color: ThemeConfig.textSecondary,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
