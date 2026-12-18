@@ -233,29 +233,27 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
     required VoidCallback onTap,
   }) {
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          constraints: const BoxConstraints(minHeight: 38),
-          decoration: BoxDecoration(
-            color: active ? ThemeConfig.primary : ThemeConfig.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: active ? ThemeConfig.primary : ThemeConfig.border,
-            ),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: active ? Colors.white : ThemeConfig.textSecondary,
-                fontWeight: FontWeight.w600,
-                fontSize: 11.5,
+      child: Semantics(
+        selected: active,
+        child: TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            backgroundColor: active ? ThemeConfig.primary : ThemeConfig.surface,
+            foregroundColor: active ? Colors.white : ThemeConfig.textSecondary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(
+                color: active ? ThemeConfig.primary : ThemeConfig.border,
               ),
             ),
+            textStyle: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 11.5,
+            ),
           ),
+          child: Text(label, textAlign: TextAlign.center),
         ),
       ),
     );
@@ -1503,19 +1501,17 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
                           ),
                         ),
                         if (item['id'] is int && !hasHitLimit && !_commentBusy)
-                          GestureDetector(
-                            onTap: () => _selectReply(item),
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                _t(context, 'जवाब दें', 'Reply'),
-                                style: const TextStyle(
-                                  color: ThemeConfig.primary,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                          TextButton(
+                            onPressed: () => _selectReply(item),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              foregroundColor: ThemeConfig.primary,
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
+                            child: Text(_t(context, 'जवाब दें', 'Reply')),
                           ),
                       ],
                     ),
