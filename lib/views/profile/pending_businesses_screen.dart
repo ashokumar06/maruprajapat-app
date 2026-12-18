@@ -395,32 +395,36 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
               Text(business.description!, style: const TextStyle(color: ThemeConfig.textPrimary)),
             ],
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: isApproving || _isLoading || _isLoadingMore
-                      ? null
-                      : () => _reject(business),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
-                  icon: const Icon(Icons.close),
-                  label: Text(_english ? 'Reject' : 'अस्वीकृत करें'),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  onPressed: isApproving || _isLoading || _isLoadingMore
-                      ? null
-                      : () => _approve(business),
-                  icon: isApproving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check),
-                  label: Text(_english ? 'Approve' : 'अनुमोदित करें'),
-                ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: isApproving || _isLoading || _isLoadingMore
+                        ? null
+                        : () => _reject(business),
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                    icon: const Icon(Icons.close),
+                    label: Text(_english ? 'Reject' : 'अस्वीकृत करें'),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: isApproving || _isLoading || _isLoadingMore
+                        ? null
+                        : () => _approve(business),
+                    icon: isApproving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check),
+                    label: Text(_english ? 'Approve' : 'अनुमोदित करें'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
