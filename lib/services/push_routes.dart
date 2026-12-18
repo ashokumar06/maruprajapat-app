@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../views/home/admin_approvals_screen.dart';
@@ -124,8 +125,10 @@ class _EventPushLoaderState extends State<_EventPushLoader> {
       final res = await ApiClient().dio.get('/api/v1/events/${widget.eventId}');
       final body = res.data;
       if (body is Map<String, dynamic>) return EventModel.fromJson(body);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) rethrow;
     } catch (_) {
-      // Missing/forbidden event or network error: show the list instead.
+      // Fall back to the list for malformed responses.
     }
     return null;
   }
@@ -138,6 +141,12 @@ class _EventPushLoaderState extends State<_EventPushLoader> {
         if (snap.connectionState != ConnectionState.done) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snap.hasError) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('कार्यक्रम')),
+            body: const Center(child: Text('यह कार्यक्रम अब उपलब्ध नहीं है।')),
           );
         }
         final event = snap.data;
