@@ -33,6 +33,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(isEnglish ? 'Discard draft?' : 'ड्राफ़्ट छोड़ें?'),
         actions: [
           TextButton(

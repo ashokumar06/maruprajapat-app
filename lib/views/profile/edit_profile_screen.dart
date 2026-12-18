@@ -72,6 +72,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> with RouteOwner<E
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_label('Discard changes?', 'बदलाव छोड़ें?')),
         actions: [
           TextButton(

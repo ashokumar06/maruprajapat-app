@@ -61,6 +61,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> with Rout
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(english ? 'Discard changes?' : 'बदलाव छोड़ें?'),
         actions: [
           TextButton(
