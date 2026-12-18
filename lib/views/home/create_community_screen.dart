@@ -16,6 +16,48 @@ class CreateCommunityScreen extends StatefulWidget {
 }
 
 class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
+  late final String? _uid;
+
+  @override
+  void initState() {
+    super.initState();
+    _uid = context.read<AuthProvider>().firebaseUser?.uid;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final uid = _uid;
+    if (uid == null || !_ownsDraft(auth, uid)) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: Text(Localizations.localeOf(context).languageCode == 'en'
+              ? 'Account changed. Reopen the community editor.'
+              : 'खाता बदल गया है। समुदाय बनाने का फ़ॉर्म फिर से खोलें।'),
+        ),
+      );
+    }
+    return _CommunityEditor(uid);
+  }
+}
+
+bool _ownsDraft(AuthProvider auth, String uid) =>
+    auth.firebaseUser?.uid == uid && auth.currentUserModel?.uid == uid;
+
+class _CommunityEditor extends StatefulWidget {
+  const _CommunityEditor(this.uid);
+
+  final String uid;
+
+  @override
+  State<_CommunityEditor> createState() => _CommunityEditorState();
+}
+
+class _CommunityEditorState extends State<_CommunityEditor> {
+  bool get _active =>
+      _ownsDraft(context.read<AuthProvider>(), widget.uid);
+
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descController = TextEditingController();
@@ -58,7 +100,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         ],
       ),
     );
-    if (mounted && discard == true) Navigator.pop(context, result);
+    if (mounted && _active && discard == true) Navigator.pop(context, result);
   }
 
   @override
@@ -68,7 +110,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
   }
 
   Future<void> _fetchUsers() async {
-    if (_isLoadingUsers || _isSubmitting) return;
+    if (!mounted || !_active || _isLoadingUsers || _isSubmitting) return;
 
     final page = _usersPage + 1;
     setState(() {
@@ -78,9 +120,10 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/users/',
+        options: ApiClient.forUser(widget.uid),
         queryParameters: {'page': page, 'per_page': 100},
       );
-      if (!mounted) return;
+      if (!mounted || !_active) return;
       final usersById = <int, dynamic>{
         for (final user in _users) user['id'] as int: user,
         for (final user in response.data['items'] as List)
@@ -105,9 +148,9 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         _usersTotalPages = totalPages;
       });
     } catch (_) {
-      if (mounted) setState(() => _hasUsersError = true);
+      if (mounted && _active) setState(() => _hasUsersError = true);
     } finally {
-      if (mounted) setState(() => _isLoadingUsers = false);
+      if (mounted && _active) setState(() => _isLoadingUsers = false);
     }
   }
 
@@ -120,7 +163,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
   }
 
   Future<void> _submitForm() async {
-    if (_isSubmitting) return;
+    if (!mounted || !_active || _isSubmitting) return;
 
     if (!validateAndRevealError(_formKey.currentState!) ||
         _selectedCategory == null) {
@@ -134,7 +177,8 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
 
     setState(() => _isSubmitting = true);
     try {
-      final response = await ApiClient().dio.post('/api/v1/communities/', data: {
+      final response = await ApiClient().dio.post(
+          '/api/v1/communities/', options: ApiClient.forUser(widget.uid), data: {
         'name': _nameController.text.trim(),
         'category': _selectedCategory,
         'description': _descController.text.trim(),
@@ -144,7 +188,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
       });
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        if (!mounted) return;
+        if (!mounted || !_active) return;
         final user = context.read<AuthProvider>().currentUserModel;
         final role = (user?.role ?? 'guest').toLowerCase();
         final isAdmin = role == 'admin' || role == 'superadmin';
@@ -164,7 +208,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_active) return;
       final isEnglish = Localizations.localeOf(context).languageCode == 'en';
       final response = e is DioException ? e.response : null;
       final data = response?.data;
@@ -182,7 +226,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
         SnackBar(content: Text(message)),
       );
     } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      if (mounted && _active) setState(() => _isSubmitting = false);
     }
   }
 
