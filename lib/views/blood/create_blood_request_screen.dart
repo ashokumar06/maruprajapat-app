@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/blood_request_provider.dart';
 import '../forms/form_validation.dart';
+import '../widgets/route_owner.dart';
 import 'blood_phone.dart';
 
 class CreateBloodRequestScreen extends StatefulWidget {
@@ -11,7 +12,7 @@ class CreateBloodRequestScreen extends StatefulWidget {
   State<CreateBloodRequestScreen> createState() => _CreateBloodRequestScreenState();
 }
 
-class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
+class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> with RouteOwner<CreateBloodRequestScreen> {
   final _formKey = GlobalKey<FormState>();
   final _cityController = TextEditingController();
   final _hospitalController = TextEditingController();
@@ -34,7 +35,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
   }
 
   Future<void> _onPop(bool didPop, Object? result) async {
-    if (didPop || _submitting || ModalRoute.of(context)?.isCurrent != true) return;
+    if (!isOwner || didPop || _submitting || ModalRoute.of(context)?.isCurrent != true) return;
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -52,7 +53,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
         ],
       ),
     );
-    if (mounted && discard == true && !_submitting && ModalRoute.of(context)?.isCurrent == true) {
+    if (mounted && isOwner && discard == true && !_submitting && ModalRoute.of(context)?.isCurrent == true) {
       Navigator.pop(context);
     }
   }
@@ -77,11 +78,11 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
       firstDate: today,
       lastDate: lastDate,
     );
-    if (picked != null && mounted) setState(() => _neededBy = picked);
+    if (picked != null && isOwner) setState(() => _neededBy = picked);
   }
 
   Future<void> _submit() async {
-    if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
+    if (!isOwner || _submitting || !validateAndRevealError(_formKey.currentState!)) return;
     if (_neededBy?.isBefore(DateUtils.dateOnly(DateTime.now())) ?? false) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_text('The selected date has passed. Choose another date or clear it.', 'आवश्यकता तिथि बीत चुकी है। नई तिथि चुनें या तिथि हटाएँ।'))),
@@ -93,6 +94,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final error = await provider.createRequest(
+      uid: ownerUid!,
       bloodGroup: _bloodGroup!,
       city: _cityController.text,
       hospital: _hospitalController.text,
@@ -102,6 +104,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
     );
     if (!mounted) return;
     setState(() => _submitting = false);
+    if (!isOwner) return;
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
@@ -117,7 +120,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     final scaffold = Scaffold(
       appBar: AppBar(title: Text(_text('Add blood donation request', 'रक्तदान अनुरोध जोड़ें'))),
       body: Form(

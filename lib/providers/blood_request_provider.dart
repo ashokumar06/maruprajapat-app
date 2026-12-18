@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import '../models/blood_request_model.dart';
 import '../services/api_client.dart';
@@ -96,6 +97,7 @@ class BloodRequestProvider extends ChangeNotifier {
 
   /// Returns null on success, else an error message.
   Future<String?> createRequest({
+    required String uid,
     required String bloodGroup,
     required String city,
     required String hospital,
@@ -105,7 +107,7 @@ class BloodRequestProvider extends ChangeNotifier {
   }) async {
     final failure = isEnglish ? 'Could not save the request.' : 'अनुरोध सहेजा नहीं जा सका।';
     try {
-      final response = await ApiClient().dio.post('/api/v1/blood-requests/', data: {
+      final response = await ApiClient().dio.post('/api/v1/blood-requests/', options: ApiClient.forUser(uid), data: {
         'blood_group': bloodGroup,
         'city': city.trim(),
         'hospital': hospital.trim(),
@@ -114,7 +116,7 @@ class BloodRequestProvider extends ChangeNotifier {
           'needed_by':
               '${neededBy.year.toString().padLeft(4, '0')}-${neededBy.month.toString().padLeft(2, '0')}-${neededBy.day.toString().padLeft(2, '0')}',
       });
-      if (response.statusCode != 201) return failure;
+      if (response.statusCode != 201 || FirebaseAuth.instance.currentUser?.uid != uid) return failure;
       // Keep the all-groups view, but never filter out the new request.
       await setBloodGroup(_bloodGroup == null ? null : bloodGroup);
       return null;
