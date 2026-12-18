@@ -39,7 +39,9 @@ class BloodDonor {
 class BloodDonorsTab extends StatefulWidget {
   final Future<void> Function(String phone) onCall;
 
-  const BloodDonorsTab({super.key, required this.onCall});
+  final String uid;
+
+  const BloodDonorsTab({super.key, required this.uid, required this.onCall});
 
   @override
   State<BloodDonorsTab> createState() => _BloodDonorsTabState();
@@ -64,6 +66,9 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   String? _myGroup;
   String? _lastDonationDate;
   bool _available = true;
+  bool get _isCurrent =>
+      mounted && context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
+
   bool _registered = false;
   bool _loadingMine = false;
   bool get _english => Localizations.localeOf(context).languageCode == 'en';
@@ -112,7 +117,8 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     _myGroup = null;
     _lastDonationDate = null;
     _available = true;
-    final user = context.read<AuthProvider>().currentUserModel;
+    final profile = context.read<AuthProvider>().currentUserModel;
+    final user = profile?.uid == widget.uid ? profile : null;
     _mobileCtrl.text = user?.contactNumber ?? '';
     _districtCtrl.text = user?.district ?? '';
     _villageCtrl.text = user?.village ?? '';
@@ -136,11 +142,11 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     try {
       final res = await ApiClient().dio.get(
         '/api/v1/blood-donors/me',
-        options: Options(
+        options: ApiClient.forUser(widget.uid).copyWith(
           validateStatus: (status) => status == 200 || status == 404,
         ),
       );
-      if (!mounted) return;
+      if (!_isCurrent) return;
       if (res.statusCode == 404) {
         setState(_resetRegistration);
         return;
@@ -163,12 +169,12 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         _available = available;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!_isCurrent) return;
       setState(() {
         _mineError = error;
       });
     } finally {
-      if (mounted) setState(() => _loadingMine = false);
+      if (_isCurrent) setState(() => _loadingMine = false);
     }
   }
 
@@ -187,6 +193,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     try {
       final res = await ApiClient().dio.get(
         '/api/v1/blood-donors',
+        options: ApiClient.forUser(widget.uid),
         queryParameters: {
           'page': page,
           'per_page': 20,
@@ -194,7 +201,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           if (_filterDistrict.isNotEmpty) 'district': _filterDistrict,
         },
       );
-      if (token != _token || !mounted) return;
+      if (token != _token || !_isCurrent) return;
       final data = res.data;
       if (res.statusCode != 200 || data is! Map || data['success'] != true) {
         throw const FormatException('Invalid donors response');
@@ -213,7 +220,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         _totalPages = totalPages;
       });
     } catch (error) {
-      if (token != _token || !mounted) return;
+      if (token != _token || !_isCurrent) return;
       setState(() {
         if (keepLoaded && _donors.isNotEmpty) {
           _refreshFailed =
@@ -229,7 +236,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         _error = error;
       });
     } finally {
-      if (token == _token && mounted) setState(() => _loading = false);
+      if (token == _token && _isCurrent) setState(() => _loading = false);
     }
   }
 
@@ -267,7 +274,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           ],
         ),
       );
-      if (!mounted || discard != true || _saving || !_formOpen) return;
+      if (!_isCurrent || discard != true || _saving || !_formOpen) return;
     }
     setState(() {
       _myGroup = _detailsBeforeEdit.group;
@@ -280,7 +287,8 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
   }
 
   Future<void> _save() async {
-    if (_saving ||
+    if (!_isCurrent ||
+        _saving ||
         !validateAndRevealError(_formKey.currentState!) ||
         _myGroup == null) {
       return;
@@ -290,6 +298,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     try {
       await ApiClient().dio.put(
         '/api/v1/blood-donors/me',
+        options: ApiClient.forUser(widget.uid),
         data: {
           'blood_group': _myGroup,
           'district': _districtCtrl.text.trim(),
@@ -299,7 +308,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           'is_available': _available,
         },
       );
-      if (!mounted) return;
+      if (!_isCurrent) return;
       setState(() {
         _registered = true;
         _formOpen = false;
@@ -313,7 +322,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       );
       await _fetch(1);
     } catch (error) {
-      if (!mounted) return;
+      if (!_isCurrent) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -324,11 +333,12 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         ),
       );
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (_isCurrent) setState(() => _saving = false);
     }
   }
 
   Future<void> _remove() async {
+    final messenger = ScaffoldMessenger.of(context);
     if (_saving) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -355,12 +365,14 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         ],
       ),
     );
-    if (!mounted || confirmed != true || _saving) return;
-    final messenger = ScaffoldMessenger.of(context);
+    if (!_isCurrent || confirmed != true || _saving) return;
     setState(() => _saving = true);
     try {
-      await ApiClient().dio.delete('/api/v1/blood-donors/me');
-      if (!mounted) return;
+      await ApiClient().dio.delete(
+        '/api/v1/blood-donors/me',
+        options: ApiClient.forUser(widget.uid),
+      );
+      if (!_isCurrent) return;
       setState(() {
         _formOpen = false;
         _resetRegistration();
@@ -377,7 +389,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       );
       await _fetch(1);
     } catch (error) {
-      if (!mounted) return;
+      if (!_isCurrent) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -388,7 +400,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
         ),
       );
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (_isCurrent) setState(() => _saving = false);
     }
   }
 

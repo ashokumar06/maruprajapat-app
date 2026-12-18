@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/blood_request_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/blood_request_provider.dart';
 import 'blood_donors_tab.dart';
 import 'blood_phone.dart';
@@ -135,6 +136,9 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<BloodRequestProvider>();
+    final uid = context.select<AuthProvider, String?>(
+      (auth) => auth.firebaseUser?.uid,
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(_text('Blood donation', 'रक्तदान')),
@@ -157,7 +161,10 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
         controller: _tabs,
         children: [
           _buildRequestsTab(provider),
-          BloodDonorsTab(onCall: _call),
+          if (uid == null)
+            Center(child: Text(_text('Please sign in.', 'कृपया साइन इन करें।')))
+          else
+            BloodDonorsTab(key: ValueKey(uid), uid: uid, onCall: _call),
         ],
       ),
     );
