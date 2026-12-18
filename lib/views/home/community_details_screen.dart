@@ -1326,11 +1326,7 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
     final updateNewsLike = newsProvider.likeUpdater(_posts[index]);
     setState(() => _pendingLikes.add(postId));
     try {
-      final dio = ApiClient().dio;
-      final response = await dio.post(
-        '/api/v1/posts/$postId/like',
-        options: ApiClient.forUser(uid),
-      );
+      final response = await newsProvider.togglePostLike(uid, postId);
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }

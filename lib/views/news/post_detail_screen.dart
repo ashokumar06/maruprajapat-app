@@ -192,11 +192,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final updateNewsLike = newsProvider.likeUpdater(post);
     setState(() => _likePending = true);
     try {
-      final dio = ApiClient().dio;
-      final response = await dio.post(
-        '/api/v1/posts/${post.id}/like',
-        options: ApiClient.forUser(uid),
-      );
+      final response = await newsProvider.togglePostLike(uid, post.id);
       if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');

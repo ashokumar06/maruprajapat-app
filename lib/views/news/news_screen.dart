@@ -1031,11 +1031,7 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
     });
 
     try {
-      final dio = ApiClient().dio;
-      final response = await dio.post(
-        '/api/v1/posts/$postId/like',
-        options: ApiClient.forUser(uid),
-      );
+      final response = await newsProvider.togglePostLike(uid, postId);
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }

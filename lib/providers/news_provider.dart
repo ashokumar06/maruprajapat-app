@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show Response;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
@@ -16,6 +17,21 @@ class _Bookmarks {
 }
 
 class NewsProvider extends ChangeNotifier {
+  // The endpoint toggles state. Overlapping taps across routes must share one POST.
+  final _pendingLikes = <(String, int), Future<Response<dynamic>>>{};
+
+  Future<Response<dynamic>> togglePostLike(String uid, int postId) {
+    final key = (uid, postId);
+    return _pendingLikes.putIfAbsent(key, () {
+      return ApiClient().dio.post(
+        '/api/v1/posts/$postId/like',
+        options: ApiClient.forUser(uid),
+      ).whenComplete(() {
+        _pendingLikes.remove(key);
+      });
+    });
+  }
+
   static String? communityPostsKey(int? communityId) {
     if (communityId == null) return null;
     final uid = FirebaseAuth.instance.currentUser?.uid;
