@@ -149,6 +149,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 16.0),
                 child: Form(
                   key: _formKey,
+                  autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [

@@ -44,6 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
         title: Text(_label('Reset password', 'पासवर्ड रीसेट करें')),
         content: Form(
           key: form,
+          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
           child: TextFormField(
             initialValue: address,
             autofocus: true,
@@ -246,6 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const EdgeInsets.symmetric(horizontal: 28.0, vertical: 24.0),
               child: Form(
                 key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
