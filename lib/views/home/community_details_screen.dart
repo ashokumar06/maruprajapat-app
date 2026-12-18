@@ -1125,12 +1125,14 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                               children: [
                                 const Icon(Icons.location_on_outlined, color: Colors.brown, size: 14),
                                 const SizedBox(width: 4),
-                                Text(
-                                  post.locationName!,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.brown.shade800,
-                                    fontWeight: FontWeight.bold,
+                                Flexible(
+                                  child: Text(
+                                    post.locationName!,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.brown.shade800,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
                               ],

@@ -661,13 +661,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       size: 14,
                                     ),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      _post!.locationName!,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.blue,
-                                        fontWeight: FontWeight.w600,
-                                        decoration: TextDecoration.underline,
+                                    Flexible(
+                                      child: Text(
+                                        _post!.locationName!,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.blue,
+                                          fontWeight: FontWeight.w600,
+                                          decoration: TextDecoration.underline,
+                                        ),
                                       ),
                                     ),
                                   ],
