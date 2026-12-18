@@ -288,7 +288,7 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
             child: _buildBody(
               provider,
               provider.open,
-              provider.open.requests.where((request) => !request.isExpired).toList(),
+              provider.open.requests.where((request) => !_isExpired(request)).toList(),
             ),
           ),
         ],
@@ -380,9 +380,17 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
     );
   }
 
+  bool _isExpired(BloodRequestModel request) {
+    // Cached rows can survive a failed midnight refresh. needed_by is date-only.
+    final due = request.neededBy;
+    if (request.isExpired || due == null) return request.isExpired;
+    final midnight = DateTime.utc(due.year, due.month, due.day).subtract(_istOffset);
+    return midnight.isBefore(_today);
+  }
+
   String _status(BloodRequestModel req) {
     if (req.isClosed) return _text('Closed', 'बंद');
-    if (req.isExpired) return _text('Expired', 'तिथि बीत गई');
+    if (_isExpired(req)) return _text('Expired', 'तिथि बीत गई');
     return _text('Open', 'खुला');
   }
 
