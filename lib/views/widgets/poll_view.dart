@@ -63,7 +63,9 @@ class _PollViewState extends State<PollView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            question,
+            post.isDraft
+                ? (isEnglish ? 'Poll preview' : 'मतदान का पूर्वावलोकन')
+                : question,
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
@@ -74,6 +76,12 @@ class _PollViewState extends State<PollView> {
           const SizedBox(height: 16),
           ...List.generate(options.length, (index) {
             final optionText = options[index];
+            if (post.isDraft) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text('${index + 1}. $optionText'),
+              );
+            }
             final optionIdxStr = index.toString();
             final optionVotes = optionVotesCount[optionIdxStr] ?? 0;
             final double percentage =
