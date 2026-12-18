@@ -833,7 +833,8 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
       final users = response.data['items'] as List<dynamic>;
       final totalPages = response.data['total_pages'] as int;
       setState(() {
-        _users.addAll(users);
+        final seen = _users.map((user) => user['id'] as int).toSet();
+        _users.addAll(users.where((user) => seen.add(user['id'] as int)));
         _page = page;
         _hasMore = page < totalPages;
         _isLoading = false;
