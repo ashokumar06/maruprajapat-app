@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/news_provider.dart';
 import '../../services/share_text.dart';
 import '../../config/theme_config.dart';
@@ -8,14 +9,26 @@ import '../../services/api_client.dart';
 import '../home/photo_url.dart';
 import '../news/create_post_screen.dart';
 
-class GalleryScreen extends StatefulWidget {
+class GalleryScreen extends StatelessWidget {
   const GalleryScreen({super.key});
 
   @override
-  State<GalleryScreen> createState() => _GalleryScreenState();
+  Widget build(BuildContext context) {
+    final uid = context.select((AuthProvider auth) => auth.firebaseUser?.uid);
+    return _Gallery(key: ValueKey(uid), uid: uid);
+  }
 }
 
-class _GalleryScreenState extends State<GalleryScreen> {
+class _Gallery extends StatefulWidget {
+  const _Gallery({required super.key, required this.uid});
+
+  final String? uid;
+
+  @override
+  State<_Gallery> createState() => _GalleryScreenState();
+}
+
+class _GalleryScreenState extends State<_Gallery> {
   static const int _perPage = 20;
 
   final List<PostModel> _items = [];
@@ -62,6 +75,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/posts/feed',
+        options: ApiClient.forViewer(widget.uid),
         queryParameters: {
           'page': nextPage,
           'per_page': _perPage,
@@ -444,6 +458,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   void _openFullScreenViewer(PostModel item) {
+    final uid = widget.uid;
     final url = item.mediaUrl!.trim();
     final title = _caption(item);
     final subtitle = '${_author(item)} • ${_date(item)}';
@@ -451,7 +466,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
       context,
       MaterialPageRoute(
         builder: (context) {
-          if (!context.select<NewsProvider, bool>((news) => _isVisible(news, item))) {
+          final viewer = context.select((AuthProvider auth) => auth.firebaseUser?.uid);
+          if (viewer != uid ||
+              !context.select<NewsProvider, bool>((news) => _isVisible(news, item))) {
             final english = Localizations.localeOf(context).languageCode == 'en';
             return Scaffold(
               appBar: AppBar(),
@@ -486,6 +503,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 IconButton(
                   icon: const Icon(Icons.share, color: Colors.white),
                   onPressed: () {
+                    if (context.read<AuthProvider>().firebaseUser?.uid != uid) return;
                     shareText(context, 'Check out this photo: $url\nShared via Maru Prajapat App');
                   },
                 ),
