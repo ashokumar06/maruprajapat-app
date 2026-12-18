@@ -54,6 +54,11 @@ class FormDetailScreen extends StatefulWidget {
 }
 
 class _FormDetailScreenState extends State<FormDetailScreen> {
+  String? _ownerUid;
+
+  bool get _sameUser => _ownerUid != null &&
+      context.read<AuthProvider>().firebaseUser?.uid == _ownerUid;
+
   String _text(String en, String hi) =>
       Localizations.localeOf(context).languageCode == 'en' ? en : hi;
 
@@ -75,7 +80,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _ownerUid = context.read<AuthProvider>().firebaseUser?.uid;
+    if (_ownerUid != null) _load();
   }
 
   @override
@@ -87,19 +93,23 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   }
 
   Future<void> _load() async {
+    if (!_sameUser) return;
     setState(() {
       _isLoading = true;
       _loadError = null;
     });
     try {
-      final response = await ApiClient().dio.get('/api/v1/forms/${widget.formId}');
+      final response = await ApiClient().dio.get(
+        '/api/v1/forms/${widget.formId}',
+        options: ApiClient.forUser(_ownerUid!),
+      );
       final data = response.data;
       if (data is! Map) throw Exception('bad response');
       final fields = (data['fields'] as List? ?? [])
           .whereType<Map>()
           .map((e) => _FormField.fromJson(Map<String, dynamic>.from(e)))
           .toList();
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       setState(() {
         _description = data['description']?.toString();
         _isActive = data['is_active'] != false;
@@ -107,7 +117,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       setState(() {
         _loadError = apiErrorText(e);
         _isLoading = false;
@@ -161,7 +171,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   }
 
   Future<void> _pickAndUpload(_FormField f, FormFieldState<String> state) async {
-    if (!mounted || !state.mounted || _isSubmitting || _attachUrls.containsKey(f.id)) return;
+    if (!mounted || !_sameUser || !state.mounted || _isSubmitting || _attachUrls.containsKey(f.id)) return;
     if (_uploading.contains(f.id)) return;
     setState(() => _uploading.add(f.id));
     try {
@@ -189,19 +199,19 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         name = file?.name;
       }
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       messenger.showSnackBar(SnackBar(
         content: Text(_text('Could not select the file. Try again.', 'फ़ाइल नहीं चुनी जा सकी। फिर से कोशिश करें।')),
         backgroundColor: ThemeConfig.error,
       ));
       return;
     }
-    if (path == null || !mounted) return;
+    if (path == null || !mounted || !_sameUser) return;
     final pickedPath = path;
     final pickedName = (name == null || name.isEmpty) ? pickedPath.split('/').last : name;
     try {
       final attachment = await MultipartFile.fromFile(pickedPath, filename: pickedName);
-      if (!mounted || !state.mounted) return;
+      if (!mounted || !_sameUser || !state.mounted) return;
       final limitMb = f.isImage ? 5 : 10;
       if (attachment.length > limitMb * 1024 * 1024) {
         messenger.showSnackBar(SnackBar(
@@ -219,6 +229,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       });
       final r = await ApiClient().dio.post(
         f.isImage ? '/api/v1/upload/image' : '/api/v1/upload/file',
+        options: ApiClient.forUser(_ownerUid!),
         data: formData,
       );
       final data = r.data;
@@ -227,14 +238,14 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       if (data is! Map || data['success'] != true || url == null) {
         throw const FormatException('Invalid attachment upload response');
       }
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       setState(() {
         _attachUrls[f.id] = url;
         _attachNames[f.id] = pickedName;
       });
       state.didChange(url);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       messenger.showSnackBar(SnackBar(
         content: Text('${_text('Upload failed', 'अपलोड विफल')}: ${apiErrorText(e)}'),
         backgroundColor: ThemeConfig.error,
@@ -328,7 +339,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
           v == true || (v is List && v.isNotEmpty) || (v is String && v.isNotEmpty));
 
   Future<void> _confirmDiscard() async {
-    if (_isSubmitting || _uploading.isNotEmpty) return;
+    if (!_sameUser || _isSubmitting || _uploading.isNotEmpty) return;
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -346,11 +357,11 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         ],
       ),
     );
-    if (mounted && discard == true) Navigator.pop(context);
+    if (mounted && _sameUser && discard == true) Navigator.pop(context);
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || _uploading.isNotEmpty) return;
+    if (!_sameUser || _isSubmitting || _uploading.isNotEmpty) return;
     setState(() => _submitError = null);
     final form = _formKey.currentState;
     if (form == null || !validateAndRevealError(form)) return;
@@ -361,9 +372,10 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     try {
       final response = await ApiClient().dio.post(
         '/api/v1/forms/${widget.formId}/responses',
+        options: ApiClient.forUser(_ownerUid!),
         data: {'answers': _collectAnswers()},
       );
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       final data = response.data;
       final message = data is Map ? data['message'] : null;
       const defaultMessage = 'फॉर्म सफलतापूर्वक जमा हो गया';
@@ -373,7 +385,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       messenger.showSnackBar(SnackBar(content: Text(feedback)));
       navigator.pop(true);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       setState(() {
         _submitError = apiErrorText(e);
         _isSubmitting = false;
@@ -511,7 +523,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
                   firstDate: firstDate,
                   lastDate: lastDate,
                 );
-                if (picked == null || !mounted) return;
+                if (picked == null || !mounted || !_sameUser) return;
                 final iso = picked.toIso8601String().substring(0, 10);
                 setState(() => controller.text = iso);
               },
@@ -613,7 +625,19 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? 'guest').toLowerCase();
+    final auth = context.watch<AuthProvider>();
+    if (_ownerUid == null || auth.firebaseUser?.uid != _ownerUid) {
+      // Never restore a stale draft if the original account returns.
+      _ownerUid = null;
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(_text(
+          'Account changed. Reopen the form.',
+          'खाता बदल गया है। फ़ॉर्म फिर से खोलें।',
+        ))),
+      );
+    }
+    final role = (auth.currentUserModel?.role ?? 'guest').toLowerCase();
     final isAdmin = role == 'admin' || role == 'superadmin';
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
