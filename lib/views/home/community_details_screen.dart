@@ -937,9 +937,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                         context.read<AuthProvider>().currentUserModel?.role ==
                         'admin';
                     if (isAuthor || isAdmin) {
+                      final uid = FirebaseAuth.instance.currentUser?.uid;
                       return PopupMenuButton<String>(
                         enabled: !_pendingPostMenuUpdates.contains(post.id),
-                        onSelected: (val) => _handlePostMenuOption(val, post),
+                        onSelected: (val) => _handlePostMenuOption(val, post, uid),
                         icon: const Icon(
                           Icons.more_vert,
                           color: ThemeConfig.textSecondary,
@@ -1388,7 +1389,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     );
   }
 
-  void _handlePostMenuOption(String option, PostModel post) async {
+  void _handlePostMenuOption(String option, PostModel post, String? uid) async {
+    if (uid == null || uid != FirebaseAuth.instance.currentUser?.uid) return;
     final key = _cacheKey;
     final communityId = widget.communityId;
     if (key == null || key != _postsOwnerKey ||
@@ -1444,6 +1446,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         final dio = ApiClient().dio;
         final response = await dio.put(
           '/api/v1/posts/${post.id}',
+          options: ApiClient.forUser(uid),
           data: {'is_pinned': !post.isPinned},
         );
         if (response.statusCode == 200 && mounted &&

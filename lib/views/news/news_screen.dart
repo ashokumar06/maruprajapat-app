@@ -949,6 +949,7 @@ class _NewsScreenState extends State<NewsScreen> {
         try {
           final response = await ApiClient().dio.put(
             '/api/v1/posts/${post.id}',
+            options: ApiClient.forUser(uid),
             data: {'is_pinned': !post.isPinned},
           );
           success = response.statusCode == 200;
