@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../services/share_text.dart';
 import 'package:intl/intl.dart';
@@ -73,6 +74,15 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     final english = Localizations.localeOf(context).languageCode == 'en';
     if (_isDeleting) return;
 
+    final auth = FirebaseAuth.instance;
+    final uid = auth.currentUser?.uid;
+    if (uid == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(english ? 'Sign in to delete this event.' : 'इवेंट डिलीट करने के लिए लॉग इन करें।')),
+      );
+      return;
+    }
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -91,22 +101,28 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     );
 
     if (confirm != true || !mounted || _isDeleting) return;
+    if (auth.currentUser?.uid != uid) return;
     setState(() => _isDeleting = true);
 
     try {
-      await ApiClient().dio.delete('/api/v1/events/${event.id}');
+      await ApiClient().dio.delete(
+        '/api/v1/events/${event.id}',
+        options: ApiClient.forUser(uid),
+      );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _isDeleting = false);
+      if (auth.currentUser?.uid != uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(apiErrorText(error, isEnglish: english)),
         ),
       );
       return;
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
     }
 
-    if (!mounted) return;
+    if (!mounted || auth.currentUser?.uid != uid) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(english ? 'Event deleted' : 'इवेंट डिलीट कर दिया गया है')),
     );
