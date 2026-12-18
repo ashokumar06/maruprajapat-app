@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import '../../services/share_text.dart';
 import 'package:flutter/services.dart';
@@ -176,11 +177,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
     final communityKey = NewsProvider.communityPostsKey(post.communityId);
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final updateNewsLike = newsProvider.likeUpdater(post);
     setState(() => _likePending = true);
     try {
       final dio = ApiClient().dio;
       final response = await dio.post('/api/v1/posts/${post.id}/like');
+      if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       if (response.statusCode != 200 || response.data == null) {
         throw const FormatException('Invalid like response');
       }
@@ -209,7 +212,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         _post!.likesCount = likesCount;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_label('Could not update your like. Please try again.', 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।')),
@@ -250,6 +253,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final homeProvider = context.read<HomeProvider>();
     final post = _post;
     if (post == null) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final updateCounts = newsProvider.commentCountUpdater(post);
     setState(() => _commentPending = true);
     try {
@@ -262,6 +266,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         },
       );
 
+      if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       if (response.statusCode == 201) {
         updateCounts(1);
         homeProvider.incrementCommentCountLocally(postId);
@@ -272,7 +277,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         await _fetchComments();
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(apiServerErrorText(e) ?? _label('Could not add comment', 'टिप्पणी जोड़ने में विफल')),
@@ -291,6 +296,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   Future<void> _deleteComment(dynamic item) async {
     final commentId = item['id'] as int?;
     if (commentId == null || _commentBusy) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -314,7 +320,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted || _commentBusy) return;
+    if (confirmed != true || !mounted || _commentBusy ||
+        uid != FirebaseAuth.instance.currentUser?.uid) {
+      return;
+    }
 
     final messenger = ScaffoldMessenger.of(context);
     final onPostChanged = widget.onPostChanged;
@@ -329,6 +338,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       await ApiClient().dio.delete(
         '/api/v1/posts/$postId/comments/$commentId',
       );
+      if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       final removed = commentWithReplyIds(_comments, commentId);
       updateCounts(-removed.length);
       homeProvider.decrementCommentCountLocally(postId, removed.length);
@@ -342,7 +352,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       // Supersede any refresh that could still return the deleted thread.
       if (_isLoadingComments) _fetchComments();
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(apiServerErrorText(e) ?? _label('Could not delete comment', 'टिप्पणी हटाने में त्रुटि')),

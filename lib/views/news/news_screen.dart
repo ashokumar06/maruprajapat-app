@@ -1180,6 +1180,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final postId = widget.post.id;
     final onChanged = widget.onCommentsChanged;
     final post = widget.post;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final updateCounts = news.commentCountUpdater(post);
     setState(() {
       _actionError = null;
@@ -1195,6 +1196,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         },
       );
 
+      if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       if (response.statusCode == 201) {
         updateCounts(1);
         home.incrementCommentCountLocally(postId);
@@ -1205,7 +1207,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         _fetchComments();
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       setState(() {
         _actionError = apiServerErrorText(e) ??
             _t(context, 'टिप्पणी जोड़ने में त्रुटि', 'Could not add comment');
@@ -1222,6 +1224,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   Future<void> _confirmDeleteComment(dynamic item) async {
     final commentId = item['id'] as int?;
     if (commentId == null || _commentBusy) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -1246,7 +1249,10 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         ],
       ),
     );
-    if (confirmed != true || !mounted || _commentBusy) return;
+    if (confirmed != true || !mounted || _commentBusy ||
+        uid != FirebaseAuth.instance.currentUser?.uid) {
+      return;
+    }
 
     final failText = _t(context, 'टिप्पणी हटाने में त्रुटि', 'Could not delete comment');
     final news = context.read<NewsProvider>();
@@ -1263,6 +1269,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       await ApiClient().dio.delete(
         '/api/v1/posts/$postId/comments/$commentId',
       );
+      if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       final removed = commentWithReplyIds(_comments, commentId);
       updateCounts(-removed.length);
       home.decrementCommentCountLocally(postId, removed.length);
@@ -1275,7 +1282,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       // Supersede any refresh that could still return the deleted thread.
       if (_isLoading) _fetchComments();
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       setState(() => _actionError = apiServerErrorText(e) ?? failText);
       if (e is DioException && e.response?.statusCode == 404) {
         await _fetchComments();
