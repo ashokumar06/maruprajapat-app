@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import '../widgets/route_owner.dart';
 import 'package:flutter/material.dart';
 import 'pratibha_category.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +14,8 @@ class AdminHonoursScreen extends StatefulWidget {
   State<AdminHonoursScreen> createState() => _AdminHonoursScreenState();
 }
 
-class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTickerProviderStateMixin {
+class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTickerProviderStateMixin, RouteOwner<AdminHonoursScreen> {
+  late final AdminHonoursProvider _queue;
   String _text(String en, String hi) =>
       Localizations.localeOf(context).languageCode == 'en' ? en : hi;
 
@@ -22,9 +25,11 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    if (ownerUid == null) return;
+    _queue = AdminHonoursProvider(ownerUid!, context.read<HonoursProvider>());
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final provider = context.read<HonoursProvider>();
+      if (!isOwner) return;
+      final provider = _queue;
       provider.fetchAdminDashboard();
       provider.fetchPending();
     });
@@ -32,12 +37,13 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
 
   @override
   void dispose() {
+    if (ownerUid != null) _queue.dispose();
     _tabController.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(_text('Honours - Admin', 'सम्मान रत्न (गौरव) - Admin'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
@@ -48,7 +54,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              final provider = context.read<HonoursProvider>();
+              final provider = _queue;
               provider.fetchAdminDashboard();
               provider.fetchPending();
             },
@@ -66,8 +72,10 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
         ),
       ),
       backgroundColor: ThemeConfig.background,
-      body: Consumer<HonoursProvider>(
-        builder: (context, provider, child) {
+      body: ListenableBuilder(
+        listenable: _queue,
+        builder: (context, child) {
+          final provider = _queue;
           final dash = provider.adminDashboard;
           final retry = provider.hasAdminDashboardError
               ? Padding(
@@ -111,16 +119,17 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           padding: const EdgeInsets.all(16.0),
           child: ElevatedButton.icon(
             onPressed: () {
+              if (!isOwner) return;
               final isBhamashahTab = _tabController.index == 0;
               Navigator.push<bool>(
                 context,
                 MaterialPageRoute<bool>(builder: (_) => ApplyHonourScreen(isAdminOrMember: true, isBhamashah: isBhamashahTab)),
               ).then((saved) {
-                if (saved != true || !context.mounted) return;
-                final provider = context.read<HonoursProvider>();
+                if (saved != true || !context.mounted || !isOwner) return;
+                final provider = _queue;
                 provider.fetchAdminDashboard();
                 provider.fetchPending();
-                provider.refreshHonours();
+                provider.honours.refreshHonours();
               });
             },
             style: ElevatedButton.styleFrom(
@@ -138,7 +147,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
 
   Widget _buildDashboard(
     Map<String, dynamic> data,
-    HonoursProvider provider,
+    AdminHonoursProvider provider,
     bool isBhamashah,
   ) {
     final HonourPages<Object> pages = isBhamashah
@@ -181,7 +190,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
   }
 
   List<Widget> _buildPendingList(
-    HonoursProvider provider,
+    AdminHonoursProvider provider,
     HonourPages<Object> pages,
     bool isBhamashah,
   ) {
@@ -237,7 +246,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
     ];
   }
 
-  Widget _buildPendingTile(HonoursProvider provider, Object item, bool isBhamashah) {
+  Widget _buildPendingTile(AdminHonoursProvider provider, Object item, bool isBhamashah) {
     final (id, name, subtitle, details) = switch (item) {
       BhamashahModel b => (
           b.id,
@@ -301,10 +310,51 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
     Map<String, String?> details,
     bool isBhamashah,
   ) async {
+    if (!isOwner) return;
     final status = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
+      builder: (sheetContext) => StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        initialData: FirebaseAuth.instance.currentUser,
+        builder: (_, snapshot) {
+          if (!isOwner || snapshot.data?.uid != ownerUid) {
+            return const SafeArea(child: CloseButton());
+          }
+          return _reviewContent(sheetContext, name, details);
+        },
+      ),
+    );
+    if (status == null || !isOwner) return;
+    final error = await _queue.setHonourStatus(isBhamashah, id, status);
+    if (!mounted || !isOwner) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ??
+            (status == 'approved' ? _text('Application approved', 'आवेदन स्वीकृत किया गया') : _text('Application rejected', 'आवेदन अस्वीकृत किया गया'))),
+      ),
+    );
+  }
+
+  Widget _buildStatCard(String title, String count, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ThemeConfig.border),
+      ),
+      child: Column(
+        children: [
+          Text(title, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 13, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(count, style: TextStyle(color: color, fontSize: 24, fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
+
+  Widget _reviewContent(BuildContext sheetContext, String name, Map<String, String?> details) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -349,36 +399,5 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
             ],
           ),
         ),
-      ),
-    );
-    if (status == null || !mounted) return;
-    final error = await context
-        .read<HonoursProvider>()
-        .setHonourStatus(isBhamashah, id, status);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(error ??
-            (status == 'approved' ? _text('Application approved', 'आवेदन स्वीकृत किया गया') : _text('Application rejected', 'आवेदन अस्वीकृत किया गया'))),
-      ),
-    );
-  }
-
-  Widget _buildStatCard(String title, String count, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ThemeConfig.border),
-      ),
-      child: Column(
-        children: [
-          Text(title, style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 13, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text(count, style: TextStyle(color: color, fontSize: 24, fontWeight: FontWeight.bold)),
-        ],
-      ),
-    );
-  }
+      );
 }

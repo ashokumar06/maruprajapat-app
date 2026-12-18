@@ -146,9 +146,11 @@ class HonourPages<T> {
   Future<({List<T> items, int totalPages})> _fetch(
     int page, {
     String? category,
+    String? expectedUid,
   }) async {
     final response = await ApiClient().dio.get(
       '/api/v1/honours/$_path',
+      options: expectedUid == null ? null : ApiClient.forUser(expectedUid),
       queryParameters: {
         'page': page,
         'status': ?_status,
@@ -168,9 +170,21 @@ class HonourPages<T> {
   }
 }
 
-class HonoursProvider with ChangeNotifier {
-  final bhamashahPages = HonourPages('bhamashah', BhamashahModel.fromJson, (BhamashahModel item) => item.id);
-  final pratibhaPages = HonourPages('pratibha', PratibhaModel.fromJson, (PratibhaModel item) => item.id);
+class AdminHonoursProvider with ChangeNotifier {
+  AdminHonoursProvider(this.uid, this.honours);
+
+  final String uid;
+  final HonoursProvider honours;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _pendingRequest++;
+    _adminDashboardRequest++;
+    super.dispose();
+  }
+
   final pendingBhamashahPages =
       HonourPages('bhamashah', BhamashahModel.fromJson, (BhamashahModel item) => item.id, 'pending');
   final pendingPratibhaPages =
@@ -186,10 +200,6 @@ class HonoursProvider with ChangeNotifier {
   Map<String, dynamic>? _adminDashboard;
   bool _hasAdminDashboardError = false;
   int _adminDashboardRequest = 0;
-  String? _category;
-
-  List<BhamashahModel> get bhamashahs => bhamashahPages.items;
-  List<PratibhaModel> get pratibhas => pratibhaPages.items;
   Map<String, dynamic>? get adminDashboard => _adminDashboard;
   bool get hasAdminDashboardError => _hasAdminDashboardError;
   bool get pendingLoading => _pendingLoading;
@@ -202,9 +212,9 @@ class HonoursProvider with ChangeNotifier {
     _hasPendingError = false;
     notifyListeners();
     try {
-      final b = await pendingBhamashahPages._fetch(1);
+      final b = await pendingBhamashahPages._fetch(1, expectedUid: uid);
       if (request != _pendingRequest) return;
-      final p = await pendingPratibhaPages._fetch(1);
+      final p = await pendingPratibhaPages._fetch(1, expectedUid: uid);
       if (request != _pendingRequest) return;
       pendingBhamashahPages
         .._items = b.items
@@ -235,7 +245,7 @@ class HonoursProvider with ChangeNotifier {
       .._hasMoreError = false;
     notifyListeners();
     try {
-      final result = await pages._fetch(nextPage);
+      final result = await pages._fetch(nextPage, expectedUid: uid);
       if (request != _pendingRequest) return;
       pages
         .._items = pages._mergePage(result.items)
@@ -268,18 +278,47 @@ class HonoursProvider with ChangeNotifier {
     try {
       notifyListeners();
       final error = isBhamashah
-          ? await updateBhamashah(id, {'status': status})
-          : await updatePratibha(id, {'status': status});
-      if (error == null) {
+          ? await honours.updateBhamashah(id, {'status': status}, expectedUid: uid)
+          : await honours.updatePratibha(id, {'status': status}, expectedUid: uid);
+      if (!_disposed && error == null) {
         await Future.wait([fetchPending(), fetchAdminDashboard()]);
       }
       return error;
     } finally {
       _decisions.remove(key);
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
+  Future<void> fetchAdminDashboard() async {
+    final request = ++_adminDashboardRequest;
+    _hasAdminDashboardError = false;
+    notifyListeners();
+    try {
+      final client = ApiClient().dio;
+      final res = await client.get('/api/v1/honours/admin/dashboard',
+          options: ApiClient.forUser(uid));
+      if (request != _adminDashboardRequest) return;
+      if (res.statusCode == 200 && res.data['success'] == true) {
+        _adminDashboard = res.data;
+      } else {
+        _hasAdminDashboardError = true;
+      }
+    } catch (_) {
+      if (request == _adminDashboardRequest) _hasAdminDashboardError = true;
+    } finally {
+      if (request == _adminDashboardRequest) notifyListeners();
+    }
+  }
+}
+
+class HonoursProvider with ChangeNotifier {
+  final bhamashahPages = HonourPages('bhamashah', BhamashahModel.fromJson, (BhamashahModel item) => item.id);
+  final pratibhaPages = HonourPages('pratibha', PratibhaModel.fromJson, (PratibhaModel item) => item.id);
+  String? _category;
+
+  List<BhamashahModel> get bhamashahs => bhamashahPages.items;
+  List<PratibhaModel> get pratibhas => pratibhaPages.items;
   Future<void> refreshHonours() => fetchHonours(category: _category);
 
   Future<void> fetchHonours({String? category}) async {
@@ -348,26 +387,6 @@ class HonoursProvider with ChangeNotifier {
         pages._loadingMore = false;
         notifyListeners();
       }
-    }
-  }
-
-  Future<void> fetchAdminDashboard() async {
-    final request = ++_adminDashboardRequest;
-    _hasAdminDashboardError = false;
-    notifyListeners();
-    try {
-      final client = ApiClient().dio;
-      final res = await client.get('/api/v1/honours/admin/dashboard');
-      if (request != _adminDashboardRequest) return;
-      if (res.statusCode == 200 && res.data['success'] == true) {
-        _adminDashboard = res.data;
-      } else {
-        _hasAdminDashboardError = true;
-      }
-    } catch (_) {
-      if (request == _adminDashboardRequest) _hasAdminDashboardError = true;
-    } finally {
-      if (request == _adminDashboardRequest) notifyListeners();
     }
   }
 
