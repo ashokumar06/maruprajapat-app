@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
@@ -13,6 +14,7 @@ class SendNotificationScreen extends StatefulWidget {
 
 class _SendNotificationScreenState extends State<SendNotificationScreen> {
   static const _titleLimit = 200;
+  final _draftUid = FirebaseAuth.instance.currentUser?.uid;
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
@@ -47,8 +49,27 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
     if (mounted && discard == true) Navigator.pop(context, result);
   }
 
+  bool _checkDraftOwner() {
+    if (_draftUid != null && FirebaseAuth.instance.currentUser?.uid == _draftUid) {
+      return true;
+    }
+    if (_isSending) setState(() => _isSending = false);
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isEnglish
+              ? 'Account changed. Reopen this screen to start a new draft.'
+              : 'खाता बदल गया है। नया ड्राफ़्ट बनाने के लिए यह स्क्रीन फिर से खोलें।',
+        ),
+      ),
+    );
+    return false;
+  }
+
   Future<void> _send() async {
-    if (_isSending || !validateAndRevealError(_formKey.currentState!)) return;
+    if (_isSending || !_checkDraftOwner()) return;
+    if (!validateAndRevealError(_formKey.currentState!)) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final title = _titleController.text.trim();
     final body = _bodyController.text.trim();
@@ -96,13 +117,15 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
       return;
     }
 
+    if (!_checkDraftOwner()) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ApiClient().dio.post(
         '/api/v1/notifications/send',
+        options: ApiClient.forUser(_draftUid!),
         data: {'title': title, 'body': body, 'topic': 'all_users'},
       );
-      if (!mounted) return;
+      if (!mounted || !_checkDraftOwner()) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(isEnglish ? 'Notification sent' : 'सूचना भेज दी गई'),
@@ -110,7 +133,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
       );
       Navigator.pop(context);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_checkDraftOwner()) return;
       messenger.showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, e))),
       );
