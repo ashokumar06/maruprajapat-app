@@ -343,6 +343,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(_text('Discard your answers?', 'अपने जवाब हटाएँ?')),
         content: Text(_text('Your answers will be lost.', 'आपके जवाब सहेजे नहीं जाएँगे।')),
         actions: [

@@ -92,6 +92,7 @@ class _FormEditorState extends State<_FormEditor> {
       final remove = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text(_t('Remove field ${index + 1}?', 'फ़ील्ड ${index + 1} हटाएँ?')),
           content: Text(_t(
             'All changes to this field will be lost.',
@@ -121,6 +122,7 @@ class _FormEditorState extends State<_FormEditor> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_t('Discard this form?', 'यह फ़ॉर्म छोड़ें?')),
         content: Text(_t('Your changes will be lost.', 'आपके बदलाव मिट जाएंगे।')),
         actions: [
