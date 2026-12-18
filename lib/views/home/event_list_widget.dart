@@ -141,8 +141,9 @@ class _EventListWidgetState extends State<EventListWidget>
       // Upcoming: Nearest dates first (Ascending)
       events.sort((a, b) => a.startDate.compareTo(b.startDate));
     } else {
-      // Past: Most recent past dates first (Descending)
-      events.sort((a, b) => b.startDate.compareTo(a.startDate));
+      // Past: show the most recently finished events first.
+      events.sort((a, b) =>
+          (b.endDate ?? b.startDate).compareTo(a.endDate ?? a.startDate));
     }
 
     return events;
