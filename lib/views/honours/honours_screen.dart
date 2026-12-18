@@ -223,7 +223,12 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
         },
         backgroundColor: ThemeConfig.primary,
         icon: Icon((isAdmin || isMember) ? Icons.add : Icons.military_tech, color: Colors.white),
-        label: Text((isAdmin || isMember) ? 'नया जोड़ें' : 'आवेदन करें', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: Text(
+          (isAdmin || isMember)
+              ? (isEnglish ? 'Add new' : 'नया जोड़ें')
+              : (isEnglish ? 'Apply' : 'आवेदन करें'),
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
       ),
     );
   }
