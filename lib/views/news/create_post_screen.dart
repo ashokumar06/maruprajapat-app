@@ -504,8 +504,9 @@ class _PostEditorState extends State<_PostEditor> {
               .textInside(_contentController.text)
               .trim()
         : '';
-    final linkTextController = TextEditingController(text: selectedText);
-    final urlController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    var label = selectedText;
+    var url = '';
 
     final shouldInsert = await showDialog<bool>(
       context: context,
@@ -513,29 +514,40 @@ class _PostEditorState extends State<_PostEditor> {
         return AlertDialog(
           scrollable: true,
           title: Text(_t(context, 'लिंक जोड़ें', 'Add link')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: linkTextController,
-                decoration: InputDecoration(
-                  labelText: _t(context, 'लिंक टेक्स्ट', 'Link text'),
-                  hintText: _t(context, 'उदा. समाज वेबसाइट', 'e.g. Community website'),
+          content: Form(
+            key: formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  initialValue: selectedText,
+                  onChanged: (value) => label = value.trim(),
+                  validator: (_) => label.isEmpty
+                      ? _t(context, 'लिंक टेक्स्ट लिखें', 'Enter link text')
+                      : null,
+                  decoration: InputDecoration(
+                    labelText: _t(context, 'लिंक टेक्स्ट', 'Link text'),
+                    hintText: _t(context, 'उदा. समाज वेबसाइट', 'e.g. Community website'),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: urlController,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                smartQuotesType: SmartQuotesType.disabled,
-                smartDashesType: SmartDashesType.disabled,
-                decoration: const InputDecoration(
-                  labelText: 'URL',
-                  hintText: 'https://example.com',
+                const SizedBox(height: 12),
+                TextFormField(
+                  onChanged: (value) => url = value.trim(),
+                  validator: (_) => url.isEmpty
+                      ? _t(context, 'URL लिखें', 'Enter a URL')
+                      : null,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  smartQuotesType: SmartQuotesType.disabled,
+                  smartDashesType: SmartDashesType.disabled,
+                  decoration: const InputDecoration(
+                    labelText: 'URL',
+                    hintText: 'https://example.com',
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -543,7 +555,11 @@ class _PostEditorState extends State<_PostEditor> {
               child: Text(_t(context, 'रद्द करें', 'Cancel')),
             ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(dialogContext, true);
+                }
+              },
               child: Text(_t(context, 'जोड़ें', 'Add')),
             ),
           ],
@@ -551,36 +567,29 @@ class _PostEditorState extends State<_PostEditor> {
       },
     );
 
-    if (shouldInsert == true) {
-      final label = linkTextController.text.trim();
-      final url = urlController.text.trim();
-      if (label.isNotEmpty && url.isNotEmpty) {
-        final insertedText = '[$label]($url)';
-        final text = _contentController.text;
-        final selection = _contentController.selection;
-        if (selection.isValid && selection.start >= 0 && selection.end >= 0) {
-          final newText = text.replaceRange(
-            selection.start,
-            selection.end,
-            insertedText,
-          );
-          _contentController.text = newText;
-          _contentController.selection = TextSelection.collapsed(
-            offset: selection.start + insertedText.length,
-          );
-        } else {
-          _contentController.text = '$text$insertedText';
-          _contentController.selection = TextSelection.collapsed(
-            offset: _contentController.text.length,
-          );
-        }
-        _saveLocalDraft();
-        setState(() {});
-      }
-    }
+    if (!mounted || shouldInsert != true) return;
 
-    linkTextController.dispose();
-    urlController.dispose();
+    final insertedText = '[$label]($url)';
+    final text = _contentController.text;
+    final selection = _contentController.selection;
+    if (selection.isValid && selection.start >= 0 && selection.end >= 0) {
+      final newText = text.replaceRange(
+        selection.start,
+        selection.end,
+        insertedText,
+      );
+      _contentController.text = newText;
+      _contentController.selection = TextSelection.collapsed(
+        offset: selection.start + insertedText.length,
+      );
+    } else {
+      _contentController.text = '$text$insertedText';
+      _contentController.selection = TextSelection.collapsed(
+        offset: _contentController.text.length,
+      );
+    }
+    _saveLocalDraft();
+    setState(() {});
   }
 
   Future<void> _showLocationDialog() async {
