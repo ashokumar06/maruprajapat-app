@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../widgets/photo_button.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../forms/form_validation.dart';
@@ -737,8 +738,10 @@ class _EventEditorState extends State<_EventEditor> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // Image Upload Area
-                          GestureDetector(
-                            onTap: _isPickingImage ? null : _pickImage,
+                          PhotoButton(
+                            label: _t('कवर फ़ोटो चुनें', 'Choose cover photo'),
+                            radius: 16,
+                            onPressed: _isPickingImage ? null : _pickImage,
                             child: Container(
                               height: 120,
                               width: double.infinity,

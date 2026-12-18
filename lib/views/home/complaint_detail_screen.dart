@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../widgets/photo_button.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
@@ -561,29 +562,27 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                   itemBuilder: (ctx, i) {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: Semantics(
-                        button: true,
+                      child: PhotoButton(
+                        radius: 12,
                         label: _t(
                           '${photos.length} में से फ़ोटो ${i + 1} खोलें',
                           'Open photo ${i + 1} of ${photos.length}',
                         ),
-                        child: GestureDetector(
-                          onTap: () => _showFullImage(photos[i]),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.network(
-                              photos[i],
+                        onPressed: () => _showFullImage(photos[i]),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            photos[i],
+                            width: 100,
+                            height: 100,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => SizedBox(
                               width: 100,
                               height: 100,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => SizedBox(
-                                width: 100,
-                                height: 100,
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  color: ThemeConfig.textSecondary,
-                                  semanticLabel: _t('फ़ोटो लोड नहीं हुई', 'Photo could not load'),
-                                ),
+                              child: Icon(
+                                Icons.broken_image_outlined,
+                                color: ThemeConfig.textSecondary,
+                                semanticLabel: _t('फ़ोटो लोड नहीं हुई', 'Photo could not load'),
                               ),
                             ),
                           ),
