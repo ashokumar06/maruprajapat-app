@@ -862,13 +862,19 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
       if (response.data?['success'] != true) {
         throw StateError('Add member did not succeed');
       }
+      // Both outcomes return success. The API exposes only a message.
+      final feedback = switch (response.data['message']) {
+        'सदस्यता आमंत्रण अनुरोध एडमिन की स्वीकृति के लिए भेजा गया है।' =>
+          widget.isEnglish
+              ? 'Invitation sent for admin approval.'
+              : 'आमंत्रण एडमिन की स्वीकृति के लिए भेजा गया है।',
+        'सदस्य को सफलतापूर्वक जोड़ दिया गया है।' => widget.isEnglish
+            ? 'Member added successfully!'
+            : 'सदस्य को सफलतापूर्वक जोड़ा गया!',
+        _ => widget.isEnglish ? 'Request submitted.' : 'अनुरोध भेज दिया गया है।',
+      };
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.green,
-          content: Text(widget.isEnglish
-              ? 'Member added successfully!'
-              : 'सदस्य को सफलतापूर्वक जोड़ा गया!'),
-        ),
+        SnackBar(backgroundColor: Colors.green, content: Text(feedback)),
       );
       Navigator.pop(context);
       widget.onMemberAdded();
