@@ -672,6 +672,38 @@ class _PostEditorState extends State<_PostEditor> {
     );
   }
 
+  String _moveToDraftsLabel(BuildContext context) =>
+      _t(context, 'ड्राफ्ट में ले जाएँ', 'Move to drafts');
+
+  Future<void> _saveDraft() async {
+    if (widget.postToEdit?.isDraft == false) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: Text(_t(context, 'पोस्ट को ड्राफ्ट में ले जाएँ?', 'Move post to drafts?')),
+          content: Text(_t(
+            context,
+            'आपके बदलाव सहेजे जाएँगे और दोबारा प्रकाशित करने तक पोस्ट फ़ीड में नहीं दिखेगी।',
+            'Your changes will be saved. This post will leave the feed until you publish it again.',
+          )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(_t(context, 'रद्द करें', 'Cancel')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(_moveToDraftsLabel(context)),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    await _submitPost(isDraft: true);
+  }
+
   Future<void> _submitPost({required bool isDraft}) async {
     if (!mounted || !_sameAccount) return;
     if (_isPickingImage || _isSubmitting) return;
@@ -1333,14 +1365,11 @@ class _PostEditorState extends State<_PostEditor> {
                 const SizedBox(height: 16),
               ],
 
-              // Save Draft locally / Publish double buttons
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: _isPickingImage
-                          ? null
-                          : () => _submitPost(isDraft: true),
+                      onPressed: _isPickingImage || _isSubmitting ? null : _saveDraft,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: ThemeConfig.primary,
                         side: const BorderSide(color: ThemeConfig.primary),
@@ -1349,7 +1378,9 @@ class _PostEditorState extends State<_PostEditor> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: Text(_t(context, 'ड्राफ्ट सहेजें (Save Draft)', 'Save draft')),
+                      child: Text(widget.postToEdit?.isDraft == false
+                          ? _moveToDraftsLabel(context)
+                          : _t(context, 'ड्राफ्ट सहेजें (Save Draft)', 'Save draft')),
                     ),
                   ),
                 ],
