@@ -12,6 +12,8 @@ class _FieldDraft {
   String type = 'text';
   bool required = false;
 
+  bool get hasOptions => type == 'select' || type == 'checkbox';
+
   bool get hasDraft =>
       label.text.isNotEmpty || options.text.isNotEmpty || type != 'text' || required;
 
@@ -72,7 +74,17 @@ class _FormEditorState extends State<_FormEditor> {
     return null;
   }
 
-  Map<String, String> get _types => {'text': _t('Text', 'टेक्स्ट'), 'number': _t('Number', 'संख्या'), 'select': _t('Dropdown', 'चयन')};
+  Map<String, String> get _types => {
+        'text': _t('Text', 'टेक्स्ट'),
+        'number': _t('Number', 'संख्या'),
+        'select': _t('Dropdown', 'चयन'),
+        'checkbox': _t('Multiple choice', 'बहुविकल्प'),
+        'date': _t('Date', 'तारीख'),
+        'phone': _t('Phone', 'फ़ोन'),
+        'email': _t('Email', 'ईमेल'),
+        'file': _t('File', 'फ़ाइल'),
+        'image': _t('Photo', 'फ़ोटो'),
+      };
 
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -175,7 +187,7 @@ class _FormEditorState extends State<_FormEditor> {
               'label': _fields[i].label.text.trim(),
               'field_type': _fields[i].type,
               'is_required': _fields[i].required,
-              if (_fields[i].type == 'select') 'options': _parseOptions(_fields[i].options.text),
+              if (_fields[i].hasOptions) 'options': _parseOptions(_fields[i].options.text),
               'order': i,
             },
         ],
@@ -231,7 +243,7 @@ class _FormEditorState extends State<_FormEditor> {
               ],
               onChanged: _isSubmitting ? null : (v) => setState(() => f.type = v ?? 'text'),
             ),
-            if (f.type == 'select')
+            if (f.hasOptions)
               TextFormField(
                 controller: f.options,
                 onChanged: (_) => setState(() {}),

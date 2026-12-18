@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
@@ -10,12 +12,14 @@ class FormResponsesScreen extends StatefulWidget {
   final int formId;
   final String title;
   final Map<String, String> fieldLabels;
+  final Set<String> attachmentFieldIds;
 
   const FormResponsesScreen({
     super.key,
     required this.formId,
     required this.title,
     required this.fieldLabels,
+    required this.attachmentFieldIds,
   });
 
   @override
@@ -142,6 +146,39 @@ class _ResponsesState extends State<_Responses> {
     return s.isEmpty ? '-' : s;
   }
 
+  /// Answers come from members, so only plain https links can be opened.
+  Uri? _attachmentUri(dynamic v) {
+    final uri = v is String ? Uri.tryParse(v.trim()) : null;
+    return uri != null && uri.isScheme('https') && uri.host.isNotEmpty && uri.userInfo.isEmpty
+        ? uri
+        : null;
+  }
+
+  Future<void> _openAttachment(Uri uri) async {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } on PlatformException {
+      // Some platforms throw instead of returning false.
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(_label('Could not open the file', 'फ़ाइल नहीं खुल सकी'))),
+    );
+  }
+
+  Widget _buildValue(dynamic value, bool isAttachment) {
+    final uri = isAttachment ? _attachmentUri(value) : null;
+    return SelectableText(
+      _formatValue(value),
+      onTap: uri == null ? null : () => _openAttachment(uri),
+      style: TextStyle(
+        color: uri == null ? ThemeConfig.textPrimary : ThemeConfig.primary,
+        fontSize: 14,
+        decoration: uri == null ? null : TextDecoration.underline,
+      ),
+    );
+  }
+
   Widget _buildCard(Map<String, dynamic> item) {
     final name = item['user_name']?.toString();
     final userId = item['user_id'];
@@ -169,7 +206,10 @@ class _ResponsesState extends State<_Responses> {
             const Divider(color: ThemeConfig.divider),
             if (answers.isEmpty && files.isEmpty)
               Text(_label('No answers', 'कोई जवाब नहीं'), style: const TextStyle(color: ThemeConfig.textSecondary)),
-            for (final entry in [...answers.entries, ...files.entries])
+            for (final (entry, isAttachment) in [
+              for (final e in answers.entries) (e, widget.form.attachmentFieldIds.contains(e.key)),
+              for (final e in files.entries) (e, true),
+            ])
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
@@ -181,8 +221,7 @@ class _ResponsesState extends State<_Responses> {
                           : entry.key,
                       style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12),
                     ),
-                    SelectableText(_formatValue(entry.value),
-                        style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 14)),
+                    _buildValue(entry.value, isAttachment),
                   ],
                 ),
               ),

@@ -666,6 +666,10 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
                                 if (field.label.trim().isNotEmpty)
                                   field.id.toString(): field.label.trim(),
                             },
+                            attachmentFieldIds: {
+                              for (final field in _fields)
+                                if (field.isAttachment) field.id.toString(),
+                            },
                           ),
                         ),
                       ),
