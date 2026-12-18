@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -39,7 +41,10 @@ class _BloodRequests extends StatefulWidget {
 }
 
 class _BloodRequestsScreenState extends State<_BloodRequests>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  Timer? _midnight;
+  DateTime _today = DateUtils.dateOnly(DateTime.now());
+
   final Set<int> _closingRequestIds = {};
   late final TabController _tabs = TabController(
     length: 2,
@@ -56,6 +61,8 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _midnight?.cancel();
     _tabs.dispose();
     super.dispose();
   }
@@ -63,9 +70,32 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleMidnight();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<BloodRequestProvider>().fetchRequests();
     });
+  }
+
+  void _scheduleMidnight() {
+    _midnight?.cancel();
+    final tomorrow = DateUtils.addDaysToDate(_today, 1);
+    _midnight = Timer(tomorrow.difference(DateTime.now()), _checkDay);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkDay();
+  }
+
+  void _checkDay() {
+    final today = DateUtils.dateOnly(DateTime.now());
+    if (today != _today) {
+      setState(() => _today = today);
+      // Expired rows shift the server's page boundaries.
+      context.read<BloodRequestProvider>().fetchRequests();
+    }
+    _scheduleMidnight();
   }
 
   Future<void> _openCreate() async {
@@ -237,7 +267,10 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
   }
 
   Widget _buildBody(BloodRequestProvider provider) {
-    if (provider.requests.isEmpty) {
+    final requests = provider.requests
+        .where((request) => !(request.neededBy?.isBefore(_today) ?? false))
+        .toList();
+    if (requests.isEmpty && !provider.hasMore) {
       if (provider.isLoading) return const Center(child: CircularProgressIndicator());
       if (provider.error != null) {
         return Center(
@@ -273,12 +306,12 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
             child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
-              itemCount: provider.requests.length + 1,
+              itemCount: requests.length + 1,
               itemBuilder: (context, index) {
-                if (index == provider.requests.length) {
+                if (index == requests.length) {
                   return _buildFooter(provider);
                 }
-                return _buildCard(provider.requests[index]);
+                return _buildCard(requests[index]);
               },
             ),
           ),
