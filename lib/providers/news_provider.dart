@@ -251,6 +251,7 @@ class NewsProvider extends ChangeNotifier {
     try {
       final client = ApiClient().dio;
       final bookmarks = _bookmarks;
+      final trendingKey = _trendingKey;
       final response = await client.put('/api/v1/posts/$postId', data: {
         'text_content': text,
         'media_url': mediaUrl,
@@ -296,6 +297,15 @@ class NewsProvider extends ChangeNotifier {
           // A local cache failure must not turn a successful edit into a retry.
           debugPrint('Could not cache edited post');
         }
+        if (isDraft == true && trendingKey != null) {
+          if (_feedOwner == trendingKey) {
+            // Invalidate older page responses before pruning the offline feed.
+            _feedRequestId++;
+            _trendingPosts = _trendingPosts.where((p) => p.id != postId).toList();
+            notifyListeners();
+          }
+          await _pruneCachedPosts(trendingKey, draftId: postId);
+        }
         await fetchNewsFeed();
         return true;
       }
@@ -331,19 +341,21 @@ class NewsProvider extends ChangeNotifier {
 
   bool isDeleted(int postId) => _deletedPostIds.contains(postId);
 
-  Future<void> _pruneDeletedPosts(String key) async {
+  Future<void> _pruneCachedPosts(String key, {int? draftId}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final cached = prefs.getString(key);
       if (cached == null) return;
       final rows = json.decode(cached) as List;
       final before = rows.length;
-      rows.removeWhere((row) => _deletedPostIds.contains(row['id']));
+      rows.removeWhere((row) =>
+          _deletedPostIds.contains(row['id']) ||
+          (draftId != null && row['id'] == draftId));
       if (rows.length != before) {
         await prefs.setString(key, json.encode(rows));
       }
     } catch (_) {
-      debugPrint('Could not prune deleted posts from cache');
+      debugPrint('Could not prune cached posts');
     }
   }
 
@@ -358,9 +370,9 @@ class NewsProvider extends ChangeNotifier {
         _deletedPostIds.add(postId);
         _trendingPosts = _trendingPosts.where((p) => p.id != postId).toList();
         notifyListeners();
-        if (trendingKey != null) await _pruneDeletedPosts(trendingKey);
+        if (trendingKey != null) await _pruneCachedPosts(trendingKey);
         if (cacheKey != null) {
-          await _pruneDeletedPosts(cacheKey);
+          await _pruneCachedPosts(cacheKey);
         }
         if (await _updateSavedPosts(bookmarks, postId) == null) {
           debugPrint('Could not remove deleted post from saved posts');
