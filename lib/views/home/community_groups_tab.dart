@@ -8,17 +8,48 @@ import '../../services/api_error.dart';
 import 'create_community_screen.dart';
 import 'community_details_screen.dart';
 
-class CommunityGroupsTab extends StatefulWidget {
+class CommunityGroupsTab extends StatelessWidget {
   /// Opens on the admin approval requests tab (ignored for non-admins).
   final bool openRequests;
 
   const CommunityGroupsTab({super.key, this.openRequests = false});
 
   @override
-  State<CommunityGroupsTab> createState() => _CommunityGroupsTabState();
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final uid = auth.firebaseUser?.uid;
+    if (uid == null) return Scaffold(appBar: AppBar());
+    final user = auth.currentUserModel;
+    final role = user != null && user.uid == uid ? user.role.toLowerCase() : 'guest';
+    return _GroupsView(
+      key: ValueKey((uid, role)),
+      uid: uid,
+      role: role,
+      openRequests: openRequests,
+    );
+  }
 }
 
-class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProviderStateMixin {
+class _GroupsView extends StatefulWidget {
+  final String uid;
+  final String role;
+  final bool openRequests;
+
+  const _GroupsView({
+    super.key,
+    required this.uid,
+    required this.role,
+    required this.openRequests,
+  });
+
+  @override
+  State<_GroupsView> createState() => _CommunityGroupsTabState();
+}
+
+class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProviderStateMixin {
+  bool get _isCurrent => mounted &&
+      context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
+
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   
@@ -35,66 +66,16 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   bool _isAdmin = false;
   bool _isMember = false;
   bool _isRegularUser = false;
-  dynamic _lastUser;
 
   int get _initialTab => widget.openRequests && _isAdmin ? 2 : 0;
-
-  void _updateRoles(dynamic user) {
-    if (user == _lastUser) return;
-    _lastUser = user;
-
-    final role = (user?.role ?? 'guest').toString().toLowerCase();
-    final newAdmin = role == 'admin' || role == 'superadmin';
-    final newMember = role == 'member';
-    final newRegular = !newAdmin && !newMember;
-
-    int newTabLength = 1;
-    if (newAdmin) {
-      newTabLength = 3;
-    } else if (newMember) {
-      newTabLength = 2;
-    } else {
-      newTabLength = 1;
-    }
-
-    if (newTabLength != _tabLength) {
-      _isAdmin = newAdmin;
-      _isMember = newMember;
-      _isRegularUser = newRegular;
-      _tabLength = newTabLength;
-      _tabController.dispose();
-      _tabController = TabController(length: _tabLength, vsync: this, initialIndex: _initialTab);
-
-      // Fetch data after the current frame is laid out
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            if (!_isRegularUser) {
-              _fetchMyCommunities();
-            }
-            _fetchAllCommunities();
-            if (_isAdmin) {
-              _fetchPendingRequests();
-            }
-          });
-        }
-      });
-    } else {
-      _isAdmin = newAdmin;
-      _isMember = newMember;
-      _isRegularUser = newRegular;
-    }
-  }
 
   @override
   void initState() {
     super.initState();
-    final user = context.read<AuthProvider>().currentUserModel;
-    final role = (user?.role ?? 'guest').toString().toLowerCase();
+    final role = widget.role;
     _isAdmin = role == 'admin' || role == 'superadmin';
     _isMember = role == 'member';
     _isRegularUser = !_isAdmin && !_isMember;
-    _lastUser = user;
 
     if (_isAdmin) {
       _tabLength = 3;
@@ -159,7 +140,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     bool clearItems = false,
     Map<String, dynamic>? queryParameters,
   }) async {
-    if (page > 1 && list.isLoading) return;
+    if (!_isCurrent || (page > 1 && list.isLoading)) return;
     final request = ++list.request;
     setState(() {
       list.isLoading = true;
@@ -174,10 +155,11 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     try {
       final response = await ApiClient().dio.get(
         path,
+        options: ApiClient.forUser(widget.uid),
         queryParameters: {...?queryParameters, 'page': page},
       );
       final items = response.data['items'] as List<dynamic>;
-      if (!mounted || request != list.request) return;
+      if (!_isCurrent || request != list.request) return;
       final total = response.data['total'] as int;
       final totalPages = response.data['total_pages'] as int;
       setState(() {
@@ -187,7 +169,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
         list.isLoading = false;
       });
     } catch (e) {
-      if (!mounted || request != list.request) return;
+      if (!_isCurrent || request != list.request) return;
       setState(() {
         list.failedPage = page;
         list.isLoading = false;
@@ -230,11 +212,14 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   }
 
   Future<void> _joinCommunity(int id) async {
-    if (_joiningCommunityIds.contains(id)) return;
+    if (!_isCurrent || _joiningCommunityIds.contains(id)) return;
     setState(() => _joiningCommunityIds.add(id));
     try {
-      final response = await ApiClient().dio.post('/api/v1/communities/$id/join');
-      if (!mounted) return;
+      final response = await ApiClient().dio.post(
+        '/api/v1/communities/$id/join',
+        options: ApiClient.forUser(widget.uid),
+      );
+      if (!mounted || !_isCurrent) return;
       if (response.data != null && response.data['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(Localizations.localeOf(context).languageCode == 'en' 
@@ -244,23 +229,25 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
         await Future.wait([_fetchMyCommunities(), _fetchAllCommunities()]);
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, e))),
       );
     } finally {
-      if (mounted) setState(() => _joiningCommunityIds.remove(id));
+      if (_isCurrent) setState(() => _joiningCommunityIds.remove(id));
     }
   }
 
   Future<void> _reviewRequest(int id, bool approve) async {
-    if (_reviewingCommunityIds.contains(id)) return;
+    if (!_isCurrent || _reviewingCommunityIds.contains(id)) return;
     setState(() => _reviewingCommunityIds.add(id));
     try {
-      final response = await ApiClient().dio.post('/api/v1/communities/$id/review', data: {
-        'approve': approve
-      });
-      if (!mounted) return;
+      final response = await ApiClient().dio.post(
+        '/api/v1/communities/$id/review',
+        options: ApiClient.forUser(widget.uid),
+        data: {'approve': approve},
+      );
+      if (!mounted || !_isCurrent) return;
       if (response.data != null && response.data['success'] == true) {
         final isEnglish = Localizations.localeOf(context).languageCode == 'en';
         ScaffoldMessenger.of(context).showSnackBar(
@@ -276,20 +263,18 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
         await Future.wait([_fetchPendingRequests(), _fetchAllCommunities()]);
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, e))),
       );
     } finally {
-      if (mounted) setState(() => _reviewingCommunityIds.remove(id));
+      if (_isCurrent) setState(() => _reviewingCommunityIds.remove(id));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-    final user = context.watch<AuthProvider>().currentUserModel;
-    _updateRoles(user);
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
