@@ -2169,6 +2169,38 @@ class _PostEditorState extends State<_PostEditor> {
     );
   }
 
+  Future<void> _selectPostType(String type) async {
+    if (_selectedPostType == 'poll' && type != 'poll') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(_t(ctx, 'पोस्ट से पोल हटाएँ?', 'Remove poll from post?')),
+          content: Text(_t(
+            ctx,
+            'ड्राफ्ट सहेजने या पोस्ट प्रकाशित करने पर पोल का सवाल और विकल्प शामिल नहीं होंगे। इससे पहले आप “पोल जोड़ें” से पोल वापस ला सकते हैं।',
+            'Saving a draft or publishing will leave out the poll question and options. Before then, you can restore them with “Add poll”.',
+          )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(_t(ctx, 'पोल रखें', 'Keep poll')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(_t(ctx, 'पोल हटाएँ', 'Remove poll')),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    setState(() {
+      _selectedPostType = type;
+      if (type == 'poll') _currentStep = 3;
+    });
+    await _saveLocalDraft();
+  }
+
   Widget _buildTypeTab(String type, IconData icon, String label) {
     final isSelected = _selectedPostType == type;
     final color = isSelected ? Colors.white : Colors.grey.shade700;
@@ -2180,15 +2212,7 @@ class _PostEditorState extends State<_PostEditor> {
       child: Padding(
         padding: const EdgeInsets.only(right: 8),
         child: OutlinedButton(
-          onPressed: () {
-            setState(() {
-              _selectedPostType = type;
-              _saveLocalDraft();
-              if (type == 'poll') {
-                _currentStep = 3; // Open poll config directly!
-              }
-            });
-          },
+          onPressed: () => _selectPostType(type),
           style: OutlinedButton.styleFrom(
             foregroundColor: color,
             backgroundColor: bg,
