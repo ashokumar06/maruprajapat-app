@@ -4,6 +4,7 @@ import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/membership_provider.dart';
 import '../../services/api_error.dart';
+import '../widgets/route_owner.dart';
 import '../forms/form_validation.dart';
 
 class ApplyMembershipScreen extends StatefulWidget {
@@ -13,7 +14,7 @@ class ApplyMembershipScreen extends StatefulWidget {
   State<ApplyMembershipScreen> createState() => _ApplyMembershipScreenState();
 }
 
-class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
+class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> with RouteOwner<ApplyMembershipScreen> {
   bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
 
   String _text(String english, String hindi) => _isEnglish ? english : hindi;
@@ -79,8 +80,9 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
   @override
   void initState() {
     super.initState();
-    final user = context.read<AuthProvider>().currentUserModel;
-    final latestReq = context.read<MembershipProvider>().latestRequest;
+    final profile = context.read<AuthProvider>().currentUserModel;
+    final user = profile?.uid == ownerUid ? profile : null;
+    final latestReq = context.read<MembershipProvider>().latestFor(ownerUid);
 
     _fullNameController = TextEditingController(text: latestReq?.fullName ?? user?.fullName ?? '');
     _fatherNameController = TextEditingController(text: latestReq?.fatherName ?? user?.fatherName ?? '');
@@ -111,7 +113,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
   }
 
   Future<void> _submitApplication() async {
-    if (_isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;
+    if (!isOwner || _isSubmitting || !validateAndRevealError(_formKey.currentState!)) return;
 
     FocusScope.of(context).unfocus();
 
@@ -130,12 +132,12 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
         'occupation': _occupationController.text.trim().isEmpty ? null : _occupationController.text.trim(),
         'education': _educationController.text.trim().isEmpty ? null : _educationController.text.trim(),
         'reference_person': _referenceController.text.trim().isEmpty ? null : _referenceController.text.trim(),
-        'profile_photo_url': user?.profilePhotoUrl ?? '',
+        'profile_photo_url': user?.uid == ownerUid ? user!.profilePhotoUrl : '',
         'aadhaar_front_url': null,
         'aadhaar_back_url': null,
-      }, isEnglish: _isEnglish);
+      }, uid: ownerUid!, isEnglish: _isEnglish);
 
-      if (success && mounted) {
+      if (success && mounted && isOwner) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_text('Membership application submitted for admin review.', 'सदस्यता आवेदन सफलतापूर्वक जमा हो गया है। व्यवस्थापक द्वारा समीक्षा की जाएगी।')),
@@ -143,7 +145,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
           ),
         );
         Navigator.pop(context);
-      } else if (mounted) {
+      } else if (mounted && isOwner) {
         final errorMsg = context.read<MembershipProvider>().error ?? _text('Could not submit your application.', 'आवेदन जमा करने में विफल रहा।');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -153,7 +155,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
         );
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && isOwner) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(apiErrorMessage(context, e)),
@@ -169,7 +171,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(

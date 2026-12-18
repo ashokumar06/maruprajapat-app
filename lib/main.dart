@@ -41,9 +41,15 @@ void main() async {
         ChangeNotifierProvider(create: (_) => FormsProvider()),
         ChangeNotifierProvider(create: (_) => NewsProvider()),
         ChangeNotifierProvider(create: (_) => HonoursProvider()),
-        ChangeNotifierProvider(create: (_) => MembershipProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, MembershipProvider>(
+          create: (_) => MembershipProvider(),
+          update: (_, auth, provider) => provider!..bindUser(auth.firebaseUser?.uid),
+        ),
         ChangeNotifierProvider(create: (_) => ComplaintProvider()),
-        ChangeNotifierProvider(create: (_) => ScholarshipProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, ScholarshipProvider>(
+          create: (_) => ScholarshipProvider(),
+          update: (_, auth, provider) => provider!..bindUser(auth.firebaseUser?.uid),
+        ),
         ChangeNotifierProvider(create: (_) => BloodRequestProvider()),
         ChangeNotifierProvider(create: (_) => TempleProvider()),
       ],

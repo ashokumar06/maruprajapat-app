@@ -111,6 +111,14 @@ class ScholarshipProvider with ChangeNotifier {
   bool get hasMoreApplications => _applicationsPage < _applicationsTotalPages;
   bool isApplied(int id) => _appliedIds.contains(id);
 
+  String? _uid;
+
+  void bindUser(String? uid) {
+    if (_uid == uid) return;
+    _uid = uid;
+    reset();
+  }
+
   /// Clears all per-user state (call on logout).
   void reset() {
     _sessionGeneration++;
@@ -212,10 +220,15 @@ class ScholarshipProvider with ChangeNotifier {
   }
 
   Future<ScholarshipApplyResult> apply(int id, {bool isEnglish = false}) async {
+    final uid = _uid;
+    if (uid == null) {
+      return ScholarshipApplyResult(false, isEnglish ? 'Please sign in.' : 'कृपया लॉग इन करें।');
+    }
     final sessionGeneration = _sessionGeneration;
     try {
       final res = await ApiClient().dio.post(
         '/api/v1/scholarships/$id/apply',
+        options: ApiClient.forUser(uid),
         data: {'document_urls': null},
       );
       if (sessionGeneration == _sessionGeneration) {
@@ -319,6 +332,8 @@ class ScholarshipProvider with ChangeNotifier {
   }
 
   Future<void> _fetchApplicationsPage(int page) async {
+    final uid = _uid;
+    if (uid == null) return;
     final firstPage = page == 1;
     final request = firstPage ? ++_appsRequest : _appsRequest;
     _applicationsLoading = firstPage;
@@ -329,6 +344,7 @@ class ScholarshipProvider with ChangeNotifier {
     try {
       final res = await ApiClient().dio.get(
         '/api/v1/scholarships/applications/my',
+        options: ApiClient.forUser(uid),
         queryParameters: {'page': page, 'per_page': 50},
       );
       if (request != _appsRequest) return;
