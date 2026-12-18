@@ -269,18 +269,19 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Text(
+              business.businessName,
+              style: const TextStyle(
+                color: ThemeConfig.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
               children: [
-                Expanded(
-                  child: Text(
-                    business.businessName,
-                    style: const TextStyle(
-                      color: ThemeConfig.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
                 Chip(
                   label: Text(status.label),
                   labelStyle: TextStyle(color: status.color, fontWeight: FontWeight.w600),
@@ -288,14 +289,12 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
                   backgroundColor: Colors.white,
                   visualDensity: VisualDensity.compact,
                 ),
-                if (business.isHidden) ...[
-                  const SizedBox(width: 4),
+                if (business.isHidden)
                   Chip(
                     avatar: const Icon(Icons.visibility_off, size: 16),
                     label: Text(_english ? 'Hidden' : 'छिपा'),
                     visualDensity: VisualDensity.compact,
                   ),
-                ],
               ],
             ),
             const SizedBox(height: 4),
@@ -311,23 +310,17 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
               ),
             ],
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: Text(_english ? 'Hide from listings' : 'सूची में छिपाएं'),
-                    value: business.isHidden,
-                    onChanged: isBusy ? null : (v) => _setHidden(business, v),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _canReload ? () => _edit(business) : null,
-                  icon: const Icon(Icons.edit),
-                  label: Text(_english ? 'Edit' : 'संपादित करें'),
-                ),
-              ],
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(_english ? 'Hide from listings' : 'सूची में छिपाएं'),
+              value: business.isHidden,
+              onChanged: isBusy ? null : (v) => _setHidden(business, v),
+            ),
+            OutlinedButton.icon(
+              onPressed: _canReload ? () => _edit(business) : null,
+              icon: const Icon(Icons.edit),
+              label: Text(_english ? 'Edit' : 'संपादित करें'),
             ),
           ],
         ),
