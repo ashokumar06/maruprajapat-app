@@ -9,16 +9,36 @@ import 'blood_donors_tab.dart';
 import 'blood_phone.dart';
 import 'create_blood_request_screen.dart';
 
-class BloodRequestsScreen extends StatefulWidget {
+class BloodRequestsScreen extends StatelessWidget {
   const BloodRequestsScreen({super.key, this.showDonorsInitially = false});
 
   final bool showDonorsInitially;
 
   @override
-  State<BloodRequestsScreen> createState() => _BloodRequestsScreenState();
+  Widget build(BuildContext context) {
+    final uid = context.select<AuthProvider, String?>((auth) => auth.firebaseUser?.uid);
+    if (uid == null) {
+      final english = Localizations.localeOf(context).languageCode == 'en';
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(english ? 'Please sign in.' : 'कृपया साइन इन करें।')),
+      );
+    }
+    return _BloodRequests(key: ValueKey(uid), uid: uid, showDonorsInitially: showDonorsInitially);
+  }
 }
 
-class _BloodRequestsScreenState extends State<BloodRequestsScreen>
+class _BloodRequests extends StatefulWidget {
+  const _BloodRequests({super.key, required this.uid, required this.showDonorsInitially});
+
+  final String uid;
+  final bool showDonorsInitially;
+
+  @override
+  State<_BloodRequests> createState() => _BloodRequestsScreenState();
+}
+
+class _BloodRequestsScreenState extends State<_BloodRequests>
     with SingleTickerProviderStateMixin {
   final Set<int> _closingRequestIds = {};
   late final TabController _tabs = TabController(
@@ -59,6 +79,21 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
     );
   }
 
+  Widget _accountDialog(BuildContext dialog, WidgetBuilder builder) {
+    final uid = dialog.watch<AuthProvider>().firebaseUser?.uid;
+    if (mounted && uid == widget.uid) return builder(dialog);
+    final english = Localizations.localeOf(dialog).languageCode == 'en';
+    return AlertDialog(
+      content: Text(english ? 'Account changed.' : 'खाता बदल गया है।'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog),
+          child: Text(MaterialLocalizations.of(dialog).closeButtonLabel),
+        ),
+      ],
+    );
+  }
+
   Future<void> _close(BloodRequestModel req) async {
     if (_closingRequestIds.contains(req.id)) return;
     final provider = context.read<BloodRequestProvider>();
@@ -67,17 +102,17 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
     try {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (dialog) => _accountDialog(dialog, (ctx) => AlertDialog(
           title: Text(_text('Close request?', 'अनुरोध बंद करें?')),
           content: Text(_text('This request will be removed from the list.', 'यह अनुरोध सूची से हट जाएगा।')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_text('Cancel', 'रद्द करें'))),
             TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_text('Close', 'बंद करें'))),
           ],
-        ),
+        )),
       );
       if (ok != true || !mounted) return;
-      final error = await provider.closeRequest(req.id, isEnglish: _english);
+      final error = await provider.closeRequest(req.id, uid: widget.uid, isEnglish: _english);
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text(error ?? _text('Request closed.', 'अनुरोध बंद किया गया।'))));
     } finally {
@@ -88,7 +123,7 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
   Future<void> _showPhone(String title, String phone) {
     return showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialog) => _accountDialog(dialog, (dialogContext) => AlertDialog(
         title: Text(title),
         content: SelectableText(phone),
         actions: [
@@ -97,7 +132,7 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
             child: Text(_text('Close', 'बंद करें')),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -136,9 +171,6 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<BloodRequestProvider>();
-    final uid = context.select<AuthProvider, String?>(
-      (auth) => auth.firebaseUser?.uid,
-    );
     return Scaffold(
       appBar: AppBar(
         title: Text(_text('Blood donation', 'रक्तदान')),
@@ -161,10 +193,7 @@ class _BloodRequestsScreenState extends State<BloodRequestsScreen>
         controller: _tabs,
         children: [
           _buildRequestsTab(provider),
-          if (uid == null)
-            Center(child: Text(_text('Please sign in.', 'कृपया साइन इन करें।')))
-          else
-            BloodDonorsTab(key: ValueKey(uid), uid: uid, onCall: _call),
+          BloodDonorsTab(uid: widget.uid, onCall: _call),
         ],
       ),
     );

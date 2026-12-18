@@ -16,6 +16,20 @@ class BloodRequestProvider extends ChangeNotifier {
   String? _bloodGroup;
   int _requestToken = 0;
 
+  String? _uid;
+
+  void bindUser(String? uid) {
+    if (_uid == uid) return;
+    _uid = uid;
+    _requestToken++;
+    _requests = [];
+    _isLoading = false;
+    _error = null;
+    _nextPage = _failedPage = null;
+    _bloodGroup = null;
+    notifyListeners();
+  }
+
   List<BloodRequestModel> get requests => _requests;
   bool get isLoading => _isLoading;
   String? get error => errorMessage();
@@ -50,7 +64,8 @@ class BloodRequestProvider extends ChangeNotifier {
   }
 
   Future<void> _fetchPage(int page) async {
-    if (_isLoading) return;
+    final uid = _uid;
+    if (_isLoading || uid == null) return;
     final token = ++_requestToken;
 
     _isLoading = true;
@@ -60,6 +75,7 @@ class BloodRequestProvider extends ChangeNotifier {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/blood-requests/',
+        options: ApiClient.forUser(uid),
         queryParameters: {
           'page': page,
           'per_page': 20,
@@ -116,7 +132,7 @@ class BloodRequestProvider extends ChangeNotifier {
           'needed_by':
               '${neededBy.year.toString().padLeft(4, '0')}-${neededBy.month.toString().padLeft(2, '0')}-${neededBy.day.toString().padLeft(2, '0')}',
       });
-      if (response.statusCode != 201 || FirebaseAuth.instance.currentUser?.uid != uid) return failure;
+      if (response.statusCode != 201 || _uid != uid || FirebaseAuth.instance.currentUser?.uid != uid) return failure;
       // Keep the all-groups view, but never filter out the new request.
       await setBloodGroup(_bloodGroup == null ? null : bloodGroup);
       return null;
@@ -128,11 +144,18 @@ class BloodRequestProvider extends ChangeNotifier {
   }
 
   /// Returns null on success, else an error message.
-  Future<String?> closeRequest(int id, {bool isEnglish = false}) async {
+  Future<String?> closeRequest(int id, {required String uid, bool isEnglish = false}) async {
     final failure = isEnglish ? 'Could not close the request.' : 'अनुरोध बंद नहीं हो सका।';
     try {
-      final response = await ApiClient().dio.patch('/api/v1/blood-requests/$id/close');
-      if (response.statusCode != 200) return failure;
+      if (_uid != uid) return failure;
+      final response = await ApiClient().dio.patch(
+        '/api/v1/blood-requests/$id/close',
+        options: ApiClient.forUser(uid),
+      );
+      if (response.statusCode != 200 || _uid != uid ||
+          FirebaseAuth.instance.currentUser?.uid != uid) {
+        return failure;
+      }
       _requests = _requests.where((r) => r.id != id).toList();
       // Closing a request shifts the offsets of the remaining open requests.
       await fetchRequests();

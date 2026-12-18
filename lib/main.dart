@@ -50,7 +50,10 @@ void main() async {
           create: (_) => ScholarshipProvider(),
           update: (_, auth, provider) => provider!..bindUser(auth.firebaseUser?.uid),
         ),
-        ChangeNotifierProvider(create: (_) => BloodRequestProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, BloodRequestProvider>(
+          create: (_) => BloodRequestProvider(),
+          update: (_, auth, provider) => provider!..bindUser(auth.firebaseUser?.uid),
+        ),
         ChangeNotifierProvider(create: (_) => TempleProvider()),
       ],
       child: const MyApp(),
