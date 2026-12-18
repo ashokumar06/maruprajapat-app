@@ -110,10 +110,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         elevation: 0,
         actions: [
           IconButton(
+            tooltip: isEnglish ? 'Settings' : 'सेटिंग्स',
             icon: const Icon(Icons.settings_outlined, color: ThemeConfig.textPrimary),
-            onPressed: () {
-              // Navigate to Settings
-            },
+            onPressed: () => _showSettingsSheet(context),
           ),
         ],
       ),
@@ -777,6 +776,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   IconButton(
+                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.pop(context),
                   )
