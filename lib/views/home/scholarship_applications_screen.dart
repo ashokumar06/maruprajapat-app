@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../widgets/route_owner.dart';
 
 /// One application as seen by an admin (no applicant contact details).
 class AdminScholarshipApplication {
@@ -47,7 +48,27 @@ class ScholarshipApplicationsScreen extends StatefulWidget {
 }
 
 class _ScholarshipApplicationsScreenState
-    extends State<ScholarshipApplicationsScreen> {
+    extends State<ScholarshipApplicationsScreen>
+    with RouteOwner<ScholarshipApplicationsScreen> {
+  @override
+  Widget buildOwnerView(BuildContext context) =>
+      _ReviewQueue(widget, ownerUid!, () => isOwner);
+}
+
+class _ReviewQueue extends StatefulWidget {
+  const _ReviewQueue(this.screen, this.uid, this.isOwner);
+
+  final ScholarshipApplicationsScreen screen;
+  final String uid;
+  final bool Function() isOwner;
+
+  @override
+  State<_ReviewQueue> createState() => _ReviewQueueState();
+}
+
+class _ReviewQueueState extends State<_ReviewQueue> {
+  bool get _active => mounted && widget.isOwner();
+
   static const int _perPage = 20;
 
   List<AdminScholarshipApplication> _items = [];
@@ -72,7 +93,8 @@ class _ScholarshipApplicationsScreenState
 
   Future<Map<String, dynamic>> _fetch(int page) async {
     final res = await ApiClient().dio.get(
-      '/api/v1/scholarships/${widget.scholarshipId}/applications',
+      '/api/v1/scholarships/${widget.screen.scholarshipId}/applications',
+      options: ApiClient.forUser(widget.uid),
       queryParameters: {'page': page, 'per_page': _perPage},
     );
     return res.data as Map<String, dynamic>;
@@ -84,7 +106,7 @@ class _ScholarshipApplicationsScreenState
           .toList();
 
   Future<void> _refresh() async {
-    if (_updating.isNotEmpty) return;
+    if (!_active || _updating.isNotEmpty) return;
     final request = ++_request;
     setState(() {
       _loading = true;
@@ -94,23 +116,23 @@ class _ScholarshipApplicationsScreenState
     });
     try {
       final data = await _fetch(1);
-      if (!mounted || request != _request) return;
+      if (!_active || request != _request) return;
       setState(() {
         _items = _parse(data);
         _page = 1;
         _totalPages = data['total_pages'] as int? ?? 1;
       });
     } catch (error) {
-      if (mounted && request == _request) {
+      if (_active && request == _request) {
         setState(() => _loadError = apiErrorText(error, isEnglish: _english));
       }
     } finally {
-      if (mounted && request == _request) setState(() => _loading = false);
+      if (_active && request == _request) setState(() => _loading = false);
     }
   }
 
   Future<void> _loadMore() async {
-    if (_loading || _loadingMore || !_hasMore) return;
+    if (!_active || _loading || _loadingMore || !_hasMore) return;
     final request = _request;
     setState(() {
       _loadingMore = true;
@@ -118,7 +140,7 @@ class _ScholarshipApplicationsScreenState
     });
     try {
       final data = await _fetch(_page + 1);
-      if (!mounted || request != _request) return;
+      if (!_active || request != _request) return;
       final known = _items.map((e) => e.id).toSet();
       setState(() {
         _items = [..._items, ..._parse(data).where((e) => known.add(e.id))];
@@ -126,40 +148,41 @@ class _ScholarshipApplicationsScreenState
         _totalPages = data['total_pages'] as int? ?? _totalPages;
       });
     } catch (error) {
-      if (mounted && request == _request) {
+      if (_active && request == _request) {
         setState(() => _loadMoreError = apiErrorText(error, isEnglish: _english));
       }
     } finally {
-      if (mounted && request == _request) setState(() => _loadingMore = false);
+      if (_active && request == _request) setState(() => _loadingMore = false);
     }
   }
 
   Future<void> _setStatus(AdminScholarshipApplication item, String status) async {
-    if (_loading || _updating.contains(item.id)) return;
+    if (!_active || _loading || _updating.contains(item.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _updating.add(item.id));
     String message;
     try {
       final res = await ApiClient().dio.patch(
         '/api/v1/scholarships/applications/${item.id}/status',
+        options: ApiClient.forUser(widget.uid),
         data: {'status': status},
       );
       final updated =
           AdminScholarshipApplication.fromJson(res.data as Map<String, dynamic>);
-      if (mounted) {
+      if (_active) {
         setState(() {
           _items = [for (final e in _items) e.id == updated.id ? updated : e];
         });
       }
-      if (!mounted) return;
+      if (!_active) return;
       message = status == 'approved'
           ? (_english ? 'Application approved' : 'आवेदन स्वीकृत किया गया')
           : (_english ? 'Application rejected' : 'आवेदन अस्वीकृत किया गया');
     } catch (error) {
-      if (!mounted) return;
+      if (!_active) return;
       message = apiErrorText(error, isEnglish: _english);
     }
-    if (!mounted) return;
+    if (!_active) return;
     setState(() => _updating.remove(item.id));
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
@@ -200,7 +223,7 @@ class _ScholarshipApplicationsScreenState
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: canLeave,
-          title: Text(_english ? 'Applications — ${widget.title}' : 'आवेदन — ${widget.title}'),
+          title: Text(_english ? 'Applications — ${widget.screen.title}' : 'आवेदन — ${widget.screen.title}'),
         ),
         body: _buildBody(),
       ),
