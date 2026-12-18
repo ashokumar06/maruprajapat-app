@@ -235,6 +235,7 @@ class _MembersListScreenState extends State<_MembersList> {
                 prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
+                        tooltip: isEnglish ? 'Clear search' : 'खोज साफ़ करें',
                         icon: const Icon(Icons.clear, color: ThemeConfig.textHint),
                         onPressed: () {
                           _searchController.clear();
@@ -338,6 +339,11 @@ class _MembersListScreenState extends State<_MembersList> {
                                 // Action Call / Info (Only show if current user is a verified member)
                                 if (isVerifiedMember && member.contactNumber.isNotEmpty)
                                   IconButton(
+                                    tooltip: member.fullName.trim().isEmpty
+                                        ? (isEnglish ? 'Contact member' : 'सदस्य से संपर्क करें')
+                                        : (isEnglish
+                                            ? 'Contact ${member.fullName}'
+                                            : '${member.fullName} से संपर्क करें'),
                                     icon: const Icon(Icons.phone, color: ThemeConfig.success),
                                     onPressed: () => _showContactSheet(context, widget.uid, member.contactNumber),
                                   ),

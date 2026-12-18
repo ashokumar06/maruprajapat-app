@@ -163,6 +163,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> with EventDay<E
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
         actions: [
           IconButton(
+            tooltip: english ? 'Share event' : 'इवेंट साझा करें',
             icon: const Icon(Icons.share_outlined, color: ThemeConfig.textPrimary),
             onPressed: _isDeleting ? null : _showShareSheet,
           ),

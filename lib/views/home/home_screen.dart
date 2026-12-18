@@ -207,6 +207,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 },
                               ),
                               IconButton(
+                                tooltip: isEnglish ? 'Notifications' : 'सूचनाएँ',
                                 icon: Badge(
                                   isLabelVisible: _unreadCount > 0,
                                   backgroundColor: ThemeConfig.error,
@@ -672,6 +673,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   IconButton(
+                    tooltip: isEnglish ? 'Close more services' : 'और सेवाएं बंद करें',
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.pop(context),
                   ),
