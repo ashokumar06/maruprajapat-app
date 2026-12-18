@@ -912,12 +912,14 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                 children: [
                   const Icon(Icons.push_pin, color: Colors.orange, size: 14),
                   const SizedBox(width: 4),
-                  Text(
-                    isEnglish ? 'Pinned post' : 'पिन की गई पोस्ट',
-                    style: TextStyle(
-                      color: Colors.orange.shade800,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
+                  Flexible(
+                    child: Text(
+                      isEnglish ? 'Pinned post' : 'पिन की गई पोस्ट',
+                      style: TextStyle(
+                        color: Colors.orange.shade800,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ],

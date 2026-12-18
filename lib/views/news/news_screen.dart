@@ -465,12 +465,14 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
                 children: [
                   const Icon(Icons.push_pin, color: Colors.orange, size: 14),
                   const SizedBox(width: 4),
-                  Text(
-                    _t(context, 'पिन की गई पोस्ट', 'Pinned post'),
-                    style: TextStyle(
-                      color: Colors.orange.shade800,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
+                  Flexible(
+                    child: Text(
+                      _t(context, 'पिन की गई पोस्ट', 'Pinned post'),
+                      style: TextStyle(
+                        color: Colors.orange.shade800,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ],
@@ -485,12 +487,14 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
                     size: 16,
                   ),
                   const SizedBox(width: 4),
-                  Text(
-                    _t(context, 'लोकप्रिय पोस्ट', 'Trending post'),
-                    style: const TextStyle(
-                      color: ThemeConfig.error,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
+                  Flexible(
+                    child: Text(
+                      _t(context, 'लोकप्रिय पोस्ट', 'Trending post'),
+                      style: const TextStyle(
+                        color: ThemeConfig.error,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ],

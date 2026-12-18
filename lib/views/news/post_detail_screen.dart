@@ -566,12 +566,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                     size: 14,
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    _label('Pinned post', 'पिन की गई पोस्ट'),
-                                    style: TextStyle(
-                                      color: Colors.orange.shade800,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11,
+                                  Flexible(
+                                    child: Text(
+                                      _label('Pinned post', 'पिन की गई पोस्ट'),
+                                      style: TextStyle(
+                                        color: Colors.orange.shade800,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 11,
+                                      ),
                                     ),
                                   ),
                                 ],
