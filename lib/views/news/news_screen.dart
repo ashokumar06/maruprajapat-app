@@ -417,7 +417,8 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   Widget _buildPostCard(PostModel post, {required bool isTrending}) {
-    final pending = _pendingLikes[(FirebaseAuth.instance.currentUser?.uid, post.id)];
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final pending = _pendingLikes[(uid, post.id)];
     final isLiked = pending?.liked ?? post.isLiked;
     final likesCount = pending?.count ?? post.likesCount;
     final currentUserId = context.read<AuthProvider>().currentUserModel?.id;
@@ -536,8 +537,9 @@ class _NewsScreenState extends State<NewsScreen> {
                         context.read<AuthProvider>().currentUserModel?.role ==
                         'admin';
                     return PopupMenuButton<String>(
-                        enabled: !_pendingPostMenuUpdates.contains(post.id),
-                        onSelected: (val) => _handlePostMenuOption(val, post),
+                        key: ValueKey((uid, post.id)),
+                        enabled: uid != null && !_pendingPostMenuUpdates.contains(post.id),
+                        onSelected: (val) => _handlePostMenuOption(val, post, uid),
                         icon: const Icon(
                           Icons.more_vert,
                           color: ThemeConfig.textSecondary,
@@ -876,7 +878,8 @@ class _NewsScreenState extends State<NewsScreen> {
       );
   }
 
-  void _handlePostMenuOption(String option, PostModel post) async {
+  void _handlePostMenuOption(String option, PostModel post, String? uid) async {
+    if (uid == null || uid != FirebaseAuth.instance.currentUser?.uid) return;
     if (_pendingPostMenuUpdates.contains(post.id)) return;
     if (option == 'report') {
       await showReportContentSheet(context, postId: post.id);
@@ -889,7 +892,9 @@ class _NewsScreenState extends State<NewsScreen> {
         userId: post.authorId,
         userName: post.authorName,
       );
-      if (blocked) newsProvider.removePostsByAuthor(post.authorId);
+      if (blocked && uid == FirebaseAuth.instance.currentUser?.uid) {
+        newsProvider.removePostsByAuthor(post.authorId);
+      }
       return;
     }
     if (option == 'publish' || option == 'delete') {
@@ -906,10 +911,12 @@ class _NewsScreenState extends State<NewsScreen> {
           final confirmed = await confirmPostDeletion(context, isDraft: post.isDraft);
           if (!mounted || !confirmed) return;
         }
+        if (uid != FirebaseAuth.instance.currentUser?.uid) return;
         final homeProvider = context.read<HomeProvider>();
         final success = isPublish
             ? await newsProvider.publishDraft(post.id)
             : await newsProvider.deletePost(post.id, communityId: post.communityId);
+        if (uid != FirebaseAuth.instance.currentUser?.uid) return;
         if (success && !isPublish) homeProvider.removePostLocally(post.id);
         if (!mounted) return;
 
@@ -948,7 +955,7 @@ class _NewsScreenState extends State<NewsScreen> {
         } catch (_) {
           success = false;
         }
-        if (!mounted) return;
+        if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
         final message = switch ((success, post.isPinned)) {
           (true, true) => _t(context, 'पोस्ट को अनपिन कर दिया गया है।', 'Post unpinned.'),
           (true, false) => _t(context, 'पोस्ट को पिन कर दिया गया है।', 'Post pinned.'),
@@ -971,11 +978,13 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   Future<void> _openEditor([PostModel? post]) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final published = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => CreatePostScreen(postToEdit: post)),
     );
     // Both save paths refresh the public feed in NewsProvider.
+    if (uid != FirebaseAuth.instance.currentUser?.uid) return;
     if (!mounted || published == null || !_showDrafts) return;
     if (!published || post?.isDraft == true) await _fetchDrafts();
   }

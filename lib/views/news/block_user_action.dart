@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
@@ -9,6 +10,8 @@ Future<bool> confirmAndBlockUser(
   required int userId,
   String? userName,
 }) async {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) return false;
   final en = Localizations.localeOf(context).languageCode == 'en';
   final messenger = ScaffoldMessenger.of(context);
   final confirmed = await showDialog<bool>(
@@ -37,20 +40,28 @@ Future<bool> confirmAndBlockUser(
       ],
     ),
   );
-  if (confirmed != true) return false;
+  if (confirmed != true || uid != FirebaseAuth.instance.currentUser?.uid) {
+    return false;
+  }
 
   try {
     await ApiClient().dio.post('/api/v1/users/$userId/block');
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(en ? 'User blocked.' : 'उपयोगकर्ता ब्लॉक कर दिया गया।'),
-      ),
-    );
+    if (uid != FirebaseAuth.instance.currentUser?.uid) return false;
+    if (messenger.mounted) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(en ? 'User blocked.' : 'उपयोगकर्ता ब्लॉक कर दिया गया।'),
+        ),
+      );
+    }
     return true;
   } catch (e) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(apiErrorText(e, isEnglish: en))),
-    );
+    if (uid != FirebaseAuth.instance.currentUser?.uid) return false;
+    if (messenger.mounted) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(apiErrorText(e, isEnglish: en))),
+      );
+    }
     return false;
   }
 }
