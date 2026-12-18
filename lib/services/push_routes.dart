@@ -22,6 +22,7 @@ import '../views/home/events_screen.dart';
 import 'api_client.dart';
 import '../views/home/community_screen.dart';
 import '../views/home/community_details_screen.dart';
+import '../views/home/community_groups_tab.dart';
 
 /// Maps a push/feed `data` payload to its target screen; null if unknown.
 Widget? routeForPayload(Map<String, dynamic>? data) {
@@ -100,6 +101,8 @@ Widget? routeForPayload(Map<String, dynamic>? data) {
       }
     case 'admin_honour':
       target = const AdminHonoursScreen();
+    case 'admin_community':
+      target = const CommunityGroupsTab(openRequests: true);
   }
   return target;
 }

@@ -8,7 +8,10 @@ import 'create_community_screen.dart';
 import 'community_details_screen.dart';
 
 class CommunityGroupsTab extends StatefulWidget {
-  const CommunityGroupsTab({super.key});
+  /// Opens on the admin approval requests tab (ignored for non-admins).
+  final bool openRequests;
+
+  const CommunityGroupsTab({super.key, this.openRequests = false});
 
   @override
   State<CommunityGroupsTab> createState() => _CommunityGroupsTabState();
@@ -37,6 +40,8 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
     'सभी', 'शिक्षा • सेवा', 'सेवा • सहयोग', 'शिक्षा • मार्गदर्शन', 'सेवा • स्वास्थ्य', 'युवा • विकास', 'महिला • उत्थान'
   ];
 
+  int get _initialTab => widget.openRequests && _isAdmin ? 2 : 0;
+
   void _updateRoles(dynamic user) {
     if (user == _lastUser) return;
     _lastUser = user;
@@ -61,7 +66,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
       _isRegularUser = newRegular;
       _tabLength = newTabLength;
       _tabController.dispose();
-      _tabController = TabController(length: _tabLength, vsync: this);
+      _tabController = TabController(length: _tabLength, vsync: this, initialIndex: _initialTab);
 
       // Fetch data after the current frame is laid out
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -102,7 +107,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
       _tabLength = 1;
     }
 
-    _tabController = TabController(length: _tabLength, vsync: this);
+    _tabController = TabController(length: _tabLength, vsync: this, initialIndex: _initialTab);
 
     _searchController.addListener(() {
       if (_searchController.text == _searchQuery) return;
