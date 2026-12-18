@@ -413,8 +413,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 20),
 
                     // Create new account link
-                    GestureDetector(
-                      onTap: _isBusy ? null : () {
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: _isBusy ? null : () {
                         if (_isBusy) return;
                         Navigator.of(context).push(
                           MaterialPageRoute(
@@ -422,8 +425,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         );
                       },
-                      child: RichText(
-                        text: TextSpan(
+                      child: Text.rich(
+                        TextSpan(
                           text: _label('Need an account? ', 'नया खाता बनाना है? '),
                           style: const TextStyle(
                             color: ThemeConfig.textSecondary,
@@ -440,6 +443,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ],
                         ),
+                        textAlign: TextAlign.center,
                       ),
                     ),
 
