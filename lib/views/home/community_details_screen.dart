@@ -29,15 +29,36 @@ import 'photo_url.dart';
 import 'community_members_screen.dart';
 import 'create_event_screen.dart';
 
-class CommunityDetailsScreen extends StatefulWidget {
+class CommunityDetailsScreen extends StatelessWidget {
   final int communityId;
   const CommunityDetailsScreen({super.key, required this.communityId});
 
   @override
-  State<CommunityDetailsScreen> createState() => _CommunityDetailsScreenState();
+  Widget build(BuildContext context) {
+    final uid = context.select<AuthProvider, String?>((auth) => auth.firebaseUser?.uid);
+    return _CommunityDetails(
+      key: ValueKey((communityId, uid)),
+      communityId: communityId,
+      viewerUid: uid,
+    );
+  }
 }
 
-class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with SingleTickerProviderStateMixin {
+class _CommunityDetails extends StatefulWidget {
+  final int communityId;
+  final String? viewerUid;
+
+  const _CommunityDetails({
+    super.key,
+    required this.communityId,
+    required this.viewerUid,
+  });
+
+  @override
+  State<_CommunityDetails> createState() => _CommunityDetailsScreenState();
+}
+
+class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   dynamic _community;
   List<PostModel> _posts = [];
@@ -58,7 +79,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   bool _isLeaving = false;
   final Set<int> _pendingPostMenuUpdates = {};
 
-  String? get _cacheKey => NewsProvider.communityPostsKey(widget.communityId);
+  bool get _currentViewer => widget.viewerUid == FirebaseAuth.instance.currentUser?.uid;
+  String? get _cacheKey =>
+      _currentViewer ? NewsProvider.communityPostsKey(widget.communityId) : null;
   String? _postsOwnerKey;
 
   Future<void> _loadCachedPosts() async {
@@ -99,7 +122,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
 
   Future<void> _fetchDetails() async {
     if (!mounted) return;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = widget.viewerUid;
     final requestId = ++_detailsRequestId;
     bool isCurrent() => mounted && requestId == _detailsRequestId &&
         uid == FirebaseAuth.instance.currentUser?.uid;
@@ -110,7 +133,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/communities/${widget.communityId}',
-        options: uid == null ? null : ApiClient.forUser(uid),
+        options: ApiClient.forViewer(uid),
       );
       if (!isCurrent()) return;
       if (response.data == null) {
@@ -132,7 +155,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   Future<void> _fetchPosts() async {
-    if (!mounted) return;
+    if (!mounted || !_currentViewer) return;
     final key = _cacheKey;
     final requestId = ++_postsRequestId;
     setState(() {
@@ -141,8 +164,11 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     });
     try {
       final version = context.read<NewsProvider>().publicationVersion;
-      final response = await ApiClient().dio.get('/api/v1/communities/${widget.communityId}/posts');
-      if (!mounted || requestId != _postsRequestId || key != _cacheKey) return;
+      final response = await ApiClient().dio.get(
+        '/api/v1/communities/${widget.communityId}/posts',
+        options: ApiClient.forViewer(widget.viewerUid),
+      );
+      if (!mounted || !_currentViewer || requestId != _postsRequestId || key != _cacheKey) return;
       final newsProvider = context.read<NewsProvider>();
       final posts = (response.data['items'] as List)
           .map((item) => PostModel.fromJson(item))
