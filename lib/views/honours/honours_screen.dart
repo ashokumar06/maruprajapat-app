@@ -65,6 +65,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(isEnglish ? 'About Honours' : 'सम्मान के बारे में'),
         content: Text(isEnglish
             ? 'Honours recognise community members for outstanding contribution: Bhamashah (donors), achievers, and other notable individuals.\n\nTo be listed, apply through the community admin or the application option in this section. Applications from verified members and entries added by the admin appear directly; other applications are shown after admin review.'

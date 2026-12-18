@@ -67,6 +67,7 @@ class _BhamashahDetailsScreenState extends State<BhamashahDetailsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(_text('Delete entry?', 'डिलीट करें?')),
         content: Text(_text('Delete this Bhamashah entry?', 'क्या आप वाकई इस भामाशाह को हटाना चाहते हैं?')),
         actions: [

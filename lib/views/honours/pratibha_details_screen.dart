@@ -68,6 +68,7 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(_text('Delete entry?', 'डिलीट करें?')),
         content: Text(_text('Delete this Pratibha entry?', 'क्या आप वाकई इस प्रतिभा को हटाना चाहते हैं?')),
         actions: [
