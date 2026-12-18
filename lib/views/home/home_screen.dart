@@ -318,7 +318,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                     SliverToBoxAdapter(
                       child: SizedBox(
-                        height: 140,
+                        // Fixed padding and gaps plus room for four text lines.
+                        height: 44.0 + 8.0 * MediaQuery.textScalerOf(context)
+                            .scale(12)
+                            .clamp(12.0, double.infinity),
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -622,9 +625,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               if (createdAt != null)
-                Text(
-                  MaterialLocalizations.of(context).formatCompactDate(createdAt.toLocal()),
-                  style: const TextStyle(fontSize: 10, color: ThemeConfig.textHint),
+                Flexible(
+                  child: Text(
+                    MaterialLocalizations.of(context).formatCompactDate(createdAt.toLocal()),
+                    style: const TextStyle(fontSize: 10, color: ThemeConfig.textHint),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 )
               else
                 const Spacer(),
