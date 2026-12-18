@@ -201,6 +201,9 @@ class _GalleryScreenState extends State<_Gallery> {
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
         actions: [
           IconButton(
+            tooltip: _isSearching
+                ? (_isEnglish ? 'Close search' : 'खोज बंद करें')
+                : (_isEnglish ? 'Search gallery' : 'गैलरी में खोजें'),
             icon: Icon(_isSearching ? Icons.close : Icons.search),
             onPressed: () {
               setState(() {
@@ -466,10 +469,10 @@ class _GalleryScreenState extends State<_Gallery> {
       context,
       MaterialPageRoute(
         builder: (context) {
+          final english = Localizations.localeOf(context).languageCode == 'en';
           final viewer = context.select((AuthProvider auth) => auth.firebaseUser?.uid);
           if (viewer != uid ||
               !context.select<NewsProvider, bool>((news) => _isVisible(news, item))) {
-            final english = Localizations.localeOf(context).languageCode == 'en';
             return Scaffold(
               appBar: AppBar(),
               body: Center(
@@ -501,6 +504,7 @@ class _GalleryScreenState extends State<_Gallery> {
               ),
               actions: [
                 IconButton(
+                  tooltip: english ? 'Share photo' : 'फ़ोटो शेयर करें',
                   icon: const Icon(Icons.share, color: Colors.white),
                   onPressed: () {
                     if (context.read<AuthProvider>().firebaseUser?.uid != uid) return;
