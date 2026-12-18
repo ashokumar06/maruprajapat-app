@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_error.dart';
+import '../widgets/route_owner.dart';
 import '../forms/form_validation.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -13,7 +14,11 @@ class EditProfileScreen extends StatefulWidget {
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-class _EditProfileScreenState extends State<EditProfileScreen> {
+class _EditProfileScreenState extends State<EditProfileScreen> with RouteOwner<EditProfileScreen> {
+  late final String? _draftUid;
+
+  @override
+  bool get isOwner => super.isOwner && _draftUid == ownerUid;
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _fatherNameController;
@@ -42,6 +47,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void initState() {
     super.initState();
     final user = context.read<AuthProvider>().currentUserModel;
+    _draftUid = user?.uid;
     _nameController = TextEditingController(text: user?.fullName ?? '');
     _fatherNameController = TextEditingController(text: user?.fatherName ?? '');
     _villageController = TextEditingController(text: user?.village ?? '');
@@ -79,26 +85,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ],
       ),
     );
-    if (mounted && discard == true && !_isSaving && ModalRoute.of(context)?.isCurrent == true) {
+    if (mounted && isOwner && discard == true && !_isSaving && ModalRoute.of(context)?.isCurrent == true) {
       Navigator.pop(context);
     }
   }
 
   Future<void> _saveProfile() async {
-    if (_isSaving || !validateAndRevealError(_formKey.currentState!)) return;
+    if (!isOwner || _isSaving || !validateAndRevealError(_formKey.currentState!)) return;
     setState(() => _isSaving = true);
 
     try {
       final authProvider = context.read<AuthProvider>();
-      await authProvider.updateProfile(_profileData);
-      if (mounted) {
+      await authProvider.updateProfile(_profileData, uid: ownerUid!);
+      if (mounted && isOwner) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(_label('Profile updated successfully', 'प्रोफाइल सफलतापूर्वक अपडेट हो गई'))),
         );
         Navigator.pop(context);
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && isOwner) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(apiErrorMessage(context, e)), backgroundColor: ThemeConfig.error),
         );
@@ -109,7 +115,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget buildOwnerView(BuildContext context) {
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(

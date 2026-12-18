@@ -22,6 +22,10 @@ class AuthProvider extends ChangeNotifier {
     : _authService = authService ?? AuthService() {
     _authService.authStateChanges.listen((User? user) {
       if (user != null) {
+        if (_currentUserModel?.uid != user.uid) {
+          _currentUserModel = null;
+          notifyListeners();
+        }
         unawaited(FirebaseService().resubscribeToAllTopics());
         _fetchUserProfile();
       } else {
@@ -124,33 +128,40 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> _fetchUserProfile() async {
+    final user = firebaseUser;
+    if (user == null) return;
+    final uid = user.uid;
     try {
       // Calling our FastAPI backend to get the user's profile
-      final response = await ApiClient().dio.get('/api/v1/auth/me');
+      final response = await ApiClient().dio.get('/api/v1/auth/me', options: ApiClient.forUser(uid));
+      if (firebaseUser?.uid != uid) return;
       if (response.statusCode == 200) {
-        _currentUserModel = UserModel.fromJson(response.data, firebaseUser!.uid);
+        _currentUserModel = UserModel.fromJson(response.data, uid);
         _error = null;
         unawaited(FirebaseService().bindTokenToUser());
       }
     } catch (_) {
+      if (firebaseUser?.uid != uid) return;
       if (kDebugMode) {
         debugPrint('Profile fetch failed. Attempting registration.');
       }
       // If the backend doesn't have the user yet, register them
       try {
-        final registerResponse = await ApiClient().dio.post('/api/v1/auth/register', data: {
-          'firebase_uid': firebaseUser!.uid,
-          'email': firebaseUser!.email ?? '',
-          'full_name': firebaseUser!.displayName ?? '',
-          'phone': firebaseUser!.phoneNumber ?? '',
+        final registerResponse = await ApiClient().dio.post('/api/v1/auth/register', options: ApiClient.forUser(uid), data: {
+          'firebase_uid': uid,
+          'email': user.email ?? '',
+          'full_name': user.displayName ?? '',
+          'phone': user.phoneNumber ?? '',
         });
         
+        if (firebaseUser?.uid != uid) return;
         if (registerResponse.statusCode == 201 || registerResponse.statusCode == 200) {
-          _currentUserModel = UserModel.fromJson(registerResponse.data, firebaseUser!.uid);
+          _currentUserModel = UserModel.fromJson(registerResponse.data, uid);
           _error = null;
           unawaited(FirebaseService().bindTokenToUser());
         }
       } catch (_) {
+        if (firebaseUser?.uid != uid) return;
         _error = 'Failed to load or register user profile.';
         if (kDebugMode) {
           debugPrint('Profile registration failed.');
@@ -160,10 +171,14 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateProfile(Map<String, dynamic> data) async {
-    final response = await ApiClient().dio.patch('/api/v1/auth/me', data: data);
+  Future<void> updateProfile(Map<String, dynamic> data, {required String uid}) async {
+    if (firebaseUser?.uid != uid) return;
+    final response = await ApiClient().dio.patch(
+      '/api/v1/auth/me', data: data, options: ApiClient.forUser(uid),
+    );
+    if (firebaseUser?.uid != uid) return;
     if (response.statusCode == 200) {
-      _currentUserModel = UserModel.fromJson(response.data, firebaseUser!.uid);
+      _currentUserModel = UserModel.fromJson(response.data, uid);
       notifyListeners();
     } else {
       throw Exception('प्रोफाइल अपडेट करने में विफल');

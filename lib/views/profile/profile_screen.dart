@@ -142,7 +142,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     bottom: 0,
                     right: 0,
                     child: GestureDetector(
-                      onTap: _isUploadingPhoto ? null : () => _pickAndUploadPhoto(context),
+                      onTap: _isUploadingPhoto ? null : () => _pickAndUploadPhoto(context, user?.uid),
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
@@ -329,8 +329,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const _maxPhotoSizeMb = 5;
   bool _isUploadingPhoto = false;
 
-  Future<void> _pickAndUploadPhoto(BuildContext context) async {
-    if (_isUploadingPhoto) return;
+  Future<void> _pickAndUploadPhoto(BuildContext context, String? uid) async {
+    final auth = context.read<AuthProvider>();
+    if (_isUploadingPhoto || uid == null || auth.firebaseUser?.uid != uid) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     setState(() => _isUploadingPhoto = true);
 
@@ -341,10 +342,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         maxHeight: 200,
         imageQuality: 50,
       );
-      if (image == null || !context.mounted) return;
+      if (image == null || !context.mounted || auth.firebaseUser?.uid != uid) return;
 
       final length = await image.length();
-      if (!context.mounted) return;
+      if (!context.mounted || auth.firebaseUser?.uid != uid) return;
 
       if (length > _maxPhotoSizeMb * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -366,7 +367,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'folder': 'profile_photos',
       });
 
-      final response = await dio.post('/api/v1/upload/image', data: formData);
+      final response = await dio.post('/api/v1/upload/image', data: formData, options: ApiClient.forUser(uid));
 
       final data = response.data;
       final rawUrl = data is Map ? data['url'] : null;
@@ -376,12 +377,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         throw const FormatException('Invalid profile photo upload response');
       }
 
-      if (!context.mounted) return;
-      await context.read<AuthProvider>().updateProfile({
+      if (!context.mounted || auth.firebaseUser?.uid != uid) return;
+      await auth.updateProfile({
         'profile_photo_url': newUrl,
-      });
+      }, uid: uid);
 
-      if (!context.mounted) return;
+      if (!context.mounted || auth.firebaseUser?.uid != uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(isEnglish
@@ -391,7 +392,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
     } catch (_) {
-      if (!context.mounted) return;
+      if (!context.mounted || auth.firebaseUser?.uid != uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(isEnglish
