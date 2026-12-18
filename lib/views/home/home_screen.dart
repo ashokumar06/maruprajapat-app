@@ -1046,10 +1046,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 16),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            SizedBox(width: double.infinity, child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(
                       width: 28,
@@ -1098,14 +1102,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Text(
+                    Flexible(child: Text(
                       '$likesCount',
                       style: const TextStyle(
                         color: ThemeConfig.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
-                    ),
+                    )),
                   ],
                 ),
                 Text(
@@ -1118,7 +1122,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ],
-            ),
+            )),
             const SizedBox(height: 12),
             Wrap(
               alignment: WrapAlignment.spaceEvenly,
