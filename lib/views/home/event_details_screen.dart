@@ -9,6 +9,7 @@ import '../../models/event_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import 'create_event_screen.dart';
+import 'event_day.dart';
 import 'photo_url.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 
@@ -24,7 +25,7 @@ class EventDetailsScreen extends StatefulWidget {
   State<EventDetailsScreen> createState() => _EventDetailsScreenState();
 }
 
-class _EventDetailsScreenState extends State<EventDetailsScreen> {
+class _EventDetailsScreenState extends State<EventDetailsScreen> with EventDay<EventDetailsScreen> {
   bool _isDeleting = false;
 
   EventModel get event => widget.event;
@@ -143,7 +144,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         : DateUtils.isSameDay(start, end)
             ? timeFormat.format(end)
             : '${dateFormat.format(end)} | ${timeFormat.format(end)}';
-    final isPast = event.isPastOn(DateTime.now());
+    final isPast = event.isPastOn(eventDay);
 
     final coverUrl = validatedPhotoUrl(event.coverImageUrl);
     final coverFallback = Center(

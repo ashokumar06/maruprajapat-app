@@ -5,6 +5,7 @@ import '../../models/event_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import 'create_event_screen.dart';
+import 'event_day.dart';
 import 'photo_url.dart';
 import 'event_details_screen.dart';
 
@@ -24,7 +25,8 @@ class EventListWidget extends StatefulWidget {
   State<EventListWidget> createState() => _EventListWidgetState();
 }
 
-class _EventListWidgetState extends State<EventListWidget> with SingleTickerProviderStateMixin {
+class _EventListWidgetState extends State<EventListWidget>
+    with SingleTickerProviderStateMixin, EventDay<EventListWidget> {
   late TabController _tabController;
   bool _isLoading = false;
   List<EventModel> _allEvents = [];
@@ -131,9 +133,8 @@ class _EventListWidgetState extends State<EventListWidget> with SingleTickerProv
   }
 
   List<EventModel> _getSegmentedEvents(int tabIndex) {
-    final now = DateTime.now();
     final events = _allEvents.where((event) {
-      return event.isPastOn(now) == (tabIndex == 1);
+      return event.isPastOn(eventDay) == (tabIndex == 1);
     }).toList();
 
     if (tabIndex == 0) {
