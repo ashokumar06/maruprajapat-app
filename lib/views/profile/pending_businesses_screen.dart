@@ -1,18 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 
 /// Admin-only list of submitted businesses awaiting approval.
-class PendingBusinessesScreen extends StatefulWidget {
+class PendingBusinessesScreen extends StatelessWidget {
   const PendingBusinessesScreen({super.key});
 
   @override
-  State<PendingBusinessesScreen> createState() => _PendingBusinessesScreenState();
+  Widget build(BuildContext context) {
+    final uid = context.select((AuthProvider auth) => auth.firebaseUser?.uid);
+    return uid == null
+        ? Scaffold(appBar: AppBar())
+        : _PendingQueue(key: ValueKey(uid), uid: uid);
+  }
 }
 
-class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
+class _PendingQueue extends StatefulWidget {
+  const _PendingQueue({super.key, required this.uid});
+
+  final String uid;
+
+  @override
+  State<_PendingQueue> createState() => _PendingBusinessesScreenState();
+}
+
+class _PendingBusinessesScreenState extends State<_PendingQueue> {
+  bool get _isCurrent =>
+      context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
+
   bool get _english => Localizations.localeOf(context).languageCode == 'en';
 
   static const int _perPage = 20;
@@ -35,6 +54,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
   Future<List<BusinessModel>> _fetch(int page) async {
     final response = await ApiClient().dio.get(
       '/api/v1/businesses/pending',
+      options: ApiClient.forUser(widget.uid),
       queryParameters: {'page': page, 'per_page': _perPage},
     );
     final data = response.data;
@@ -49,14 +69,14 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
   }
 
   Future<void> _load() async {
-    if (_isLoading || _isLoadingMore || _approving.isNotEmpty) return;
+    if (!mounted || !_isCurrent || _isLoading || _isLoadingMore || _approving.isNotEmpty) return;
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
       final items = await _fetch(1);
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       setState(() {
         _page = 1;
         _nextOffset = items.length;
@@ -65,7 +85,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
           ..addAll(items);
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       if (_items.isEmpty) {
         setState(() => _error = e);
       } else {
@@ -79,14 +99,14 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
   }
 
   Future<void> _loadMore() async {
-    if (_isLoading || _isLoadingMore || _approving.isNotEmpty || _page >= _totalPages) return;
+    if (!mounted || !_isCurrent || _isLoading || _isLoadingMore || _approving.isNotEmpty || _page >= _totalPages) return;
     setState(() => _isLoadingMore = true);
     try {
       // New submissions can push seen rows onto the next server page.
       // Deduplicated list length then understates the offset.
       final nextPage = _nextOffset ~/ _perPage + 1;
       final items = await _fetch(nextPage);
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       final existing = _items.map((b) => b.id).toSet();
       setState(() {
         _page = nextPage;
@@ -94,7 +114,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
         _items.addAll(items.where((b) => !existing.contains(b.id)));
       });
     } catch (e) {
-      if (mounted) {
+      if (mounted && _isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(apiErrorMessage(context, e))),
         );
@@ -113,12 +133,15 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
   }
 
   Future<void> _approve(BusinessModel business) async {
-    if (_isLoading || _isLoadingMore || _approving.contains(business.id)) return;
+    if (!mounted || !_isCurrent || _isLoading || _isLoadingMore || _approving.contains(business.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _approving.add(business.id));
     try {
-      final response = await ApiClient().dio.patch('/api/v1/businesses/${business.id}/approve');
-      if (!mounted) return;
+      final response = await ApiClient().dio.patch(
+        '/api/v1/businesses/${business.id}/approve',
+        options: ApiClient.forUser(widget.uid),
+      );
+      if (!mounted || !_isCurrent) return;
       if (response.statusCode == 200) {
         _removePending(business.id);
         messenger.showSnackBar(
@@ -130,7 +153,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
         );
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && _isCurrent) {
         messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
       }
     } finally {
@@ -143,75 +166,90 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
     var reason = '';
     return showDialog<String>(
       context: context,
-      builder: (dialogContext) => PopScope<String>(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) async {
-          if (didPop) return;
-          final discard = reason.trim().isEmpty ||
-              await showDialog<bool>(
-                context: dialogContext,
-                builder: (prompt) => AlertDialog(
-                  title: Text(english ? 'Discard rejection reason?' : 'अस्वीकृति का कारण हटाएँ?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(prompt, false),
-                      child: Text(english ? 'Keep editing' : 'लिखना जारी रखें'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(prompt, true),
-                      child: Text(english ? 'Discard' : 'हटाएँ'),
-                    ),
-                  ],
+      builder: (dialogContext) {
+        final uid = dialogContext.select((AuthProvider auth) => auth.firebaseUser?.uid);
+        if (!mounted || uid != widget.uid) {
+          return AlertDialog(
+            title: Text(english ? 'Account changed' : 'खाता बदल गया है'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(english ? 'Close' : 'बंद करें'),
+              ),
+            ],
+          );
+        }
+        return PopScope<String>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            final discard = reason.trim().isEmpty ||
+                await showDialog<bool>(
+                  context: dialogContext,
+                  builder: (prompt) => AlertDialog(
+                    title: Text(english ? 'Discard rejection reason?' : 'अस्वीकृति का कारण हटाएँ?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(prompt, false),
+                        child: Text(english ? 'Keep editing' : 'लिखना जारी रखें'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(prompt, true),
+                        child: Text(english ? 'Discard' : 'हटाएँ'),
+                      ),
+                    ],
+                  ),
+                ) == true;
+            if (discard && dialogContext.mounted) Navigator.pop(dialogContext);
+          },
+          child: AlertDialog(
+            scrollable: true,
+            title: Text(english ? 'Reject business?' : 'व्यवसाय अस्वीकृत करें?'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(english ? '"${business.businessName}" will be removed from the pending list.' : '"${business.businessName}" लंबित सूची से हट जाएगा।'),
+                const SizedBox(height: 12),
+                TextField(
+                  onChanged: (value) => reason = value,
+                  maxLength: 500,
+                  maxLines: 3,
+                  minLines: 1,
+                  decoration: InputDecoration(labelText: english ? 'Reason (optional)' : 'कारण (वैकल्पिक)'),
                 ),
-              ) == true;
-          if (discard && dialogContext.mounted) Navigator.pop(dialogContext);
-        },
-        child: AlertDialog(
-          scrollable: true,
-          title: Text(english ? 'Reject business?' : 'व्यवसाय अस्वीकृत करें?'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(english ? '"${business.businessName}" will be removed from the pending list.' : '"${business.businessName}" लंबित सूची से हट जाएगा।'),
-              const SizedBox(height: 12),
-              TextField(
-                onChanged: (value) => reason = value,
-                maxLength: 500,
-                maxLines: 3,
-                minLines: 1,
-                decoration: InputDecoration(labelText: english ? 'Reason (optional)' : 'कारण (वैकल्पिक)'),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).maybePop(),
+                child: Text(english ? 'Cancel' : 'रद्द करें'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(reason.trim()),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: Text(english ? 'Reject' : 'अस्वीकृत करें'),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).maybePop(),
-              child: Text(english ? 'Cancel' : 'रद्द करें'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(reason.trim()),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: Text(english ? 'Reject' : 'अस्वीकृत करें'),
-            ),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 
   Future<void> _reject(BusinessModel business) async {
-    if (_isLoading || _isLoadingMore || _approving.contains(business.id)) return;
+    if (!mounted || !_isCurrent || _isLoading || _isLoadingMore || _approving.contains(business.id)) return;
     final reason = await _askRejectReason(business);
-    if (reason == null || !mounted || _approving.contains(business.id)) return;
+    if (reason == null || !mounted || !_isCurrent || _approving.contains(business.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _approving.add(business.id));
     try {
       final response = await ApiClient().dio.patch(
         '/api/v1/businesses/${business.id}/reject',
+        options: ApiClient.forUser(widget.uid),
         data: reason.isEmpty ? null : {'reason': reason},
       );
-      if (!mounted) return;
+      if (!mounted || !_isCurrent) return;
       if (response.statusCode == 200) {
         _removePending(business.id);
         messenger.showSnackBar(
@@ -223,7 +261,7 @@ class _PendingBusinessesScreenState extends State<PendingBusinessesScreen> {
         );
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && _isCurrent) {
         messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
       }
     } finally {
