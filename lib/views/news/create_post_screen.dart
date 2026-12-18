@@ -269,10 +269,13 @@ class _PostEditorState extends State<_PostEditor> {
       .where((t) => t.isNotEmpty)
       .toList();
 
-  bool _checkNewPollOptions() =>
-      widget.postToEdit != null ||
-      _selectedPostType != 'poll' ||
-      !hasInvalidPollOptions(context, _pollOptions);
+  bool _checkPollOptions({bool isDraft = false}) {
+    if (_selectedPostType != 'poll') return true;
+    final existing = widget.postToEdit;
+    if (existing == null) return !hasInvalidPollOptions(context, _pollOptions);
+    if (!existing.isDraft || isDraft) return true;
+    return !hasInvalidPollOptions(context, existing.pollOptions);
+  }
 
   bool get _hasYoutube => _youtubeController.text.trim().isNotEmpty;
 
@@ -803,11 +806,7 @@ class _PostEditorState extends State<_PostEditor> {
         : null;
 
     final existing = widget.postToEdit;
-    if (_selectedPostType == 'poll' &&
-        (existing == null || (existing.isDraft && !isDraft)) &&
-        hasInvalidPollOptions(context, pollOptions ?? existing?.pollOptions)) {
-      return;
-    }
+    if (!_checkPollOptions(isDraft: isDraft)) return;
 
     final effectiveText = _effectiveText;
 
@@ -1006,7 +1005,7 @@ class _PostEditorState extends State<_PostEditor> {
             child: ElevatedButton(
               onPressed: () {
                 if (!_checkPhotoCaption() || !_checkVideo()) return;
-                if (!_checkNewPollOptions()) return;
+                if (!_checkPollOptions()) return;
                 if (!_checkPublishContent(_effectiveText)) return;
                 setState(() => _currentStep = 4); // Go to Preview Screen!
               },
@@ -1752,7 +1751,7 @@ class _PostEditorState extends State<_PostEditor> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton(
               onPressed: () {
-                if (_checkNewPollOptions()) setState(() => _currentStep = 0);
+                if (_checkPollOptions()) setState(() => _currentStep = 0);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: ThemeConfig.primary,
