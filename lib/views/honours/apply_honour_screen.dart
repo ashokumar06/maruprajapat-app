@@ -633,6 +633,7 @@ class _HonourEditorState extends State<_HonourEditor> {
     final categories = _categories;
     return Form(
       key: _formKey0,
+      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -798,6 +799,7 @@ class _HonourEditorState extends State<_HonourEditor> {
   Widget _buildStep2Achievement() {
     return Form(
       key: _formKey1,
+      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -876,6 +878,7 @@ class _HonourEditorState extends State<_HonourEditor> {
   Widget _buildStep2Donation() {
     return Form(
       key: _formKey1,
+      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
