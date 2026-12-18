@@ -6,6 +6,7 @@ import '../forms/form_validation.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/news_provider.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
@@ -30,6 +31,48 @@ class CreateEventScreen extends StatefulWidget {
 }
 
 class _CreateEventScreenState extends State<CreateEventScreen> {
+  late final String? _uid;
+
+  @override
+  void initState() {
+    super.initState();
+    _uid = context.read<AuthProvider>().firebaseUser?.uid;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final uid = _uid;
+    if (uid == null || auth.firebaseUser?.uid != uid ||
+        auth.currentUserModel?.uid != uid) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: Text(Localizations.localeOf(context).languageCode == 'en'
+              ? 'Account changed. Reopen the event editor.'
+              : 'खाता बदल गया है। कार्यक्रम संपादक फिर से खोलें।'),
+        ),
+      );
+    }
+    return _EventEditor(uid, widget.communityId, widget.existingEvent);
+  }
+}
+
+class _EventEditor extends StatefulWidget {
+  const _EventEditor(this.uid, this.communityId, this.existingEvent);
+
+  final String uid;
+  final int? communityId;
+  final EventModel? existingEvent;
+
+  @override
+  State<_EventEditor> createState() => _EventEditorState();
+}
+
+class _EventEditorState extends State<_EventEditor> {
+  bool get _sameAccount =>
+      context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
+
   static const _maxCoverSizeMb = 5;
 
   String _t(String hi, String en) =>
@@ -289,7 +332,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isLoading || _isPickingImage || !validateAndRevealError(_formKey.currentState!)) {
+    if (!_sameAccount || _isLoading || _isPickingImage || !validateAndRevealError(_formKey.currentState!)) {
       return;
     }
     if (_selectedDate == null) {
@@ -345,8 +388,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       if (selectedImage != null) {
         try {
           final file = await MultipartFile.fromFile(selectedImage.path);
+          if (!mounted || !_sameAccount) return;
           final uploadRes = await dio.post<Map<String, dynamic>>(
             '/api/v1/upload/image',
+            options: ApiClient.forUser(widget.uid),
             data: FormData.fromMap({'file': file}),
           );
           final data = uploadRes.data;
@@ -356,7 +401,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
             throw const FormatException('Invalid cover upload response');
           }
         } catch (error) {
-          if (mounted) {
+          if (mounted && _sameAccount) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
@@ -369,7 +414,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           }
           return;
         }
-        if (!mounted) return;
+        if (!mounted || !_sameAccount) return;
       }
 
       final description = _descController.text.trim();
@@ -388,13 +433,15 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       
       Response response;
       if (widget.existingEvent != null) {
-        response = await dio.put('/api/v1/events/${widget.existingEvent!.id}', data: payload);
+        response = await dio.put('/api/v1/events/${widget.existingEvent!.id}',
+            options: ApiClient.forUser(widget.uid), data: payload);
       } else {
-        response = await dio.post('/api/v1/events/', data: payload);
+        response = await dio.post('/api/v1/events/',
+            options: ApiClient.forUser(widget.uid), data: payload);
       }
 
 
-      if ((response.statusCode == 200 || response.statusCode == 201) && mounted) {
+      if ((response.statusCode == 200 || response.statusCode == 201) && mounted && _sameAccount) {
         await _showPostPrompt(
           title: _titleController.text.trim(),
           startDate: combinedStart,
@@ -404,7 +451,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         );
       }
     } catch (error) {
-      if (mounted) {
+      if (mounted && _sameAccount) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(apiErrorText(error)),
@@ -413,7 +460,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         );
       }
     } finally {
-      if (mounted) {
+      if (mounted && _sameAccount) {
         setState(() => _isLoading = false);
       }
     }
@@ -489,7 +536,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         );
       },
     );
-    if (!mounted) return;
+    if (!mounted || !_sameAccount) return;
     if (shouldPublish == true) {
       final dateFormat = DateFormat('dd MMMM yyyy', english ? 'en' : 'hi');
       final startTime = TimeOfDay.fromDateTime(startDate).format(context);
@@ -514,11 +561,12 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       ].join('\n');
 
       final published = await context.read<NewsProvider>().createPost(
+        expectedUid: widget.uid,
         text: postText,
         postType: 'text',
         communityId: communityId,
       );
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
       if (!published) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
