@@ -1119,6 +1119,8 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
 
   String? _error;
   String? _actionError;
+  final _commentUid = FirebaseAuth.instance.currentUser?.uid;
+  final _authChanges = FirebaseAuth.instance.authStateChanges();
   final _commentController = TextEditingController();
 
   String _t(BuildContext context, String hi, String en) {
@@ -1189,7 +1191,8 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     final postId = widget.post.id;
     final onChanged = widget.onCommentsChanged;
     final post = widget.post;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _commentUid;
+    if (uid == null || uid != FirebaseAuth.instance.currentUser?.uid) return;
     final updateCounts = news.commentCountUpdater(post);
     setState(() {
       _actionError = null;
@@ -1199,6 +1202,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       final dio = ApiClient().dio;
       final response = await dio.post(
         '/api/v1/posts/$postId/comments',
+        options: ApiClient.forUser(uid),
         data: {
           'content': text,
           if (_replyTo?['id'] is int) 'parent_comment_id': _replyTo['id'],
@@ -1233,7 +1237,8 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
   Future<void> _confirmDeleteComment(dynamic item) async {
     final commentId = item['id'] as int?;
     if (commentId == null || _commentBusy) return;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _commentUid;
+    if (uid == null || uid != FirebaseAuth.instance.currentUser?.uid) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -1277,6 +1282,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     try {
       await ApiClient().dio.delete(
         '/api/v1/posts/$postId/comments/$commentId',
+        options: ApiClient.forUser(uid),
       );
       if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       final removed = commentWithReplyIds(_comments, commentId);
@@ -1324,6 +1330,21 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder(
+      stream: _authChanges,
+      builder: (context, _) {
+        if (_commentUid != FirebaseAuth.instance.currentUser?.uid) {
+          final message = Text(
+            _t(context, 'खाता बदल गया। टिप्पणियाँ फिर खोलें।', 'Account changed. Reopen comments.'),
+          );
+          return SafeArea(child: Padding(padding: const EdgeInsets.all(24), child: message));
+        }
+        return _buildThread(context);
+      },
+    );
+  }
+
+  Widget _buildThread(BuildContext context) {
     return ListenableBuilder(
       listenable: _commentController,
       builder: (context, child) => PopScope(

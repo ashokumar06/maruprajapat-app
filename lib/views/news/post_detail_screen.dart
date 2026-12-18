@@ -63,6 +63,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   int? _deletingCommentId;
   bool get _commentBusy => _commentPending || _deletingCommentId != null;
+  final _commentUid = FirebaseAuth.instance.currentUser?.uid;
+  final _authChanges = FirebaseAuth.instance.authStateChanges();
   final _commentController = TextEditingController();
 
   @override
@@ -253,13 +255,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final homeProvider = context.read<HomeProvider>();
     final post = _post;
     if (post == null) return;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _commentUid;
+    if (uid == null || uid != FirebaseAuth.instance.currentUser?.uid) return;
     final updateCounts = newsProvider.commentCountUpdater(post);
     setState(() => _commentPending = true);
     try {
       final dio = ApiClient().dio;
       final response = await dio.post(
         '/api/v1/posts/$postId/comments',
+        options: ApiClient.forUser(uid),
         data: {
           'content': text,
           if (_replyTo?['id'] is int) 'parent_comment_id': _replyTo['id'],
@@ -296,7 +300,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   Future<void> _deleteComment(dynamic item) async {
     final commentId = item['id'] as int?;
     if (commentId == null || _commentBusy) return;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = _commentUid;
+    if (uid == null || uid != FirebaseAuth.instance.currentUser?.uid) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -337,6 +342,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     try {
       await ApiClient().dio.delete(
         '/api/v1/posts/$postId/comments/$commentId',
+        options: ApiClient.forUser(uid),
       );
       if (uid != FirebaseAuth.instance.currentUser?.uid) return;
       final removed = commentWithReplyIds(_comments, commentId);
@@ -431,6 +437,21 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder(
+      stream: _authChanges,
+      builder: (context, _) {
+        if (_commentUid != FirebaseAuth.instance.currentUser?.uid) {
+          final message = Text(
+            _label('Account changed. Reopen post.', 'खाता बदल गया। पोस्ट फिर खोलें।'),
+          );
+          return Scaffold(appBar: AppBar(), body: Center(child: message));
+        }
+        return _buildThread(context);
+      },
+    );
+  }
+
+  Widget _buildThread(BuildContext context) {
     return ListenableBuilder(
       listenable: _commentController,
       builder: (context, child) => PopScope(
