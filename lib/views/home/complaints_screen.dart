@@ -274,11 +274,16 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
           floatingActionButton: FloatingActionButton.extended(
             heroTag: null,
             onPressed: () async {
+              final uid = context.read<AuthProvider>().firebaseUser?.uid;
+              if (uid == null) return;
               final destination = await Navigator.push<ComplaintDestination>(
                 context,
-                MaterialPageRoute(builder: (_) => const NewComplaintScreen()),
+                MaterialPageRoute(builder: (_) => NewComplaintScreen(uid: uid)),
               );
-              if (!context.mounted || destination == null) return;
+              if (!context.mounted || destination == null ||
+                  context.read<AuthProvider>().firebaseUser?.uid != uid) {
+                return;
+              }
               if (destination == ComplaintDestination.home) {
                 MainShell.goHome(context);
                 return;

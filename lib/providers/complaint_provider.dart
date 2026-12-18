@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/foundation.dart';
 import '../models/complaint_model.dart';
 import '../services/api_client.dart';
@@ -122,6 +123,7 @@ class ComplaintProvider extends ChangeNotifier {
   }
 
   Future<ComplaintModel?> submitComplaint({
+    required String uid,
     required String title,
     required String description,
     required String category,
@@ -130,7 +132,7 @@ class ComplaintProvider extends ChangeNotifier {
   }) async {
     try {
       final dio = ApiClient().dio;
-      final r = await dio.post('/api/v1/complaints/', data: {
+      final r = await dio.post('/api/v1/complaints/', options: ApiClient.forUser(uid), data: {
         'title': title,
         'description': description,
         'category': category,
@@ -139,6 +141,7 @@ class ComplaintProvider extends ChangeNotifier {
       });
       if (r.statusCode == 201) {
         final c = ComplaintModel.fromJson(r.data);
+        if (FirebaseAuth.instance.currentUser?.uid != uid) return null;
         _myComplaints.insert(0, c);
         notifyListeners();
         return c;

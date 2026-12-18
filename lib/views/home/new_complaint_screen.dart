@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import '../../providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -12,14 +14,39 @@ import 'photo_url.dart';
 
 enum ComplaintDestination { list, home }
 
-class NewComplaintScreen extends StatefulWidget {
-  const NewComplaintScreen({super.key});
+class NewComplaintScreen extends StatelessWidget {
+  const NewComplaintScreen({super.key, required this.uid});
+
+  final String uid;
 
   @override
-  State<NewComplaintScreen> createState() => _NewComplaintScreenState();
+  Widget build(BuildContext context) {
+    final current = context.select((AuthProvider auth) => auth.firebaseUser?.uid);
+    if (current != uid) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(Localizations.localeOf(context).languageCode == 'en'
+            ? 'Account changed. Reopen the complaint form.'
+            : 'खाता बदल गया है। शिकायत फ़ॉर्म फिर से खोलें।')),
+      );
+    }
+    return _ComplaintEditor(uid: uid);
+  }
 }
 
-class _NewComplaintScreenState extends State<NewComplaintScreen> {
+class _ComplaintEditor extends StatefulWidget {
+  const _ComplaintEditor({required this.uid});
+
+  final String uid;
+
+  @override
+  State<_ComplaintEditor> createState() => _ComplaintEditorState();
+}
+
+class _ComplaintEditorState extends State<_ComplaintEditor> {
+  bool get _sameUser =>
+      FirebaseAuth.instance.currentUser?.uid == widget.uid;
+
   static const _maxPhotoSizeMb = 5;
 
   final _formKey = GlobalKey<FormState>();
@@ -139,11 +166,13 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
     final dio = ApiClient().dio;
     List<String> urls = [];
     for (final img in _images) {
+      if (!mounted || !_sameUser) throw StateError("Complaint editor closed");
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(img.path, filename: img.path.split('/').last),
         'folder': 'complaints',
       });
-      final r = await dio.post('/api/v1/upload/image', data: formData);
+      if (!mounted || !_sameUser) throw StateError("Complaint editor closed");
+      final r = await dio.post('/api/v1/upload/image', options: ApiClient.forUser(widget.uid), data: formData);
       final data = r.data;
       final rawUrl = data is Map ? data['url'] : null;
       final url = validatedPhotoUrl(rawUrl is String ? rawUrl : null);
@@ -156,7 +185,8 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting ||
+    if (!mounted || !_sameUser ||
+        _isSubmitting ||
         _isPickingPhoto ||
         !validateAndRevealError(_formKey.currentState!)) {
       return;
@@ -167,7 +197,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
       try {
         imageUrls = await _uploadImages();
       } catch (_) {
-        if (!mounted) return;
+        if (!mounted || !_sameUser) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(_t(
             'फ़ोटो अपलोड नहीं हुई। फिर से कोशिश करें।',
@@ -177,12 +207,13 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
         ));
         return;
       }
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       final provider = context.read<ComplaintProvider>();
       // ComplaintCreate stores only the description for free-form details.
       final description = _descCtrl.text.trim();
       final location = _locationCtrl.text.trim();
       final result = await provider.submitComplaint(
+        uid: widget.uid,
         title: _titleCtrl.text.trim(),
         description: location.isEmpty
             ? description
@@ -190,24 +221,24 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
         category: _category,
         imageUrls: imageUrls.isEmpty ? null : imageUrls,
       );
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       if (result != null) {
         final destination = await _showSuccessDialog(
           result.complaintNumber ?? '#${result.id}',
         );
-        if (mounted) {
+        if (mounted && _sameUser) {
           Navigator.pop(context, destination ?? ComplaintDestination.list);
         }
       }
     } on DioException catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       String msg = _t('शिकायत दर्ज करने में विफल', 'Failed to submit complaint');
       if (e.response?.statusCode == 429) {
         msg = _t('आप 7 दिनों में केवल 1 शिकायत दर्ज कर सकते हैं', 'You can only submit 1 complaint per 7 days');
       }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: ThemeConfig.error));
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('शिकायत दर्ज करने में विफल', 'Failed to submit complaint')), backgroundColor: ThemeConfig.error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
