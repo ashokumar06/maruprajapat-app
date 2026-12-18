@@ -1,21 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/temple_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/temple_provider.dart';
 import '../forms/form_validation.dart';
 import 'photo_url.dart';
 
-/// Admin form to add a temple, or edit [temple] when given. Pops `true` on success.
-class AddTempleScreen extends StatefulWidget {
-  final TempleModel? temple;
-
-  const AddTempleScreen({super.key, this.temple});
-
-  @override
-  State<AddTempleScreen> createState() => _AddTempleScreenState();
+String? _adminUid(AuthProvider auth) {
+  final user = auth.currentUserModel;
+  final role = user?.role.toLowerCase();
+  if (role != 'admin' && role != 'superadmin') return null;
+  return user?.uid == auth.firebaseUser?.uid ? user?.uid : null;
 }
 
-class _AddTempleScreenState extends State<AddTempleScreen> {
+Future<bool?> openTempleEditor(BuildContext context, {TempleModel? temple}) async {
+  final uid = _adminUid(context.read<AuthProvider>());
+  if (uid == null) return null;
+  return Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (context) {
+      if (_adminUid(context.watch<AuthProvider>()) != uid) {
+        return Scaffold(appBar: AppBar());
+      }
+      return _TempleEditor(uid, temple);
+    }),
+  );
+}
+
+class _TempleEditor extends StatefulWidget {
+  const _TempleEditor(this.uid, this.temple);
+
+  final String uid;
+  final TempleModel? temple;
+
+  @override
+  State<_TempleEditor> createState() => _AddTempleScreenState();
+}
+
+class _AddTempleScreenState extends State<_TempleEditor> {
+  bool get _isCurrent =>
+      mounted && _adminUid(context.read<AuthProvider>()) == widget.uid;
+
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _cityController = TextEditingController();
@@ -72,7 +96,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
         ],
       ),
     );
-    if (mounted && discard == true) Navigator.pop(context, result);
+    if (mounted && _isCurrent && discard == true) Navigator.pop(context, result);
   }
 
   @override
@@ -87,7 +111,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
   }
 
   Future<void> _submit() async {
-    if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
+    if (!_isCurrent || _submitting || !validateAndRevealError(_formKey.currentState!)) return;
     setState(() => _submitting = true);
     final provider = context.read<TempleProvider>();
     final navigator = Navigator.of(context);
@@ -97,6 +121,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
     final error = temple != null
         ? await provider.updateTemple(
             temple.id,
+            uid: widget.uid,
             isEnglish: _english,
             name: _nameController.text,
             city: _cityController.text,
@@ -106,6 +131,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
             contact: contact,
           )
         : await provider.createTemple(
+            uid: widget.uid,
             isEnglish: _english,
             name: _nameController.text,
             city: _cityController.text,
@@ -114,7 +140,7 @@ class _AddTempleScreenState extends State<AddTempleScreen> {
             photoUrl: _photoController.text,
             contact: contact,
           );
-    if (!mounted) return;
+    if (!_isCurrent) return;
     setState(() => _submitting = false);
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));

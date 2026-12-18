@@ -712,9 +712,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       () async {
                         final navigator = Navigator.of(context);
                         navigator.pop();
-                        final added = await navigator.push<bool>(
-                          MaterialPageRoute(builder: (_) => const AddTempleScreen()),
-                        );
+                        final added = await openTempleEditor(context);
                         if (added == true) {
                           navigator.push(
                             MaterialPageRoute(builder: (_) => const TemplesScreen()),

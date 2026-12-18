@@ -91,6 +91,7 @@ class TempleProvider extends ChangeNotifier {
 
   /// Admin only. Returns null on success, else an error message.
   Future<String?> createTemple({
+    required String uid,
     required String name,
     required String city,
     String? address,
@@ -101,7 +102,7 @@ class TempleProvider extends ChangeNotifier {
   }) async {
     String? opt(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
     try {
-      final response = await ApiClient().dio.post('/api/v1/temples/', data: {
+      final response = await ApiClient().dio.post('/api/v1/temples/', options: ApiClient.forUser(uid), data: {
         'name': name.trim(),
         'city': city.trim(),
         if (opt(address) != null) 'address': opt(address),
@@ -121,6 +122,7 @@ class TempleProvider extends ChangeNotifier {
   /// Admin only. Full replace: empty optional fields are cleared. Returns null on success.
   Future<String?> updateTemple(
     int id, {
+    required String uid,
     required String name,
     required String city,
     String? address,
@@ -131,7 +133,7 @@ class TempleProvider extends ChangeNotifier {
   }) async {
     String? opt(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
     try {
-      final response = await ApiClient().dio.put('/api/v1/temples/$id', data: {
+      final response = await ApiClient().dio.put('/api/v1/temples/$id', options: ApiClient.forUser(uid), data: {
         'name': name.trim(),
         'city': city.trim(),
         'address': opt(address),

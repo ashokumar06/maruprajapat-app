@@ -59,17 +59,13 @@ class _TemplesScreenState extends State<TemplesScreen> {
 
   Future<void> _openAddTemple() async {
     final provider = context.read<TempleProvider>();
-    final added = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const AddTempleScreen()),
-    );
+    final added = await openTempleEditor(context);
     if (added == true && mounted) await provider.fetchTemples();
   }
 
   Future<void> _openEditTemple(TempleModel temple) async {
     final provider = context.read<TempleProvider>();
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => AddTempleScreen(temple: temple)),
-    );
+    final saved = await openTempleEditor(context, temple: temple);
     if (saved == true && mounted) await provider.fetchTemples();
   }
 
