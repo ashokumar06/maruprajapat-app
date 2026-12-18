@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
@@ -19,6 +20,8 @@ Future<void> showReportContentSheet(
   required int postId,
   int? commentId,
 }) async {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) return;
   final en = Localizations.localeOf(context).languageCode == 'en';
   final messenger = ScaffoldMessenger.of(context);
   final reason = await showModalBottomSheet<String>(
@@ -52,14 +55,18 @@ Future<void> showReportContentSheet(
       ),
     ),
   );
-  if (reason == null) return;
+  if (reason == null || FirebaseAuth.instance.currentUser?.uid != uid) return;
 
   final path = commentId == null
       ? '/api/v1/posts/$postId/report'
       : '/api/v1/posts/$postId/comments/$commentId/report';
   String message;
   try {
-    await ApiClient().dio.post(path, data: {'reason': reason});
+    await ApiClient().dio.post(
+      path,
+      data: {'reason': reason},
+      options: ApiClient.forUser(uid),
+    );
     message = en
         ? 'Report sent. Our team will review it.'
         : 'रिपोर्ट भेज दी गई। हमारी टीम इसकी समीक्षा करेगी।';
@@ -71,6 +78,9 @@ Future<void> showReportContentSheet(
         : apiErrorText(e, isEnglish: en);
   } catch (e) {
     message = apiErrorText(e, isEnglish: en);
+  }
+  if (!messenger.mounted || FirebaseAuth.instance.currentUser?.uid != uid) {
+    return;
   }
   messenger.showSnackBar(SnackBar(content: Text(message)));
 }

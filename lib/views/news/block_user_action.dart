@@ -45,7 +45,10 @@ Future<bool> confirmAndBlockUser(
   }
 
   try {
-    await ApiClient().dio.post('/api/v1/users/$userId/block');
+    await ApiClient().dio.post(
+      '/api/v1/users/$userId/block',
+      options: ApiClient.forUser(uid),
+    );
     if (uid != FirebaseAuth.instance.currentUser?.uid) return false;
     if (messenger.mounted) {
       messenger.showSnackBar(
