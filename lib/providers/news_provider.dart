@@ -663,7 +663,22 @@ class NewsProvider extends ChangeNotifier {
     };
   }
 
-  // Also fix toggleLikeLocally to ensure object changes to trigger rebuild
+  // Capture the account before sending a like from outside News.
+  void Function(bool, int) likeUpdater(PostModel post) {
+    final key = _trendingKey;
+    return (isLiked, likesCount) {
+      if (key == null || key != _trendingKey || isDeleted(post.id)) return;
+      if (_feedOwner == key && _trendingPosts.any((p) => p.id == post.id)) {
+        toggleLikeLocally(post.id, isLiked: isLiked, likesCount: likesCount);
+      } else {
+        _patchCachedPost(key, post, {
+          'is_liked': isLiked,
+          'likes_count': likesCount,
+        });
+      }
+    };
+  }
+
   void toggleLikeLocally(int postId, {required bool isLiked, required int likesCount}) async {
     final key = _feedOwner;
     if (key != _trendingKey) return;

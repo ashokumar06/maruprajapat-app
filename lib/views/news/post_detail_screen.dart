@@ -162,6 +162,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final newsProvider = context.read<NewsProvider>();
     final homeProvider = context.read<HomeProvider>();
     final communityKey = NewsProvider.communityPostsKey(post.communityId);
+    final updateNewsLike = newsProvider.likeUpdater(post);
     setState(() => _likePending = true);
     try {
       final dio = ApiClient().dio;
@@ -182,9 +183,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         isLiked: action == 'liked',
         likesCount: likesCount,
       );
-      newsProvider.toggleLikeLocally(
-        post.id, isLiked: isLiked, likesCount: likesCount,
-      );
+      updateNewsLike(isLiked, likesCount);
       homeProvider.toggleLikeLocally(
         post.id, isLiked: isLiked, likesCount: likesCount,
       );

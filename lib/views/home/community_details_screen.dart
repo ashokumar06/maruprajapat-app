@@ -1272,6 +1272,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     final newsProvider = context.read<NewsProvider>();
     final key = _cacheKey;
     if (key != _postsOwnerKey) return;
+    final updateNewsLike = newsProvider.likeUpdater(_posts[index]);
     setState(() => _pendingLikes.add(postId));
     try {
       final dio = ApiClient().dio;
@@ -1292,11 +1293,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         isLiked: isLiked,
         likesCount: newLikesCount,
       );
-      newsProvider.toggleLikeLocally(
-        postId,
-        isLiked: isLiked,
-        likesCount: newLikesCount,
-      );
+      updateNewsLike(isLiked, newLikesCount);
 
       if (!mounted) return;
       final currentIndex = _posts.indexWhere((post) => post.id == postId);

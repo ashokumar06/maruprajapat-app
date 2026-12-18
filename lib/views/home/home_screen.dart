@@ -1149,6 +1149,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final originalLikesCount = post.likesCount;
 
     final communityKey = NewsProvider.communityPostsKey(post.communityId);
+    final updateNewsLike = newsProvider.likeUpdater(post);
     setState(() => _pendingLikes.add(postId));
 
     // Optimistically update locally
@@ -1180,11 +1181,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         isLiked: action == 'liked',
         likesCount: newLikesCount,
       );
-      newsProvider.toggleLikeLocally(
-        postId,
-        isLiked: action == 'liked',
-        likesCount: newLikesCount,
-      );
+      updateNewsLike(action == 'liked', newLikesCount);
     } catch (_) {
       homeProvider.toggleLikeLocally(
         postId,
