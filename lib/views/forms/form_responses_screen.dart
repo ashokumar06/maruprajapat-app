@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../widgets/route_owner.dart';
 
 /// Admin-only list of submitted responses for one form.
 class FormResponsesScreen extends StatefulWidget {
@@ -21,7 +22,23 @@ class FormResponsesScreen extends StatefulWidget {
   State<FormResponsesScreen> createState() => _FormResponsesScreenState();
 }
 
-class _FormResponsesScreenState extends State<FormResponsesScreen> {
+class _FormResponsesScreenState extends State<FormResponsesScreen>
+    with RouteOwner<FormResponsesScreen> {
+  @override
+  Widget buildOwnerView(BuildContext context) => _Responses(widget, ownerUid!);
+}
+
+class _Responses extends StatefulWidget {
+  const _Responses(this.form, this.uid);
+
+  final FormResponsesScreen form;
+  final String uid;
+
+  @override
+  State<_Responses> createState() => _ResponsesState();
+}
+
+class _ResponsesState extends State<_Responses> {
   String _label(String en, String hi) =>
       Localizations.localeOf(context).languageCode == 'en' ? en : hi;
 
@@ -52,7 +69,8 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
   }
 
   Future<Response<dynamic>> _fetch(int page) => ApiClient().dio.get(
-        '/api/v1/forms/${widget.formId}/responses',
+        '/api/v1/forms/${widget.form.formId}/responses',
+        options: ApiClient.forUser(widget.uid),
         queryParameters: {'page': page, 'per_page': _perPage},
       );
 
@@ -158,8 +176,8 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.fieldLabels.containsKey(entry.key)
-                          ? '${widget.fieldLabels[entry.key]} (#${entry.key})'
+                      widget.form.fieldLabels.containsKey(entry.key)
+                          ? '${widget.form.fieldLabels[entry.key]} (#${entry.key})'
                           : entry.key,
                       style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12),
                     ),
@@ -268,8 +286,8 @@ class _FormResponsesScreenState extends State<FormResponsesScreen> {
       appBar: AppBar(
         title: Text(
           _items.isEmpty && (_isLoading || _error != null)
-              ? widget.title
-              : '${widget.title} ($_total)',
+              ? widget.form.title
+              : '${widget.form.title} ($_total)',
           style: const TextStyle(color: ThemeConfig.textPrimary),
         ),
         backgroundColor: Colors.transparent,
