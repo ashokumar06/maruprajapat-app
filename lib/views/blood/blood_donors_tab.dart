@@ -261,6 +261,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       final discard = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text(_text('Discard changes?', 'बदलाव छोड़ें?')),
           actions: [
             TextButton(
@@ -343,6 +344,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_text('Leave the donor list?', 'रक्तदाता सूची से हटें?')),
         content: Text(
           _text(

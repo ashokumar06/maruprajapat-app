@@ -114,6 +114,7 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
     if (mounted && uid == widget.uid) return builder(dialog);
     final english = Localizations.localeOf(dialog).languageCode == 'en';
     return AlertDialog(
+      scrollable: true,
       content: Text(english ? 'Account changed.' : 'खाता बदल गया है।'),
       actions: [
         TextButton(
@@ -133,6 +134,7 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
       final ok = await showDialog<bool>(
         context: context,
         builder: (dialog) => _accountDialog(dialog, (ctx) => AlertDialog(
+          scrollable: true,
           title: Text(_text('Close request?', 'अनुरोध बंद करें?')),
           content: Text(_text('This request will be removed from the list.', 'यह अनुरोध सूची से हट जाएगा।')),
           actions: [
@@ -154,6 +156,7 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
     return showDialog<void>(
       context: context,
       builder: (dialog) => _accountDialog(dialog, (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: SelectableText(phone),
         actions: [

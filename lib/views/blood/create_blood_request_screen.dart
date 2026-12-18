@@ -39,6 +39,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_text('Discard this blood request?', 'यह रक्तदान अनुरोध छोड़ें?')),
         content: Text(_text('Your changes will be lost.', 'आपके बदलाव मिट जाएंगे।')),
         actions: [
