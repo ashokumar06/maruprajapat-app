@@ -115,6 +115,7 @@ class _EventEditorState extends State<_EventEditor> {
               decoration: const InputDecoration(hintText: 'https://example.com'),
               onChanged: (value) => destination = value.trim(),
               onFieldSubmitted: (_) => submit(),
+              autovalidateMode: AutovalidateMode.onUserInteractionIfError,
               validator: (value) {
                 final text = value?.trim() ?? '';
                 final uri = Uri.tryParse(text);
@@ -775,6 +776,7 @@ class _EventEditorState extends State<_EventEditor> {
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _titleController,
+                            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                             validator: (v) => _validateEventField(v, _t('नाम', 'name')),
                             decoration: InputDecoration(
                               hintText: _t('कार्यक्रम का नाम लिखें', 'Enter event name'),
@@ -928,6 +930,7 @@ class _EventEditorState extends State<_EventEditor> {
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _locController,
+                            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                             validator: (v) => _validateEventField(v, _t('स्थान', 'location')),
                             decoration: InputDecoration(
                               hintText: _t('स्थान लिखें', 'Enter location'),
@@ -995,6 +998,7 @@ class _EventEditorState extends State<_EventEditor> {
                                 TextFormField(
                                   focusNode: _descFocus,
                                   controller: _descController,
+                                  autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                                   validator: (v) => v == null || v.trim().isEmpty ? _t('कृपया कार्यक्रम का विवरण लिखें', 'Enter the event description') : null,
                                   maxLines: 5,
                                   decoration: InputDecoration(
