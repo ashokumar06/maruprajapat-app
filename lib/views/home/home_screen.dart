@@ -496,12 +496,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ]);
                           }
 
-                          return GridView.count(
-                            crossAxisCount: 5,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            children: actionIcons,
-                          );
+                          return _buildActionGrid(maxColumns: 5, children: actionIcons);
                         }
                       ),
                     ),
@@ -643,6 +638,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _buildActionGrid({
+    required int maxColumns,
+    required List<Widget> children,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minWidth = MediaQuery.textScalerOf(context).scale(12).clamp(12.0, double.infinity) * 5;
+        final columns = (constraints.maxWidth / minWidth).floor().clamp(1, maxColumns);
+        return Wrap(
+          runSpacing: 16,
+          children: [
+            for (final child in children)
+              SizedBox(width: constraints.maxWidth / columns, child: child),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildActionIcon(IconData icon, String label, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
@@ -666,8 +680,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               color: ThemeConfig.textPrimary,
             ),
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -695,12 +707,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    isEnglish ? 'More Services' : 'और सेवाएं',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: ThemeConfig.textPrimary,
+                  Expanded(
+                    child: Text(
+                      isEnglish ? 'More Services' : 'और सेवाएं',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: ThemeConfig.textPrimary,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -715,12 +729,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: 8),
 
               // Standard Services
-              GridView.count(
-                shrinkWrap: true,
-                crossAxisCount: 4,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
-                physics: const NeverScrollableScrollPhysics(),
+              _buildActionGrid(
+                maxColumns: 4,
                 children: [
                   _buildMoreServiceItem(context, Icons.favorite, isEnglish ? 'Marriage' : 'विवाह', () {
                     Navigator.pop(context);
