@@ -26,6 +26,7 @@ import 'members_list_screen.dart';
 import 'community_screen.dart';
 import 'events_screen.dart';
 import 'complaints_screen.dart';
+import 'notice_detail_screen.dart';
 import 'notices_screen.dart';
 import 'schemes_screen.dart';
 import 'admin_approvals_screen.dart';
@@ -310,6 +311,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: _buildSectionHeader(
                         isEnglish ? 'Important Notices' : 'महत्वपूर्ण सूचना',
                         isEnglish ? 'View All >' : 'सभी देखें >',
+                        onTapAction: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const NoticesScreen()),
+                        ),
                       ),
                     ),
                     SliverToBoxAdapter(
@@ -334,11 +338,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               icon = Icons.groups;
                               color = ThemeConfig.success;
                             }
-                            return _buildNoticeCard(
-                              notice.title,
-                              notice.content,
-                              icon,
-                              color,
+                            return InkWell(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => NoticeDetailScreen(
+                                    noticeId: notice.id,
+                                    notice: notice,
+                                  ),
+                                ),
+                              ),
+                              child: _buildNoticeCard(
+                                notice.title,
+                                notice.content,
+                                notice.createdAt,
+                                icon,
+                                color,
+                              ),
                             );
                           },
                         ),
@@ -548,6 +563,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _buildNoticeCard(
     String title,
     String desc,
+    DateTime? createdAt,
     IconData icon,
     Color color,
   ) {
@@ -602,10 +618,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                '15 जून 2026 | 11:00 AM',
-                style: TextStyle(fontSize: 10, color: ThemeConfig.textHint),
-              ),
+              if (createdAt != null)
+                Text(
+                  MaterialLocalizations.of(context).formatCompactDate(createdAt.toLocal()),
+                  style: const TextStyle(fontSize: 10, color: ThemeConfig.textHint),
+                )
+              else
+                const Spacer(),
               Icon(Icons.chevron_right, color: color, size: 18),
             ],
           ),
