@@ -275,7 +275,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   Future<void> _archiveCommunity() async {
-    if (_isLeaving) return;
+    final uid = _detailsUid;
+    if (_isLeaving || uid == null || !_ownsDetails(uid)) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final confirmed = await showDialog<bool>(
       context: context,
@@ -299,7 +300,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         ],
       ),
     );
-    if (confirmed != true || !mounted || _isLeaving) return;
+    if (confirmed != true || !_ownsDetails(uid) || _isLeaving) return;
 
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
@@ -307,8 +308,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     try {
       final response = await ApiClient().dio.patch(
         '/api/v1/communities/${widget.communityId}/archive',
+        options: ApiClient.forUser(uid),
       );
-      if (!mounted) return;
+      if (!_ownsDetails(uid)) return;
       if (response.data?['is_archived'] != true) {
         throw StateError('Community archive request failed');
       }
@@ -319,24 +321,27 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       );
       navigator.pop(true);
     } catch (error) {
-      if (!mounted) return;
+      if (!_ownsDetails(uid)) return;
       messenger.showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, error))),
       );
-      setState(() => _isLeaving = false);
+    } finally {
+      if (mounted) setState(() => _isLeaving = false);
     }
   }
 
   Future<void> _unarchiveCommunity() async {
-    if (_isLeaving) return;
+    final uid = _detailsUid;
+    if (_isLeaving || uid == null || !_ownsDetails(uid)) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _isLeaving = true);
     try {
       final response = await ApiClient().dio.patch(
         '/api/v1/communities/${widget.communityId}/unarchive',
+        options: ApiClient.forUser(uid),
       );
-      if (!mounted) return;
+      if (!_ownsDetails(uid)) return;
       if (response.data?['is_archived'] != false) {
         throw StateError('Community unarchive request failed');
       }
@@ -347,7 +352,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       );
       await _fetchDetails();
     } catch (error) {
-      if (!mounted) return;
+      if (!_ownsDetails(uid)) return;
       messenger.showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, error))),
       );
@@ -1750,6 +1755,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   void _showEditCommunityDialog(bool isEnglish) {
+    final uid = _detailsUid;
+    if (uid == null || !_ownsDetails(uid)) return;
     final nameController = TextEditingController(text: _community['name']);
     final descController = TextEditingController(text: _community['description']);
     final locController = TextEditingController(text: _community['location']);
@@ -1772,6 +1779,17 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            bool accountChanged() {
+              if (_ownsDetails(uid)) return false;
+              setDialogState(() {
+                isSaving = false;
+                saveError = isEnglish
+                    ? 'Account changed. Reopen the community.'
+                    : 'खाता बदल गया है। समुदाय फिर से खोलें।';
+              });
+              return true;
+            }
+
             Future<void> requestClose() async {
               if (isSaving || ModalRoute.of(context)?.isCurrent != true) return;
               if (draft() != initialDraft) {
@@ -1881,7 +1899,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                   onPressed: isSaving ? null : () async {
-                    if (isSaving) return;
+                    if (isSaving || accountChanged()) return;
                     final name = nameController.text.trim();
                     final description = descController.text.trim();
                     final error = validateCommunityName(name, isEnglish) ??
@@ -1899,6 +1917,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                     try {
                       await ApiClient().dio.put(
                         '/api/v1/communities/${widget.communityId}',
+                        options: ApiClient.forUser(uid),
                         data: {
                           'name': name,
                           'category': selectedCategory,
@@ -1906,10 +1925,9 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                           'location': locController.text.trim(),
                         },
                       );
-                      if (!mounted) return;
+                      if (!context.mounted || accountChanged() || !mounted) return;
                       _fetchDetails();
-                      if (!context.mounted ||
-                          ModalRoute.of(context)?.isCurrent != true) {
+                      if (ModalRoute.of(context)?.isCurrent != true) {
                         return;
                       }
                       Navigator.pop(context);
@@ -1922,7 +1940,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                         ),
                       );
                     } catch (error) {
-                      if (!context.mounted) return;
+                      if (!context.mounted || accountChanged()) return;
                       final response = error is DioException ? error.response : null;
                       final data = response?.data;
                       final duplicateName = response?.statusCode == 400 &&
