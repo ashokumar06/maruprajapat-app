@@ -12,14 +12,35 @@ import '../main/main_shell.dart';
 import 'new_complaint_screen.dart';
 import 'complaint_detail_screen.dart';
 
-class ComplaintsScreen extends StatefulWidget {
+class ComplaintsScreen extends StatelessWidget {
   const ComplaintsScreen({super.key});
 
   @override
-  State<ComplaintsScreen> createState() => _ComplaintsScreenState();
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final uid = auth.firebaseUser?.uid;
+    if (uid == null) return const SizedBox.shrink();
+    final role = auth.currentUserModel?.role;
+    final isAdmin = role == 'admin' || role == 'superadmin';
+    return ChangeNotifierProvider(
+      key: ValueKey((uid, isAdmin)),
+      create: (_) => ComplaintProvider(),
+      child: _ComplaintList(uid: uid, isAdmin: isAdmin),
+    );
+  }
 }
 
-class _ComplaintsScreenState extends State<ComplaintsScreen> {
+class _ComplaintList extends StatefulWidget {
+  const _ComplaintList({required this.uid, required this.isAdmin});
+
+  final String uid;
+  final bool isAdmin;
+
+  @override
+  State<_ComplaintList> createState() => _ComplaintsScreenState();
+}
+
+class _ComplaintsScreenState extends State<_ComplaintList> {
   static final _whitespace = RegExp(r'\s+');
 
   static String _normalizeSearch(String value) =>
@@ -32,8 +53,8 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     return Localizations.localeOf(context).languageCode == 'en' ? en : hi;
   }
 
-  bool _isAdmin(String? role) => role == 'admin' || role == 'superadmin';
-
+  bool get _isCurrent =>
+      mounted && context.read<AuthProvider>().firebaseUser?.uid == widget.uid;
 
   @override
   void initState() {
@@ -42,16 +63,17 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
   }
 
   Future<void> _load({bool loadMore = false}) async {
-    if (!mounted) return;
-    final role = context.read<AuthProvider>().currentUserModel?.role;
+    if (!_isCurrent) return;
     final provider = context.read<ComplaintProvider>();
-    if (_isAdmin(role)) {
+    if (widget.isAdmin) {
       await provider.fetchAllComplaints(
+        uid: widget.uid,
         status: _statusFilter,
         loadMore: loadMore,
       );
     } else {
       await provider.fetchMyComplaints(
+        uid: widget.uid,
         status: _statusFilter,
         loadMore: loadMore,
       );
@@ -107,8 +129,8 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, _) {
-        final role = authProvider.currentUserModel?.role;
-        final isAdmin = _isAdmin(role);
+        if (authProvider.firebaseUser?.uid != widget.uid) return const SizedBox.shrink();
+        final isAdmin = widget.isAdmin;
 
         return Scaffold(
           backgroundColor: ThemeConfig.background,
@@ -275,7 +297,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
             heroTag: null,
             onPressed: () async {
               final uid = context.read<AuthProvider>().firebaseUser?.uid;
-              if (uid == null) return;
+              if (uid == null || uid != widget.uid) return;
               final destination = await Navigator.push<ComplaintDestination>(
                 context,
                 MaterialPageRoute(builder: (_) => NewComplaintScreen(uid: uid)),
@@ -385,6 +407,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () {
+          if (!_isCurrent) return;
           Navigator.push(context, MaterialPageRoute(
             builder: (_) => ComplaintDetailScreen(complaintId: c.id, onRefresh: _load),
           ));

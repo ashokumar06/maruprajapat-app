@@ -36,13 +36,24 @@ class ComplaintProvider extends ChangeNotifier {
   bool get isLoadingMore => _isLoadingMore;
   bool get loadMoreFailed => _loadMoreFailed;
 
-  Future<void> fetchMyComplaints({String? status, bool loadMore = false}) {
+  @override
+  void dispose() {
+    _listRequestId++;
+    super.dispose();
+  }
+
+  Future<void> fetchMyComplaints({
+    required String uid,
+    String? status,
+    bool loadMore = false,
+  }) {
     String url = '/api/v1/complaints/my?per_page=50';
     if (status != null) url += '&status=$status';
-    return _fetchComplaints(url, all: false, loadMore: loadMore);
+    return _fetchComplaints(url, uid: uid, all: false, loadMore: loadMore);
   }
 
   Future<void> fetchAllComplaints({
+    required String uid,
     String? status,
     String? category,
     bool loadMore = false,
@@ -50,11 +61,12 @@ class ComplaintProvider extends ChangeNotifier {
     String url = '/api/v1/complaints/?per_page=50';
     if (status != null) url += '&status=$status';
     if (category != null) url += '&category=$category';
-    return _fetchComplaints(url, all: true, loadMore: loadMore);
+    return _fetchComplaints(url, uid: uid, all: true, loadMore: loadMore);
   }
 
   Future<void> _fetchComplaints(
     String url, {
+    required String uid,
     required bool all,
     required bool loadMore,
   }) async {
@@ -74,8 +86,14 @@ class ComplaintProvider extends ChangeNotifier {
     if (!loadMore) _loadedListUrl = null;
     notifyListeners();
     try {
-      final r = await ApiClient().dio.get('$url&page=$page');
-      if (requestId != _listRequestId) return;
+      final r = await ApiClient().dio.get(
+        '$url&page=$page',
+        options: ApiClient.forUser(uid),
+      );
+      if (requestId != _listRequestId ||
+          FirebaseAuth.instance.currentUser?.uid != uid) {
+        return;
+      }
       if (r.statusCode != 200) {
         throw StateError('Unexpected complaint list status: ${r.statusCode}');
       }
@@ -98,7 +116,10 @@ class ComplaintProvider extends ChangeNotifier {
       _page = page;
       _totalPages = totalPages;
     } catch (e) {
-      if (requestId != _listRequestId) return;
+      if (requestId != _listRequestId ||
+          FirebaseAuth.instance.currentUser?.uid != uid) {
+        return;
+      }
       _listLoadFailed = !loadMore;
       _loadMoreFailed = loadMore;
       _listError = e;
@@ -137,8 +158,6 @@ class ComplaintProvider extends ChangeNotifier {
       if (r.statusCode == 201) {
         final c = ComplaintModel.fromJson(r.data);
         if (FirebaseAuth.instance.currentUser?.uid != uid) return null;
-        _myComplaints.insert(0, c);
-        notifyListeners();
         return c;
       }
     } catch (e) {
