@@ -356,7 +356,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
   }
 
   Widget _reviewContent(BuildContext sheetContext, String name, Map<String, String?> details) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -364,19 +364,12 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
             children: [
               Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final e in details.entries)
-                      if (e.value != null && e.value!.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Text('${e.key}: ${e.value}'),
-                        ),
-                  ],
-                ),
-              ),
+              for (final e in details.entries)
+                if (e.value != null && e.value!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text('${e.key}: ${e.value}'),
+                  ),
               const SizedBox(height: 16),
               Row(
                 children: [
