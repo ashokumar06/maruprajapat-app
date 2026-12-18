@@ -424,9 +424,12 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Expanded(child: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87))),
+                              Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87)),
                               if (item.year != null && item.year!.isNotEmpty)
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -442,7 +445,7 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                             children: [
                               const Icon(Icons.location_on_outlined, size: 14, color: ThemeConfig.textHint),
                               const SizedBox(width: 4),
-                              Text(item.district != null && item.district!.isNotEmpty ? item.district! : '-', style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12)),
+                              Expanded(child: Text(item.district != null && item.district!.isNotEmpty ? item.district! : '-', style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12))),
                             ],
                           ),
                         ],
