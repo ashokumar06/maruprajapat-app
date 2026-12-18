@@ -917,6 +917,7 @@ class _PostEditorState extends State<_PostEditor> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
+          tooltip: _t(context, 'वापस', 'Back'),
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
@@ -1096,6 +1097,7 @@ class _PostEditorState extends State<_PostEditor> {
                       child: Row(
                         children: [
                           IconButton(
+                            tooltip: _t(context, 'बोल्ड', 'Bold'),
                             icon: const Icon(
                               Icons.format_bold,
                               size: 20,
@@ -1104,6 +1106,7 @@ class _PostEditorState extends State<_PostEditor> {
                             onPressed: () => _insertFormat('**', '**'),
                           ),
                           IconButton(
+                            tooltip: _t(context, 'इटैलिक', 'Italic'),
                             icon: const Icon(
                               Icons.format_italic,
                               size: 20,
@@ -1112,6 +1115,7 @@ class _PostEditorState extends State<_PostEditor> {
                             onPressed: () => _insertFormat('*', '*'),
                           ),
                           IconButton(
+                            tooltip: _t(context, 'बुलेट सूची', 'Bulleted list'),
                             icon: const Icon(
                               Icons.format_list_bulleted,
                               size: 20,
@@ -1120,6 +1124,7 @@ class _PostEditorState extends State<_PostEditor> {
                             onPressed: () => _insertFormat('\n- '),
                           ),
                           IconButton(
+                            tooltip: _t(context, 'लिंक जोड़ें', 'Insert link'),
                             icon: const Icon(
                               Icons.link,
                               size: 20,
@@ -1406,6 +1411,7 @@ class _PostEditorState extends State<_PostEditor> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
+          tooltip: _t(context, 'वापस', 'Back'),
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
           onPressed: () => setState(() => _currentStep = 0),
         ),
@@ -1446,6 +1452,7 @@ class _PostEditorState extends State<_PostEditor> {
                     child: CircleAvatar(
                       backgroundColor: Colors.black.withOpacity(0.6),
                       child: IconButton(
+                        tooltip: _t(context, 'फ़ोटो हटाएँ', 'Remove photo'),
                         icon: const Icon(Icons.close, color: Colors.white),
                         onPressed: _removeImage,
                       ),
@@ -1540,6 +1547,7 @@ class _PostEditorState extends State<_PostEditor> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
+          tooltip: _t(context, 'वापस', 'Back'),
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
           onPressed: () => setState(() => _currentStep = 0),
         ),
@@ -1584,6 +1592,7 @@ class _PostEditorState extends State<_PostEditor> {
                 border: const OutlineInputBorder(),
                 suffixIcon: _youtubeController.text.isNotEmpty
                     ? IconButton(
+                      tooltip: _t(context, 'YouTube लिंक साफ़ करें', 'Clear YouTube link'),
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _youtubeController.clear();
@@ -1645,6 +1654,7 @@ class _PostEditorState extends State<_PostEditor> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
+          tooltip: _t(context, 'वापस', 'Back'),
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
           onPressed: () => setState(() => _currentStep = 0),
         ),
@@ -1720,6 +1730,7 @@ class _PostEditorState extends State<_PostEditor> {
                     ),
                     if (_pollOptionControllers.length > 2)
                       IconButton(
+                        tooltip: _t(context, 'विकल्प ${idx + 1} हटाएँ', 'Remove option ${idx + 1}'),
                         icon: const Icon(
                           Icons.remove_circle,
                           color: Colors.red,
@@ -1783,6 +1794,7 @@ class _PostEditorState extends State<_PostEditor> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
+          tooltip: _t(context, 'वापस', 'Back'),
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
           onPressed: () => setState(() => _currentStep = 0),
         ),
