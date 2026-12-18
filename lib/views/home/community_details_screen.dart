@@ -46,6 +46,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   bool _isLoadingDetails = true;
   Object? _detailsError;
   int _detailsRequestId = 0;
+  String? _detailsUid;
+
+  bool _ownsDetails(String uid) =>
+      mounted && uid == _detailsUid && uid == FirebaseAuth.instance.currentUser?.uid;
   bool _isLoadingPosts = true;
   int _eventsReloadKey = 0;
   bool _postsLoadFailed = false;
@@ -95,7 +99,10 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
 
   Future<void> _fetchDetails() async {
     if (!mounted) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final requestId = ++_detailsRequestId;
+    bool isCurrent() => mounted && requestId == _detailsRequestId &&
+        uid == FirebaseAuth.instance.currentUser?.uid;
     setState(() {
       _isLoadingDetails = true;
       _detailsError = null;
@@ -103,14 +110,18 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/communities/${widget.communityId}',
+        options: uid == null ? null : ApiClient.forUser(uid),
       );
-      if (!mounted || requestId != _detailsRequestId) return;
+      if (!isCurrent()) return;
       if (response.data == null) {
         throw StateError('Missing community details');
       }
-      setState(() => _community = response.data);
+      setState(() {
+        _detailsUid = uid;
+        _community = response.data;
+      });
     } catch (error) {
-      if (mounted && requestId == _detailsRequestId) {
+      if (isCurrent()) {
         setState(() => _detailsError = error);
       }
     } finally {
@@ -167,14 +178,16 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   Future<void> _joinCommunity() async {
-    if (_isJoining) return;
+    final uid = _detailsUid;
+    if (uid == null || !_ownsDetails(uid) || _isJoining) return;
 
     setState(() => _isJoining = true);
     try {
       final response = await ApiClient().dio.post(
         '/api/v1/communities/${widget.communityId}/join',
+        options: ApiClient.forUser(uid),
       );
-      if (!mounted) return;
+      if (!_ownsDetails(uid)) return;
       if (response.data?['success'] != true) {
         throw StateError('Community join request failed');
       }
@@ -189,7 +202,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       );
       await _fetchDetails();
     } catch (error) {
-      if (!mounted) return;
+      if (!_ownsDetails(uid)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, error))),
       );
@@ -199,7 +212,8 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
   }
 
   Future<void> _leaveCommunity(bool isPending) async {
-    if (_isLeaving) return;
+    final uid = _detailsUid;
+    if (uid == null || !_ownsDetails(uid) || _isLeaving) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final confirmed = await showDialog<bool>(
       context: context,
@@ -229,14 +243,15 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
         ],
       ),
     );
-    if (confirmed != true || !mounted || _isLeaving) return;
+    if (confirmed != true || !_ownsDetails(uid) || _isLeaving) return;
 
     setState(() => _isLeaving = true);
     try {
       final response = await ApiClient().dio.post(
         '/api/v1/communities/${widget.communityId}/leave',
+        options: ApiClient.forUser(uid),
       );
-      if (!mounted) return;
+      if (!_ownsDetails(uid)) return;
       if (response.data?['success'] != true) {
         throw StateError('Community leave request failed');
       }
@@ -250,7 +265,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
       );
       await _fetchDetails();
     } catch (error) {
-      if (!mounted) return;
+      if (!_ownsDetails(uid)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(apiErrorMessage(context, error))),
       );
