@@ -117,36 +117,38 @@ class _NoticesScreenState extends State<NoticesScreen> {
     }
   }
 
-  bool get _isAdmin {
-    final role = (context.watch<AuthProvider>().currentUserModel?.role ?? '')
-        .toLowerCase();
-    return role == 'admin' || role == 'superadmin';
-  }
+  String? get _adminUid => noticeAdminUid(context.read<AuthProvider>());
 
   Future<void> _openAddNotice() async {
-    if (_busy) return;
+    final uid = _adminUid;
+    if (_busy || uid == null) return;
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => AddNoticeScreen(initialCategory: widget.category),
+        builder: (_) =>
+            AddNoticeScreen(uid: uid, initialCategory: widget.category),
       ),
     );
-    if (added != true || !mounted) return;
+    if (added != true || !mounted || uid != _adminUid) return;
     setState(() => _needsRefresh = true);
     await _loadPage();
   }
 
   Future<void> _editNotice(NoticeModel notice) async {
-    if (_busy) return;
+    final uid = _adminUid;
+    if (_busy || uid == null) return;
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => AddNoticeScreen(initial: notice)),
+      MaterialPageRoute(
+        builder: (_) => AddNoticeScreen(uid: uid, initial: notice),
+      ),
     );
-    if (saved != true || !mounted) return;
+    if (saved != true || !mounted || uid != _adminUid) return;
     setState(() => _needsRefresh = true);
     await _loadPage();
   }
 
   Future<void> _deleteNotice(NoticeModel notice) async {
-    if (_busy) return;
+    final uid = _adminUid;
+    if (_busy || uid == null) return;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
@@ -166,12 +168,15 @@ class _NoticesScreenState extends State<NoticesScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted || _busy) return;
+    if (confirmed != true || !mounted || uid != _adminUid || _busy) return;
     setState(() => _deleting = true);
     try {
       final client = ApiClient().dio;
-      await client.delete<dynamic>('${noticesApiPath(client)}${notice.id}');
-      if (!mounted) return;
+      await client.delete<dynamic>(
+        '${noticesApiPath(client)}${notice.id}',
+        options: ApiClient.forUser(uid),
+      );
+      if (!mounted || uid != _adminUid) return;
       setState(() {
         _notices.removeWhere((n) => n.id == notice.id);
         _needsRefresh = true;
@@ -182,7 +187,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
         ),
       );
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || uid != _adminUid) return;
       final detail = _noticeError(
         error,
         isEnglish,
@@ -201,7 +206,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
   @override
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-    final isAdmin = _isAdmin;
+    final isAdmin = noticeAdminUid(context.watch<AuthProvider>()) != null;
     final scaffold = Scaffold(
       floatingActionButton: isAdmin
           ? FloatingActionButton(

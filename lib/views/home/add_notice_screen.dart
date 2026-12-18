@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/auth_provider.dart';
 import '../../models/notice_model.dart';
 import 'notice_categories.dart';
 import '../../services/api_client.dart';
@@ -7,10 +10,24 @@ import '../../services/api_error.dart';
 import '../forms/form_validation.dart';
 import 'notices_screen.dart';
 
+String? noticeAdminUid(AuthProvider auth) {
+  final user = auth.currentUserModel;
+  final role = user?.role.toLowerCase();
+  if (role != 'admin' && role != 'superadmin') return null;
+  return user?.uid == auth.firebaseUser?.uid ? user?.uid : null;
+}
+
 /// Admin form to post a notice (POST /notices/) or edit one (PUT /notices/{id}).
 /// Pops `true` on success.
-class AddNoticeScreen extends StatefulWidget {
-  const AddNoticeScreen({super.key, this.initialCategory, this.initial});
+class AddNoticeScreen extends StatelessWidget {
+  const AddNoticeScreen({
+    super.key,
+    required this.uid,
+    this.initialCategory,
+    this.initial,
+  });
+
+  final String uid;
 
   /// Backend NoticeCategory value to preselect; null means 'general'.
   final String? initialCategory;
@@ -19,10 +36,29 @@ class AddNoticeScreen extends StatefulWidget {
   final NoticeModel? initial;
 
   @override
-  State<AddNoticeScreen> createState() => _AddNoticeScreenState();
+  Widget build(BuildContext context) {
+    if (noticeAdminUid(context.watch<AuthProvider>()) != uid) {
+      return Scaffold(appBar: AppBar());
+    }
+    return _NoticeEditor(uid, initialCategory, initial);
+  }
 }
 
-class _AddNoticeScreenState extends State<AddNoticeScreen> {
+class _NoticeEditor extends StatefulWidget {
+  const _NoticeEditor(this.uid, this.initialCategory, this.initial);
+
+  final String uid;
+  final String? initialCategory;
+  final NoticeModel? initial;
+
+  @override
+  State<_NoticeEditor> createState() => _AddNoticeScreenState();
+}
+
+class _AddNoticeScreenState extends State<_NoticeEditor> {
+  bool get _isCurrent =>
+      mounted && noticeAdminUid(context.read<AuthProvider>()) == widget.uid;
+
   static const _maxTitleLength = 500;
 
   bool get _english => Localizations.localeOf(context).languageCode == 'en';
@@ -46,12 +82,8 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
   bool _submitting = false;
 
   late final Record _initialDraft;
-  Record get _draft => (
-    _titleController.text,
-    _contentController.text,
-    _category,
-    _isPinned,
-  );
+  Record get _draft =>
+      (_titleController.text, _contentController.text, _category, _isPinned);
 
   @override
   void initState() {
@@ -78,7 +110,9 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
         ],
       ),
     );
-    if (mounted && discard == true) Navigator.pop(context, result);
+    if (mounted && _isCurrent && discard == true) {
+      Navigator.pop(context, result);
+    }
   }
 
   @override
@@ -89,7 +123,11 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
   }
 
   Future<void> _submit() async {
-    if (_submitting || !validateAndRevealError(_formKey.currentState!)) return;
+    if (!_isCurrent ||
+        _submitting ||
+        !validateAndRevealError(_formKey.currentState!)) {
+      return;
+    }
     setState(() => _submitting = true);
     final navigator = Navigator.of(context);
     final english = _english;
@@ -108,9 +146,14 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
       final response = initial != null
           ? await client.put<dynamic>(
               '${noticesApiPath(client)}${initial.id}',
+              options: ApiClient.forUser(widget.uid),
               data: data,
             )
-          : await client.post<dynamic>(noticesApiPath(client), data: data);
+          : await client.post<dynamic>(
+              noticesApiPath(client),
+              options: ApiClient.forUser(widget.uid),
+              data: data,
+            );
       if (response.statusCode != (_isEdit ? 200 : 201)) {
         error =
             apiServerErrorText(response.data) ??
@@ -125,7 +168,7 @@ class _AddNoticeScreenState extends State<AddNoticeScreen> {
     } catch (e) {
       error = apiErrorText(e, isEnglish: english);
     }
-    if (!mounted) return;
+    if (!_isCurrent) return;
     setState(() => _submitting = false);
     if (error != null) {
       messenger.showSnackBar(SnackBar(content: Text(error)));
