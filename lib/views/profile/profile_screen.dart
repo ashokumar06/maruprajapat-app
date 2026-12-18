@@ -140,9 +140,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Positioned(
                     bottom: 0,
                     right: 0,
-                    child: GestureDetector(
-                      onTap: _isUploadingPhoto ? null : () => _pickAndUploadPhoto(context, user?.uid),
-                      child: Container(
+                    child: IconButton(
+                      tooltip: isEnglish ? 'Change profile photo' : 'प्रोफ़ाइल फ़ोटो बदलें',
+                      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                      padding: const EdgeInsets.all(6),
+                      onPressed: _isUploadingPhoto ? null : () => _pickAndUploadPhoto(context, user?.uid),
+                      icon: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: ThemeConfig.primary,

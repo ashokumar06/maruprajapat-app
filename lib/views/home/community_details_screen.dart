@@ -1562,19 +1562,33 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
       itemCount: images.length,
       itemBuilder: (context, index) {
         final url = images[index];
-        return GestureDetector(
-          onTap: () => _openGalleryImage(url),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: Image.network(
-              url,
-              fit: BoxFit.cover,
-              cacheWidth: 300,
-              errorBuilder: (_, _, _) => Container(
-                color: Colors.grey.shade200,
-                child: const Icon(Icons.broken_image, color: ThemeConfig.textSecondary),
+        final label = isEnglish
+            ? 'Open photo ${index + 1} of ${images.length}'
+            : '${images.length} में से फ़ोटो ${index + 1} खोलें';
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.network(
+                url,
+                fit: BoxFit.cover,
+                cacheWidth: 300,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => Container(
+                  color: Colors.grey.shade200,
+                  child: const Icon(Icons.broken_image, color: ThemeConfig.textSecondary),
+                ),
               ),
-            ),
+              Material(
+                type: MaterialType.transparency,
+                child: Semantics(
+                  button: true,
+                  label: label,
+                  child: InkWell(onTap: () => _openGalleryImage(url)),
+                ),
+              ),
+            ],
           ),
         );
       },
