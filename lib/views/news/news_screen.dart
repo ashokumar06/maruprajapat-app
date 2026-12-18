@@ -27,14 +27,28 @@ import 'create_post_screen.dart';
 import 'block_user_action.dart';
 import 'report_content_sheet.dart';
 
-class NewsScreen extends StatefulWidget {
+class NewsScreen extends StatelessWidget {
   const NewsScreen({super.key});
 
   @override
-  State<NewsScreen> createState() => _NewsScreenState();
+  Widget build(BuildContext context) {
+    final uid = context.select<AuthProvider, String?>(
+      (auth) => auth.firebaseUser?.uid,
+    );
+    return _AccountNewsScreen(key: ValueKey(uid), uid: uid);
+  }
 }
 
-class _NewsScreenState extends State<NewsScreen> {
+class _AccountNewsScreen extends StatefulWidget {
+  const _AccountNewsScreen({required super.key, required this.uid});
+
+  final String? uid;
+
+  @override
+  State<_AccountNewsScreen> createState() => _NewsScreenState();
+}
+
+class _NewsScreenState extends State<_AccountNewsScreen> {
   bool _showDrafts = false;
   List<PostModel> _drafts = [];
   int _draftsVersion = 0;
@@ -68,10 +82,16 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   Future<void> _fetchDrafts({bool append = false}) async {
+    if (!mounted) return;
+    final uid = widget.uid;
+    if (uid == null || FirebaseAuth.instance.currentUser?.uid != uid) return;
     if (append && (_isLoadingDrafts || _loadingMoreDrafts || !_moreDrafts)) {
       return;
     }
     final request = ++_draftRequest;
+    bool isCurrent() => mounted &&
+        request == _draftRequest &&
+        FirebaseAuth.instance.currentUser?.uid == uid;
     final page = append ? _draftPage + 1 : 1;
     final version = context.read<NewsProvider>().publicationVersion;
     setState(() {
@@ -82,9 +102,10 @@ class _NewsScreenState extends State<NewsScreen> {
     try {
       final response = await ApiClient().dio.get(
         '/api/v1/posts/drafts',
+        options: ApiClient.forUser(uid),
         queryParameters: {'page': page},
       );
-      if (!mounted || request != _draftRequest) return;
+      if (!isCurrent()) return;
       final items = response.data['items'] as List;
       final pages = response.data['total_pages'] as int;
       final posts = <int, PostModel>{
@@ -101,7 +122,7 @@ class _NewsScreenState extends State<NewsScreen> {
         _moreDrafts = page < pages;
       });
     } catch (_) {
-      if (!mounted || request != _draftRequest) return;
+      if (!isCurrent()) return;
       setState(() => _failedDraftAppend = append);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
