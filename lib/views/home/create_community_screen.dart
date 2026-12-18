@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'community_category.dart';
 import 'community_validation.dart';
 import 'package:provider/provider.dart';
 import '../forms/form_validation.dart';
@@ -59,15 +60,6 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
     );
     if (mounted && discard == true) Navigator.pop(context, result);
   }
-
-  final List<String> _categories = [
-    'शिक्षा • सेवा',
-    'सेवा • सहयोग',
-    'शिक्षा • मार्गदर्शन',
-    'सेवा • स्वास्थ्य',
-    'युवा • विकास',
-    'महिला • उत्थान'
-  ];
 
   @override
   void initState() {
@@ -294,10 +286,10 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
-                items: _categories.map((cat) {
+                items: communityCategories.keys.map((cat) {
                   return DropdownMenuItem<String>(
                     value: cat,
-                    child: Text(cat, style: const TextStyle(fontSize: 13)),
+                    child: Text(communityCategoryLabel(cat, isEnglish), style: const TextStyle(fontSize: 13)),
                   );
                 }).toList(),
                 onChanged: (val) {

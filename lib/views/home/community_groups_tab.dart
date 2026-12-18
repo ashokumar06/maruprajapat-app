@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'community_category.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
@@ -35,10 +36,6 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
   bool _isMember = false;
   bool _isRegularUser = false;
   dynamic _lastUser;
-
-  final List<String> _categories = [
-    'सभी', 'शिक्षा • सेवा', 'सेवा • सहयोग', 'शिक्षा • मार्गदर्शन', 'सेवा • स्वास्थ्य', 'युवा • विकास', 'महिला • उत्थान'
-  ];
 
   int get _initialTab => widget.openRequests && _isAdmin ? 2 : 0;
 
@@ -265,8 +262,11 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
       });
       if (!mounted) return;
       if (response.data != null && response.data['success'] == true) {
+        final isEnglish = Localizations.localeOf(context).languageCode == 'en';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(approve ? 'समुदाय स्वीकृत किया गया!' : 'समुदाय अस्वीकृत किया गया।')),
+          SnackBar(content: Text(isEnglish
+              ? (approve ? 'Community approved.' : 'Community rejected.')
+              : (approve ? 'समुदाय स्वीकृत किया गया!' : 'समुदाय अस्वीकृत किया गया।'))),
         );
         setState(() {
           _pendingRequests.items = _pendingRequests.items
@@ -424,10 +424,12 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                     _fetchAllCommunities(clearItems: true);
                   },
                   itemBuilder: (context) {
-                    return _categories.map((cat) {
+                    return ['सभी', ...communityCategories.keys].map((cat) {
                       return PopupMenuItem<String>(
                         value: cat,
-                        child: Text(cat),
+                        child: Text(isEnglish && cat == 'सभी'
+                            ? 'All'
+                            : communityCategoryLabel(cat, isEnglish)),
                       );
                     }).toList();
                   },
@@ -546,7 +548,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        c['category'] ?? '',
+                                        communityCategoryLabel(c['category'] ?? '', isEnglish),
                                         style: const TextStyle(fontSize: 12, color: ThemeConfig.primary, fontWeight: FontWeight.w500),
                                       ),
                                     ],
@@ -766,7 +768,7 @@ class _CommunityGroupsTabState extends State<CommunityGroupsTab> with TickerProv
               children: [
                 const SizedBox(height: 4),
                 Text(
-                  c['category'] ?? '',
+                  communityCategoryLabel(c['category'] ?? '', isEnglish),
                   style: const TextStyle(fontSize: 12, color: ThemeConfig.primary, fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 6),

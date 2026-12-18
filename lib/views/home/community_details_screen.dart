@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'community_category.dart';
 import '../news/post_deletion.dart';
 import '../news/poll_validation.dart';
 import 'community_validation.dart';
@@ -528,7 +529,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  _community['category'] ?? '',
+                                  communityCategoryLabel(_community['category'] ?? '', isEnglish),
                                   style: const TextStyle(fontSize: 13, color: ThemeConfig.primary, fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 8),
@@ -1735,14 +1736,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
     var isSaving = false;
     String? saveError;
 
-    final categories = [
-      'शिक्षा • सेवा',
-      'सेवा • सहयोग',
-      'शिक्षा • मार्गदर्शन',
-      'सेवा • स्वास्थ्य',
-      'युवा • विकास',
-      'महिला • उत्थान'
-    ];
+    final categories = {...communityCategories.keys, selectedCategory};
 
     showDialog(
       context: context,
@@ -1799,7 +1793,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                       isExpanded: true,
                       isDense: false,
                       itemHeight: null,
-                      value: categories.contains(selectedCategory) ? selectedCategory : categories[0],
+                      value: selectedCategory,
                       decoration: InputDecoration(
                         labelText: isEnglish ? 'Category' : 'श्रेणी',
                         border: const OutlineInputBorder(),
@@ -1807,7 +1801,7 @@ class _CommunityDetailsScreenState extends State<CommunityDetailsScreen> with Si
                       items: categories.map((cat) {
                         return DropdownMenuItem(
                           value: cat,
-                          child: Text(cat),
+                          child: Text(communityCategoryLabel(cat, isEnglish)),
                         );
                       }).toList(),
                       onChanged: isSaving ? null : (val) {
