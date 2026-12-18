@@ -163,12 +163,14 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
             SearchButton(search: FeedSearch(
               path: '/api/v1/posts/feed',
               hint: _t(context, 'पोस्ट खोजें', 'Search posts'),
+              isVisible: (context, row) {
+                final news = context.watch<NewsProvider>();
+                final authorId = int.tryParse(row['author_id'].toString()) ?? 0;
+                return !news.isDeleted(row['id'] as int) &&
+                    !news.isBlocked(authorId);
+              },
               itemBuilder: (context, row) {
                 final post = PostModel.fromJson(row);
-                final news = context.watch<NewsProvider>();
-                if (news.isDeleted(post.id) || news.isBlocked(post.authorId)) {
-                  return const SizedBox.shrink();
-                }
                 return ListTile(
                   title: Text(post.authorName ?? ''),
                   subtitle: Text(post.textContent ?? '', maxLines: 4,

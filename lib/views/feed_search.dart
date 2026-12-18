@@ -11,10 +11,12 @@ class FeedSearch extends StatefulWidget {
     required this.hint,
     required this.itemBuilder,
     this.category,
+    this.isVisible,
   });
   final String path;
   final String hint;
   final String? category;
+  final bool Function(BuildContext, Map<String, dynamic>)? isVisible;
   final Widget Function(BuildContext, Map<String, dynamic>) itemBuilder;
 
   @override
@@ -90,7 +92,9 @@ class _FeedSearchState extends State<FeedSearch> {
   @override
   Widget build(BuildContext context) {
     final en = Localizations.localeOf(context).languageCode == 'en';
-    final rows = _items.values.toList();
+    final rows = _items.values
+        .where((row) => widget.isVisible?.call(context, row) ?? true)
+        .toList();
     return Scaffold(
       appBar: AppBar(
         title: TextField(
