@@ -61,8 +61,8 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.data != true) {
-            return Center(
-              child: Column(
+            return _centeredMessage(
+              Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
@@ -112,13 +112,22 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
     }
   }
 
+  Widget _centeredMessage(Widget child) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: child,
+      ),
+    );
+  }
+
   Widget _buildSavedPosts(bool english) {
     return Consumer<NewsProvider>(
       builder: (context, newsProvider, child) {
         final posts = newsProvider.savedPosts;
         if (posts.isEmpty) {
-          return Center(
-            child: Text(
+          return _centeredMessage(
+            Text(
               english ? 'No saved posts' : 'कोई सेव की गई पोस्ट नहीं है',
               style: const TextStyle(color: ThemeConfig.textSecondary),
             ),
