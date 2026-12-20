@@ -42,6 +42,16 @@ bool selectionSplitsLink(TextEditingValue value) {
 
 final _bullet = RegExp(r'^[^\S\n]*[-•*] ', multiLine: true);
 
+// Link replacement consumes the entire selection, including any list markers.
+bool linkWouldBreakBullet(TextEditingValue value) {
+  final selection = value.selection;
+  if (!selection.isValid) return false;
+  // Ending at the marker also removes the newline that anchors it.
+  return _bullet.allMatches(value.text).any(
+    (marker) => selection.start < marker.end && selection.end >= marker.start,
+  );
+}
+
 bool _splitsBullet(String text, int start, int end) {
   for (final marker in _bullet.allMatches(text)) {
     if (marker.start > end) break;

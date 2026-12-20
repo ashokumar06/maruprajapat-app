@@ -525,6 +525,20 @@ class _PostEditorState extends State<_PostEditor> {
 
   Future<void> _insertLink() async {
     final value = _contentController.value;
+    if (linkWouldBreakBullet(value)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _t(
+              context,
+              'बुलेट के बाद टैप करें या सिर्फ़ उसका टेक्स्ट चुनें।',
+              'Tap after the bullet or select only the item text.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     final splitsLink = selectionSplitsLink(value);
     if (splitsLink || selectionSplitsStyle(value)) {
       ScaffoldMessenger.of(context).showSnackBar(
