@@ -71,8 +71,13 @@ void insertEditorFormat(
       final atLineStart = i > 0 || start == 0 || text[start - 1] == '\n';
       final from = atLineStart ? bullet.firstMatch(line)?.end ?? 0 : 0;
       final body = line.substring(from).trim();
-      // Wrapping existing markup can hide links or break nested styles.
-      if (body.isEmpty || body.contains('](') || body.contains('*')) continue;
+      // Preview treats complete links as atomic, including stars inside them.
+      final outsideLinks = body.replaceAll(postLinkPattern, ' ');
+      if (body.isEmpty ||
+          outsideLinks.contains('](') ||
+          outsideLinks.contains('*')) {
+        continue;
+      }
       final index = line.indexOf(body, from);
       if ((i == 0 && index == 0 && touchesLeft) ||
           (i == lines.length - 1 && line.endsWith(body) && touchesRight)) {
