@@ -590,7 +590,17 @@ class _PostEditorState extends State<_PostEditor> {
     _saveLocalDraft();
   }
 
-  void _removeImage() {
+  Future<void> _removeImage() async {
+    final confirmed = await _confirmRemoval(
+      _t(context, 'फ़ोटो हटाएँ?', 'Remove photo?'),
+      _t(
+        context,
+        'इस पोस्ट से फ़ोटो हट जाएगी। कैप्शन दूसरी फ़ोटो के लिए रहेगा।',
+        'This will remove the photo from this post. You can reuse the caption with another photo.',
+      ),
+    );
+    if (!mounted || !confirmed || !_hasImage) return;
+
     setState(() {
       _selectedImage = null;
       _existingImageUrl = null;
