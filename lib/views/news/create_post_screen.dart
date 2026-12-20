@@ -2625,7 +2625,7 @@ class _PostEditorState extends State<_PostEditor> {
           elevation: 0,
         ),
         body: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -2679,18 +2679,22 @@ class _PostEditorState extends State<_PostEditor> {
         canPop: false,
         child: Scaffold(
           body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const CircularProgressIndicator(color: ThemeConfig.primary),
-                const SizedBox(height: 16),
-                Text(
-                  _isUploadingImage
-                      ? _t(context, 'फोटो अपलोड हो रही है...', 'Uploading photo...')
-                      : _t(context, 'सहेजा जा रहा है, कृपया प्रतीक्षा करें...', 'Saving, please wait...'),
-                  style: const TextStyle(color: ThemeConfig.textSecondary),
-                ),
-              ],
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(color: ThemeConfig.primary),
+                  const SizedBox(height: 16),
+                  Text(
+                    _isUploadingImage
+                        ? _t(context, 'फोटो अपलोड हो रही है...', 'Uploading photo...')
+                        : _t(context, 'सहेजा जा रहा है, कृपया प्रतीक्षा करें...', 'Saving, please wait...'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: ThemeConfig.textSecondary),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
