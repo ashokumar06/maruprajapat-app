@@ -1547,7 +1547,9 @@ class _PostEditorState extends State<_PostEditor> {
                   const SizedBox(width: 8),
                   if (widget.postToEdit == null) ...[
                     _buildOtherOptionButton(
-                      _t(context, 'पोल जोड़ें', 'Add poll'),
+                      _selectedPostType == 'poll'
+                          ? _editPollLabel(context)
+                          : _t(context, 'पोल जोड़ें', 'Add poll'),
                       Icons.poll_outlined,
                       Colors.orange,
                       () {
@@ -1646,7 +1648,7 @@ class _PostEditorState extends State<_PostEditor> {
                               setState(() => _currentStep = 3);
                             },
                             icon: const Icon(Icons.edit, size: 14),
-                            label: Text(_t(context, 'बदलाव करें (Edit Poll)', 'Edit poll'), style: const TextStyle(fontSize: 12)),
+                            label: Text(_editPollLabel(context), style: const TextStyle(fontSize: 12)),
                           ),
                         ),
                       ],
@@ -2033,12 +2035,15 @@ class _PostEditorState extends State<_PostEditor> {
     _saveLocalDraft();
   }
 
+  String _editPollLabel(BuildContext context) =>
+      _t(context, 'पोल बदलें', 'Edit poll');
+
   Widget _buildPollConfigScreen() {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: Text(
-          _t(context, 'पोल बनाएं', 'Create poll'),
+          _t(context, 'पोल का विवरण', 'Poll details'),
           style: TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
