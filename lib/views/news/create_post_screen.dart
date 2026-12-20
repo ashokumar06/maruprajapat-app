@@ -126,6 +126,8 @@ class _PostEditorState extends State<_PostEditor> {
 
   String? _existingImageUrl;
   String? _draftPrefix;
+  int _draftRevision = 0;
+  bool _draftSaveFailed = false;
   bool _loadingDraft = false;
   bool _draftLoadFailed = false;
 
@@ -237,9 +239,22 @@ class _PostEditorState extends State<_PostEditor> {
   Future<void> _saveLocalDraft() async {
     final prefix = _draftPrefix;
     if (prefix == null) return;
+    final revision = ++_draftRevision;
+    var saved = false;
+    try {
+      saved = await _writeLocalDraft(prefix);
+    } catch (_) {
+      // Storage failures must not interrupt editing.
+    }
+    if (mounted && revision == _draftRevision && _draftSaveFailed == saved) {
+      setState(() => _draftSaveFailed = !saved);
+    }
+  }
+
+  Future<bool> _writeLocalDraft(String prefix) async {
     final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    await Future.wait([
+    if (!mounted) return false;
+    final results = await Future.wait([
       prefs.setString('${prefix}title', _titleController.text),
       prefs.setString('${prefix}content', _contentController.text),
       prefs.setString('${prefix}type', _selectedPostType),
@@ -265,6 +280,7 @@ class _PostEditorState extends State<_PostEditor> {
       prefs.setBool('${prefix}pinned', _isPinned),
       prefs.setStringList('${prefix}poll_options', _pollOptionControllers.map((c) => c.text).toList()),
     ]);
+    return results.every((written) => written);
   }
 
   Future<bool> _clearLocalDraft() async {
@@ -2479,7 +2495,24 @@ class _PostEditorState extends State<_PostEditor> {
           setState(() => _currentStep = 0);
         }
       },
-      child: _buildBody(user, isAdmin),
+      child: Column(
+        children: [
+          Expanded(child: _buildBody(user, isAdmin)),
+          if (_draftSaveFailed)
+            Material(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.all(12),
+                child: Text(
+                  _t(context, 'ड्राफ़्ट सेव नहीं हुआ। बाहर जाने से पहले अपना टेक्स्ट कॉपी करें।',
+                      'Draft not saved. Copy your text before leaving.'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
