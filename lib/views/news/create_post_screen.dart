@@ -2186,6 +2186,9 @@ class _PostEditorState extends State<_PostEditor> {
         ? _pollText(title, _pollQuestionController.text.trim(), content)
         : content;
     final pollOptions = _pollOptions;
+    final previewPinned = _canPin(user)
+        ? _isPinned
+        : widget.postToEdit?.isPinned ?? false;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
 
     return Scaffold(
@@ -2236,6 +2239,18 @@ class _PostEditorState extends State<_PostEditor> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (previewPinned) ...[
+                      Row(
+                        children: [
+                          const Icon(Icons.push_pin, size: 16, color: ThemeConfig.primary),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(_t(context, 'पिन की गई पोस्ट', 'Pinned post')),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     // Profile info
                     Row(
                       children: [
