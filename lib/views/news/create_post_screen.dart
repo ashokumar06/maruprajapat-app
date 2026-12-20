@@ -524,7 +524,19 @@ class _PostEditorState extends State<_PostEditor> {
   }
 
   Future<void> _insertLink() async {
-    final value = _contentController.value;
+    final draft = _contentController.value;
+    final selection = draft.selection;
+    final selected = selection.isValid ? selection.textInside(draft.text) : '';
+    final selectedText = selected.trim();
+    // Preserve word and paragraph separators. For whitespace alone, insert after it.
+    final end = selection.isValid ? selection.end : draft.text.length;
+    final start = end - selected.trimLeft().length;
+    final value = draft.copyWith(
+      selection: TextSelection(
+        baseOffset: start,
+        extentOffset: start + selectedText.length,
+      ),
+    );
     if (linkWouldBreakBullet(value)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -558,19 +570,12 @@ class _PostEditorState extends State<_PostEditor> {
       );
       return;
     }
-    final selectedText = _contentController.selection.isValid
-        ? _contentController.selection
-              .textInside(_contentController.text)
-              .trim()
-        : '';
     final formKey = GlobalKey<FormState>();
     var label = selectedText;
     var url = '';
 
-    final selection = value.selection;
-    final start = selection.isValid ? selection.start : value.text.length;
-    final end = selection.isValid ? selection.end : value.text.length;
-    String linkedText() => value.text.replaceRange(start, end, '[$label]($url)');
+    String linkedText() =>
+        value.text.replaceRange(start, value.selection.end, '[$label]($url)');
 
     final shouldInsert = await showDialog<bool>(
       context: context,
