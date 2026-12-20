@@ -288,11 +288,15 @@ class _MyPostsScreenState extends State<MyPostsScreen>
                     ],
                   ),
                 ),
-              if (post.communityName != null || created != null)
+              if (post.isPinned || post.communityName != null || created != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
                     [
+                      if (post.isPinned)
+                        Localizations.localeOf(context).languageCode == 'en'
+                            ? 'Pinned post'
+                            : 'पिन की गई पोस्ट',
                       if (post.communityName != null) post.communityName!,
                       if (created != null)
                         '${created.day}/${created.month}/${created.year}',
