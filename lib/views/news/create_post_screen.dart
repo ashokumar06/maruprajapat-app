@@ -2573,10 +2573,24 @@ class _PostEditorState extends State<_PostEditor> {
               child: SafeArea(
                 top: false,
                 minimum: const EdgeInsets.all(12),
-                child: Text(
-                  _t(context, 'ड्राफ़्ट सेव नहीं हुआ। बाहर जाने से पहले अपना टेक्स्ट कॉपी करें।',
-                      'Draft not saved. Copy your text before leaving.'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _t(context, 'ड्राफ़्ट सेव नहीं हुआ। बाहर जाने से पहले अपना टेक्स्ट कॉपी करें।',
+                            'Draft not saved. Copy your text before leaving.'),
+                        style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _pendingDraft != null
+                          ? null
+                          : () {
+                              if (_pendingDraft == null) _saveLocalDraft();
+                            },
+                      child: Text(_t(context, 'पुनः प्रयास', 'Retry')),
+                    ),
+                  ],
                 ),
               ),
             ),
