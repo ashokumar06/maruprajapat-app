@@ -17,6 +17,13 @@ bool _insideStyle(String text, int offset) {
       );
 }
 
+bool selectionSplitsStyle(TextEditingValue value) {
+  final selection = value.selection;
+  if (!selection.isValid) return false;
+  return _insideStyle(value.text, selection.start) ||
+      (!selection.isCollapsed && _insideStyle(value.text, selection.end));
+}
+
 // Match PostContentView's link syntax within a single line.
 final _inlineLink = RegExp(r'\[[^\]\n]+\]\([^)\n]+\)');
 
@@ -45,9 +52,7 @@ void insertEditorFormat(
   final end = selection.isValid ? selection.end : text.length;
   final inlineStyle = prefix == suffix && (prefix == '*' || prefix == '**');
   if (selectionSplitsLink(controller.value) ||
-      (inlineStyle &&
-          (_insideStyle(text, start) ||
-              (end != start && _insideStyle(text, end))))) {
+      (inlineStyle && selectionSplitsStyle(controller.value))) {
     focus.requestFocus();
     return;
   }
