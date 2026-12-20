@@ -344,6 +344,7 @@ class _PostEditorState extends State<_PostEditor> {
       final leave = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          scrollable: true,
           title: Text(_t(ctx, 'बिना सहेजे बाहर जाएँ?', 'Leave without saving?')),
           content: Text(
             _draftSaveFailed || _changedWithoutAutosave
@@ -2511,6 +2512,7 @@ class _PostEditorState extends State<_PostEditor> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          scrollable: true,
           title: Text(_t(ctx, 'पोस्ट से पोल हटाएँ?', 'Remove poll from post?')),
           content: Text(_t(
             ctx,
