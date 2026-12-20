@@ -127,6 +127,8 @@ class _PostEditorState extends State<_PostEditor> {
   String? _existingImageUrl;
   String? _draftPrefix;
   int _draftRevision = 0;
+  Future<void>? _pendingDraft;
+  bool _exitPending = false;
   bool _draftSaveFailed = false;
   bool _loadingDraft = false;
   bool _draftLoadFailed = false;
@@ -236,9 +238,19 @@ class _PostEditorState extends State<_PostEditor> {
     });
   }
 
-  Future<void> _saveLocalDraft() async {
+  Future<void> _saveLocalDraft() {
     final prefix = _draftPrefix;
-    if (prefix == null) return;
+    if (prefix == null) return Future<void>.value();
+    final save = _persistDraft(prefix);
+    if (_pendingDraft == null && mounted) {
+      setState(() => _pendingDraft = save);
+    } else {
+      _pendingDraft = save;
+    }
+    return save;
+  }
+
+  Future<void> _persistDraft(String prefix) async {
     final revision = ++_draftRevision;
     var saved = false;
     try {
@@ -246,7 +258,9 @@ class _PostEditorState extends State<_PostEditor> {
     } catch (_) {
       // Storage failures must not interrupt editing.
     }
-    if (mounted && revision == _draftRevision && _draftSaveFailed == saved) {
+    if (revision != _draftRevision) return;
+    _pendingDraft = null;
+    if (mounted) {
       setState(() => _draftSaveFailed = !saved);
     }
   }
@@ -284,6 +298,30 @@ class _PostEditorState extends State<_PostEditor> {
   }
 
   Future<void> _exitEditor() async {
+    if (_exitPending) return;
+    _exitPending = true;
+    try {
+      final pending = _pendingDraft;
+      if (pending != null) {
+        final revision = _draftRevision;
+        await pending;
+        // Editing or navigating while storage was busy cancels this exit.
+        if (!mounted ||
+            revision != _draftRevision ||
+            _currentStep != 0 ||
+            _isSubmitting ||
+            _isUploadingImage ||
+            ModalRoute.of(context)?.isCurrent != true) {
+          return;
+        }
+      }
+      if (mounted) await _confirmExitIfNeeded();
+    } finally {
+      _exitPending = false;
+    }
+  }
+
+  Future<void> _confirmExitIfNeeded() async {
     if (_draftSaveFailed) {
       final leave = await showDialog<bool>(
         context: context,
@@ -2517,7 +2555,7 @@ class _PostEditorState extends State<_PostEditor> {
     }
 
     return PopScope<Object?>(
-      canPop: _currentStep == 0 && !_draftSaveFailed,
+      canPop: _currentStep == 0 && _pendingDraft == null && !_draftSaveFailed,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         if (_currentStep == 0) {
