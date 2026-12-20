@@ -283,6 +283,34 @@ class _PostEditorState extends State<_PostEditor> {
     return results.every((written) => written);
   }
 
+  Future<void> _exitEditor() async {
+    if (_draftSaveFailed) {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(_t(ctx, 'बिना सहेजे बाहर जाएँ?', 'Leave without saving?')),
+          content: Text(_t(
+            ctx,
+            'ड्राफ़्ट सेव नहीं हुआ। बाहर जाने पर आपके बदलाव खो सकते हैं।',
+            'Draft did not save. You may lose changes if you leave.',
+          )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(_t(ctx, 'लिखते रहें', 'Keep editing')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(_t(ctx, 'बाहर जाएँ', 'Leave')),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || leave != true) return;
+    }
+    Navigator.pop(context);
+  }
+
   Future<bool> _clearLocalDraft() async {
     final prefix = _draftPrefix;
     if (prefix == null) return true;
@@ -1143,7 +1171,7 @@ class _PostEditorState extends State<_PostEditor> {
         leading: IconButton(
           tooltip: _t(context, 'वापस', 'Back'),
           icon: const Icon(Icons.arrow_back, color: ThemeConfig.textPrimary),
-          onPressed: () => Navigator.pop(context),
+          onPressed: _exitEditor,
         ),
         actions: [
           Padding(
@@ -2489,9 +2517,12 @@ class _PostEditorState extends State<_PostEditor> {
     }
 
     return PopScope<Object?>(
-      canPop: _currentStep == 0,
+      canPop: _currentStep == 0 && !_draftSaveFailed,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _currentStep != 0) {
+        if (didPop) return;
+        if (_currentStep == 0) {
+          _exitEditor();
+        } else {
           setState(() => _currentStep = 0);
         }
       },
