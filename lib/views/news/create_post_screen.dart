@@ -1962,6 +1962,38 @@ class _PostEditorState extends State<_PostEditor> {
   }
 
   // STEP 3: Poll Configure Screen
+  Future<void> _removePollOption(TextEditingController option) async {
+    if (option.text.trim().isNotEmpty) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: Text(_t(context, 'यह विकल्प हटाएँ?', 'Remove this option?')),
+          content: Text(option.text),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(_t(context, 'रद्द करें', 'Cancel')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(_t(context, 'हटाएँ', 'Remove')),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+    }
+
+    if (_pollOptionControllers.length <= 2) return;
+    if (!_pollOptionControllers.contains(option)) return;
+    setState(() {
+      _pollOptionControllers.remove(option);
+    });
+    _disposeAfterFrame(option);
+    _saveLocalDraft();
+  }
+
   Widget _buildPollConfigScreen() {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -2060,10 +2092,7 @@ class _PostEditorState extends State<_PostEditor> {
                           Icons.remove_circle,
                           color: Colors.red,
                         ),
-                        onPressed: () => setState(() {
-                          _disposeAfterFrame(_pollOptionControllers.removeAt(idx));
-                          _saveLocalDraft();
-                        }),
+                        onPressed: () => _removePollOption(_pollOptionControllers[idx]),
                       ),
                   ],
                 ),
