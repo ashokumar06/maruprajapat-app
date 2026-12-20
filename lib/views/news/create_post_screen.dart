@@ -1795,7 +1795,7 @@ class _PostEditorState extends State<_PostEditor> {
                 ),
               ),
               child: Text(
-                _t(context, 'अगला', 'Next'),
+                _t(context, 'हो गया', 'Done'),
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -1919,7 +1919,7 @@ class _PostEditorState extends State<_PostEditor> {
                 backgroundColor: ThemeConfig.primary,
               ),
               child: Text(
-                _t(context, 'अगला', 'Next'),
+                _t(context, 'हो गया', 'Done'),
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -2080,7 +2080,7 @@ class _PostEditorState extends State<_PostEditor> {
                 backgroundColor: ThemeConfig.primary,
               ),
               child: Text(
-                _t(context, 'अगला', 'Next'),
+                _t(context, 'हो गया', 'Done'),
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
