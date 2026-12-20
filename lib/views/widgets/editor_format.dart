@@ -10,9 +10,30 @@ void insertEditorFormat(
   final selection = controller.selection;
   final start = selection.isValid ? selection.start : text.length;
   final end = selection.isValid ? selection.end : text.length;
-  final wrapped = '$prefix${text.substring(start, end)}$suffix';
+  final selected = text.substring(start, end);
+  var wrapped = '$prefix$selected$suffix';
+  if (start != end && prefix == suffix && (prefix == '*' || prefix == '**')) {
+    // PostContentView parses inline styles separately after stripping bullets.
+    final lines = selected.split('\n');
+    final bullet = RegExp(r'^\s*[-•*] ');
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      final atLineStart = i > 0 || start == 0 || text[start - 1] == '\n';
+      final from = atLineStart ? bullet.firstMatch(line)?.end ?? 0 : 0;
+      final body = line.substring(from).trim();
+      // Wrapping existing markup can hide links or break nested styles.
+      if (body.isEmpty || body.contains('](') || body.contains('*')) continue;
+      final index = line.indexOf(body, from);
+      lines[i] = line.replaceRange(
+        index,
+        index + body.length,
+        '$prefix$body$suffix',
+      );
+    }
+    wrapped = lines.join('\n');
+  }
   // Leave room to type inside an empty pair. Skip past wrapped selections.
-  final offset = end + prefix.length + (start == end ? 0 : suffix.length);
+  final offset = start + (start == end ? prefix.length : wrapped.length);
   controller.value = TextEditingValue(
     text: text.replaceRange(start, end, wrapped),
     selection: TextSelection.collapsed(offset: offset),
