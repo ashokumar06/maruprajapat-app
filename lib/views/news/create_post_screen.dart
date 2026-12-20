@@ -1916,12 +1916,9 @@ class _PostEditorState extends State<_PostEditor> {
                 border: const OutlineInputBorder(),
                 suffixIcon: _youtubeController.text.isNotEmpty
                     ? IconButton(
-                      tooltip: _t(context, 'YouTube लिंक साफ़ करें', 'Clear YouTube link'),
+                        tooltip: _t(context, 'YouTube लिंक साफ़ करें', 'Clear YouTube link'),
                         icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _youtubeController.clear();
-                          _onYoutubeChanged('');
-                        },
+                        onPressed: _clearYoutubeLink,
                       )
                     : null,
               ),
@@ -1961,28 +1958,48 @@ class _PostEditorState extends State<_PostEditor> {
     );
   }
 
+  Future<bool> _confirmRemoval(String title, String value) async {
+    return await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(title),
+        content: Text(value),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_t(context, 'रद्द करें', 'Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(_t(context, 'हटाएँ', 'Remove')),
+          ),
+        ],
+      ),
+    ) ?? false;
+  }
+
+  Future<void> _clearYoutubeLink() async {
+    final link = _youtubeController.text;
+    if (link.trim().isNotEmpty) {
+      final confirmed = await _confirmRemoval(
+        _t(context, 'YouTube लिंक हटाएँ?', 'Remove YouTube link?'),
+        link,
+      );
+      if (!mounted || !confirmed || _youtubeController.text != link) return;
+    }
+    _youtubeController.clear();
+    _onYoutubeChanged('');
+  }
+
   // STEP 3: Poll Configure Screen
   Future<void> _removePollOption(TextEditingController option) async {
     if (option.text.trim().isNotEmpty) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: Text(_t(context, 'यह विकल्प हटाएँ?', 'Remove this option?')),
-          content: Text(option.text),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(_t(context, 'रद्द करें', 'Cancel')),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(_t(context, 'हटाएँ', 'Remove')),
-            ),
-          ],
-        ),
+      final confirmed = await _confirmRemoval(
+        _t(context, 'यह विकल्प हटाएँ?', 'Remove this option?'),
+        option.text,
       );
-      if (!mounted || confirmed != true) return;
+      if (!mounted || !confirmed) return;
     }
 
     if (_pollOptionControllers.length <= 2) return;
