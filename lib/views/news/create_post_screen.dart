@@ -1769,7 +1769,7 @@ class _PostEditorState extends State<_PostEditor> {
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: Text(
-          _t(context, 'फोटो चुनें', 'Select photo'),
+          _t(context, 'फ़ोटो का विवरण', 'Photo details'),
           style: TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
@@ -1892,7 +1892,9 @@ class _PostEditorState extends State<_PostEditor> {
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: Text(
-          _t(context, 'YouTube लिंक जोड़ें', 'Add YouTube link'),
+          _hasYoutube
+              ? _t(context, 'YouTube लिंक बदलें', 'Edit YouTube link')
+              : _t(context, 'YouTube लिंक जोड़ें', 'Add YouTube link'),
           style: TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
