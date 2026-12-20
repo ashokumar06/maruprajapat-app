@@ -406,8 +406,8 @@ class _PostEditorState extends State<_PostEditor> {
 
   String get _captionReminder => _t(
     context,
-    'ड्राफ़्ट में फोटो सेव नहीं हुई। फिर से फोटो चुनें या कैप्शन हटाएँ।',
-    'The draft did not save the photo. Select a photo again or discard the caption.',
+    'कैप्शन के लिए फोटो चुनें या कैप्शन हटाएँ।',
+    'Select a photo for this caption or discard the caption.',
   );
 
   bool _checkPhotoCaption() {
@@ -567,10 +567,14 @@ class _PostEditorState extends State<_PostEditor> {
     }
   }
 
+  void _discardCaption() {
+    setState(_photoDescController.clear);
+    _saveLocalDraft();
+  }
+
   void _removeImage() {
     setState(() {
       _selectedImage = null;
-      _photoDescController.clear();
       _existingImageUrl = null;
       _currentStep = 0;
     });
@@ -1460,7 +1464,7 @@ class _PostEditorState extends State<_PostEditor> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: _isPickingImage ? null : _removeImage,
+                    onPressed: _isPickingImage ? null : _discardCaption,
                     child: Text(_t(context, 'कैप्शन हटाएँ', 'Discard caption')),
                   ),
                 ),
