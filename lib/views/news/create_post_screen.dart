@@ -2386,25 +2386,28 @@ class _PostEditorState extends State<_PostEditor> {
                     const Divider(),
 
                     // Action buttons
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        TextButton.icon(
-                          onPressed: null,
-                          icon: const Icon(Icons.thumb_up_outlined),
-                          label: Text(_t(context, 'लाइक', 'Like')),
-                        ),
-                        TextButton.icon(
-                          onPressed: null,
-                          icon: const Icon(Icons.chat_bubble_outline),
-                          label: Text(_t(context, 'टिप्पणी', 'Comment')),
-                        ),
-                        TextButton.icon(
-                          onPressed: null,
-                          icon: const Icon(Icons.share_outlined),
-                          label: Text(_t(context, 'शेयर', 'Share')),
-                        ),
-                      ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceEvenly,
+                        children: [
+                          TextButton.icon(
+                            onPressed: null,
+                            icon: const Icon(Icons.thumb_up_outlined),
+                            label: Text(_t(context, 'लाइक', 'Like')),
+                          ),
+                          TextButton.icon(
+                            onPressed: null,
+                            icon: const Icon(Icons.chat_bubble_outline),
+                            label: Text(_t(context, 'टिप्पणी', 'Comment')),
+                          ),
+                          TextButton.icon(
+                            onPressed: null,
+                            icon: const Icon(Icons.share_outlined),
+                            label: Text(_t(context, 'शेयर', 'Share')),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
