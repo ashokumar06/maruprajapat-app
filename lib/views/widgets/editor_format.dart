@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+// Match PostContentView's link syntax within a single line.
+final _inlineLink = RegExp(r'\[[^\]\n]+\]\([^)\n]+\)');
+
 void insertEditorFormat(
   TextEditingController controller,
   FocusNode focus,
@@ -10,9 +13,20 @@ void insertEditorFormat(
   final selection = controller.selection;
   final start = selection.isValid ? selection.start : text.length;
   final end = selection.isValid ? selection.end : text.length;
+  final inlineStyle = prefix == suffix && (prefix == '*' || prefix == '**');
+  if (inlineStyle) {
+    // A partial selection can hide the link delimiters from the line check.
+    for (final link in _inlineLink.allMatches(text)) {
+      if (link.start >= end) break;
+      if ((link.start < start && start < link.end) || end < link.end) {
+        focus.requestFocus();
+        return;
+      }
+    }
+  }
   final selected = text.substring(start, end);
   var wrapped = '$prefix$selected$suffix';
-  if (start != end && prefix == suffix && (prefix == '*' || prefix == '**')) {
+  if (start != end && inlineStyle) {
     // PostContentView parses inline styles separately after stripping bullets.
     final lines = selected.split('\n');
     final bullet = RegExp(r'^\s*[-•*] ');
