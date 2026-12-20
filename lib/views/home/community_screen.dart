@@ -35,7 +35,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
         'total_districts',
         'total_educated',
         'total_businesses',
-        'total_social_workers',
       ])
         key: data[key] as int,
     };
@@ -299,14 +298,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                   Icons.business_center,
                                   '${stats['total_businesses']}',
                                   isEnglish ? 'Businesses' : 'व्यवसाय',
-                                ),
-                              ),
-                              _buildVerticalDivider(),
-                              Expanded(
-                                child: _buildStatItem(
-                                  Icons.volunteer_activism,
-                                  '${stats['total_social_workers']}',
-                                  isEnglish ? 'Social Workers' : 'समाज सेवक',
                                 ),
                               ),
                             ],
