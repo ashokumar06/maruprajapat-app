@@ -87,6 +87,11 @@ void insertEditorBullets(TextEditingController controller, FocusNode focus) {
   final selection = controller.selection;
   final start = selection.isValid ? selection.start : text.length;
   if (!selection.isValid || selection.isCollapsed) {
+    // A newline would split a style across separately rendered lines.
+    if (_insideStyle(text, start)) {
+      focus.requestFocus();
+      return;
+    }
     final atLineStart = start == 0 || text[start - 1] == '\n';
     insertEditorFormat(controller, focus, atLineStart ? '- ' : '\n- ', '');
     return;
