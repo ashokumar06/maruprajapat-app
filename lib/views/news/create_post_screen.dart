@@ -825,7 +825,8 @@ class _PostEditorState extends State<_PostEditor> {
   }
 
   Future<void> _showLocationDialog() async {
-    var pendingName = _locationController.text;
+    final originalName = _locationController.text;
+    var pendingName = originalName;
     final savedName = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -841,7 +842,9 @@ class _PostEditorState extends State<_PostEditor> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                _t(context, 'स्थान जोड़ें (Add Location)', 'Add location'),
+                originalName.trim().isEmpty
+                    ? _t(context, 'स्थान जोड़ें', 'Add location')
+                    : _t(context, 'स्थान बदलें', 'Edit location'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
@@ -882,7 +885,14 @@ class _PostEditorState extends State<_PostEditor> {
         );
       },
     );
-    if (!mounted || savedName == null) return;
+    if (!mounted || savedName == null || _locationController.text != originalName) return;
+    if (savedName.trim().isEmpty && originalName.trim().isNotEmpty) {
+      final confirmed = await _confirmRemoval(
+        _t(context, 'स्थान हटाएँ?', 'Remove location?'),
+        originalName,
+      );
+      if (!mounted || !confirmed || _locationController.text != originalName) return;
+    }
     setState(() {
       if (savedName.trim() != _locationController.text.trim()) {
         _latitude = null;
