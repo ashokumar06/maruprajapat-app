@@ -145,8 +145,11 @@ void insertEditorBullets(TextEditingController controller, FocusNode focus) {
       focus.requestFocus();
       return;
     }
-    final atLineStart = start == 0 || text[start - 1] == '\n';
-    insertEditorFormat(controller, focus, atLineStart ? '- ' : '\n- ', '');
+    // Splitting before an existing list item only needs a line break.
+    final hasMarker = _bullet.hasMatch(line.substring(start - lineStart));
+    final marker = hasMarker ? '' : '- ';
+    final insertion = start == lineStart ? marker : '\n$marker';
+    insertEditorFormat(controller, focus, insertion, '');
     return;
   }
 
