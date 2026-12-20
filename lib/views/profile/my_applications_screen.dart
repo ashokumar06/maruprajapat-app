@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/membership_provider.dart';
 import '../../providers/scholarship_provider.dart';
 import '../../services/api_client.dart';
+import '../forms/form_responses_screen.dart';
 import '../widgets/route_owner.dart';
 import 'apply_membership_screen.dart';
 
@@ -423,6 +424,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
 
   Widget _buildSubmissionCard({
     required String title,
+    VoidCallback? onTap,
     String? desc,
     required String date,
     required String status,
@@ -436,6 +438,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         side: const BorderSide(color: ThemeConfig.divider),
       ),
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.all(16),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Column(
@@ -498,8 +501,15 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
             );
           }
           final form = _forms[itemIndex];
+          final title = form['form_title']?.toString() ?? '-';
+          final id = int.tryParse('${form['id']}');
           return _buildSubmissionCard(
-            title: form['form_title']?.toString() ?? '-',
+            title: title,
+            onTap: id == null ? null : () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => FormResponsesScreen.mine(responseId: id, title: title),
+              ),
+            ),
             date: _formatDate(form['submitted_at']),
             status: _label('Received', 'प्राप्त हुआ'),
             color: ThemeConfig.info,

@@ -15,6 +15,7 @@ import '../views/profile/pending_businesses_screen.dart';
 import '../views/blood/blood_requests_screen.dart';
 import '../views/forms/form_detail_screen.dart';
 import '../views/forms/forms_screen.dart';
+import '../views/forms/form_responses_screen.dart';
 import '../views/home/complaints_screen.dart';
 import '../views/home/complaint_detail_screen.dart';
 import '../models/event_model.dart';
@@ -48,6 +49,13 @@ Widget? routeForPayload(Map<String, dynamic>? data) {
     case 'post':
       final postId = int.tryParse('${data['post_id'] ?? data['id'] ?? ''}');
       if (postId != null) target = PostDetailScreen(postId: postId);
+    case 'admin_form_response':
+      final id = int.tryParse('${data['form_id']}');
+      if (id == null || id <= 0) return null;
+      target = FormResponsesScreen(
+        formId: id,
+        title: data['title']?.toString() ?? 'फ़ॉर्म',
+      );
     case 'form':
       final formId = int.tryParse('${data['form_id'] ?? data['id'] ?? ''}');
       final title = '${data['title'] ?? ''}'.trim();

@@ -7,20 +7,29 @@ import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../widgets/route_owner.dart';
 
-/// Admin-only list of submitted responses for one form.
+/// Admin response list or one submission owned by the current user.
 class FormResponsesScreen extends StatefulWidget {
-  final int formId;
+  final int? formId;
+  final int? responseId;
   final String title;
   final Map<String, String> fieldLabels;
   final Set<String> attachmentFieldIds;
 
   const FormResponsesScreen({
     super.key,
-    required this.formId,
+    required int this.formId,
     required this.title,
-    required this.fieldLabels,
-    required this.attachmentFieldIds,
-  });
+    this.fieldLabels = const {},
+    this.attachmentFieldIds = const {},
+  }) : responseId = null;
+
+  const FormResponsesScreen.mine({
+    super.key,
+    required int this.responseId,
+    required this.title,
+  })  : formId = null,
+        fieldLabels = const {},
+        attachmentFieldIds = const {};
 
   @override
   State<FormResponsesScreen> createState() => _FormResponsesScreenState();
@@ -57,6 +66,23 @@ class _ResponsesState extends State<_Responses> {
   int _totalPages = 1;
   int _total = 0;
   int _request = 0;
+  late Map<String, String> _labels = widget.form.fieldLabels;
+  late Set<String> _attachments = widget.form.attachmentFieldIds;
+
+  void _readFields(Map data) {
+    final fields = (data['fields'] as List).whereType<Map>();
+    _labels = {
+      for (final field in fields)
+        if ((field['label'] as String).trim().isNotEmpty)
+          '${field['id']}': field['label'].trim(),
+    };
+    _attachments = {
+      for (final field in fields)
+        if (const {'file', 'upload', 'image'}
+            .contains(field['field_type'].toString().toLowerCase()))
+          '${field['id']}',
+    };
+  }
 
   @override
   void initState() {
@@ -88,6 +114,29 @@ class _ResponsesState extends State<_Responses> {
       _loadMoreError = null;
     });
     try {
+      final responseId = widget.form.responseId;
+      if (responseId != null) {
+        final result = await ApiClient().dio.get<Map<String, dynamic>>(
+          '/api/v1/forms/responses/my/$responseId',
+          options: ApiClient.forUser(widget.uid),
+        );
+        if (!mounted || request != _request) return;
+        final item = result.data!;
+        _readFields(item);
+        setState(() {
+          _items = [item];
+          _isLoading = false;
+        });
+        return;
+      }
+      if (_labels.isEmpty) {
+        final result = await ApiClient().dio.get<Map<String, dynamic>>(
+          '/api/v1/forms/${widget.form.formId}',
+          options: ApiClient.forUser(widget.uid),
+        );
+        if (!mounted || request != _request) return;
+        _readFields(result.data!);
+      }
       final r = await _fetch(1);
       final data = r.data;
       if (!mounted || request != _request) return;
@@ -196,18 +245,20 @@ class _ResponsesState extends State<_Responses> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              (name == null || name.isEmpty) ? _label('User #$userId', 'उपयोगकर्ता #$userId') : '$name (#$userId)',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
-            ),
-            const SizedBox(height: 4),
+            if (widget.form.responseId == null) ...[
+              Text(
+                (name == null || name.isEmpty) ? _label('User #$userId', 'उपयोगकर्ता #$userId') : '$name (#$userId)',
+                style: const TextStyle(fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+              ),
+              const SizedBox(height: 4),
+            ],
             Text('${_label('Submitted', 'जमा तिथि')}: ${_formatDate(item['submitted_at'])}',
                 style: const TextStyle(color: ThemeConfig.textHint, fontSize: 11)),
             const Divider(color: ThemeConfig.divider),
             if (answers.isEmpty && files.isEmpty)
               Text(_label('No answers', 'कोई जवाब नहीं'), style: const TextStyle(color: ThemeConfig.textSecondary)),
             for (final (entry, isAttachment) in [
-              for (final e in answers.entries) (e, widget.form.attachmentFieldIds.contains(e.key)),
+              for (final e in answers.entries) (e, _attachments.contains(e.key)),
               for (final e in files.entries) (e, true),
             ])
               Padding(
@@ -216,8 +267,8 @@ class _ResponsesState extends State<_Responses> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.form.fieldLabels.containsKey(entry.key)
-                          ? '${widget.form.fieldLabels[entry.key]} (#${entry.key})'
+                      _labels.containsKey(entry.key)
+                          ? '${_labels[entry.key]} (#${entry.key})'
                           : entry.key,
                       style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12),
                     ),
@@ -324,7 +375,7 @@ class _ResponsesState extends State<_Responses> {
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: Text(
-          _items.isEmpty && (_isLoading || _error != null)
+          widget.form.responseId != null || (_items.isEmpty && (_isLoading || _error != null))
               ? widget.form.title
               : '${widget.form.title} ($_total)',
           style: const TextStyle(color: ThemeConfig.textPrimary),
