@@ -51,7 +51,11 @@ void insertEditorFormat(
   final start = selection.isValid ? selection.start : text.length;
   final end = selection.isValid ? selection.end : text.length;
   final inlineStyle = prefix == suffix && (prefix == '*' || prefix == '**');
-  if (selectionSplitsLink(controller.value) ||
+  // Adjacent delimiters (e.g. *one**two*) break italic parsing.
+  final touchesLeft = start > 0 && text[start - 1] == '*';
+  final touchesRight = end < text.length && text[end] == '*';
+  if ((inlineStyle && start == end && (touchesLeft || touchesRight)) ||
+      selectionSplitsLink(controller.value) ||
       (inlineStyle && selectionSplitsStyle(controller.value))) {
     focus.requestFocus();
     return;
@@ -70,6 +74,10 @@ void insertEditorFormat(
       // Wrapping existing markup can hide links or break nested styles.
       if (body.isEmpty || body.contains('](') || body.contains('*')) continue;
       final index = line.indexOf(body, from);
+      if ((i == 0 && index == 0 && touchesLeft) ||
+          (i == lines.length - 1 && line.endsWith(body) && touchesRight)) {
+        continue;
+      }
       lines[i] = line.replaceRange(
         index,
         index + body.length,
