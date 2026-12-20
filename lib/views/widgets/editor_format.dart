@@ -1,5 +1,22 @@
 import 'package:flutter/widgets.dart';
 
+import 'post_inline.dart';
+
+bool _insideStyle(String text, int offset) {
+  final start = offset == 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
+  final newline = text.indexOf('\n', offset);
+  final line = text.substring(start, newline < 0 ? text.length : newline);
+  final position = offset - start;
+  return postInlinePattern
+      .allMatches(line)
+      .any(
+        (match) =>
+            match.start < position &&
+            position < match.end &&
+            line[match.start] == '*',
+      );
+}
+
 // Match PostContentView's link syntax within a single line.
 final _inlineLink = RegExp(r'\[[^\]\n]+\]\([^)\n]+\)');
 
@@ -27,7 +44,10 @@ void insertEditorFormat(
   final start = selection.isValid ? selection.start : text.length;
   final end = selection.isValid ? selection.end : text.length;
   final inlineStyle = prefix == suffix && (prefix == '*' || prefix == '**');
-  if (selectionSplitsLink(controller.value)) {
+  if (selectionSplitsLink(controller.value) ||
+      (inlineStyle &&
+          (_insideStyle(text, start) ||
+              (end != start && _insideStyle(text, end))))) {
     focus.requestFocus();
     return;
   }

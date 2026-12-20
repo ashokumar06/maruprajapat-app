@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../config/theme_config.dart';
+import 'post_inline.dart';
 import 'post_link.dart';
 
 class PostContentView extends StatefulWidget {
@@ -47,13 +48,9 @@ class _PostContentViewState extends State<PostContentView> {
 
   List<InlineSpan> _buildInlineSpans(String line) {
     final spans = <InlineSpan>[];
-    final pattern = RegExp(
-      r'\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|'
-      r'(?<!\*)\*(?!\s)[^*\[]+(?<!\s)\*(?!\*)',
-    );
     var index = 0;
 
-    for (final match in pattern.allMatches(line)) {
+    for (final match in postInlinePattern.allMatches(line)) {
       if (match.start > index) {
         spans.add(TextSpan(text: line.substring(index, match.start)));
       }
