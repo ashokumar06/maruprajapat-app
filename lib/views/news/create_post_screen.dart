@@ -494,9 +494,33 @@ class _PostEditorState extends State<_PostEditor> {
     return null;
   }
 
-  void _insertFormat(String formatStart, [String formatEnd = '']) {
-    insertEditorFormat(_contentController, _contentFocus, formatStart, formatEnd);
+  static const _contentLimit = 2000;
+
+  String get _contentLimitMessage => _t(
+    context,
+    'फ़ॉर्मैट और लिंक सहित अधिकतम $_contentLimit अक्षर लिखें।',
+    'Keep the post within $_contentLimit characters including formatting and links.',
+  );
+
+  void _applyFormat(void Function(TextEditingController, FocusNode) edit) {
+    final draft = TextEditingController.fromValue(_contentController.value);
+    edit(draft, _contentFocus);
+    final result = draft.value;
+    draft.dispose();
+    if (result.text.characters.length > _contentLimit) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_contentLimitMessage)),
+      );
+      return;
+    }
+    _contentController.value = result;
     _saveLocalDraft();
+  }
+
+  void _insertFormat(String formatStart, [String formatEnd = '']) {
+    _applyFormat(
+      (draft, focus) => insertEditorFormat(draft, focus, formatStart, formatEnd),
+    );
   }
 
   Future<void> _insertLink() async {
@@ -528,6 +552,11 @@ class _PostEditorState extends State<_PostEditor> {
     final formKey = GlobalKey<FormState>();
     var label = selectedText;
     var url = '';
+
+    final selection = value.selection;
+    final start = selection.isValid ? selection.start : value.text.length;
+    final end = selection.isValid ? selection.end : value.text.length;
+    String linkedText() => value.text.replaceRange(start, end, '[$label]($url)');
 
     final shouldInsert = await showDialog<bool>(
       context: context,
@@ -584,6 +613,9 @@ class _PostEditorState extends State<_PostEditor> {
                         'Enter a valid HTTP or HTTPS link',
                       );
                     }
+                    if (linkedText().characters.length > _contentLimit) {
+                      return _contentLimitMessage;
+                    }
                     return null;
                   },
                   keyboardType: TextInputType.url,
@@ -619,25 +651,10 @@ class _PostEditorState extends State<_PostEditor> {
 
     if (!mounted || shouldInsert != true) return;
 
-    final insertedText = '[$label]($url)';
-    final text = _contentController.text;
-    final selection = _contentController.selection;
-    if (selection.isValid && selection.start >= 0 && selection.end >= 0) {
-      final newText = text.replaceRange(
-        selection.start,
-        selection.end,
-        insertedText,
-      );
-      _contentController.text = newText;
-      _contentController.selection = TextSelection.collapsed(
-        offset: selection.start + insertedText.length,
-      );
-    } else {
-      _contentController.text = '$text$insertedText';
-      _contentController.selection = TextSelection.collapsed(
-        offset: _contentController.text.length,
-      );
-    }
+    _contentController.value = TextEditingValue(
+      text: linkedText(),
+      selection: TextSelection.collapsed(offset: start + '[$label]($url)'.length),
+    );
     _saveLocalDraft();
     setState(() {});
   }
@@ -1223,7 +1240,7 @@ class _PostEditorState extends State<_PostEditor> {
                       controller: _contentController,
                       minLines: 5,
                       maxLines: 10,
-                      maxLength: 2000,
+                      maxLength: _contentLimit,
                       onChanged: (val) => _saveLocalDraft(),
                       decoration: InputDecoration(
                         hintText: _t(context, 'विवरण लिखें... (bold, list, link support)', 'Write a description... (bold, lists, links)'),
@@ -1262,10 +1279,7 @@ class _PostEditorState extends State<_PostEditor> {
                               size: 20,
                               color: ThemeConfig.textSecondary,
                             ),
-                            onPressed: () {
-                              insertEditorBullets(_contentController, _contentFocus);
-                              _saveLocalDraft();
-                            },
+                            onPressed: () => _applyFormat(insertEditorBullets),
                           ),
                           IconButton(
                             tooltip: _t(context, 'लिंक जोड़ें', 'Insert link'),
