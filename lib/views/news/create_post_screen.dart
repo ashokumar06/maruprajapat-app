@@ -267,12 +267,18 @@ class _PostEditorState extends State<_PostEditor> {
     ]);
   }
 
-  Future<void> _clearLocalDraft() async {
+  Future<bool> _clearLocalDraft() async {
     final prefix = _draftPrefix;
-    if (prefix == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    final keys = prefs.getKeys().where((key) => key.startsWith(prefix));
-    await Future.wait(keys.map(prefs.remove));
+    if (prefix == null) return true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final keys = prefs.getKeys().where((key) => key.startsWith(prefix));
+      final results = await Future.wait(keys.map(prefs.remove));
+      return results.every((removed) => removed);
+    } catch (_) {
+      // The server already saved the post. Retrying could create a duplicate.
+      return false;
+    }
   }
 
   bool get _hasImage => _selectedImage != null || _existingImageUrl != null;
@@ -1047,19 +1053,20 @@ class _PostEditorState extends State<_PostEditor> {
           unawaited(homeProvider.refreshAfterEdit(editedPostId));
         }
         if (success) {
-          if (widget.postToEdit == null) {
-            await _clearLocalDraft();
-            if (!mounted || !_sameAccount) return;
-          }
+          final cleared = widget.postToEdit != null || await _clearLocalDraft();
+          if (!mounted || !_sameAccount) return;
 
+          final message = isDraft
+              ? _t(context, 'ड्राफ्ट सहेज लिया गया है।', 'Draft saved.')
+              : _t(context, 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।', 'Post published.');
+          final warning = cleared
+              ? ''
+              : _t(context, ' इस डिवाइस पर ड्राफ्ट की कॉपी रह सकती है।',
+                  ' A draft copy may remain on this device.');
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                isDraft
-                    ? _t(context, 'ड्राफ्ट सहेज लिया गया है।', 'Draft saved.')
-                    : _t(context, 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।', 'Post published.'),
-              ),
-              backgroundColor: ThemeConfig.success,
+              content: Text('$message$warning'),
+              backgroundColor: cleared ? ThemeConfig.success : Colors.orange.shade900,
             ),
           );
           Navigator.pop(context, !isDraft);
