@@ -1172,7 +1172,9 @@ class _PostEditorState extends State<_PostEditor> {
 
           final message = isDraft
               ? _t(context, 'ड्राफ्ट सहेज लिया गया है।', 'Draft saved.')
-              : _t(context, 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।', 'Post published.');
+              : existing?.isDraft == false
+                  ? _t(context, 'बदलाव सहेज लिए गए हैं।', 'Changes saved.')
+                  : _t(context, 'पोस्ट सफलतापूर्वक प्रकाशित हो गई है।', 'Post published.');
           final warning = cleared
               ? ''
               : _t(context, ' इस डिवाइस पर ड्राफ्ट की कॉपी रह सकती है।',
@@ -1229,7 +1231,9 @@ class _PostEditorState extends State<_PostEditor> {
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         title: Text(
-          _t(context, 'पोस्ट बनाएं', 'Create Post'),
+          widget.postToEdit == null
+              ? _t(context, 'पोस्ट बनाएं', 'Create Post')
+              : _t(context, 'पोस्ट संपादित करें', 'Edit Post'),
           style: const TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
@@ -2409,7 +2413,9 @@ class _PostEditorState extends State<_PostEditor> {
                 ),
               ),
               child: Text(
-                _t(context, 'प्रकाशित करें (Publish)', 'Publish'),
+                widget.postToEdit?.isDraft == false
+                    ? _t(context, 'बदलाव सहेजें', 'Save changes')
+                    : _t(context, 'प्रकाशित करें (Publish)', 'Publish'),
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
