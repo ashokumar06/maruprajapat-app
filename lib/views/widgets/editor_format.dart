@@ -3,6 +3,19 @@ import 'package:flutter/widgets.dart';
 // Match PostContentView's link syntax within a single line.
 final _inlineLink = RegExp(r'\[[^\]\n]+\]\([^)\n]+\)');
 
+bool selectionSplitsLink(TextEditingValue value) {
+  final selection = value.selection;
+  if (!selection.isValid) return false;
+  for (final link in _inlineLink.allMatches(value.text)) {
+    if (link.start >= selection.end) break;
+    if ((link.start < selection.start && selection.start < link.end) ||
+        selection.end < link.end) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void insertEditorFormat(
   TextEditingController controller,
   FocusNode focus,
@@ -14,15 +27,9 @@ void insertEditorFormat(
   final start = selection.isValid ? selection.start : text.length;
   final end = selection.isValid ? selection.end : text.length;
   final inlineStyle = prefix == suffix && (prefix == '*' || prefix == '**');
-  if (inlineStyle) {
-    // A partial selection can hide the link delimiters from the line check.
-    for (final link in _inlineLink.allMatches(text)) {
-      if (link.start >= end) break;
-      if ((link.start < start && start < link.end) || end < link.end) {
-        focus.requestFocus();
-        return;
-      }
-    }
+  if (selectionSplitsLink(controller.value)) {
+    focus.requestFocus();
+    return;
   }
   final selected = text.substring(start, end);
   var wrapped = '$prefix$selected$suffix';

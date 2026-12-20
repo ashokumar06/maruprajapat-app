@@ -500,6 +500,20 @@ class _PostEditorState extends State<_PostEditor> {
   }
 
   Future<void> _insertLink() async {
+    if (selectionSplitsLink(_contentController.value)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _t(
+              context,
+              'पहले मौजूदा लिंक से बाहर टैप करें।',
+              'Tap outside the existing link first.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     final selectedText = _contentController.selection.isValid
         ? _contentController.selection
               .textInside(_contentController.text)
