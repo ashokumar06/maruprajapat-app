@@ -2625,18 +2625,20 @@ class _PostEditorState extends State<_PostEditor> {
     }
 
     if (_isSubmitting || _isUploadingImage) {
-      return const PopScope(
+      return PopScope(
         canPop: false,
         child: Scaffold(
           body: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(color: ThemeConfig.primary),
-                SizedBox(height: 16),
+                const CircularProgressIndicator(color: ThemeConfig.primary),
+                const SizedBox(height: 16),
                 Text(
-                  'सहेजा जा रहा है, कृपया प्रतीक्षा करें...',
-                  style: TextStyle(color: ThemeConfig.textSecondary),
+                  _isUploadingImage
+                      ? _t(context, 'फोटो अपलोड हो रही है...', 'Uploading photo...')
+                      : _t(context, 'सहेजा जा रहा है, कृपया प्रतीक्षा करें...', 'Saving, please wait...'),
+                  style: const TextStyle(color: ThemeConfig.textSecondary),
                 ),
               ],
             ),
