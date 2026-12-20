@@ -46,11 +46,12 @@ class _PostContentViewState extends State<PostContentView> {
     return recognizer;
   }
 
-  List<InlineSpan> _buildInlineSpans(String line) {
+  List<InlineSpan> _buildInlineSpans(String line, {bool bold = false}) {
+    final pattern = bold ? postLinkPattern : postInlinePattern;
     final spans = <InlineSpan>[];
     var index = 0;
 
-    for (final match in postInlinePattern.allMatches(line)) {
+    for (final match in pattern.allMatches(line)) {
       if (match.start > index) {
         spans.add(TextSpan(text: line.substring(index, match.start)));
       }
@@ -60,23 +61,28 @@ class _PostContentViewState extends State<PostContentView> {
         final splitIndex = token.indexOf('](');
         final label = token.substring(1, splitIndex);
         final url = token.substring(splitIndex + 2, token.length - 1);
+        final linkStyle = widget.linkStyle ??
+            const TextStyle(
+              color: ThemeConfig.primary,
+              decoration: TextDecoration.underline,
+              fontWeight: FontWeight.w600,
+            );
         spans.add(
           TextSpan(
             text: label,
-            style:
-                widget.linkStyle ??
-                const TextStyle(
-                  color: ThemeConfig.primary,
-                  decoration: TextDecoration.underline,
-                  fontWeight: FontWeight.w600,
-                ),
+            style: bold
+                ? linkStyle.copyWith(fontWeight: FontWeight.bold)
+                : linkStyle,
             recognizer: _linkRecognizer(url),
           ),
         );
       } else if (token.startsWith('**')) {
         spans.add(
           TextSpan(
-            text: token.substring(2, token.length - 2),
+            children: _buildInlineSpans(
+              token.substring(2, token.length - 2),
+              bold: true,
+            ),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         );
