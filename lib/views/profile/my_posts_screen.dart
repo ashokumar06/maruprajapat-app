@@ -126,15 +126,18 @@ class _MyPostsScreenState extends State<MyPostsScreen>
       }
       if (refreshError != null) {
         return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(refreshError, textAlign: TextAlign.center),
-              TextButton(
-                onPressed: () => _load(reset: true),
-                child: Text(retry),
-              ),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(refreshError, textAlign: TextAlign.center),
+                TextButton(
+                  onPressed: () => _load(reset: true),
+                  child: Text(retry),
+                ),
+              ],
+            ),
           ),
         );
       }
