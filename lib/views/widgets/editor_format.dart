@@ -40,6 +40,21 @@ bool selectionSplitsLink(TextEditingValue value) {
   return false;
 }
 
+final _bullet = RegExp(r'^[^\S\n]*[-•*] ', multiLine: true);
+
+bool _splitsBullet(String text, int start, int end) {
+  for (final marker in _bullet.allMatches(text)) {
+    if (marker.start > end) break;
+    // A caret before the marker would put content ahead of the list item.
+    if (start == end && start == marker.start) return true;
+    if ((marker.start < start && start < marker.end) ||
+        (marker.start < end && end < marker.end)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void insertEditorFormat(
   TextEditingController controller,
   FocusNode focus,
@@ -55,6 +70,7 @@ void insertEditorFormat(
   final touchesLeft = start > 0 && text[start - 1] == '*';
   final touchesRight = end < text.length && text[end] == '*';
   if ((inlineStyle && start == end && (touchesLeft || touchesRight)) ||
+      (inlineStyle && _splitsBullet(text, start, end)) ||
       selectionSplitsLink(controller.value) ||
       (inlineStyle && selectionSplitsStyle(controller.value))) {
     focus.requestFocus();
@@ -65,11 +81,10 @@ void insertEditorFormat(
   if (start != end && inlineStyle) {
     // PostContentView parses inline styles separately after stripping bullets.
     final lines = selected.split('\n');
-    final bullet = RegExp(r'^\s*[-•*] ');
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
       final atLineStart = i > 0 || start == 0 || text[start - 1] == '\n';
-      final from = atLineStart ? bullet.firstMatch(line)?.end ?? 0 : 0;
+      final from = atLineStart ? _bullet.firstMatch(line)?.end ?? 0 : 0;
       final body = line.substring(from).trim();
       // Preview treats complete links as atomic, including stars inside them.
       final outsideLinks = body.replaceAll(postLinkPattern, ' ');
@@ -104,13 +119,12 @@ void insertEditorBullets(TextEditingController controller, FocusNode focus) {
   final text = controller.text;
   final selection = controller.selection;
   final start = selection.isValid ? selection.start : text.length;
-  final marker = RegExp(r'^\s*[-•*] ');
   if (!selection.isValid || selection.isCollapsed) {
     // Keep indentation and the existing marker intact, even on an empty item.
     final lineStart = start == 0 ? 0 : text.lastIndexOf('\n', start - 1) + 1;
     final newline = text.indexOf('\n', start);
     final line = text.substring(lineStart, newline < 0 ? text.length : newline);
-    final prefix = marker.firstMatch(line);
+    final prefix = _bullet.firstMatch(line);
     if (prefix != null && start <= lineStart + prefix.end) {
       focus.requestFocus();
       return;
@@ -134,7 +148,7 @@ void insertEditorBullets(TextEditingController controller, FocusNode focus) {
   final formatted = lines
       .map((line) {
         final content = line.trimLeft();
-        if (content.isEmpty || marker.hasMatch(line)) return line;
+        if (content.isEmpty || _bullet.hasMatch(line)) return line;
         return '- $line';
       })
       .join('\n');
