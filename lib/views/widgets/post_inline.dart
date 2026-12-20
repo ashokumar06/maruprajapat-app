@@ -3,14 +3,15 @@ const _link = r'\[[^\]]+\]\([^)]+\)';
 
 final postLinkPattern = RegExp(_link);
 
+// Consume links atomically so stars in labels and URLs stay literal.
+const _styledBody = '(?:$_link|(?!$_link)[^*])+';
+
 final postInlinePattern = RegExp(
   '$_link|'
-  // Consume complete links before treating stars in labels or URLs as markup.
   r'\*\*'
-  '(?:$_link|(?!$_link)[^*])+'
+  '$_styledBody'
   r'\*\*|'
-  // Allow plain brackets in italics, but leave complete links tappable.
   r'(?<!\*)\*(?!\s)'
-  '(?:(?!$_link)[^*])+'
+  '$_styledBody'
   r'(?<!\s)\*(?!\*)',
 );

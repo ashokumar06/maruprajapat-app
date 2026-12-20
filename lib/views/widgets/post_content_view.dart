@@ -46,8 +46,8 @@ class _PostContentViewState extends State<PostContentView> {
     return recognizer;
   }
 
-  List<InlineSpan> _buildInlineSpans(String line, {bool bold = false}) {
-    final pattern = bold ? postLinkPattern : postInlinePattern;
+  List<InlineSpan> _buildInlineSpans(String line, {TextStyle? style}) {
+    final pattern = style == null ? postInlinePattern : postLinkPattern;
     final spans = <InlineSpan>[];
     var index = 0;
 
@@ -70,27 +70,23 @@ class _PostContentViewState extends State<PostContentView> {
         spans.add(
           TextSpan(
             text: label,
-            style: bold
-                ? linkStyle.copyWith(fontWeight: FontWeight.bold)
-                : linkStyle,
+            style: linkStyle.merge(style),
             recognizer: _linkRecognizer(url),
           ),
         );
-      } else if (token.startsWith('**')) {
+      } else {
+        final bold = token.startsWith('**');
+        final width = bold ? 2 : 1;
+        final tokenStyle = bold
+            ? const TextStyle(fontWeight: FontWeight.bold)
+            : const TextStyle(fontStyle: FontStyle.italic);
         spans.add(
           TextSpan(
             children: _buildInlineSpans(
-              token.substring(2, token.length - 2),
-              bold: true,
+              token.substring(width, token.length - width),
+              style: tokenStyle,
             ),
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-        );
-      } else {
-        spans.add(
-          TextSpan(
-            text: token.substring(1, token.length - 1),
-            style: const TextStyle(fontStyle: FontStyle.italic),
+            style: tokenStyle,
           ),
         );
       }
