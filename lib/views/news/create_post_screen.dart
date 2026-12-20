@@ -193,6 +193,15 @@ class _PostEditorState extends State<_PostEditor> {
   }
 
   // --- Local Persistence (Auto-Save) ---
+  void _retryDraftLoad() {
+    if (_loadingDraft) return;
+    setState(() {
+      _draftLoadFailed = false;
+      _loadingDraft = true;
+    });
+    _loadLocalDraft();
+  }
+
   Future<void> _loadLocalDraft() async {
     try {
       await _restoreDraftFields();
@@ -2542,8 +2551,21 @@ class _PostEditorState extends State<_PostEditor> {
       return Scaffold(
         appBar: AppBar(title: Text(_t(context, 'पोस्ट बनाएं', 'Create Post'))),
         body: Center(
-          child: Text(_t(context, 'ड्राफ़्ट नहीं खुला। फिर से कोशिश करें।',
-              'Could not load draft. Reopen the editor to try again.')),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_t(context, 'ड्राफ़्ट नहीं खुला।', 'Could not load draft.')),
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  onPressed: _retryDraftLoad,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(_t(context, 'फिर से कोशिश करें', 'Retry')),
+                ),
+              ],
+            ),
+          ),
         ),
       );
     }
