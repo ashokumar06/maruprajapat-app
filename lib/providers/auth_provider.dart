@@ -137,6 +137,29 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
+  // Bumped by each refresh and each applied profile load/update so a slow refresh cannot overwrite newer data.
+  int _profileGeneration = 0;
+
+  /// Re-reads /auth/me for the signed-in user. Never registers; on failure the
+  /// current profile and [error] stay as they are.
+  Future<void> refreshProfile() async {
+    final uid = firebaseUser?.uid;
+    if (uid == null || _signingOutUid == uid || _currentUserModel == null) return;
+    final generation = ++_profileGeneration;
+    try {
+      final response = await ApiClient().dio.get('/api/v1/auth/me', options: ApiClient.forUser(uid));
+      if (generation != _profileGeneration) return;
+      if (firebaseUser?.uid != uid || _signingOutUid == uid) return;
+      if (response.statusCode != 200) return;
+      _currentUserModel = UserModel.fromJson(response.data, uid);
+      notifyListeners();
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Profile refresh failed; keeping current profile.');
+      }
+    }
+  }
+
   Future<void> _fetchUserProfile() async {
     final user = firebaseUser;
     if (user == null) return;
@@ -146,6 +169,7 @@ class AuthProvider extends ChangeNotifier {
       final response = await ApiClient().dio.get('/api/v1/auth/me', options: ApiClient.forUser(uid));
       if (firebaseUser?.uid != uid || _signingOutUid == uid) return;
       if (response.statusCode == 200) {
+        _profileGeneration++;
         _currentUserModel = UserModel.fromJson(response.data, uid);
         _error = null;
         unawaited(FirebaseService().bindTokenToUser(uid));
@@ -166,6 +190,7 @@ class AuthProvider extends ChangeNotifier {
         
         if (firebaseUser?.uid != uid || _signingOutUid == uid) return;
         if (registerResponse.statusCode == 201 || registerResponse.statusCode == 200) {
+          _profileGeneration++;
           _currentUserModel = UserModel.fromJson(registerResponse.data, uid);
           _error = null;
           unawaited(FirebaseService().bindTokenToUser(uid));
@@ -188,6 +213,7 @@ class AuthProvider extends ChangeNotifier {
     );
     if (firebaseUser?.uid != uid) return;
     if (response.statusCode == 200) {
+      _profileGeneration++;
       _currentUserModel = UserModel.fromJson(response.data, uid);
       notifyListeners();
     } else {

@@ -73,10 +73,13 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   static const _channel = MethodChannel('com.avirastra.maruprajapat/deeplink');
   Locale _locale = const Locale('hi', '');
+  static const _resumeRefreshInterval = Duration(seconds: 60);
   StreamSubscription<RemoteMessage>? _pushOpenSub;
+  StreamSubscription<RemoteMessage>? _pushForegroundSub;
+  DateTime? _lastProfileRefresh;
 
   void changeLocale(Locale locale) {
     setState(() {
@@ -87,17 +90,45 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initDeepLinks();
     _initPushTaps();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pushOpenSub?.cancel();
+    _pushForegroundSub?.cancel();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final last = _lastProfileRefresh;
+    if (last != null &&
+        DateTime.now().difference(last) < _resumeRefreshInterval) {
+      return;
+    }
+    _refreshProfile();
+  }
+
+  void _refreshProfile() {
+    if (!mounted) return;
+    _lastProfileRefresh = DateTime.now();
+    unawaited(context.read<AuthProvider>().refreshProfile());
+  }
+
+  /// Role/membership pushes only trigger a re-read; the role comes from the server.
+  void _refreshProfileForPush(RemoteMessage message) {
+    final type = message.data['type'];
+    if (type == 'membership_status' || type == 'role_update') _refreshProfile();
+  }
+
   void _initPushTaps() async {
+    _pushForegroundSub =
+        FirebaseMessaging.onMessage.listen(_refreshProfileForPush);
     _pushOpenSub = FirebaseMessaging.onMessageOpenedApp.listen(_handlePushTap);
     try {
       final initial = await FirebaseMessaging.instance.getInitialMessage();
@@ -108,6 +139,7 @@ class _MyAppState extends State<MyApp> {
   }
 
   void _handlePushTap(RemoteMessage message) {
+    _refreshProfileForPush(message);
     final target = routeForPayload(message.data);
     if (target == null) return;
     final screen = target;
