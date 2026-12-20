@@ -44,6 +44,8 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
   };
 
   List<Map<String, dynamic>> _reports = [];
+  int _page = 1;
+  int _pages = 1;
   bool _hidden = false;
   bool _loading = false;
   Object? _request;
@@ -61,16 +63,18 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
     if (!mounted || !_isCurrent || hidden == _hidden) return;
     setState(() {
       _hidden = hidden;
+      _page = _pages = 1;
       _reports = [];
     });
     _load(force: true);
   }
 
   /// [force] replaces a load already running, whose response is then ignored.
-  Future<void> _load({bool force = false}) async {
+  Future<void> _load({bool force = false, int? page}) async {
     if (!mounted || !_isCurrent) return;
     if (!force && (_loading || _pending.isNotEmpty)) return;
     final hidden = _hidden;
+    final target = page ?? _page;
     final request = _request = Object();
     setState(() {
       _loading = true;
@@ -80,18 +84,31 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
       final response = await ApiClient().dio.get(
         '/api/v1/reports',
         options: ApiClient.forUser(widget.uid),
-        queryParameters: hidden
-            ? {'hidden': true, 'per_page': 100}
-            : {'status': 'open', 'per_page': 100},
+        queryParameters: {
+          if (hidden) 'hidden': true else 'status': 'open',
+          'page': target,
+          'per_page': 100,
+        },
       );
+      if (!mounted || !_isCurrent || _request != request) return;
+      final pages = ((response.data['total_pages'] as int?) ?? 1)
+          .clamp(1, 10000)
+          .toInt();
+      if (target > pages) {
+        await _load(force: true, page: pages);
+        return;
+      }
       final items = (response.data['items'] as List? ?? [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           // Older servers ignore `hidden` and return open reports instead.
           .where((e) => !hidden || e['post_is_visible'] == false)
           .toList();
-      if (!mounted || !_isCurrent || _request != request) return;
-      setState(() => _reports = items);
+      setState(() {
+        _page = target;
+        _pages = pages;
+        _reports = items;
+      });
     } catch (e) {
       if (!mounted || !_isCurrent || _request != request) return;
       if (_reports.isNotEmpty) {
@@ -327,10 +344,12 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
     } else {
       body = ListView(
         physics: const AlwaysScrollableScrollPhysics(),
+        key: ValueKey((_hidden, _page)),
         padding: const EdgeInsets.all(12),
         children: [for (final r in _reports) _buildReport(r)],
       );
     }
+    final busy = _loading || _pending.isNotEmpty;
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -347,6 +366,40 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
             ],
           ),
         ),
+        bottomNavigationBar: _pages > 1
+            ? SafeArea(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).previousPageTooltip,
+                      onPressed: busy || _page == 1
+                          ? null
+                          : () => _load(page: _page - 1),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    if (_loading)
+                      const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(),
+                      )
+                    else
+                      Text('$_page / $_pages'),
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).nextPageTooltip,
+                      onPressed: busy || _page >= _pages
+                          ? null
+                          : () => _load(page: _page + 1),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+              )
+            : null,
         body: RefreshIndicator(onRefresh: _load, child: body),
       ),
     );
