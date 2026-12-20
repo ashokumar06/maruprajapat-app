@@ -47,7 +47,10 @@ class _PostContentViewState extends State<PostContentView> {
 
   List<InlineSpan> _buildInlineSpans(String line) {
     final spans = <InlineSpan>[];
-    final pattern = RegExp(r'(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)');
+    final pattern = RegExp(
+      r'\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|'
+      r'(?<!\*)\*(?!\s)[^*\[]+(?<!\s)\*(?!\*)',
+    );
     var index = 0;
 
     for (final match in pattern.allMatches(line)) {
@@ -78,6 +81,13 @@ class _PostContentViewState extends State<PostContentView> {
           TextSpan(
             text: token.substring(2, token.length - 2),
             style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        );
+      } else {
+        spans.add(
+          TextSpan(
+            text: token.substring(1, token.length - 1),
+            style: const TextStyle(fontStyle: FontStyle.italic),
           ),
         );
       }
