@@ -1545,7 +1545,9 @@ class _PostEditorState extends State<_PostEditor> {
               ),
               const SizedBox(height: 8),
 
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   _buildOtherOptionButton(
                     locationName.isEmpty
@@ -1555,8 +1557,7 @@ class _PostEditorState extends State<_PostEditor> {
                     Colors.blue,
                     _showLocationDialog,
                   ),
-                  const SizedBox(width: 8),
-                  if (widget.postToEdit == null) ...[
+                  if (widget.postToEdit == null)
                     _buildOtherOptionButton(
                       _selectedPostType == 'poll'
                           ? _editPollLabel(context)
@@ -1571,8 +1572,6 @@ class _PostEditorState extends State<_PostEditor> {
                         _saveLocalDraft();
                       },
                     ),
-                    const SizedBox(width: 8),
-                  ],
                   _buildOtherOptionButton(
                     _selectedFeeling == null
                         ? _t(context, 'भावना', 'Feeling')
@@ -2499,20 +2498,18 @@ class _PostEditorState extends State<_PostEditor> {
     Color iconColor,
     VoidCallback onTap,
   ) {
-    return Expanded(
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        icon: Icon(icon, color: iconColor, size: 18),
-        label: Text(
-          label,
-          style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 12),
-        ),
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          side: BorderSide(color: Colors.grey.shade300),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, color: iconColor, size: 18),
+      label: Text(
+        label,
+        style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 12),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.transparent,
+        side: BorderSide(color: Colors.grey.shade300),
+        padding: const EdgeInsets.all(12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }
