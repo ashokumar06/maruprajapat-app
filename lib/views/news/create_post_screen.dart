@@ -1443,7 +1443,7 @@ class _PostEditorState extends State<_PostEditor> {
                     // Formatting Toolbar
                     Padding(
                       padding: const EdgeInsets.only(top: 8.0),
-                      child: Row(
+                      child: Wrap(
                         children: [
                           IconButton(
                             tooltip: _t(context, 'बोल्ड', 'Bold'),
