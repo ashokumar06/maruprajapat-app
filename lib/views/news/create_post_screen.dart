@@ -523,10 +523,21 @@ class _PostEditorState extends State<_PostEditor> {
                 TextFormField(
                   initialValue: selectedText,
                   onChanged: (value) => label = value.trim(),
-                  validator: (_) => label.isEmpty
-                      ? _t(context, 'लिंक टेक्स्ट लिखें', 'Enter link text')
-                      : null,
+                  validator: (_) {
+                    if (label.isEmpty) {
+                      return _t(context, 'लिंक टेक्स्ट लिखें', 'Enter link text');
+                    }
+                    if (RegExp(r'[\]\r\n]').hasMatch(label)) {
+                      return _t(
+                        context,
+                        'लिंक टेक्स्ट एक लाइन में लिखें और ] हटाएँ',
+                        'Keep link text on one line and remove ]',
+                      );
+                    }
+                    return null;
+                  },
                   decoration: InputDecoration(
+                    errorMaxLines: 3,
                     labelText: _t(context, 'लिंक टेक्स्ट', 'Link text'),
                     hintText: _t(context, 'उदा. समाज वेबसाइट', 'e.g. Community website'),
                   ),
@@ -534,14 +545,25 @@ class _PostEditorState extends State<_PostEditor> {
                 const SizedBox(height: 12),
                 TextFormField(
                   onChanged: (value) => url = value.trim(),
-                  validator: (_) => url.isEmpty
-                      ? _t(context, 'URL लिखें', 'Enter a URL')
-                      : null,
+                  validator: (_) {
+                    if (url.isEmpty) {
+                      return _t(context, 'URL लिखें', 'Enter a URL');
+                    }
+                    if (RegExp(r'[)\s]').hasMatch(url)) {
+                      return _t(
+                        context,
+                        'URL में स्पेस की जगह %20 और ) की जगह %29 लिखें',
+                        'Use %20 for spaces and %29 for ) in the URL',
+                      );
+                    }
+                    return null;
+                  },
                   keyboardType: TextInputType.url,
                   autocorrect: false,
                   smartQuotesType: SmartQuotesType.disabled,
                   smartDashesType: SmartDashesType.disabled,
                   decoration: const InputDecoration(
+                    errorMaxLines: 3,
                     labelText: 'URL',
                     hintText: 'https://example.com',
                   ),
