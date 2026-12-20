@@ -576,7 +576,15 @@ class _PostEditorState extends State<_PostEditor> {
     }
   }
 
-  void _discardCaption() {
+  Future<void> _discardCaption() async {
+    final caption = _photoDescController.text;
+    final confirmed = await _confirmRemoval(
+      _t(context, 'कैप्शन हटाएँ?', 'Discard caption?'),
+      caption,
+    );
+    if (!mounted || !confirmed || _hasImage || _photoDescController.text != caption) {
+      return;
+    }
     setState(_photoDescController.clear);
     _saveLocalDraft();
   }
