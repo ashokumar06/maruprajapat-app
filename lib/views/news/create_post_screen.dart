@@ -670,6 +670,21 @@ class _PostEditorState extends State<_PostEditor> {
 
     if (!mounted || shouldInsert != true) return;
 
+    if (_contentController.text != draft.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _t(
+              context,
+              'पोस्ट बदल गई है। लिंक दोबारा जोड़ें।',
+              'The post changed. Please add the link again.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
     _contentController.value = TextEditingValue(
       text: linkedText(),
       selection: TextSelection.collapsed(offset: start + '[$label]($url)'.length),
