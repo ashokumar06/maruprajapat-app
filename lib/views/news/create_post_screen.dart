@@ -1242,7 +1242,10 @@ class _PostEditorState extends State<_PostEditor> {
                               size: 20,
                               color: ThemeConfig.textSecondary,
                             ),
-                            onPressed: () => _insertFormat('\n- '),
+                            onPressed: () {
+                              insertEditorBullets(_contentController, _contentFocus);
+                              _saveLocalDraft();
+                            },
                           ),
                           IconButton(
                             tooltip: _t(context, 'लिंक जोड़ें', 'Insert link'),
