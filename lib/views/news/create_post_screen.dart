@@ -130,6 +130,10 @@ class _PostEditorState extends State<_PostEditor> {
   Future<void>? _pendingDraft;
   bool _exitPending = false;
   bool _draftSaveFailed = false;
+  bool _changedWithoutAutosave = false;
+
+  bool get _needsExitConfirmation =>
+      _draftSaveFailed || _changedWithoutAutosave || _selectedImage != null;
   bool _loadingDraft = false;
   bool _draftLoadFailed = false;
 
@@ -240,7 +244,12 @@ class _PostEditorState extends State<_PostEditor> {
 
   Future<void> _saveLocalDraft() {
     final prefix = _draftPrefix;
-    if (prefix == null) return Future<void>.value();
+    if (prefix == null) {
+      if (!_changedWithoutAutosave && mounted) {
+        setState(() => _changedWithoutAutosave = true);
+      }
+      return Future<void>.value();
+    }
     final save = _persistDraft(prefix);
     if (_pendingDraft == null && mounted) {
       setState(() => _pendingDraft = save);
@@ -322,16 +331,18 @@ class _PostEditorState extends State<_PostEditor> {
   }
 
   Future<void> _confirmExitIfNeeded() async {
-    if (_draftSaveFailed) {
+    if (_needsExitConfirmation) {
       final leave = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(_t(ctx, 'बिना सहेजे बाहर जाएँ?', 'Leave without saving?')),
-          content: Text(_t(
-            ctx,
-            'ड्राफ़्ट सेव नहीं हुआ। बाहर जाने पर आपके बदलाव खो सकते हैं।',
-            'Draft did not save. You may lose changes if you leave.',
-          )),
+          content: Text(
+            _draftSaveFailed || _changedWithoutAutosave
+                ? _t(ctx, 'बाहर जाने पर बिना सहेजे बदलाव खो जाएँगे।',
+                    'You’ll lose unsaved changes if you leave.')
+                : _t(ctx, 'ड्राफ़्ट में फ़ोटो सेव नहीं होती। फिर से फ़ोटो चुननी होगी।',
+                    'Drafts don’t save photos. You’ll need to select the photo again.'),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -2555,7 +2566,7 @@ class _PostEditorState extends State<_PostEditor> {
     }
 
     return PopScope<Object?>(
-      canPop: _currentStep == 0 && _pendingDraft == null && !_draftSaveFailed,
+      canPop: _currentStep == 0 && _pendingDraft == null && !_needsExitConfirmation,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         if (_currentStep == 0) {
