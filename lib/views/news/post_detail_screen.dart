@@ -27,7 +27,14 @@ import '../widgets/post_image_fallback.dart';
 class PostDetailScreen extends StatefulWidget {
   final int postId;
   final VoidCallback? onPostChanged;
-  const PostDetailScreen({super.key, required this.postId, this.onPostChanged});
+  /// Opened from the admin report queue: show the post even by a blocked author.
+  final bool moderation;
+  const PostDetailScreen({
+    super.key,
+    required this.postId,
+    this.onPostChanged,
+    this.moderation = false,
+  });
 
   @override
   State<PostDetailScreen> createState() => _PostDetailScreenState();
@@ -101,7 +108,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         throw const FormatException('Invalid post response');
       }
       var post = PostModel.fromJson(response.data);
-      if (context.read<NewsProvider>().isBlocked(post.authorId)) {
+      if (!widget.moderation &&
+          context.read<NewsProvider>().isBlocked(post.authorId)) {
         setState(() {
           _post = null;
           _blockedAuthorId = post.authorId;
@@ -484,7 +492,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
 
     final authorId = _post?.authorId ?? _blockedAuthorId;
-    if (authorId != null &&
+    if (!widget.moderation &&
+        authorId != null &&
         context.select<NewsProvider, bool>((news) => news.isBlocked(authorId))) {
       return Scaffold(
         appBar: AppBar(title: Text(_label('Post details', 'पोस्ट विवरण'))),
@@ -561,6 +570,30 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (!_post!.isVisible)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.visibility_off,
+                                      color: ThemeConfig.error,
+                                      size: 16,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        _label('Hidden by admin', 'एडमिन ने छिपाई'),
+                                        style: const TextStyle(
+                                          color: ThemeConfig.error,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             if (_post!.isPinned) ...[
                               Row(
                                 children: [

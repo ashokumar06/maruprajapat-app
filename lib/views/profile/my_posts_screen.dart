@@ -259,6 +259,32 @@ class _MyPostsScreenState extends State<MyPostsScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!post.isVisible)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.visibility_off,
+                        color: ThemeConfig.error,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          Localizations.localeOf(context).languageCode == 'en'
+                              ? 'Hidden by admin'
+                              : 'एडमिन ने छिपाई',
+                          style: const TextStyle(
+                            color: ThemeConfig.error,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               if (post.communityName != null || created != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),

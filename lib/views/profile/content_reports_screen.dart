@@ -4,8 +4,9 @@ import '../../providers/auth_provider.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../news/post_detail_screen.dart';
 
-/// Admin list of open content reports with resolve / hide / delete actions.
+/// Admin list of open reports (resolve / hide / delete) and hidden posts (unhide).
 class ContentReportsScreen extends StatelessWidget {
   const ContentReportsScreen({super.key});
 
@@ -43,7 +44,9 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
   };
 
   List<Map<String, dynamic>> _reports = [];
+  bool _hidden = false;
   bool _loading = false;
+  Object? _request;
   Object? _error;
   final Set<int> _pending = {};
 
@@ -53,8 +56,22 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
     _load();
   }
 
-  Future<void> _load() async {
-    if (!mounted || !_isCurrent || _loading || _pending.isNotEmpty) return;
+  void _selectTab(int index) {
+    final hidden = index == 1;
+    if (!mounted || !_isCurrent || hidden == _hidden) return;
+    setState(() {
+      _hidden = hidden;
+      _reports = [];
+    });
+    _load(force: true);
+  }
+
+  /// [force] replaces a load already running, whose response is then ignored.
+  Future<void> _load({bool force = false}) async {
+    if (!mounted || !_isCurrent) return;
+    if (!force && (_loading || _pending.isNotEmpty)) return;
+    final hidden = _hidden;
+    final request = _request = Object();
     setState(() {
       _loading = true;
       _error = null;
@@ -63,16 +80,20 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
       final response = await ApiClient().dio.get(
         '/api/v1/reports',
         options: ApiClient.forUser(widget.uid),
-        queryParameters: {'status': 'open', 'per_page': 100},
+        queryParameters: hidden
+            ? {'hidden': true, 'per_page': 100}
+            : {'status': 'open', 'per_page': 100},
       );
       final items = (response.data['items'] as List? ?? [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
+          // Older servers ignore `hidden` and return open reports instead.
+          .where((e) => !hidden || e['post_is_visible'] == false)
           .toList();
-      if (!mounted || !_isCurrent) return;
+      if (!mounted || !_isCurrent || _request != request) return;
       setState(() => _reports = items);
     } catch (e) {
-      if (!mounted || !_isCurrent) return;
+      if (!mounted || !_isCurrent || _request != request) return;
       if (_reports.isNotEmpty) {
         ScaffoldMessenger.of(
           context,
@@ -81,7 +102,9 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
         setState(() => _error = e);
       }
     } finally {
-      if (mounted && _isCurrent) setState(() => _loading = false);
+      if (mounted && _isCurrent && _request == request) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -154,7 +177,11 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
       if (!mounted || !_isCurrent) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_label('Report handled.', 'रिपोर्ट निपटा दी गई।')),
+          content: Text(
+            action == 'unhide'
+                ? _label('Post is visible again.', 'पोस्ट फिर से दिख रही है।')
+                : _label('Report handled.', 'रिपोर्ट निपटा दी गई।'),
+          ),
         ),
       );
       setState(() => _reports.removeWhere((item) => item['id'] == id));
@@ -166,6 +193,17 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
     } finally {
       if (mounted && _isCurrent) setState(() => _pending.remove(id));
     }
+    if (mounted && _isCurrent) await _load(force: true);
+  }
+
+  Future<void> _openPost(int postId) async {
+    if (!mounted || !_isCurrent) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PostDetailScreen(postId: postId, moderation: true),
+      ),
+    );
     if (mounted && _isCurrent) await _load();
   }
 
@@ -176,53 +214,64 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
     final note = report['note'] as String?;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${isComment ? _label('Comment', 'टिप्पणी') : _label('Post', 'पोस्ट')} #${isComment ? report['comment_id'] : report['post_id']}'
-              ' · ${_reasonLabels[report['reason']] ?? report['reason']}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              report['target_preview'] as String? ??
-                  _label('(No text)', '(कोई टेक्स्ट नहीं)'),
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (note != null && note.isNotEmpty) ...[
-              const SizedBox(height: 4),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: busy ? null : () => _openPost(report['post_id'] as int),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                _label('Note: $note', 'नोट: $note'),
-                style: const TextStyle(color: ThemeConfig.textSecondary),
+                '${isComment ? _label('Comment', 'टिप्पणी') : _label('Post', 'पोस्ट')} #${isComment ? report['comment_id'] : report['post_id']}'
+                ' · ${_reasonLabels[report['reason']] ?? report['reason']}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-            ],
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton(
-                  onPressed: busy ? null : () => _act(report, 'resolve'),
-                  child: Text(_label('Resolve', 'ठीक है (Resolve)')),
-                ),
-                if (!isComment)
-                  TextButton(
-                    onPressed: busy ? null : () => _act(report, 'hide'),
-                    child: Text(_label('Hide', 'छिपाएँ (Hide)')),
-                  ),
-                TextButton(
-                  onPressed: busy ? null : () => _act(report, 'delete'),
-                  child: Text(
-                    _label('Delete', 'हटाएँ (Delete)'),
-                    style: const TextStyle(color: ThemeConfig.error),
-                  ),
+              const SizedBox(height: 6),
+              Text(
+                report['target_preview'] as String? ??
+                    _label('(No text)', '(कोई टेक्स्ट नहीं)'),
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (note != null && note.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _label('Note: $note', 'नोट: $note'),
+                  style: const TextStyle(color: ThemeConfig.textSecondary),
                 ),
               ],
-            ),
-          ],
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (_hidden)
+                    TextButton(
+                      onPressed: busy ? null : () => _act(report, 'unhide'),
+                      child: Text(_label('Unhide', 'फिर दिखाएँ')),
+                    )
+                  else ...[
+                    TextButton(
+                      onPressed: busy ? null : () => _act(report, 'resolve'),
+                      child: Text(_label('Resolve', 'ठीक है (Resolve)')),
+                    ),
+                    if (!isComment && report['post_is_visible'] != false)
+                      TextButton(
+                        onPressed: busy ? null : () => _act(report, 'hide'),
+                        child: Text(_label('Hide', 'छिपाएँ (Hide)')),
+                      ),
+                    TextButton(
+                      onPressed: busy ? null : () => _act(report, 'delete'),
+                      child: Text(
+                        _label('Delete', 'हटाएँ (Delete)'),
+                        style: const TextStyle(color: ThemeConfig.error),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -267,7 +316,9 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
           const SizedBox(height: 160),
           Center(
             child: Text(
-              _label('No open reports.', 'कोई खुली रिपोर्ट नहीं है।'),
+              _hidden
+                  ? _label('No hidden posts.', 'कोई छिपी हुई पोस्ट नहीं है।')
+                  : _label('No open reports.', 'कोई खुली रिपोर्ट नहीं है।'),
               style: const TextStyle(color: ThemeConfig.textSecondary),
             ),
           ),
@@ -280,11 +331,24 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
         children: [for (final r in _reports) _buildReport(r)],
       );
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_label('Reported content', 'रिपोर्ट की गई सामग्री')),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_label('Reported content', 'रिपोर्ट की गई सामग्री')),
+          bottom: TabBar(
+            onTap: _selectTab,
+            labelColor: ThemeConfig.primary,
+            unselectedLabelColor: ThemeConfig.textSecondary,
+            indicatorColor: ThemeConfig.primary,
+            tabs: [
+              Tab(text: _label('Open', 'खुली')),
+              Tab(text: _label('Hidden', 'छिपी हुई')),
+            ],
+          ),
+        ),
+        body: RefreshIndicator(onRefresh: _load, child: body),
       ),
-      body: RefreshIndicator(onRefresh: _load, child: body),
     );
   }
 }

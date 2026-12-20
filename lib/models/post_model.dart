@@ -32,6 +32,7 @@ class PostModel {
   final int commentsCount;
   bool isLiked;
   final bool isDraft;
+  final bool isVisible;
   final String? youtubeUrl;
   final bool isPinned;
   final String? locationName;
@@ -55,6 +56,7 @@ class PostModel {
     this.commentsCount = 0,
     this.isLiked = false,
     this.isDraft = false,
+    this.isVisible = true,
     this.youtubeUrl,
     this.isPinned = false,
     this.locationName,
@@ -79,6 +81,7 @@ class PostModel {
       likesCount: int.tryParse(json['likes_count'].toString()) ?? 0,
       commentsCount: int.tryParse(json['comments_count'].toString()) ?? 0,
       isDraft: json['is_draft'] == true,
+      isVisible: json['is_visible'] != false,
       youtubeUrl: json['youtube_url']?.toString(),
       isPinned: json['is_pinned'] == true,
       locationName: json['location_name']?.toString(),
@@ -123,6 +126,7 @@ class PostModel {
       'likes_count': likesCount,
       'comments_count': commentsCount,
       'is_draft': isDraft,
+      'is_visible': isVisible,
       'youtube_url': youtubeUrl,
       'is_pinned': isPinned,
       'location_name': locationName,
