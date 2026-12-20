@@ -126,7 +126,8 @@ class _PostEditorState extends State<_PostEditor> {
 
   String? _existingImageUrl;
   String? _draftPrefix;
-  bool _draftChanged = false;
+  bool _loadingDraft = false;
+  bool _draftLoadFailed = false;
 
   @override
   void initState() {
@@ -155,6 +156,7 @@ class _PostEditorState extends State<_PostEditor> {
       final userId = context.read<AuthProvider>().currentUserModel?.id;
       if (userId != null && userId > 0) {
         _draftPrefix = 'draft_post_${userId}_${widget.communityId ?? 'feed'}_';
+        _loadingDraft = true;
         _loadLocalDraft();
       }
     }
@@ -184,10 +186,21 @@ class _PostEditorState extends State<_PostEditor> {
 
   // --- Local Persistence (Auto-Save) ---
   Future<void> _loadLocalDraft() async {
+    try {
+      await _restoreDraftFields();
+    } catch (_) {
+      // Keep the saved draft intact if any field could not be read.
+      _draftLoadFailed = true;
+    } finally {
+      if (mounted) setState(() => _loadingDraft = false);
+    }
+  }
+
+  Future<void> _restoreDraftFields() async {
     final prefix = _draftPrefix;
     if (prefix == null) return;
     final prefs = await SharedPreferences.getInstance();
-    if (!mounted || _draftChanged) return;
+    if (!mounted) return;
     setState(() {
       _titleController.text = prefs.getString('${prefix}title') ?? '';
       _contentController.text = prefs.getString('${prefix}content') ?? '';
@@ -222,8 +235,6 @@ class _PostEditorState extends State<_PostEditor> {
   }
 
   Future<void> _saveLocalDraft() async {
-    _draftChanged = true;
-
     final prefix = _draftPrefix;
     if (prefix == null) return;
     final prefs = await SharedPreferences.getInstance();
@@ -2416,6 +2427,19 @@ class _PostEditorState extends State<_PostEditor> {
               ],
             ),
           ),
+        ),
+      );
+    }
+
+    if (_loadingDraft) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_draftLoadFailed) {
+      return Scaffold(
+        appBar: AppBar(title: Text(_t(context, 'पोस्ट बनाएं', 'Create Post'))),
+        body: Center(
+          child: Text(_t(context, 'ड्राफ़्ट नहीं खुला। फिर से कोशिश करें।',
+              'Could not load draft. Reopen the editor to try again.')),
         ),
       );
     }
