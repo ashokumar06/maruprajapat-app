@@ -38,17 +38,9 @@ class _PostContentViewState extends State<PostContentView> {
     _recognizers.clear();
   }
 
-  Future<void> _openLink(String url) async {
-    final trimmedUrl = url.trim();
-    final normalizedUrl =
-        trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')
-        ? trimmedUrl
-        : 'https://$trimmedUrl';
-    await openPostLink(context, normalizedUrl);
-  }
-
   TapGestureRecognizer _linkRecognizer(String url) {
-    final recognizer = TapGestureRecognizer()..onTap = () => _openLink(url);
+    final recognizer = TapGestureRecognizer()
+      ..onTap = () => openPostLink(context, url.trim(), allowBareHost: true);
     _recognizers.add(recognizer);
     return recognizer;
   }

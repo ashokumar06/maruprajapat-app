@@ -19,6 +19,7 @@ import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_author_avatar.dart';
 import '../widgets/post_content_view.dart';
 import '../widgets/editor_format.dart';
+import '../widgets/post_link.dart';
 import '../widgets/post_location_link.dart';
 
 class CreatePostScreen extends StatefulWidget {
@@ -554,6 +555,13 @@ class _PostEditorState extends State<_PostEditor> {
                         context,
                         'URL में स्पेस की जगह %20 और ) की जगह %29 लिखें',
                         'Use %20 for spaces and %29 for ) in the URL',
+                      );
+                    }
+                    if (parsePostLink(url) == null) {
+                      return _t(
+                        context,
+                        'मान्य HTTP या HTTPS लिंक डालें',
+                        'Enter a valid HTTP or HTTPS link',
                       );
                     }
                     return null;

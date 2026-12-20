@@ -4,12 +4,34 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'link_failure_dialog.dart';
 
-Future<void> openPostLink(BuildContext context, String destination) async {
-  final uri = Uri.tryParse(destination);
+Uri? parsePostLink(String input, {bool allowBareHost = true}) {
+  final value = input.trim();
+  if (value.isEmpty || RegExp(r'\s').hasMatch(value)) return null;
+
+  final hasScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(value);
+  final hasPort = RegExp(
+    r'^(?:localhost|[a-z0-9.-]+\.[a-z0-9-]+):\d+(?:[/?#]|$)',
+    caseSensitive: false,
+  ).hasMatch(value);
+  final uri = Uri.tryParse(
+    !allowBareHost || (hasScheme && !hasPort) ? value : 'https://$value',
+  );
+  if (uri == null ||
+      (uri.scheme != 'http' && uri.scheme != 'https') ||
+      uri.host.isEmpty) {
+    return null;
+  }
+  return uri;
+}
+
+Future<void> openPostLink(
+  BuildContext context,
+  String destination, {
+  bool allowBareHost = false,
+}) async {
+  final uri = parsePostLink(destination, allowBareHost: allowBareHost);
   try {
     if (uri != null &&
-        (uri.scheme == 'http' || uri.scheme == 'https') &&
-        uri.host.isNotEmpty &&
         await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       return;
     }
