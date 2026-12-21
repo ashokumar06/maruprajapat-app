@@ -192,7 +192,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
     }
     if (_error != null && _items.isEmpty) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
