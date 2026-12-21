@@ -179,11 +179,14 @@ class _BlockedUsersState extends State<_BlockedUsers> {
             ),
             title: Text(user['name'] as String? ??
                 (_isEnglish ? 'Unknown' : 'अज्ञात')),
-            trailing: TextButton(
-              onPressed: _loading || _pending.contains(id)
-                  ? null
-                  : () => _unblock(id),
-              child: Text(_isEnglish ? 'Unblock' : 'अनब्लॉक'),
+            subtitle: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: _loading || _pending.contains(id)
+                    ? null
+                    : () => _unblock(id),
+                child: Text(_isEnglish ? 'Unblock' : 'अनब्लॉक'),
+              ),
             ),
           );
         },
