@@ -79,7 +79,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           final provider = _queue;
           final dash = provider.adminDashboard;
           final retry = provider.hasAdminDashboardError
-              ? Padding(
+              ? SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -99,19 +99,24 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
                   const CircularProgressIndicator(color: ThemeConfig.primary),
             );
           }
-          return Column(
+          final tabs = TabBarView(
+            controller: _tabController,
             children: [
-              ?retry,
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildDashboard(dash['bhamashah'], provider, true),
-                    _buildDashboard(dash['pratibha'], provider, false),
-                  ],
-                ),
-              ),
+              _buildDashboard(dash['bhamashah'], provider, true),
+              _buildDashboard(dash['pratibha'], provider, false),
             ],
+          );
+          return LayoutBuilder(
+            builder: (context, constraints) => Column(
+              children: [
+                if (retry != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+                    child: retry,
+                  ),
+                Expanded(child: tabs),
+              ],
+            ),
           );
         },
       ),
