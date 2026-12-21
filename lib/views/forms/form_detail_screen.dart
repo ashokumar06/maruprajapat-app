@@ -570,7 +570,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
     if (_loadError != null) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -633,10 +633,18 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       _ownerUid = null;
       return Scaffold(
         appBar: AppBar(),
-        body: Center(child: Text(_text(
-          'Account changed. Reopen the form.',
-          'खाता बदल गया है। फ़ॉर्म फिर से खोलें।',
-        ))),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              _text(
+                'Account changed. Reopen the form.',
+                'खाता बदल गया है। फ़ॉर्म फिर से खोलें।',
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
       );
     }
     final role = (auth.currentUserModel?.role ?? 'guest').toLowerCase();
