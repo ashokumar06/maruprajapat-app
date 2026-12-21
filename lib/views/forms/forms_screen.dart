@@ -188,46 +188,45 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4.0),
-          child: Text(
-            form.description ?? '',
-            style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 13),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (form.description?.trim().isNotEmpty ?? false) ...[
+                Text(
+                  form.description ?? '',
+                  style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 13),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+              ],
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: form.isActive ? ThemeConfig.success.withOpacity(0.1) : ThemeConfig.error.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  form.isActive ? _label('Active', 'सक्रिय') : _label('Closed', 'बंद'),
+                  style: TextStyle(color: form.isActive ? ThemeConfig.success : ThemeConfig.error, fontSize: 10),
+                ),
+              ),
+            ],
           ),
         ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: form.isActive ? ThemeConfig.success.withOpacity(0.1) : ThemeConfig.error.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                form.isActive ? _label('Active', 'सक्रिय') : _label('Closed', 'बंद'),
-                style: TextStyle(color: form.isActive ? ThemeConfig.success : ThemeConfig.error, fontSize: 10),
-              ),
-            ),
-            const SizedBox(height: 4),
-            if (adminUid != null)
-              SizedBox(
-                height: 28,
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  iconSize: 20,
-                  tooltip: form.isActive ? _label('Close form', 'फॉर्म बंद करें') : _label('Reopen form', 'फॉर्म फिर से खोलें'),
-                  icon: Icon(
-                    form.isActive ? Icons.lock_outline : Icons.lock_open,
-                    color: ThemeConfig.textSecondary,
-                  ),
-                  onPressed: () => _toggleForm(form, adminUid),
+        trailing: adminUid == null
+            ? const Icon(Icons.chevron_right, color: ThemeConfig.textHint)
+            : IconButton(
+                padding: EdgeInsets.zero,
+                iconSize: 20,
+                tooltip: form.isActive ? _label('Close form', 'फॉर्म बंद करें') : _label('Reopen form', 'फॉर्म फिर से खोलें'),
+                icon: Icon(
+                  form.isActive ? Icons.lock_outline : Icons.lock_open,
+                  color: ThemeConfig.textSecondary,
                 ),
-              )
-            else
-              const Icon(Icons.chevron_right, color: ThemeConfig.textHint),
-          ],
-        ),
+                onPressed: () => _toggleForm(form, adminUid),
+              ),
         onTap: () {
           if (!form.isActive && adminUid == null) {
             ScaffoldMessenger.of(context).showSnackBar(
