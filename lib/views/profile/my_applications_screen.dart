@@ -135,17 +135,9 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     }
 
     if (loggedIn && membershipProvider.hasLoadError) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_label('Could not load membership applications.', 'सदस्यता आवेदन लोड नहीं हो सके।')),
-            TextButton(
-              onPressed: membershipProvider.fetchMyRequests,
-              child: Text(_label('Try again', 'फिर से कोशिश करें')),
-            ),
-          ],
-        ),
+      return _buildRetry(
+        _label('Could not load membership applications.', 'सदस्यता आवेदन लोड नहीं हो सके।'),
+        membershipProvider.fetchMyRequests,
       );
     }
 
@@ -196,7 +188,6 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
           ),
         ),
       );
-      if (!loggedIn) return empty;
       return CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [SliverFillRemaining(hasScrollBody: false, child: empty)],
@@ -391,13 +382,20 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
 
   Widget _buildRetry(String message, VoidCallback onRetry) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          TextButton(onPressed: onRetry, child: Text(_label('Try again', 'फिर से कोशिश करें'))),
-        ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: _retryContent(message, onRetry),
       ),
+    );
+  }
+
+  Widget _retryContent(String message, VoidCallback onRetry) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(message, textAlign: TextAlign.center),
+        TextButton(onPressed: onRetry, child: Text(_label('Try again', 'फिर से कोशिश करें'))),
+      ],
     );
   }
 
@@ -485,7 +483,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         padding: const EdgeInsets.all(16),
         itemCount: errorRows + _forms.length + (_formsPage < _formsTotalPages ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index < errorRows) return _buildRetry(loadError, _loadForms);
+          if (index < errorRows) return _retryContent(loadError, _loadForms);
           final itemIndex = index - errorRows;
           if (itemIndex == _forms.length) {
             return Center(
@@ -537,7 +535,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         padding: const EdgeInsets.all(16),
         itemCount: errorRows + _honours.length,
         itemBuilder: (context, index) {
-          if (index < errorRows) return _buildRetry(loadError, _loadHonours);
+          if (index < errorRows) return _retryContent(loadError, _loadHonours);
           final itemIndex = index - errorRows;
           final honour = _honours[itemIndex];
           final isBhamashah = honour['type'] == 'bhamashah';
@@ -586,7 +584,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         itemCount: errorRows + apps.length + (showLoadMore ? 1 : 0),
         itemBuilder: (context, index) {
           if (index < errorRows) {
-            return _buildRetry(loadError, provider.fetchMyApplications);
+            return _retryContent(loadError, provider.fetchMyApplications);
           }
           final appIndex = index - errorRows;
           if (appIndex == apps.length) {
