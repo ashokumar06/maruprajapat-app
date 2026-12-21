@@ -375,20 +375,21 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
                   color: ThemeConfig.textPrimary,
                 ),
               ),
-              subtitle: Text(
-                '${isEnglish ? "Location" : "स्थान"}: ${req['village'] ?? ''}, ${req['district'] ?? ''}',
-                style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary),
-              ),
-              trailing: Row(
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _buildStatusBadge(req['status'], isEnglish),
-                  const SizedBox(width: 4),
-                  Icon(
-                    isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                    color: ThemeConfig.textSecondary,
+                  Text(
+                    '${isEnglish ? "Location" : "स्थान"}: ${req['village'] ?? ''}, ${req['district'] ?? ''}',
+                    style: const TextStyle(fontSize: 12, color: ThemeConfig.textSecondary),
                   ),
+                  const SizedBox(height: 4),
+                  _buildStatusBadge(req['status'], isEnglish),
                 ],
+              ),
+              trailing: Icon(
+                isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                color: ThemeConfig.textSecondary,
               ),
               children: [
                 Padding(
