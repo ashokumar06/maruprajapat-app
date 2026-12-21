@@ -611,6 +611,41 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
     ];
   }
 
+  Widget _profileCard({
+    required Widget title,
+    required Widget action,
+    Widget? leading,
+    Widget? subtitle,
+  }) {
+    return Card(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stack =
+              constraints.maxWidth < 360 ||
+              MediaQuery.textScalerOf(context).scale(14) > 18;
+          final tile = ListTile(
+            leading: leading,
+            title: title,
+            subtitle: subtitle,
+            trailing: stack ? null : action,
+          );
+          if (!stack) return tile;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              tile,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: action,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildMyCard() {
     if (_loadingMine) {
       return Card(
@@ -625,46 +660,42 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
       );
     }
     if (_mineError != null) {
-      return Card(
-        child: ListTile(
-          title: Text(_mineErrorMessage),
-          trailing: TextButton(
-            onPressed: _loadMine,
-            child: Text(_text('Retry', 'पुनः प्रयास करें')),
-          ),
+      return _profileCard(
+        title: Text(_mineErrorMessage),
+        action: TextButton(
+          onPressed: _loadMine,
+          child: Text(_text('Retry', 'पुनः प्रयास करें')),
         ),
       );
     }
     if (!_formOpen) {
-      return Card(
-        child: ListTile(
-          leading: const Icon(Icons.volunteer_activism, color: Colors.red),
-          title: Text(
-            _registered
-                ? _text(
-                    'You are a donor ($_myGroup)',
-                    'आप रक्तदाता हैं ($_myGroup)',
-                  )
-                : _text('Become a donor', 'रक्तदाता बनें'),
-          ),
-          subtitle: Text(
-            _registered
-                ? (_available
-                      ? _text(
-                          'Available — visible on the list',
-                          'उपलब्ध — सूची में दिख रहे हैं',
-                        )
-                      : _text('Currently unavailable', 'अभी उपलब्ध नहीं'))
-                : _text(
-                    'Add your blood group so people can contact you when needed.',
-                    'अपना ब्लड ग्रुप जोड़ें ताकि ज़रूरत में लोग संपर्क कर सकें',
-                  ),
-          ),
-          trailing: TextButton(
-            onPressed: _saving ? null : _openForm,
-            child: Text(
-              _registered ? _text('Edit', 'बदलें') : _text('Join', 'जुड़ें'),
-            ),
+      return _profileCard(
+        leading: const Icon(Icons.volunteer_activism, color: Colors.red),
+        title: Text(
+          _registered
+              ? _text(
+                  'You are a donor ($_myGroup)',
+                  'आप रक्तदाता हैं ($_myGroup)',
+                )
+              : _text('Become a donor', 'रक्तदाता बनें'),
+        ),
+        subtitle: Text(
+          _registered
+              ? (_available
+                    ? _text(
+                        'Available — visible on the list',
+                        'उपलब्ध — सूची में दिख रहे हैं',
+                      )
+                    : _text('Currently unavailable', 'अभी उपलब्ध नहीं'))
+              : _text(
+                  'Add your blood group so people can contact you when needed.',
+                  'अपना ब्लड ग्रुप जोड़ें ताकि ज़रूरत में लोग संपर्क कर सकें',
+                ),
+        ),
+        action: TextButton(
+          onPressed: _saving ? null : _openForm,
+          child: Text(
+            _registered ? _text('Edit', 'बदलें') : _text('Join', 'जुड़ें'),
           ),
         ),
       );
