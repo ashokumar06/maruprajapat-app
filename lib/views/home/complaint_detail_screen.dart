@@ -559,18 +559,20 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
         backgroundColor: ThemeConfig.background,
         appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, iconTheme: const IconThemeData(color: ThemeConfig.textPrimary)),
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(_loadFailureMessage(), textAlign: TextAlign.center),
-              ),
-              TextButton(
-                onPressed: _load,
-                child: Text(_t('फिर कोशिश करें', 'Retry')),
-              ),
-            ],
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(_loadFailureMessage(), textAlign: TextAlign.center),
+                ),
+                TextButton(
+                  onPressed: _load,
+                  child: Text(_t('फिर कोशिश करें', 'Retry')),
+                ),
+              ],
+            ),
           ),
         ),
       );

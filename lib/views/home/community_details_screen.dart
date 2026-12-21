@@ -421,17 +421,19 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
       return Scaffold(
         appBar: AppBar(title: Text(isEnglish ? 'Community' : 'समुदाय')),
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(detailsErrorMessage ?? (isEnglish
-                  ? 'Failed to load details'
-                  : 'विवरण लोड करने में विफल')),
-              TextButton(
-                onPressed: _fetchDetails,
-                child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
-              ),
-            ],
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(detailsErrorMessage ?? (isEnglish
+                    ? 'Failed to load details'
+                    : 'विवरण लोड करने में विफल')),
+                TextButton(
+                  onPressed: _fetchDetails,
+                  child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+                ),
+              ],
+            ),
           ),
         ),
       );
