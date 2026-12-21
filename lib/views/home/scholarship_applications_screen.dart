@@ -237,12 +237,15 @@ class _ReviewQueueState extends State<_ReviewQueue> {
     final loadError = _loadError;
     if (loadError != null && _items.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(loadError, textAlign: TextAlign.center),
-            TextButton(onPressed: _refresh, child: Text(_english ? 'Retry' : 'फिर से कोशिश करें')),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(loadError, textAlign: TextAlign.center),
+              TextButton(onPressed: _refresh, child: Text(_english ? 'Retry' : 'फिर से कोशिश करें')),
+            ],
+          ),
         ),
       );
     }

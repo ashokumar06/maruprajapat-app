@@ -131,12 +131,15 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
     }
     if (provider.hasLoadError && provider.scholarships.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_label('Could not load schemes.', 'योजनाएं लोड नहीं हो सकीं।'), textAlign: TextAlign.center),
-            TextButton(onPressed: _refreshSchemes, child: Text(_label('Retry', 'फिर से कोशिश करें'))),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_label('Could not load schemes.', 'योजनाएं लोड नहीं हो सकीं।'), textAlign: TextAlign.center),
+              TextButton(onPressed: _refreshSchemes, child: Text(_label('Retry', 'फिर से कोशिश करें'))),
+            ],
+          ),
         ),
       );
     }
