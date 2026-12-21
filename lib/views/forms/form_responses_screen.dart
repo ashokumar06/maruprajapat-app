@@ -288,7 +288,7 @@ class _ResponsesState extends State<_Responses> {
     }
     if (_error != null && _items.isEmpty) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
