@@ -279,15 +279,18 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
     }
     if (!pages.hasLoadError) return null;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(isEnglish ? 'Could not load honours.' : 'सम्मान सूची लोड नहीं हो सकी।'),
-          TextButton(
-            onPressed: retry,
-            child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
-          ),
-        ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(isEnglish ? 'Could not load honours.' : 'सम्मान सूची लोड नहीं हो सकी।'),
+            TextButton(
+              onPressed: retry,
+              child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+            ),
+          ],
+        ),
       ),
     );
   }
