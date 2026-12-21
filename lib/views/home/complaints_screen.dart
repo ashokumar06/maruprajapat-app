@@ -190,24 +190,26 @@ class _ComplaintsScreenState extends State<_ComplaintList> {
                     }
                     if (provider.listLoadFailed) {
                       return Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Text(
-                                _loadError(
-                                  provider.listError,
-                                  _t('शिकायतें लोड नहीं हो सकीं।', 'Could not load complaints.'),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                child: Text(
+                                  _loadError(
+                                    provider.listError,
+                                    _t('शिकायतें लोड नहीं हो सकीं।', 'Could not load complaints.'),
+                                  ),
+                                  textAlign: TextAlign.center,
                                 ),
-                                textAlign: TextAlign.center,
                               ),
-                            ),
-                            TextButton(
-                              onPressed: _load,
-                              child: Text(_t('फिर से कोशिश करें', 'Retry')),
-                            ),
-                          ],
+                              TextButton(
+                                onPressed: _load,
+                                child: Text(_t('फिर से कोशिश करें', 'Retry')),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     }

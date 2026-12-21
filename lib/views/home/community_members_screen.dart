@@ -643,15 +643,17 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
     final hasMore = _requestsPage < _requestsTotalPages;
     if (_requestsLoadError case final message?) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(message, textAlign: TextAlign.center),
-            TextButton(
-              onPressed: _fetchRequests,
-              child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(message, textAlign: TextAlign.center),
+              TextButton(
+                onPressed: _fetchRequests,
+                child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+              ),
+            ],
+          ),
         ),
       );
     }
