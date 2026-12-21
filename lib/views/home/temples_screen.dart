@@ -119,13 +119,16 @@ class _TemplesScreenState extends State<TemplesScreen> {
       if (provider.isLoading) return const Center(child: CircularProgressIndicator());
       if (provider.errorFor(_english) != null) {
         return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(provider.errorFor(_english)!),
-              const SizedBox(height: 12),
-              ElevatedButton(onPressed: provider.fetchTemples, child: Text(_english ? 'Retry' : 'पुनः प्रयास करें')),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(provider.errorFor(_english)!),
+                const SizedBox(height: 12),
+                ElevatedButton(onPressed: provider.fetchTemples, child: Text(_english ? 'Retry' : 'पुनः प्रयास करें')),
+              ],
+            ),
           ),
         );
       }
