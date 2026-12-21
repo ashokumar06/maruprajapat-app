@@ -303,13 +303,16 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
       if (feed.isLoading) return const Center(child: CircularProgressIndicator());
       if (error != null) {
         return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(error),
-              const SizedBox(height: 12),
-              ElevatedButton(onPressed: refresh, child: Text(_text('Retry', 'पुनः प्रयास करें'))),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(error),
+                const SizedBox(height: 12),
+                ElevatedButton(onPressed: refresh, child: Text(_text('Retry', 'पुनः प्रयास करें'))),
+              ],
+            ),
           ),
         );
       }
@@ -329,26 +332,32 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
       );
     }
 
-    return Column(
-      children: [
-        if (feed.refreshFailed) _buildRetry(error!, refresh),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: refresh,
-            child: ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
-              itemCount: requests.length + 1,
-              itemBuilder: (context, index) {
-                if (index == requests.length) {
-                  return _buildFooter(provider, feed);
-                }
-                return _buildCard(requests[index], isMine: isMine);
-              },
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        children: [
+          if (feed.refreshFailed)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+              child: SingleChildScrollView(child: _buildRetry(error!, refresh)),
+            ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: refresh,
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+                itemCount: requests.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == requests.length) {
+                    return _buildFooter(provider, feed);
+                  }
+                  return _buildCard(requests[index], isMine: isMine);
+                },
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
