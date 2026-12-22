@@ -97,7 +97,7 @@ class ExploreProvider extends ChangeNotifier {
 
   Future<Map> _fetchPage(int page) async {
     final response = await ApiClient().dio.get(
-      '/api/v1/businesses',
+      '/api/v1/businesses/',
       queryParameters: {
         'page': page,
         'per_page': _perPage,
