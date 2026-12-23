@@ -794,6 +794,7 @@ class _PostEditorState extends State<_PostEditor> {
                   decoration: InputDecoration(
                     errorMaxLines: 12,
                     labelText: _t(context, 'लिंक टेक्स्ट', 'Link text'),
+                    hintMaxLines: 6,
                     hintText: _t(context, 'उदा. समाज वेबसाइट', 'e.g. Community website'),
                   ),
                 ),
@@ -830,6 +831,7 @@ class _PostEditorState extends State<_PostEditor> {
                   decoration: const InputDecoration(
                     errorMaxLines: 12,
                     labelText: 'URL',
+                    hintMaxLines: 6,
                     hintText: 'https://example.com',
                   ),
                 ),
@@ -1448,6 +1450,7 @@ class _PostEditorState extends State<_PostEditor> {
                   maxLength: PostModel.titleLimit,
                   onChanged: (val) => _saveLocalDraft(),
                   decoration: InputDecoration(
+                    hintMaxLines: 6,
                     hintText: _t(context, 'शीर्षक (वैकल्पिक)', 'Title (optional)'),
                     hintStyle: TextStyle(color: ThemeConfig.textHint),
                     border: InputBorder.none,
@@ -1918,6 +1921,7 @@ class _PostEditorState extends State<_PostEditor> {
                 maxLength: 200,
                 onChanged: (val) => _saveLocalDraft(),
                 decoration: InputDecoration(
+                  hintMaxLines: 6,
                   hintText: _t(context, 'फोटो विवरण (वैकल्पिक)', 'Photo description (optional)'),
                   border: InputBorder.none,
                 ),
@@ -1993,6 +1997,7 @@ class _PostEditorState extends State<_PostEditor> {
               decoration: InputDecoration(
                 errorText: linkError,
                 errorMaxLines: 12,
+                hintMaxLines: 6,
                 hintText: 'https://youtu.be/9abcXYZ1234',
                 border: const OutlineInputBorder(),
                 suffixIcon: _youtubeController.text.isNotEmpty
@@ -2150,6 +2155,7 @@ class _PostEditorState extends State<_PostEditor> {
               maxLength: 200,
               onChanged: (val) => _saveLocalDraft(),
               decoration: InputDecoration(
+                hintMaxLines: 6,
                 hintText: _t(context, 'आप समाज भवन निर्माण के लिए क्या समर्थन देंगे?', 'How would you support building a community hall?'),
                 border: OutlineInputBorder(),
               ),
@@ -2177,6 +2183,7 @@ class _PostEditorState extends State<_PostEditor> {
                         controller: _pollOptionControllers[idx],
                         onChanged: (val) => _saveLocalDraft(),
                         decoration: InputDecoration(
+                          hintMaxLines: 6,
                           hintText: _t(context, 'विकल्प ${idx + 1}', 'Option ${idx + 1}'),
                           border: const OutlineInputBorder(),
                           contentPadding: const EdgeInsets.symmetric(
