@@ -320,6 +320,7 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
     final status = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) => StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         initialData: FirebaseAuth.instance.currentUser,
