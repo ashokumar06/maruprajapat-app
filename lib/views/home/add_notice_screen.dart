@@ -232,6 +232,7 @@ class _AddNoticeScreenState extends State<_NoticeEditor> {
                 controller: _titleController,
                 enabled: !_submitting,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   labelText: _english ? 'Title' : 'शीर्षक',
                   border: const OutlineInputBorder(),
                 ),
@@ -243,6 +244,7 @@ class _AddNoticeScreenState extends State<_NoticeEditor> {
                 controller: _contentController,
                 enabled: !_submitting,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   labelText: _english ? 'Description' : 'विवरण',
                   border: const OutlineInputBorder(),
                 ),

@@ -194,6 +194,7 @@ class _AddTempleScreenState extends State<_TempleEditor> {
         controller: controller,
         enabled: !_submitting,
         decoration: InputDecoration(
+          errorMaxLines: 12,
           labelText: label,
           border: const OutlineInputBorder(),
         ),

@@ -240,6 +240,7 @@ class _AddScholarshipScreenState extends State<_SchemeEditor> {
         controller: controller,
         enabled: !_submitting,
         decoration: InputDecoration(
+          errorMaxLines: 12,
           labelText: label,
           border: const OutlineInputBorder(),
         ),
