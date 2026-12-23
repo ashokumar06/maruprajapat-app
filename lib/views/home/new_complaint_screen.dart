@@ -105,7 +105,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
   }
 
   Future<void> _pickImages() async {
-    if (_isPickingPhoto || _isSubmitting) return;
+    if (!_sameUser || _isPickingPhoto || _isSubmitting) return;
     setState(() => _isPickingPhoto = true);
     try {
       final picked = await _picker.pickImage(
@@ -113,10 +113,10 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
         imageQuality: 30,
         maxWidth: 600,
       );
-      if (!mounted || picked == null) return;
+      if (!mounted || !_sameUser || picked == null) return;
       final file = File(picked.path);
       final size = await file.length();
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       if (size > _maxPhotoSizeMb * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(_t(
@@ -133,7 +133,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
         context,
         onError: (error, stackTrace) => readable = false,
       );
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       if (!readable) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(_t(
@@ -149,7 +149,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
         _images.add(file);
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || !_sameUser) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(_t(
           'फ़ोटो नहीं चुनी जा सकी। फिर से कोशिश करें।',

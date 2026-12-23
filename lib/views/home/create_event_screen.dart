@@ -210,7 +210,7 @@ class _EventEditorState extends State<_EventEditor> {
 
 
   Future<void> _pickImage() async {
-    if (_isPickingImage || _isLoading) return;
+    if (!_sameAccount || _isPickingImage || _isLoading) return;
 
     setState(() => _isPickingImage = true);
     try {
@@ -220,11 +220,11 @@ class _EventEditorState extends State<_EventEditor> {
         maxHeight: 1600,
         imageQuality: 85,
       );
-      if (!mounted || pickedFile == null) return;
+      if (!mounted || !_sameAccount || pickedFile == null) return;
 
       final file = File(pickedFile.path);
       final sizeInBytes = await file.length();
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
 
       if (sizeInBytes > _maxCoverSizeMb * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -242,7 +242,7 @@ class _EventEditorState extends State<_EventEditor> {
         context,
         onError: (error, stackTrace) => readable = false,
       );
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
       if (!readable) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -255,7 +255,7 @@ class _EventEditorState extends State<_EventEditor> {
 
       setState(() => _selectedImage = file);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_t('फ़ोटो चुनने में समस्या हुई। कृपया फिर से कोशिश करें।', 'Could not select photo. Try again.')),
