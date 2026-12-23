@@ -792,7 +792,7 @@ class _PostEditorState extends State<_PostEditor> {
                     return null;
                   },
                   decoration: InputDecoration(
-                    errorMaxLines: 3,
+                    errorMaxLines: 12,
                     labelText: _t(context, 'लिंक टेक्स्ट', 'Link text'),
                     hintText: _t(context, 'उदा. समाज वेबसाइट', 'e.g. Community website'),
                   ),
@@ -828,7 +828,7 @@ class _PostEditorState extends State<_PostEditor> {
                   smartQuotesType: SmartQuotesType.disabled,
                   smartDashesType: SmartDashesType.disabled,
                   decoration: const InputDecoration(
-                    errorMaxLines: 3,
+                    errorMaxLines: 12,
                     labelText: 'URL',
                     hintText: 'https://example.com',
                   ),
