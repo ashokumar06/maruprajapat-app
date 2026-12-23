@@ -558,8 +558,30 @@ class _PostEditorState extends State<_PostEditor> {
         return;
       }
 
+      final file = File(pickedFile.path);
+      var readable = true;
+      await precacheImage(
+        FileImage(file),
+        context,
+        onError: (error, stackTrace) => readable = false,
+      );
+      if (!mounted || _currentStep != 0 || _hasYoutube) return;
+      if (!readable) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_t(
+              context,
+              'यह फ़ोटो खुल नहीं रही है। दूसरी फ़ोटो चुनें।',
+              'Could not open this photo. Choose another photo.',
+            )),
+            backgroundColor: ThemeConfig.error,
+          ),
+        );
+        return;
+      }
+
       setState(() {
-        _selectedImage = File(pickedFile.path);
+        _selectedImage = file;
         _currentStep = 1;
       });
       _saveLocalDraft();
