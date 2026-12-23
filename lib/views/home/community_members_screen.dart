@@ -1000,29 +1000,40 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
                             final u = _users[index];
                             final isAlreadyMember = widget.existingMembers.any((m) => m['user_id'] == u['id']);
 
+                            final stack = MediaQuery.sizeOf(context).width < 360 ||
+                                MediaQuery.textScalerOf(context).scale(11) > 14;
+                            final action = isAlreadyMember
+                                ? Text(
+                                    widget.isEnglish ? 'Joined' : 'शामिल है',
+                                    style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12),
+                                  )
+                                : ElevatedButton(
+                                    onPressed: _isAdding ? null : () => _addMember(u['id']),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: ThemeConfig.primary,
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                                      minimumSize: Size.zero,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                    ),
+                                    child: Text(
+                                      widget.isEnglish ? 'Add' : 'जोड़ें',
+                                      style: const TextStyle(fontSize: 11, color: Colors.white),
+                                    ),
+                                  );
+
                             return ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: _memberAvatar(u['profile_photo_url']),
                               title: Text(u['full_name'] ?? ''),
-                              subtitle: Text(u['district'] ?? ''),
-                              trailing: isAlreadyMember
-                                  ? Text(
-                                      widget.isEnglish ? 'Joined' : 'शामिल है',
-                                      style: const TextStyle(color: ThemeConfig.textHint, fontSize: 12),
-                                    )
-                                  : ElevatedButton(
-                                      onPressed: _isAdding ? null : () => _addMember(u['id']),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: ThemeConfig.primary,
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                                        minimumSize: Size.zero,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                      ),
-                                      child: Text(
-                                        widget.isEnglish ? 'Add' : 'जोड़ें',
-                                        style: const TextStyle(fontSize: 11, color: Colors.white),
-                                      ),
-                                    ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(u['district'] ?? ''),
+                                  if (stack) action,
+                                ],
+                              ),
+                              trailing: stack ? null : action,
                             );
                           },
                         ),

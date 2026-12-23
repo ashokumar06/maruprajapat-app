@@ -718,6 +718,27 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
     final int membersCount = c['members_count'] ?? 0;
     final int postsCount = c['posts_count'] ?? 0;
 
+    final stack = !(isMy || role != null) &&
+        (MediaQuery.sizeOf(context).width < 360 ||
+            MediaQuery.textScalerOf(context).scale(11) > 14);
+    final action = isMy || role != null
+        ? const Icon(Icons.chevron_right, color: ThemeConfig.textHint)
+        : ElevatedButton(
+            onPressed: isJoining ? null : () => _joinCommunity(c['id']),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ThemeConfig.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              minimumSize: Size.zero,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+            ),
+            child: Text(
+              isJoining
+                  ? (isEnglish ? 'Joining…' : 'जुड़ रहे हैं…')
+                  : (isEnglish ? 'Join' : 'जॉइन'),
+              style: TextStyle(fontSize: 11, color: isJoining ? ThemeConfig.textSecondary : Colors.white),
+            ),
+          );
+
     return Container(
       color: Colors.white,
       child: Column(
@@ -777,25 +798,10 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
                     ],
                   ),
                 ),
+                if (stack) action,
               ],
             ),
-            trailing: isMy || role != null
-                ? const Icon(Icons.chevron_right, color: ThemeConfig.textHint)
-                : ElevatedButton(
-                    onPressed: isJoining ? null : () => _joinCommunity(c['id']),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ThemeConfig.primary,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      minimumSize: Size.zero,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                    ),
-                    child: Text(
-                      isJoining
-                          ? (isEnglish ? 'Joining…' : 'जुड़ रहे हैं…')
-                          : (isEnglish ? 'Join' : 'जॉइन'),
-                      style: TextStyle(fontSize: 11, color: isJoining ? ThemeConfig.textSecondary : Colors.white),
-                    ),
-                  ),
+            trailing: stack ? null : action,
             onTap: isMy || role != null
                 ? () {
                     Navigator.push(
