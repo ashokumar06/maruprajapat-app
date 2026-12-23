@@ -221,6 +221,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 maxLines: 3,
                 maxLength: 300,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   hintText: _t('कारण लिखें...', 'Write reason...'),
                   filled: true,
                   fillColor: Colors.white,
@@ -503,6 +504,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
                 maxLines: 3,
                 maxLength: 300,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   hintText: _t('कारण लिखें...', 'Write reason...'),
                   filled: true,
                   fillColor: Colors.white,
