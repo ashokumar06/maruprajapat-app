@@ -274,6 +274,7 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
     final changed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       isDismissible: false,
       enableDrag: false,
       backgroundColor: ThemeConfig.surface,
