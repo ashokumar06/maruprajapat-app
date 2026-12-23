@@ -1320,6 +1320,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       enableDrag: false,
       showDragHandle: false,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

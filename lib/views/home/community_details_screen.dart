@@ -1440,6 +1440,7 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
       enableDrag: false,
       showDragHandle: false,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

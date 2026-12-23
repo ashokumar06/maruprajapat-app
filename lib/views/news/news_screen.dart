@@ -1119,6 +1119,7 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
       enableDrag: false,
       showDragHandle: false,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1412,7 +1413,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
         onPopInvokedWithResult: _onPop,
         child: child!,
       ),
-      child: _buildContent(context),
+      child: SafeArea(top: false, child: _buildContent(context)),
     );
   }
 
