@@ -407,6 +407,7 @@ Future<void> _showContactSheet(BuildContext context, String uid, String phone) {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => guard(dialogContext, AlertDialog(
+          scrollable: true,
           title: Text(isEnglish ? 'Could not copy number.' : 'नंबर कॉपी नहीं हो सका।'),
           content: SelectableText(copyNumber),
           actions: [

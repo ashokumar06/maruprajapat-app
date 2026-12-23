@@ -184,6 +184,7 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text(_text('Could not copy number.', 'नंबर कॉपी नहीं हो सका।')),
           content: SelectableText(number),
           actions: [
