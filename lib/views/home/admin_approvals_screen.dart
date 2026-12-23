@@ -596,7 +596,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
 
     if (_loadFailed) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
