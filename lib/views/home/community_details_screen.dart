@@ -550,11 +550,17 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
             return [
               if (detailsErrorMessage != null)
                 SliverToBoxAdapter(
-                  child: ListTile(
-                    title: Text(detailsErrorMessage),
-                    trailing: TextButton(
-                      onPressed: _fetchDetails,
-                      child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(detailsErrorMessage),
+                        TextButton(
+                          onPressed: _fetchDetails,
+                          child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
+                        ),
+                      ],
                     ),
                   ),
                 ),
