@@ -49,6 +49,7 @@ class CustomTextField extends StatelessWidget {
           errorMaxLines: 12,
           labelText: labelText,
           hintText: hintText,
+          hintMaxLines: 6,
           labelStyle: const TextStyle(
             color: ThemeConfig.textSecondary,
             fontSize: 14.0,
