@@ -1992,6 +1992,7 @@ class _PostEditorState extends State<_PostEditor> {
               onChanged: _onYoutubeChanged,
               decoration: InputDecoration(
                 errorText: linkError,
+                errorMaxLines: 12,
                 hintText: 'https://youtu.be/9abcXYZ1234',
                 border: const OutlineInputBorder(),
                 suffixIcon: _youtubeController.text.isNotEmpty
