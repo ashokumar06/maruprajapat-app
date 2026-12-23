@@ -559,6 +559,21 @@ class _PostEditorState extends State<_PostEditor> {
       }
 
       final file = File(pickedFile.path);
+      final bytes = await file.length();
+      if (!mounted || _currentStep != 0 || _hasYoutube) return;
+      if (bytes > 5 * 1024 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_t(
+              context,
+              '5 MB या उससे छोटी फ़ोटो चुनें।',
+              'Choose a photo of 5 MB or less.',
+            )),
+            backgroundColor: ThemeConfig.error,
+          ),
+        );
+        return;
+      }
       var readable = true;
       await precacheImage(
         FileImage(file),
