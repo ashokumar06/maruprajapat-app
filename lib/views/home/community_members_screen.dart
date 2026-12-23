@@ -487,6 +487,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
             return _normalizeName(name).contains(query);
           }).toList();
     final hasMorePages = _hasMoreMembers && _membersPage > 0;
+    final showRefreshError = _membersPage == 0 && _membersLoadError != null;
     return _isLoadingMembers && _members.isEmpty
         ? const Center(child: CircularProgressIndicator())
         : Column(
@@ -533,10 +534,6 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
                 ),
               ),
 
-              if (_members.isNotEmpty &&
-                  _membersPage == 0 &&
-                  _membersLoadError != null)
-                _buildMembersPageStatus(isEnglish),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: _fetchMembers,
@@ -554,8 +551,13 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           itemCount: visibleMembers.length +
+                              (showRefreshError ? 1 : 0) +
                               (visibleMembers.isEmpty || hasMorePages ? 1 : 0),
-                          itemBuilder: (context, index) {
+                          itemBuilder: (context, row) {
+                            if (showRefreshError && row == 0) {
+                              return _buildMembersPageStatus(isEnglish);
+                            }
+                            final index = showRefreshError ? row - 1 : row;
                             if (visibleMembers.isEmpty) {
                               return Column(
                                 children: [
