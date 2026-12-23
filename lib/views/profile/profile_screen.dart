@@ -9,6 +9,7 @@ import '../../models/user_model.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
 import '../../services/api_client.dart';
+import '../../services/image_validation.dart';
 import '../auth/login_screen.dart';
 import '../home/photo_url.dart';
 import "edit_profile_screen.dart";
@@ -359,6 +360,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ? 'Photo exceeds $_maxPhotoSizeMb MB. Choose a smaller photo.'
                   : 'फ़ोटो $_maxPhotoSizeMb MB से बड़ी है। कृपया छोटी फ़ोटो चुनें।',
             ),
+            backgroundColor: ThemeConfig.error,
+          ),
+        );
+        return;
+      }
+
+      final readable = await canDecodePhoto(image.path);
+      if (!context.mounted || auth.firebaseUser?.uid != uid) return;
+      if (!readable) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isEnglish
+                ? 'Cannot open this photo. Choose another photo.'
+                : 'यह फ़ोटो नहीं खुल सकी। दूसरी फ़ोटो चुनें।'),
             backgroundColor: ThemeConfig.error,
           ),
         );

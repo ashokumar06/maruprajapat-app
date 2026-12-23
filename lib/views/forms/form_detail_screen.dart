@@ -7,6 +7,7 @@ import '../../config/theme_config.dart';
 import 'form_validation.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
+import '../../services/image_validation.dart';
 import '../../services/api_error.dart';
 import '../home/photo_url.dart';
 import 'form_responses_screen.dart';
@@ -228,6 +229,20 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
           backgroundColor: ThemeConfig.error,
         ));
         return;
+      }
+      if (f.isImage) {
+        final readable = await canDecodePhoto(pickedPath);
+        if (!mounted || !_sameUser || !state.mounted) return;
+        if (!readable) {
+          messenger.showSnackBar(SnackBar(
+            content: Text(_text(
+              'Cannot open this photo. Choose another photo.',
+              'यह फ़ोटो नहीं खुल सकी। दूसरी फ़ोटो चुनें।',
+            )),
+            backgroundColor: ThemeConfig.error,
+          ));
+          return;
+        }
       }
       final formData = FormData.fromMap({
         'file': attachment,
