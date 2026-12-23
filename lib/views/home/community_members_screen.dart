@@ -289,6 +289,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => _ownerDialog(AlertDialog(
+        scrollable: true,
         title: Text(isEnglish ? 'Remove member?' : 'सदस्य हटाएं?'),
         content: Text(isEnglish
             ? 'Remove $name from this community?'
@@ -351,6 +352,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
     builder: (context, snapshot) {
       if (isOwner && snapshot.data?.uid == ownerUid) return child;
       return AlertDialog(
+        scrollable: true,
         content: Text(Localizations.localeOf(context).languageCode == "en"
             ? "Account changed. Reopen this screen."
             : "खाता बदल गया है। यह स्क्रीन फिर से खोलें।"),
@@ -958,6 +960,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
   @override
   Widget build(BuildContext context) {
     final dialog = AlertDialog(
+      scrollable: true,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(widget.isEnglish ? 'Add Community Member' : 'सदस्य जोड़ें'),
