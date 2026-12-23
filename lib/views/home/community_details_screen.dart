@@ -244,6 +244,7 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(isPending
             ? (isEnglish ? 'Cancel request?' : 'अनुरोध रद्द करें?')
             : (isEnglish ? 'Leave community?' : 'समुदाय छोड़ें?')),
@@ -307,6 +308,7 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(isEnglish ? 'Archive community?' : 'समुदाय आर्काइव करें?'),
         content: Text(isEnglish
             ? 'This community will be hidden from all lists and members.'
@@ -1861,6 +1863,7 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                 final discard = await showDialog<bool>(
                   context: context,
                   builder: (prompt) => AlertDialog(
+                    scrollable: true,
                     title: Text(isEnglish ? 'Discard changes?' : 'बदलाव छोड़ें?'),
                     actions: [
                       TextButton(

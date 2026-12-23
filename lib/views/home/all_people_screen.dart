@@ -283,6 +283,7 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(ban ? _text('Ban this user?', 'उपयोगकर्ता को प्रतिबंधित करें?') : _text('Unban this user?', 'प्रतिबंध हटाएं?')),
         content: Text(person.fullName.isNotEmpty ? person.fullName : _text('Unnamed', 'अनाम')),
         actions: [
