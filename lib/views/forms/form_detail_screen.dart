@@ -189,19 +189,21 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   Future<void> _selectAndUpload(_FormField f, FormFieldState<String> state) async {
     final messenger = ScaffoldMessenger.of(context);
     String? path;
-    String? name;
+    String name;
     try {
       if (f.isImage) {
         final img = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
-        path = img?.path;
-        name = img?.name;
+        if (img == null) return;
+        path = img.path;
+        name = img.name;
       } else {
         final file = await FilePicker.pickFile(
           type: FileType.custom,
           allowedExtensions: const ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'webp'],
         );
-        path = file?.path;
-        name = file?.name;
+        if (file == null) return;
+        path = file.path;
+        name = file.name;
       }
     } catch (_) {
       if (!mounted || !_sameUser) return;
@@ -213,9 +215,19 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     } finally {
       if (mounted) setState(() => _pickingAttachment = false);
     }
-    if (path == null || !mounted || !_sameUser) return;
+    if (!mounted || !_sameUser || !state.mounted) return;
+    if (path == null || path.trim().isEmpty) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(_text(
+          'Cannot access this file. Save it on your device and select it again.',
+          'यह फ़ाइल नहीं खुल सकी। इसे अपने डिवाइस पर सेव करके फिर से चुनें।',
+        )),
+        backgroundColor: ThemeConfig.error,
+      ));
+      return;
+    }
     final pickedPath = path;
-    final pickedName = (name == null || name.isEmpty) ? pickedPath.split('/').last : name;
+    final pickedName = name.isEmpty ? pickedPath.split('/').last : name;
     try {
       final attachment = await MultipartFile.fromFile(pickedPath, filename: pickedName);
       if (!mounted || !_sameUser || !state.mounted) return;
