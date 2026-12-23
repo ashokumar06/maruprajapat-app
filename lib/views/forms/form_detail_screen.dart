@@ -230,7 +230,9 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         ));
         return;
       }
-      if (f.isImage) {
+      final isPhotoFile = RegExp(r'\.(jpe?g|png|webp)$', caseSensitive: false)
+          .hasMatch(pickedName);
+      if (f.isImage || isPhotoFile) {
         final readable = await canDecodePhoto(pickedPath);
         if (!mounted || !_sameUser || !state.mounted) return;
         if (!readable) {
