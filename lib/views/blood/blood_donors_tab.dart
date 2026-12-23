@@ -714,6 +714,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 itemHeight: null,
                 initialValue: _myGroup,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   labelText: _text('Blood group', 'ब्लड ग्रुप'),
                 ),
                 items: [
@@ -730,6 +731,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 controller: _districtCtrl,
                 enabled: !_saving,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   labelText: _text('District', 'ज़िला'),
                 ),
                 autovalidateMode: AutovalidateMode.onUserInteractionIfError,
@@ -745,6 +747,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 controller: _villageCtrl,
                 enabled: !_saving,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   labelText: _text('Village (optional)', 'गाँव (वैकल्पिक)'),
                 ),
                 autovalidateMode: AutovalidateMode.onUserInteractionIfError,
@@ -757,6 +760,7 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 enabled: !_saving,
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   labelText: _text('Mobile number', 'मोबाइल'),
                 ),
                 autovalidateMode: AutovalidateMode.onUserInteractionIfError,

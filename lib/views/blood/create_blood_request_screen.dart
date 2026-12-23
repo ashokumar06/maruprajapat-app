@@ -165,7 +165,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
                 isDense: false,
                 itemHeight: null,
                 initialValue: _bloodGroup,
-                decoration: InputDecoration(labelText: _text('Blood group', 'रक्त समूह'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(errorMaxLines: 12, labelText: _text('Blood group', 'रक्त समूह'), border: const OutlineInputBorder()),
                 items: [for (final g in bloodGroups) DropdownMenuItem(value: g, child: Text(g))],
                 onChanged: _submitting || _request != null
                     ? null
@@ -177,7 +177,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
                 controller: _cityController,
                 enabled: !_submitting,
                 onChanged: _onTextChanged,
-                decoration: InputDecoration(labelText: _text('City', 'शहर'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(errorMaxLines: 12, labelText: _text('City', 'शहर'), border: const OutlineInputBorder()),
                 textInputAction: TextInputAction.next,
                 validator: (v) => _lengthValidator(v, 2, 100),
               ),
@@ -186,7 +186,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
                 controller: _hospitalController,
                 enabled: !_submitting,
                 onChanged: _onTextChanged,
-                decoration: InputDecoration(labelText: _text('Hospital', 'अस्पताल'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(errorMaxLines: 12, labelText: _text('Hospital', 'अस्पताल'), border: const OutlineInputBorder()),
                 textInputAction: TextInputAction.next,
                 validator: (v) => _lengthValidator(v, 2, 200),
               ),
@@ -195,7 +195,7 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
                 controller: _phoneController,
                 enabled: !_submitting,
                 onChanged: _onTextChanged,
-                decoration: InputDecoration(labelText: _text('Contact number', 'संपर्क नंबर'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(errorMaxLines: 12, labelText: _text('Contact number', 'संपर्क नंबर'), border: const OutlineInputBorder()),
                 keyboardType: TextInputType.phone,
                 validator: (v) => isValidBloodPhone(v)
                     ? null
