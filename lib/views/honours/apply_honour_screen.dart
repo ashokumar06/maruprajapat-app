@@ -413,7 +413,10 @@ class _HonourEditorState extends State<_HonourEditor> {
           builder: (ctx) {
             final dialogLabel = _dialogLabel(ctx);
             if (!mounted || !_ownsDraft(ctx.watch<AuthProvider>(), uid)) {
-              return AlertDialog(content: Text(_accountMessage(ctx)));
+              return AlertDialog(
+                scrollable: true,
+                content: Text(_accountMessage(ctx)),
+              );
             }
             return AlertDialog(
               scrollable: true,

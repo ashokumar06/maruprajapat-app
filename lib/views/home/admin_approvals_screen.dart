@@ -224,6 +224,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         builder: (context, snapshot) {
           if (!isOwner || snapshot.data?.uid != ownerUid) {
             return AlertDialog(
+              scrollable: true,
               content: Text(isEnglish
                   ? 'Account changed. Reopen this screen.'
                   : 'खाता बदल गया है। यह स्क्रीन फिर से खोलें।'),
