@@ -41,6 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_label('Reset password', 'पासवर्ड रीसेट करें')),
         content: Form(
           key: form,
@@ -52,7 +53,10 @@ class _LoginScreenState extends State<LoginScreen> {
             autocorrect: false,
             smartQuotesType: SmartQuotesType.disabled,
             smartDashesType: SmartDashesType.disabled,
-            decoration: InputDecoration(labelText: _label('Email', 'ईमेल')),
+            decoration: InputDecoration(
+              labelText: _label('Email', 'ईमेल'),
+              errorMaxLines: 12,
+            ),
             onChanged: (value) => address = value.trim(),
             validator: (value) {
               if (!isValidEmail(value)) {

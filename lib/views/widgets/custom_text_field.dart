@@ -46,6 +46,7 @@ class CustomTextField extends StatelessWidget {
           fontWeight: FontWeight.w500,
         ),
         decoration: InputDecoration(
+          errorMaxLines: 12,
           labelText: labelText,
           hintText: hintText,
           labelStyle: const TextStyle(
