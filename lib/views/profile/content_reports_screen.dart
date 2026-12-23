@@ -129,6 +129,7 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
     final id = report['id'] as int;
     if (!mounted || !_isCurrent || _loading || _pending.contains(id)) return;
 
+    final sourceHidden = _hidden;
     setState(() => _pending.add(id));
     try {
       if (action == 'delete') {
@@ -201,7 +202,9 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
           ),
         ),
       );
-      setState(() => _reports.removeWhere((item) => item['id'] == id));
+      if (_hidden == sourceHidden) {
+        setState(() => _reports.removeWhere((item) => item['id'] == id));
+      }
     } catch (e) {
       if (!mounted || !_isCurrent) return;
       ScaffoldMessenger.of(
