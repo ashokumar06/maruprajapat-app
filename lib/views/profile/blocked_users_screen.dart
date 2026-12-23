@@ -129,16 +129,18 @@ class _BlockedUsersState extends State<_BlockedUsers> {
     }
     if (_error != null) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_error!, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: _load,
-              child: Text(_isEnglish ? 'Try again' : 'फिर से कोशिश करें'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: _load,
+                child: Text(_isEnglish ? 'Try again' : 'फिर से कोशिश करें'),
+              ),
+            ],
+          ),
         ),
       );
     }

@@ -238,15 +238,19 @@ class _NotificationsTabState extends State<_Inbox> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_hasError && _items.isEmpty) {
-      return _buildMessage(
-        icon: Icons.error_outline,
-        text: isEnglish
-            ? 'Could not load notifications'
-            : 'सूचनाएं लोड नहीं हो सकीं',
-        action: TextButton.icon(
-          onPressed: _refresh,
-          icon: const Icon(Icons.refresh),
-          label: Text(isEnglish ? 'Retry' : 'पुनः प्रयास करें'),
+      return Center(
+        child: SingleChildScrollView(
+          child: _buildMessage(
+            icon: Icons.error_outline,
+            text: isEnglish
+                ? 'Could not load notifications'
+                : 'सूचनाएं लोड नहीं हो सकीं',
+            action: TextButton.icon(
+              onPressed: _refresh,
+              icon: const Icon(Icons.refresh),
+              label: Text(isEnglish ? 'Retry' : 'पुनः प्रयास करें'),
+            ),
+          ),
         ),
       );
     }
@@ -256,8 +260,8 @@ class _NotificationsTabState extends State<_Inbox> {
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            child: SizedBox(
-              height: constraints.maxHeight,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: _buildMessage(
                 icon: Icons.notifications_none,
                 text: isEnglish
