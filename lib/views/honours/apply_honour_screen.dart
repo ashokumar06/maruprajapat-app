@@ -150,6 +150,7 @@ class _HonourEditorState extends State<_HonourEditor> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(dialogLabel('बदलाव छोड़ें?', 'Discard changes?')),
         actions: [
           TextButton(
@@ -824,6 +825,7 @@ class _HonourEditorState extends State<_HonourEditor> {
               context: context,
               builder: (context) {
                 return AlertDialog(
+                  scrollable: true,
                   title: Text(label('वर्ष चुनें', 'Select year')),
                   content: SizedBox(
                     width: 300,
