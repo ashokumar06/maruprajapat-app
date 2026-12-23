@@ -1886,75 +1886,74 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
             }
 
             final dialog = AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Text(
                 isEnglish ? 'Edit Community' : 'समुदाय संपादित करें',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextFormField(
-                      controller: nameController,
-                      readOnly: isSaving,
-                      decoration: InputDecoration(
-                        labelText: isEnglish ? 'Community Name' : 'समुदाय का नाम',
-                        border: const OutlineInputBorder(),
-                      ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nameController,
+                    readOnly: isSaving,
+                    decoration: InputDecoration(
+                      labelText: isEnglish ? 'Community Name' : 'समुदाय का नाम',
+                      border: const OutlineInputBorder(),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    isDense: false,
+                    itemHeight: null,
+                    value: selectedCategory,
+                    decoration: InputDecoration(
+                      labelText: isEnglish ? 'Category' : 'श्रेणी',
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: categories.map((cat) {
+                      return DropdownMenuItem(
+                        value: cat,
+                        child: Text(communityCategoryLabel(cat, isEnglish)),
+                      );
+                    }).toList(),
+                    onChanged: isSaving ? null : (val) {
+                      if (val != null) {
+                        setDialogState(() {
+                          selectedCategory = val;
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: descController,
+                    readOnly: isSaving,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText: isEnglish ? 'Description' : 'विवरण',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: locController,
+                    readOnly: isSaving,
+                    decoration: InputDecoration(
+                      labelText: isEnglish ? 'Location' : 'स्थान (Location)',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  if (saveError != null) ...[
                     const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      isDense: false,
-                      itemHeight: null,
-                      value: selectedCategory,
-                      decoration: InputDecoration(
-                        labelText: isEnglish ? 'Category' : 'श्रेणी',
-                        border: const OutlineInputBorder(),
-                      ),
-                      items: categories.map((cat) {
-                        return DropdownMenuItem(
-                          value: cat,
-                          child: Text(communityCategoryLabel(cat, isEnglish)),
-                        );
-                      }).toList(),
-                      onChanged: isSaving ? null : (val) {
-                        if (val != null) {
-                          setDialogState(() {
-                            selectedCategory = val;
-                          });
-                        }
-                      },
+                    Text(
+                      saveError!,
+                      style: const TextStyle(color: ThemeConfig.error),
                     ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: descController,
-                      readOnly: isSaving,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        labelText: isEnglish ? 'Description' : 'विवरण',
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: locController,
-                      readOnly: isSaving,
-                      decoration: InputDecoration(
-                        labelText: isEnglish ? 'Location' : 'स्थान (Location)',
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                    if (saveError != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        saveError!,
-                        style: const TextStyle(color: ThemeConfig.error),
-                      ),
-                    ],
                   ],
-                ),
+                ],
               ),
               actions: [
                 TextButton(
