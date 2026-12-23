@@ -304,6 +304,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                 controller: _nameController,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   hintText: isEnglish ? 'e.g. Maru Prajapat Hostel Committee' : 'जैसे: मारू प्रजापत हॉस्टल समिति',
                   hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -330,6 +331,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                   style: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                 ),
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
@@ -383,6 +385,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                         style: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                       ),
                       decoration: InputDecoration(
+                        errorMaxLines: 12,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       ),
@@ -440,6 +443,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                 maxLines: 4,
                 maxLength: 300,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   hintText: isEnglish 
                       ? 'Describe objectives and work of this community...' 
                       : 'समुदाय के उद्देश्य और कार्यों का विवरण दें...',
