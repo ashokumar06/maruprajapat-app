@@ -233,6 +233,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> with RouteO
             : TextInputAction.next,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         decoration: InputDecoration(
+          errorMaxLines: 12,
           labelText: required ? '$label *' : label,
           counterText: '',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

@@ -698,13 +698,13 @@ class _HonourEditorState extends State<_HonourEditor> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _nameCtrl,
-          decoration: InputDecoration(labelText: label('पूर्ण नाम *', 'Full name *'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('पूर्ण नाम *', 'Full name *'), border: const OutlineInputBorder()),
           validator: (v) => _validateText(v, 100, requiredError: label('नाम आवश्यक है', 'Name is required')),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _fatherNameCtrl,
-          decoration: InputDecoration(labelText: label('पिता / पति का नाम *', 'Father’s or husband’s name *'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('पिता / पति का नाम *', 'Father’s or husband’s name *'), border: const OutlineInputBorder()),
           validator: (v) => _validateText(v, 100, requiredError: label('यह जानकारी आवश्यक है', 'This field is required')),
         ),
         const SizedBox(height: 16),
@@ -743,7 +743,7 @@ class _HonourEditorState extends State<_HonourEditor> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _addressCtrl,
-          decoration: InputDecoration(labelText: label('पता *', 'Address *'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('पता *', 'Address *'), border: const OutlineInputBorder()),
           maxLines: 2,
           validator: (v) => _validateText(v, 200, requiredError: label('पता आवश्यक है', 'Address is required')),
         ),
@@ -753,7 +753,7 @@ class _HonourEditorState extends State<_HonourEditor> {
             Expanded(
               child: TextFormField(
                 controller: _districtCtrl,
-                decoration: InputDecoration(labelText: label('ज़िला *', 'District *'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(errorMaxLines: 12, labelText: label('ज़िला *', 'District *'), border: const OutlineInputBorder()),
                 validator: (v) => _validateText(v, 100, requiredError: label('ज़िला आवश्यक है', 'District is required')),
               ),
             ),
@@ -768,7 +768,7 @@ class _HonourEditorState extends State<_HonourEditor> {
                   if (hasPhoneFormat(phone)) return null;
                   return label('मान्य फ़ोन नंबर दर्ज करें', 'Enter a valid phone number');
                 },
-                decoration: InputDecoration(labelText: label('मोबाइल नंबर', 'Mobile number'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(errorMaxLines: 12, labelText: label('मोबाइल नंबर', 'Mobile number'), border: const OutlineInputBorder()),
                 keyboardType: TextInputType.phone,
               ),
             ),
@@ -786,7 +786,7 @@ class _HonourEditorState extends State<_HonourEditor> {
             }
             return null;
           },
-          decoration: InputDecoration(labelText: label('ईमेल (वैकल्पिक)', 'Email (optional)'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('ईमेल (वैकल्पिक)', 'Email (optional)'), border: const OutlineInputBorder()),
           keyboardType: TextInputType.emailAddress,
           autocorrect: false,
           smartQuotesType: SmartQuotesType.disabled,
@@ -807,7 +807,7 @@ class _HonourEditorState extends State<_HonourEditor> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _achievementCtrl,
-          decoration: InputDecoration(labelText: label('परीक्षा / पद / उपलब्धि का नाम *', 'Exam, position or achievement *'), hintText: label('जैसे - RAS, REET, राज्य टॉपर आदि', 'e.g. RAS, REET, state topper'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('परीक्षा / पद / उपलब्धि का नाम *', 'Exam, position or achievement *'), hintText: label('जैसे - RAS, REET, राज्य टॉपर आदि', 'e.g. RAS, REET, state topper'), border: const OutlineInputBorder()),
           validator: (v) => _validateText(v, 200, requiredError: label('उपलब्धि आवश्यक है', 'Achievement is required')),
         ),
         const SizedBox(height: 16),
@@ -843,31 +843,31 @@ class _HonourEditorState extends State<_HonourEditor> {
               },
             );
           },
-          decoration: InputDecoration(labelText: label('वर्ष *', 'Year *'), border: const OutlineInputBorder(), suffixIcon: const Icon(Icons.calendar_today)),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('वर्ष *', 'Year *'), border: const OutlineInputBorder(), suffixIcon: const Icon(Icons.calendar_today)),
           validator: (v) => (v?.trim().isEmpty ?? true) ? label('वर्ष आवश्यक है', 'Year is required') : null,
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _instituteCtrl,
           validator: (v) => _validateText(v, 150),
-          decoration: InputDecoration(labelText: label('संस्थान / विभाग', 'Institution / department'), hintText: label('संस्थान / विभाग का नाम', 'Name of institution or department'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('संस्थान / विभाग', 'Institution / department'), hintText: label('संस्थान / विभाग का नाम', 'Name of institution or department'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _rankCtrl,
           validator: (v) => _validateText(v, 100),
-          decoration: InputDecoration(labelText: label('प्राप्त स्थान / रैंक (यदि लागू हो)', 'Rank (if applicable)'), hintText: label('जैसे - AIR 145, राज्य में प्रथम आदि', 'e.g. AIR 145, first in the state'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('प्राप्त स्थान / रैंक (यदि लागू हो)', 'Rank (if applicable)'), hintText: label('जैसे - AIR 145, राज्य में प्रथम आदि', 'e.g. AIR 145, first in the state'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _locationCtrl,
           validator: (v) => _validateText(v, 100),
-          decoration: InputDecoration(labelText: label('स्थल / ज़िला', 'Location / district'), hintText: label('चुनें', 'Enter location'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('स्थल / ज़िला', 'Location / district'), hintText: label('चुनें', 'Enter location'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _detailsCtrl,
-          decoration: InputDecoration(labelText: label('विवरण *', 'Description *'), hintText: label('संक्षिप्त विवरण लिखें...', 'Write a short description…'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('विवरण *', 'Description *'), hintText: label('संक्षिप्त विवरण लिखें...', 'Write a short description…'), border: const OutlineInputBorder()),
           maxLines: 4,
           validator: (v) => (v?.trim().isEmpty ?? true) ? label('विवरण आवश्यक है', 'Description is required') : null,
         ),
@@ -886,7 +886,7 @@ class _HonourEditorState extends State<_HonourEditor> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _donationAmountCtrl,
-          decoration: InputDecoration(labelText: label('योगदान राशि (₹) *', 'Amount (₹) *'), hintText: label('जैसे - 51000', 'e.g. 51000'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('योगदान राशि (₹) *', 'Amount (₹) *'), hintText: label('जैसे - 51000', 'e.g. 51000'), border: const OutlineInputBorder()),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           validator: (value) {
             final text = normalizeDevanagariDigits(value?.trim() ?? '');
@@ -904,7 +904,7 @@ class _HonourEditorState extends State<_HonourEditor> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _detailsCtrl,
-          decoration: InputDecoration(labelText: label('योगदान का उद्देश्य / विवरण *', 'Purpose of contribution *'), hintText: label('जैसे - समाज भवन निर्माण हेतु...', 'e.g. Building a community hall…'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('योगदान का उद्देश्य / विवरण *', 'Purpose of contribution *'), hintText: label('जैसे - समाज भवन निर्माण हेतु...', 'e.g. Building a community hall…'), border: const OutlineInputBorder()),
           maxLines: 4,
           validator: (v) => (v?.trim().isEmpty ?? true) ? label('विवरण आवश्यक है', 'Description is required') : null,
         ),
