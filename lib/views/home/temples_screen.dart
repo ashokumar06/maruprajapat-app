@@ -84,6 +84,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(_english ? 'Hide temple?' : 'मन्दिर छिपाएँ?'),
         content: Text(_english ? '"${temple.name}" will be hidden from the directory.' : '"${temple.name}" सूची से हटा दिया जाएगा।'),
         actions: [

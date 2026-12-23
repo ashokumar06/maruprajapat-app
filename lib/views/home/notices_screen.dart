@@ -155,6 +155,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(isEnglish ? 'Delete notice?' : 'सूचना हटाएं?'),
         content: Text(notice.title),
         actions: [
