@@ -909,7 +909,9 @@ class _PostEditorState extends State<_PostEditor> {
                 initialValue: pendingName,
                 onChanged: (value) => pendingName = value,
                 decoration: InputDecoration(
-                  labelText: _t(context, 'स्थान का नाम (उदा. Ramnagar, Barmer)', 'Location name (e.g. Ramnagar, Barmer)'),
+                  labelText: _t(context, 'स्थान का नाम', 'Location name'),
+                  helperText: _t(context, 'उदा. Ramnagar, Barmer', 'e.g. Ramnagar, Barmer'),
+                  helperMaxLines: 4,
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -2023,7 +2025,9 @@ class _PostEditorState extends State<_PostEditor> {
               controller: _ytTitleController,
               onChanged: (val) => _saveLocalDraft(),
               decoration: InputDecoration(
-                labelText: _t(context, 'वीडियो शीर्षक (वैकल्पिक)', 'Video title (optional)'),
+                labelText: _t(context, 'वीडियो शीर्षक', 'Video title'),
+                helperText: _t(context, 'वैकल्पिक', 'Optional'),
+                helperMaxLines: 4,
                 border: OutlineInputBorder(),
               ),
             ),
@@ -2034,7 +2038,9 @@ class _PostEditorState extends State<_PostEditor> {
               maxLength: 500,
               onChanged: (val) => _saveLocalDraft(),
               decoration: InputDecoration(
-                labelText: _t(context, 'वीडियो विवरण (वैकल्पिक)', 'Video description (optional)'),
+                labelText: _t(context, 'वीडियो विवरण', 'Video description'),
+                helperText: _t(context, 'वैकल्पिक', 'Optional'),
+                helperMaxLines: 4,
                 border: OutlineInputBorder(),
               ),
             ),
