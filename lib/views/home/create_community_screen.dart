@@ -305,6 +305,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   errorMaxLines: 12,
+                  hintMaxLines: 6,
                   hintText: isEnglish ? 'e.g. Maru Prajapat Hostel Committee' : 'जैसे: मारू प्रजापत हॉस्टल समिति',
                   hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -478,6 +479,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                 controller: _locationController,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
+                  hintMaxLines: 6,
                   hintText: isEnglish ? 'Select Location' : 'स्थान चुनें / दर्ज करें',
                   hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
