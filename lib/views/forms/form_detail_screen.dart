@@ -219,6 +219,16 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     try {
       final attachment = await MultipartFile.fromFile(pickedPath, filename: pickedName);
       if (!mounted || !_sameUser || !state.mounted) return;
+      if (attachment.length == 0) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(_text(
+            'This file is empty. Choose another file.',
+            'यह फ़ाइल खाली है। दूसरी फ़ाइल चुनें।',
+          )),
+          backgroundColor: ThemeConfig.error,
+        ));
+        return;
+      }
       final limitMb = f.isImage ? 5 : 10;
       if (attachment.length > limitMb * 1024 * 1024) {
         messenger.showSnackBar(SnackBar(
