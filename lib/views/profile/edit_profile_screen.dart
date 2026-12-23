@@ -182,6 +182,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> with RouteOwner<E
       controller: controller,
       keyboardType: type,
       decoration: InputDecoration(
+        errorMaxLines: 12,
         labelText: label,
         prefixIcon: Icon(icon, color: ThemeConfig.textHint),
         filled: true,

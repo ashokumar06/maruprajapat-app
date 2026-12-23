@@ -168,6 +168,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
                 controller: _titleController,
                 enabled: !_isSending,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   labelText: isEnglish ? 'Title' : 'शीर्षक',
                 ),
                 buildCounter:
@@ -201,6 +202,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
                 minLines: 3,
                 maxLines: 6,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   labelText: isEnglish ? 'Message' : 'संदेश',
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty)

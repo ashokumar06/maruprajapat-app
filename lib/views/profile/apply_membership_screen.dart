@@ -312,6 +312,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> with Rout
       readOnly: _isSubmitting,
       keyboardType: type,
       decoration: InputDecoration(
+        errorMaxLines: 12,
         labelText: label,
         prefixIcon: Icon(icon, color: ThemeConfig.textHint),
         filled: true,
