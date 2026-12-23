@@ -523,9 +523,16 @@ class _PostEditorState extends State<_PostEditor> {
     ) ?? false;
   }
 
-  // Auto quality reduction (Max 10 KB limit)
+  bool get _canAcceptPhoto =>
+      !_exitPending &&
+      !_isSubmitting &&
+      _currentStep == 0 &&
+      ModalRoute.of(context)?.isCurrent == true &&
+      _sameAccount &&
+      context.read<AuthProvider>().currentUserModel?.uid == widget.uid;
+
   Future<void> _pickImage() async {
-    if (_isPickingImage || _isSubmitting) return;
+    if (!mounted || _isPickingImage || !_canAcceptPhoto) return;
 
     if (_hasImage) {
       setState(() => _currentStep = 1);
@@ -554,13 +561,13 @@ class _PostEditorState extends State<_PostEditor> {
         imageQuality: 60,
       );
 
-      if (!mounted || pickedFile == null || _currentStep != 0 || _hasYoutube) {
+      if (!mounted || pickedFile == null || !_canAcceptPhoto || _hasYoutube) {
         return;
       }
 
       final file = File(pickedFile.path);
       final bytes = await file.length();
-      if (!mounted || _currentStep != 0 || _hasYoutube) return;
+      if (!mounted || !_canAcceptPhoto || _hasYoutube) return;
       if (bytes > 5 * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -580,7 +587,7 @@ class _PostEditorState extends State<_PostEditor> {
         context,
         onError: (error, stackTrace) => readable = false,
       );
-      if (!mounted || _currentStep != 0 || _hasYoutube) return;
+      if (!mounted || !_canAcceptPhoto || _hasYoutube) return;
       if (!readable) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -601,7 +608,7 @@ class _PostEditorState extends State<_PostEditor> {
       });
       _saveLocalDraft();
     } catch (e) {
-      if (mounted) {
+      if (mounted && _canAcceptPhoto && !_hasYoutube) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(_t(context, 'फोटो चुनने में त्रुटि', 'Could not select photo.')),
