@@ -156,6 +156,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         if (!_watchOwner(ctx)) return const SizedBox.shrink();
@@ -291,6 +292,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         if (!_watchOwner(ctx)) return const SizedBox.shrink();
@@ -471,6 +473,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         if (!_watchOwner(ctx)) return const SizedBox.shrink();
