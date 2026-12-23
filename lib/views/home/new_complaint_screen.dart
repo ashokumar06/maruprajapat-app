@@ -348,6 +348,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
                 autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   hintText: _t('मुख्य सड़क / पानी की समस्या...', 'Main road / water issue...'),
                   filled: true,
                   fillColor: Colors.white,
@@ -379,6 +380,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
                 autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(
+                  errorMaxLines: 12,
                   hintText: _t('अपनी शिकायत का विस्तृत विवरण लिखें...', 'Describe your complaint in detail...'),
                   filled: true,
                   fillColor: Colors.white,

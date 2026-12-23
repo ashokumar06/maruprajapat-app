@@ -112,7 +112,7 @@ class _EventEditorState extends State<_EventEditor> {
               autocorrect: false,
               smartQuotesType: SmartQuotesType.disabled,
               smartDashesType: SmartDashesType.disabled,
-              decoration: const InputDecoration(hintText: 'https://example.com'),
+              decoration: const InputDecoration(errorMaxLines: 12, hintText: 'https://example.com'),
               onChanged: (value) => destination = value.trim(),
               onFieldSubmitted: (_) => submit(),
               autovalidateMode: AutovalidateMode.onUserInteractionIfError,
@@ -779,6 +779,7 @@ class _EventEditorState extends State<_EventEditor> {
                             autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                             validator: (v) => _validateEventField(v, _t('नाम', 'name')),
                             decoration: InputDecoration(
+                              errorMaxLines: 12,
                               hintText: _t('कार्यक्रम का नाम लिखें', 'Enter event name'),
                               hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                               filled: true,
@@ -933,6 +934,7 @@ class _EventEditorState extends State<_EventEditor> {
                             autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                             validator: (v) => _validateEventField(v, _t('स्थान', 'location')),
                             decoration: InputDecoration(
+                              errorMaxLines: 12,
                               hintText: _t('स्थान लिखें', 'Enter location'),
                               hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                               filled: true,
@@ -1002,6 +1004,7 @@ class _EventEditorState extends State<_EventEditor> {
                                   validator: (v) => v == null || v.trim().isEmpty ? _t('कृपया कार्यक्रम का विवरण लिखें', 'Enter the event description') : null,
                                   maxLines: 5,
                                   decoration: InputDecoration(
+                                    errorMaxLines: 12,
                                     hintText: _t('कार्यक्रम का विवरण यहाँ लिखें... (Text select करके बोल्ड/इटैलिक बटन दबाएं)', 'Enter event details. Select text to apply bold or italic.'),
                                     hintStyle: const TextStyle(color: ThemeConfig.textHint, fontSize: 13),
                                     filled: true,
