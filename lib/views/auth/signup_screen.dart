@@ -92,6 +92,7 @@ class _SignupScreenState extends State<SignupScreen> {
       final discard = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text(_label('Discard signup details?', 'पंजीकरण की जानकारी छोड़ें?')),
           actions: [
             TextButton(

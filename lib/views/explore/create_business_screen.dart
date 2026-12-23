@@ -86,6 +86,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> with RouteO
     final discard = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(_label('बदलाव छोड़ें?', 'Discard changes?')),
         content: Text(
           _label('आपके बदलाव सहेजे नहीं जाएंगे।', 'Your changes will be lost.'),
