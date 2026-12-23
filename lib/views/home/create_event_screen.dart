@@ -530,6 +530,7 @@ class _EventEditorState extends State<_EventEditor> {
       barrierDismissible: false,
       builder: (context) {
         return AlertDialog(
+          scrollable: true,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
             english ? 'Share event?' : 'पोस्ट साझा करें?',
@@ -621,6 +622,7 @@ class _EventEditorState extends State<_EventEditor> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(english ? 'Discard changes?' : 'बदलाव छोड़ें?'),
         actions: [
           TextButton(

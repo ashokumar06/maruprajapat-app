@@ -87,6 +87,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> with EventDay<E
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        scrollable: true,
         title: Text(english ? 'Delete event' : 'इवेंट डिलीट करें'),
         content: Text(
           english ? 'Delete this event? This cannot be undone.' : 'क्या आप वाकई इस इवेंट को डिलीट करना चाहते हैं? इसे वापस नहीं लाया जा सकता।',
