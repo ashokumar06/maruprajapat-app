@@ -207,6 +207,7 @@ class _EventListWidgetState extends State<EventListWidget>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -223,7 +224,10 @@ class _EventListWidgetState extends State<EventListWidget>
                 : DateFormat('dd/MM/yyyy').format(draftToDate!);
 
             return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+              padding: EdgeInsets.fromLTRB(
+                20, 24, 20,
+                MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom + 24,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,9 +235,11 @@ class _EventListWidgetState extends State<EventListWidget>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        (english ? 'Filters' : 'फ़िल्टर'),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                      Flexible(
+                        child: Text(
+                          (english ? 'Filters' : 'फ़िल्टर'),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeConfig.textPrimary),
+                        ),
                       ),
                       IconButton(
                         tooltip: english ? 'Close filters' : 'फ़िल्टर बंद करें',
