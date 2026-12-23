@@ -521,6 +521,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         isDense: false,
         itemHeight: null,
         decoration: InputDecoration(
+          errorMaxLines: 12,
           border: const OutlineInputBorder(),
           suffixIcon: !f.isRequired && selected != null
               ? IconButton(
@@ -544,6 +545,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         controller: controller,
         readOnly: true,
         decoration: InputDecoration(
+          errorMaxLines: 12,
           border: const OutlineInputBorder(),
           suffixIcon: !f.isRequired && controller.text.isNotEmpty
               ? IconButton(
@@ -593,7 +595,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       smartQuotesType: keyboard == TextInputType.emailAddress ? SmartQuotesType.disabled : null,
       smartDashesType: keyboard == TextInputType.emailAddress ? SmartDashesType.disabled : null,
       maxLines: isTextarea ? 4 : 1,
-      decoration: const InputDecoration(border: OutlineInputBorder()),
+      decoration: const InputDecoration(errorMaxLines: 12, border: OutlineInputBorder()),
       validator: (v) {
         final text = v?.trim() ?? '';
         if (text.isEmpty) return f.isRequired ? _text('Required', 'यह आवश्यक है') : null;
