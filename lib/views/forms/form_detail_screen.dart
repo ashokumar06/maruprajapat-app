@@ -68,6 +68,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   final Map<int, String> _attachUrls = {};
   final Map<int, String> _attachNames = {};
   final Set<int> _uploading = {};
+  bool _pickingAttachment = false;
 
   bool _isLoading = true;
   bool _isSubmitting = false;
@@ -172,8 +173,11 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
 
   Future<void> _pickAndUpload(_FormField f, FormFieldState<String> state) async {
     if (!mounted || !_sameUser || !state.mounted || _isSubmitting || _attachUrls.containsKey(f.id)) return;
-    if (_uploading.contains(f.id)) return;
-    setState(() => _uploading.add(f.id));
+    if (_pickingAttachment || _uploading.contains(f.id)) return;
+    setState(() {
+      _pickingAttachment = true;
+      _uploading.add(f.id);
+    });
     try {
       await _selectAndUpload(f, state);
     } finally {
@@ -205,6 +209,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
         backgroundColor: ThemeConfig.error,
       ));
       return;
+    } finally {
+      if (mounted) setState(() => _pickingAttachment = false);
     }
     if (path == null || !mounted || !_sameUser) return;
     final pickedPath = path;
@@ -317,7 +323,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
               )
             else
               OutlinedButton.icon(
-                onPressed: _isSubmitting ? null : () => _pickAndUpload(f, state),
+                onPressed: _isSubmitting || _pickingAttachment ? null : () => _pickAndUpload(f, state),
                 icon: Icon(f.isImage ? Icons.image : Icons.attach_file),
                 label: Text(f.isImage ? _text('Choose photo', 'फ़ोटो चुनें') : _text('Choose file', 'फ़ाइल चुनें')),
               ),
