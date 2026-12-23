@@ -349,6 +349,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(
                   errorMaxLines: 12,
+                  hintMaxLines: 6,
                   hintText: _t('मुख्य सड़क / पानी की समस्या...', 'Main road / water issue...'),
                   filled: true,
                   fillColor: Colors.white,
@@ -407,6 +408,7 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
                 controller: _locationCtrl,
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(
+                  hintMaxLines: 6,
                   hintText: _t('मुहल्ला, वार्ड नं., शहर...', 'Locality, ward no., city...'),
                   filled: true,
                   fillColor: Colors.white,
