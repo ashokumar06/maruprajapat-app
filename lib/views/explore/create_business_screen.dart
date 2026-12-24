@@ -260,17 +260,26 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> with RouteO
 
   @override
   Widget buildOwnerView(BuildContext context) {
+    final formTitle = _isEdit
+        ? _label('व्यवसाय संपादित करें', 'Edit business')
+        : _label('अपना व्यवसाय जोड़ें', 'Add your business');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final scaffold = Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting,
-        title: Text(
-          _isEdit
-              ? _label('व्यवसाय संपादित करें', 'Edit business')
-              : _label('अपना व्यवसाय जोड़ें', 'Add your business'),
-          style: const TextStyle(
-            color: ThemeConfig.textPrimary,
-            fontWeight: FontWeight.bold,
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: formTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            formTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ThemeConfig.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         backgroundColor: Colors.white,

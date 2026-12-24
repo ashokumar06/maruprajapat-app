@@ -95,10 +95,20 @@ class BusinessDetailScreen extends StatelessWidget {
     final phone = businessContactNumber(b.mobile);
     final wa = _has(b.whatsapp) ? businessContactNumber(b.whatsapp) : phone;
 
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(b.businessName),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: b.businessName,
+          excludeFromSemantics: true,
+          child: Text(
+            b.businessName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined),
