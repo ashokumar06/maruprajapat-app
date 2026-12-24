@@ -554,6 +554,8 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   @override
   Widget buildOwnerView(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final labelHeight = MediaQuery.textScalerOf(context).scale(16) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
 
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -575,10 +577,10 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
           tabs: [
-            Tab(text: isEnglish ? 'Pending' : 'लंबित'),
-            Tab(text: isEnglish ? 'Needs correction' : 'सुधार आवश्यक'),
-            Tab(text: isEnglish ? 'Approved' : 'स्वीकृत'),
-            Tab(text: isEnglish ? 'Rejected' : 'अस्वीकृत'),
+            Tab(height: tabHeight, text: isEnglish ? 'Pending' : 'लंबित'),
+            Tab(height: tabHeight, text: isEnglish ? 'Needs correction' : 'सुधार आवश्यक'),
+            Tab(height: tabHeight, text: isEnglish ? 'Approved' : 'स्वीकृत'),
+            Tab(height: tabHeight, text: isEnglish ? 'Rejected' : 'अस्वीकृत'),
           ],
         ),
       ),

@@ -391,6 +391,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
         : (isEnglish ? 'Members' : 'सदस्य सूची');
     final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final toolbarHeight = headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight;
+    final labelHeight = MediaQuery.textScalerOf(context).scale(16) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
     final header = Tooltip(
       message: title,
       excludeFromSemantics: true,
@@ -425,8 +427,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
               indicatorColor: ThemeConfig.primary,
               indicatorWeight: 3,
               tabs: [
-                Tab(text: isEnglish ? 'Approved' : 'स्वीकृत सदस्य'),
-                Tab(text: isEnglish ? 'Requests' : 'अनुरोध'),
+                Tab(height: tabHeight, text: isEnglish ? 'Approved' : 'स्वीकृत सदस्य'),
+                Tab(height: tabHeight, text: isEnglish ? 'Requests' : 'अनुरोध'),
               ],
             ),
           ),
