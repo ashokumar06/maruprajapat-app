@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
+import '../widgets/directory_app_bar.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../../models/user_model.dart';
@@ -363,11 +364,10 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
     final isSuperadmin = _canManage;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(_text('All Profiles', 'सभी प्रोफाइल (All Profiles)'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+      appBar: directoryAppBar(
+        context,
+        _text('All Profiles', 'सभी प्रोफाइल (All Profiles)'),
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
       body: Column(
         children: [

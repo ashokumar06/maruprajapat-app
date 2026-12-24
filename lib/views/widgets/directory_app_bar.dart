@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme_config.dart';
 
-AppBar businessListAppBar(BuildContext context, String title) {
+AppBar directoryAppBar(
+  BuildContext context,
+  String title, {
+  Color backgroundColor = Colors.white,
+}) {
   const fontSize = 22.0;
   final height = MediaQuery.textScalerOf(context).scale(fontSize) * 1.5 + 24;
   return AppBar(
@@ -21,7 +25,7 @@ AppBar businessListAppBar(BuildContext context, String title) {
         ),
       ),
     ),
-    backgroundColor: Colors.white,
+    backgroundColor: backgroundColor,
     elevation: 0,
     iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
   );

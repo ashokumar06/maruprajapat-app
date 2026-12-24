@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
+import '../widgets/directory_app_bar.dart';
 import '../../services/api_client.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
@@ -24,7 +25,11 @@ class MembersListScreen extends StatelessWidget {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(title: Text(isEnglish ? 'Members' : 'सदस्य सूची')),
+      appBar: directoryAppBar(
+        context,
+        isEnglish ? 'Members' : 'सदस्य सूची',
+        backgroundColor: Colors.transparent,
+      ),
       body: Center(
         child: Text(
           isEnglish
@@ -217,11 +222,10 @@ class _MembersListScreenState extends State<_MembersList> {
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(isEnglish ? 'Members' : 'सदस्य सूची', style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+      appBar: directoryAppBar(
+        context,
+        isEnglish ? 'Members' : 'सदस्य सूची',
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
       body: Column(
         children: [

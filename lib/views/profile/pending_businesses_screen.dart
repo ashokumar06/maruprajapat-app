@@ -5,7 +5,7 @@ import '../../config/theme_config.dart';
 import '../../models/business_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
-import 'business_list_app_bar.dart';
+import '../widgets/directory_app_bar.dart';
 
 /// Admin-only list of submitted businesses awaiting approval.
 class PendingBusinessesScreen extends StatelessWidget {
@@ -276,7 +276,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: businessListAppBar(
+      appBar: directoryAppBar(
         context,
         _english ? 'Pending businesses' : 'लंबित व्यवसाय',
       ),
