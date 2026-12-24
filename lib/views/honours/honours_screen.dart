@@ -87,10 +87,18 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
     final isAdmin = user?.role == 'admin' || user?.role == 'superadmin';
     final isMember = user?.role == 'member';
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-    
+    final title = isEnglish ? 'Honours (Gaurav)' : 'सम्मान रत्न (गौरव)';
+    final subtitle = isEnglish
+        ? 'Honoring outstanding individuals'
+        : 'समाज के उत्कृष्ट व्यक्तियों का सम्मान';
+    final scaler = MediaQuery.textScalerOf(context);
+    const lineHeight = 1.5;
+    final headerHeight = (scaler.scale(18) + scaler.scale(12)) * lineHeight + 10;
+
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
         title: _isSearching
             ? TextField(
                 controller: _searchCtrl,
@@ -101,12 +109,36 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
                 ),
                 onChanged: (v) => setState(() {}),
               )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(isEnglish ? 'Honours (Gaurav)' : 'सम्मान रत्न (गौरव)', style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
-                  Text(isEnglish ? 'Honoring outstanding individuals' : 'समाज के उत्कृष्ट व्यक्तियों का सम्मान', style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 12)),
-                ],
+            : Tooltip(
+                message: '$title\n$subtitle',
+                excludeFromSemantics: true,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: ThemeConfig.textPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                        height: lineHeight,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: ThemeConfig.textSecondary,
+                        fontSize: 12,
+                        height: lineHeight,
+                      ),
+                    ),
+                  ],
+                ),
               ),
         backgroundColor: Colors.white,
         elevation: 0,
