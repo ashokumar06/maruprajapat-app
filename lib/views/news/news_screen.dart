@@ -1,5 +1,6 @@
 import 'post_detail_screen.dart';
 import '../feed_search.dart';
+import '../widgets/directory_app_bar.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/material.dart';
@@ -157,7 +158,9 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
+      appBar: directoryAppBar(
+        context,
+        _t(context, 'समाज फीड', 'Community Feed'),
         actions: [
           if (!_showDrafts)
             SearchButton(search: FeedSearch(
@@ -182,15 +185,7 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
               },
             )),
         ],
-        title: Text(
-          _t(context, 'समाज फीड', 'Community Feed'),
-          style: const TextStyle(
-            color: ThemeConfig.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
         backgroundColor: Colors.transparent,
-        elevation: 0,
         centerTitle: false,
       ),
       body: Consumer<AuthProvider>(

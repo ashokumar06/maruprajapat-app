@@ -7,6 +7,7 @@ AppBar directoryAppBar(
   String title, {
   Color backgroundColor = Colors.white,
   bool automaticallyImplyLeading = true,
+  bool? centerTitle,
   List<Widget>? actions,
   PreferredSizeWidget? bottom,
 }) {
@@ -14,6 +15,7 @@ AppBar directoryAppBar(
   final height = MediaQuery.textScalerOf(context).scale(fontSize) * 1.5 + 24;
   return AppBar(
     automaticallyImplyLeading: automaticallyImplyLeading,
+    centerTitle: centerTitle,
     toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
     title: Tooltip(
       message: title,

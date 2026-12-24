@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../widgets/directory_app_bar.dart';
 import '../../config/theme_config.dart';
 import '../../providers/explore_provider.dart';
 import '../../models/business_model.dart';
@@ -85,16 +86,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(
-          _label('अन्वेषण', 'Explore'),
-          style: const TextStyle(
-            color: ThemeConfig.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+      appBar: directoryAppBar(
+        context,
+        _label('अन्वेषण', 'Explore'),
         backgroundColor: Colors.transparent,
-        elevation: 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(
