@@ -143,54 +143,69 @@ class _ComplaintsScreenState extends State<_ComplaintList> {
             elevation: 0,
             iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
           ),
-          body: Column(
-            children: [
-              // Search Bar
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: TextField(
-                  controller: _searchCtrl,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: _t('शिकायत खोजें...', 'Search complaints...'),
-                    prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+          body: RefreshIndicator(
+            color: ThemeConfig.primary,
+            onRefresh: _load,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      // Search Bar
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            hintText: _t('शिकायत खोजें...', 'Search complaints...'),
+                            prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ThemeConfig.border)),
+                          ),
+                        ),
+                      ),
+                      // Filter Chips
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            _buildFilterChip(null, _t('सभी', 'All')),
+                            for (final status in const [
+                              'open',
+                              'assigned',
+                              'in_progress',
+                              'resolved',
+                              'closed',
+                            ])
+                              _buildFilterChip(status, _statusLabel(status)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                   ),
                 ),
-              ),
-              // Filter Chips
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    _buildFilterChip(null, _t('सभी', 'All')),
-                    for (final status in const [
-                      'open',
-                      'assigned',
-                      'in_progress',
-                      'resolved',
-                      'closed',
-                    ])
-                      _buildFilterChip(status, _statusLabel(status)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              // Complaint List
-              Expanded(
-                child: Consumer<ComplaintProvider>(
+                Consumer<ComplaintProvider>(
                   builder: (context, provider, _) {
                     if (provider.isLoading) {
-                      return const Center(child: CircularProgressIndicator(color: ThemeConfig.primary));
+                      return const SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: CircularProgressIndicator(color: ThemeConfig.primary),
+                        ),
+                      );
                     }
                     if (provider.listLoadFailed) {
-                      return Center(
-                        child: SingleChildScrollView(
+                      return SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 100),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -223,77 +238,72 @@ class _ComplaintsScreenState extends State<_ComplaintList> {
                       return true;
                     }).toList();
 
-                    return RefreshIndicator(
-                      color: ThemeConfig.primary,
-                      onRefresh: _load,
-                      child: CustomScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          if (query.isNotEmpty && provider.hasMore)
-                            SliverToBoxAdapter(
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Text(
-                                  filtered.isEmpty
-                                      ? _t(
-                                          'लोड की गई शिकायतों में कोई मिलान नहीं मिला। और शिकायतें लोड करके खोज जारी रखें।',
-                                          'No matches in loaded complaints. Load more to keep searching.',
-                                        )
-                                      : _t(
-                                          'खोज में केवल लोड की गई शिकायतें शामिल हैं।',
-                                          'Search covers only loaded complaints.',
-                                        ),
-                                  textAlign: TextAlign.center,
+                    return SliverMainAxisGroup(
+                      slivers: [
+                        if (query.isNotEmpty && provider.hasMore)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(
+                                filtered.isEmpty
+                                    ? _t(
+                                        'लोड की गई शिकायतों में कोई मिलान नहीं मिला। और शिकायतें लोड करके खोज जारी रखें।',
+                                        'No matches in loaded complaints. Load more to keep searching.',
+                                      )
+                                    : _t(
+                                        'खोज में केवल लोड की गई शिकायतें शामिल हैं।',
+                                        'Search covers only loaded complaints.',
+                                      ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                        if (filtered.isEmpty && !provider.hasMore)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 40),
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.inbox_outlined,
+                                      size: 64,
+                                      color: ThemeConfig.textHint
+                                          .withValues(alpha: 0.5),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      _t('कोई शिकायत नहीं मिली',
+                                          'No complaints found'),
+                                      style: const TextStyle(
+                                          color: ThemeConfig.textSecondary),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                          if (filtered.isEmpty && !provider.hasMore)
-                            SliverToBoxAdapter(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 40),
-                                child: Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.inbox_outlined,
-                                        size: 64,
-                                        color: ThemeConfig.textHint
-                                            .withValues(alpha: 0.5),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        _t('कोई शिकायत नहीं मिली',
-                                            'No complaints found'),
-                                        style: const TextStyle(
-                                            color: ThemeConfig.textSecondary),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                          ),
+                        if (filtered.isNotEmpty)
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            sliver: SliverList.builder(
+                              itemCount: filtered.length,
+                              itemBuilder: (context, index) =>
+                                  _buildComplaintCard(filtered[index], isAdmin),
                             ),
-                          if (filtered.isNotEmpty)
-                            SliverPadding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              sliver: SliverList.builder(
-                                itemCount: filtered.length,
-                                itemBuilder: (context, index) =>
-                                    _buildComplaintCard(filtered[index], isAdmin),
-                              ),
-                            ),
-                          if (provider.hasMore)
-                            SliverToBoxAdapter(
-                              child: _buildPagination(provider),
-                            ),
-                          const SliverToBoxAdapter(child: SizedBox(height: 100)),
-                        ],
-                      ),
+                          ),
+                        if (provider.hasMore)
+                          SliverToBoxAdapter(
+                            child: _buildPagination(provider),
+                          ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 100)),
+                      ],
                     );
                   },
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           floatingActionButton: FloatingActionButton.extended(
             heroTag: null,
