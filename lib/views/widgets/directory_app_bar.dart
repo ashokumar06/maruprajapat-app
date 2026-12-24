@@ -6,11 +6,13 @@ AppBar directoryAppBar(
   BuildContext context,
   String title, {
   Color backgroundColor = Colors.white,
+  bool automaticallyImplyLeading = true,
   List<Widget>? actions,
 }) {
   const fontSize = 22.0;
   final height = MediaQuery.textScalerOf(context).scale(fontSize) * 1.5 + 24;
   return AppBar(
+    automaticallyImplyLeading: automaticallyImplyLeading,
     toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
     title: Tooltip(
       message: title,

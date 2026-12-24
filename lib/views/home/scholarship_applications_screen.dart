@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
+import '../widgets/directory_app_bar.dart';
 import '../widgets/route_owner.dart';
 
 /// One application as seen by an admin (no applicant contact details).
@@ -221,9 +222,12 @@ class _ReviewQueueState extends State<_ReviewQueue> {
     return PopScope(
       canPop: canLeave,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: directoryAppBar(
+          context,
+          _english
+              ? 'Applications — ${widget.screen.title}'
+              : 'आवेदन — ${widget.screen.title}',
           automaticallyImplyLeading: canLeave,
-          title: Text(_english ? 'Applications — ${widget.screen.title}' : 'आवेदन — ${widget.screen.title}'),
         ),
         body: _buildBody(),
       ),
