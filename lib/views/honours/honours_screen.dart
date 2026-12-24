@@ -94,6 +94,8 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
     final scaler = MediaQuery.textScalerOf(context);
     const lineHeight = 1.5;
     final headerHeight = (scaler.scale(18) + scaler.scale(12)) * lineHeight + 10;
+    final labelHeight = scaler.scale(16) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
@@ -172,13 +174,15 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
             ),
         ],
         bottom: TabBar(
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           controller: _tabController,
           labelColor: ThemeConfig.primary,
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
           tabs: [
-            Tab(text: isEnglish ? 'Bhamashah' : 'भामाशाह'),
-            Tab(text: isEnglish ? 'Pratibha' : 'प्रतिभा'),
+            Tab(height: tabHeight, text: isEnglish ? 'Bhamashah' : 'भामाशाह'),
+            Tab(height: tabHeight, text: isEnglish ? 'Pratibha' : 'प्रतिभा'),
           ],
         ),
       ),

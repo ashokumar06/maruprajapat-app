@@ -45,7 +45,10 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
   @override
   Widget buildOwnerView(BuildContext context) {
     final title = _text('Honours - Admin', 'सम्मान रत्न (गौरव) - Admin');
-    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
+    final scaler = MediaQuery.textScalerOf(context);
+    final headerHeight = scaler.scale(22) * 1.5 + 24;
+    final labelHeight = scaler.scale(16) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
@@ -78,13 +81,15 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           ),
         ],
         bottom: TabBar(
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           controller: _tabController,
           labelColor: ThemeConfig.primary,
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
           tabs: [
-            Tab(text: _text('Bhamashah', 'भामाशाह')),
-            Tab(text: _text('Pratibha', 'प्रतिभा')),
+            Tab(height: tabHeight, text: _text('Bhamashah', 'भामाशाह')),
+            Tab(height: tabHeight, text: _text('Pratibha', 'प्रतिभा')),
           ],
         ),
       ),
