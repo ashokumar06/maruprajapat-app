@@ -353,11 +353,19 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
       );
     }
     final busy = _loading || _pending.isNotEmpty;
+    final title = _label('Reported content', 'रिपोर्ट की गई सामग्री');
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_label('Reported content', 'रिपोर्ट की गई सामग्री')),
+          title: Tooltip(
+            message: title,
+            excludeFromSemantics: true,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(title, maxLines: 1),
+            ),
+          ),
           bottom: TabBar(
             onTap: _selectTab,
             labelColor: ThemeConfig.primary,
@@ -389,7 +397,12 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
                         child: CircularProgressIndicator(),
                       )
                     else
-                      Text('$_page / $_pages'),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('$_page / $_pages'),
+                        ),
+                      ),
                     IconButton(
                       tooltip: MaterialLocalizations.of(
                         context,
