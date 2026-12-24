@@ -715,13 +715,24 @@ class _EventEditorState extends State<_EventEditor> {
         : DateFormat('dd/MM/yyyy').format(_selectedDate!);
     final timeText = _selectedTime == null ? '--:-- --' : _selectedTime!.format(context);
 
+    final toolbarTitle = widget.existingEvent != null
+        ? _t('कार्यक्रम अपडेट करें', 'Update event')
+        : _t('नया कार्यक्रम जोड़ें', 'Add new event');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isLoading,
-        title: Text(
-          widget.existingEvent != null ? _t('कार्यक्रम अपडेट करें', 'Update event') : _t('नया कार्यक्रम जोड़ें', 'Add new event'),
-          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: toolbarTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            toolbarTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+          ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,

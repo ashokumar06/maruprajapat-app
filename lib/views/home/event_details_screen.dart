@@ -152,12 +152,21 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> with EventDay<E
       child: Icon(typeIcon, color: ThemeConfig.primary, size: 54),
     );
 
+    final toolbarTitle = english ? 'Event details' : 'इवेंट विवरण';
+    final headerHeight = MediaQuery.textScalerOf(context).scale(16) * 1.5 + 24;
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
-          english ? 'Event details' : 'इवेंट विवरण',
-          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: toolbarTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            toolbarTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+          ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
