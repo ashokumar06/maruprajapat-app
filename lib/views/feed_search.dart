@@ -46,6 +46,7 @@ class FeedSearch extends StatefulWidget {
 
 class _FeedSearchState extends State<FeedSearch> {
   final _controller = TextEditingController();
+  final _searchFocus = FocusNode();
   final _items = <int, Map<String, dynamic>>{};
   Timer? _timer;
   String _query = '';
@@ -59,6 +60,7 @@ class _FeedSearchState extends State<FeedSearch> {
   void dispose() {
     _timer?.cancel();
     _controller.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -120,6 +122,7 @@ class _FeedSearchState extends State<FeedSearch> {
       appBar: AppBar(
         title: TextField(
           controller: _controller,
+          focusNode: _searchFocus,
           autofocus: true,
           onChanged: _change,
           decoration: InputDecoration(
@@ -130,6 +133,7 @@ class _FeedSearchState extends State<FeedSearch> {
               onPressed: () {
                 _controller.clear();
                 _change('');
+                _searchFocus.requestFocus();
               },
             ),
           ),
