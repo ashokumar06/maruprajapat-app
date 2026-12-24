@@ -66,6 +66,7 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
   String _searchQuery = "";
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
 
   @override
   void initState() {
@@ -85,6 +86,7 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
     _activeRead?.cancel();
     _scrollController.dispose();
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -374,6 +376,7 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
             padding: const EdgeInsets.all(16.0),
             child: TextField(
               controller: _searchController,
+              focusNode: _searchFocus,
               onChanged: _onSearch,
               decoration: InputDecoration(
                 hintMaxLines: 6,
@@ -386,6 +389,7 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
                         icon: const Icon(Icons.clear, color: ThemeConfig.textHint),
                         onPressed: () {
                           _searchController.clear();
+                          _searchFocus.requestFocus();
                           _onSearch("");
                         },
                       )

@@ -70,6 +70,7 @@ class _MembersListScreenState extends State<_MembersList> {
   String _searchQuery = "";
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
 
   @override
   void initState() {
@@ -94,6 +95,7 @@ class _MembersListScreenState extends State<_MembersList> {
     _activeRead?.cancel();
     _scrollController.dispose();
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -228,6 +230,7 @@ class _MembersListScreenState extends State<_MembersList> {
             padding: const EdgeInsets.all(16.0),
             child: TextField(
               controller: _searchController,
+              focusNode: _searchFocus,
               onChanged: _onSearch,
               decoration: InputDecoration(
                 hintMaxLines: 6,
@@ -240,6 +243,7 @@ class _MembersListScreenState extends State<_MembersList> {
                         icon: const Icon(Icons.clear, color: ThemeConfig.textHint),
                         onPressed: () {
                           _searchController.clear();
+                          _searchFocus.requestFocus();
                           _onSearch("");
                         },
                       )
