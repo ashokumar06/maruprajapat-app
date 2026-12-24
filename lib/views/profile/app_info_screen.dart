@@ -6,14 +6,23 @@ class AppInfoScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const title = 'ऐप जानकारी (App Info)';
+    final height = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: const Text(
-          'ऐप जानकारी (App Info)',
-          style: TextStyle(
-            color: ThemeConfig.textPrimary,
-            fontWeight: FontWeight.bold,
+        toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
+        title: const Tooltip(
+          message: title,
+          excludeFromSemantics: true,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: ThemeConfig.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         backgroundColor: Colors.transparent,
