@@ -177,9 +177,12 @@ class _GalleryScreenState extends State<_Gallery> {
 
   @override
   Widget build(BuildContext context) {
+    final title = _isEnglish ? 'Community Gallery' : 'समाज गैलरी (Gallery)';
+    final headerHeight = MediaQuery.textScalerOf(context).scale(16) * 1.5 + 24;
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
       appBar: AppBar(
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
         title: _isSearching
             ? TextField(
                 controller: _searchController,
@@ -192,9 +195,20 @@ class _GalleryScreenState extends State<_Gallery> {
                 style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 16),
                 onChanged: (val) => setState(() => _searchQuery = val),
               )
-            : Text(
-                _isEnglish ? 'Community Gallery' : 'समाज गैलरी (Gallery)',
-                style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+            : Tooltip(
+                message: title,
+                excludeFromSemantics: true,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: ThemeConfig.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    height: 1.5,
+                  ),
+                ),
               ),
         backgroundColor: Colors.white,
         elevation: 0,
