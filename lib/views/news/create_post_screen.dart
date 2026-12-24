@@ -57,6 +57,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 }
 
+double _editorToolbarHeight(BuildContext context) {
+  final height = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
+  return height < kToolbarHeight ? kToolbarHeight : height;
+}
+
+Widget _editorTitle(String label, {TextStyle? style}) => Tooltip(
+  message: label,
+  excludeFromSemantics: true,
+  child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+);
+
 class _PostEditor extends StatefulWidget {
   const _PostEditor(this.uid, this.postToEdit, this.communityId);
 
@@ -1299,7 +1310,8 @@ class _PostEditorState extends State<_PostEditor> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
+        toolbarHeight: _editorToolbarHeight(context),
+        title: _editorTitle(
           widget.postToEdit == null
               ? _t(context, 'पोस्ट बनाएं', 'Create Post')
               : _t(context, 'पोस्ट संपादित करें', 'Edit Post'),
@@ -1817,7 +1829,8 @@ class _PostEditorState extends State<_PostEditor> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
+        toolbarHeight: _editorToolbarHeight(context),
+        title: _editorTitle(
           _t(context, 'फ़ोटो का विवरण', 'Photo details'),
           style: TextStyle(
             color: ThemeConfig.textPrimary,
@@ -1941,7 +1954,8 @@ class _PostEditorState extends State<_PostEditor> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
+        toolbarHeight: _editorToolbarHeight(context),
+        title: _editorTitle(
           _hasYoutube
               ? _t(context, 'YouTube लिंक बदलें', 'Edit YouTube link')
               : _t(context, 'YouTube लिंक जोड़ें', 'Add YouTube link'),
@@ -2110,7 +2124,8 @@ class _PostEditorState extends State<_PostEditor> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
+        toolbarHeight: _editorToolbarHeight(context),
+        title: _editorTitle(
           _t(context, 'पोल का विवरण', 'Poll details'),
           style: TextStyle(
             color: ThemeConfig.textPrimary,
@@ -2254,7 +2269,8 @@ class _PostEditorState extends State<_PostEditor> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
+        toolbarHeight: _editorToolbarHeight(context),
+        title: _editorTitle(
           isEnglish ? 'Post preview' : 'पोस्ट का पूर्वावलोकन',
           style: TextStyle(
             color: ThemeConfig.textPrimary,
@@ -2672,7 +2688,8 @@ class _PostEditorState extends State<_PostEditor> {
       return Scaffold(
         backgroundColor: ThemeConfig.background,
         appBar: AppBar(
-          title: Text(
+          toolbarHeight: _editorToolbarHeight(context),
+          title: _editorTitle(
             _t(context, 'पोस्ट बनाएं', 'Create Post'),
             style: const TextStyle(
               color: ThemeConfig.textPrimary,
@@ -2711,7 +2728,10 @@ class _PostEditorState extends State<_PostEditor> {
     }
     if (_draftLoadFailed) {
       return Scaffold(
-        appBar: AppBar(title: Text(_t(context, 'पोस्ट बनाएं', 'Create Post'))),
+        appBar: AppBar(
+          toolbarHeight: _editorToolbarHeight(context),
+          title: _editorTitle(_t(context, 'पोस्ट बनाएं', 'Create Post')),
+        ),
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
