@@ -449,10 +449,13 @@ class _EventListWidgetState extends State<EventListWidget>
   @override
   Widget build(BuildContext context) {
     final english = Localizations.localeOf(context).languageCode == 'en';
+    final title = english ? 'Community events' : 'समाज कार्यक्रम (Events)';
+    final height = MediaQuery.textScalerOf(context).scale(16) * 1.6 + 32;
     return Scaffold(
       backgroundColor: widget.communityId == null ? Colors.white : Colors.transparent,
       appBar: widget.communityId == null
           ? AppBar(
+              toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
               title: _isSearching
                   ? TextField(
                       controller: _searchController,
@@ -469,9 +472,19 @@ class _EventListWidgetState extends State<EventListWidget>
                         });
                       },
                     )
-                  : Text(
-                      (english ? 'Community events' : 'समाज कार्यक्रम (Events)'),
-                      style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                  : Tooltip(
+                      message: title,
+                      excludeFromSemantics: true,
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: ThemeConfig.textPrimary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
               backgroundColor: Colors.white,
               elevation: 0,

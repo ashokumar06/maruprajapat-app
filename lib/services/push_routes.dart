@@ -152,8 +152,17 @@ class _EventPushLoaderState extends State<_EventPushLoader> {
           );
         }
         if (snap.hasError) {
+          const title = 'कार्यक्रम';
+          final height = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
           return Scaffold(
-            appBar: AppBar(title: const Text('कार्यक्रम')),
+            appBar: AppBar(
+              toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
+              title: const Tooltip(
+                message: title,
+                excludeFromSemantics: true,
+                child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ),
             body: const Center(child: Text('यह कार्यक्रम अब उपलब्ध नहीं है।')),
           );
         }
