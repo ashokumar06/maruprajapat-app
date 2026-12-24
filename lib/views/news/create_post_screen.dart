@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:dio/dio.dart';
@@ -2173,6 +2174,11 @@ class _PostEditorState extends State<_PostEditor> {
             const SizedBox(height: 8),
             TextField(
               controller: _pollQuestionController,
+              minLines: 1,
+              maxLines: 6,
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.done,
+              inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
               maxLength: 200,
               onChanged: (val) => _saveLocalDraft(),
               decoration: InputDecoration(
@@ -2202,6 +2208,11 @@ class _PostEditorState extends State<_PostEditor> {
                     Expanded(
                       child: TextField(
                         controller: _pollOptionControllers[idx],
+                        minLines: 1,
+                        maxLines: 6,
+                        keyboardType: TextInputType.text,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                         onChanged: (val) => _saveLocalDraft(),
                         decoration: InputDecoration(
                           hintMaxLines: 6,
