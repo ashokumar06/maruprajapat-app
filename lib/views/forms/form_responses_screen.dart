@@ -371,14 +371,24 @@ class _ResponsesState extends State<_Responses> {
 
   @override
   Widget build(BuildContext context) {
+    final headerTitle = widget.form.responseId != null ||
+            (_items.isEmpty && (_isLoading || _error != null))
+        ? widget.form.title
+        : '${widget.form.title} ($_total)';
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
-          widget.form.responseId != null || (_items.isEmpty && (_isLoading || _error != null))
-              ? widget.form.title
-              : '${widget.form.title} ($_total)',
-          style: const TextStyle(color: ThemeConfig.textPrimary),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: headerTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            headerTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: ThemeConfig.textPrimary),
+          ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,

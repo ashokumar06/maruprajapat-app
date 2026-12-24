@@ -696,11 +696,22 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     }
     final role = (auth.currentUserModel?.role ?? 'guest').toLowerCase();
     final isAdmin = role == 'admin' || role == 'superadmin';
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting && _uploading.isEmpty,
-        title: Text(widget.title, style: const TextStyle(color: ThemeConfig.textPrimary)),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: widget.title,
+          excludeFromSemantics: true,
+          child: Text(
+            widget.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: ThemeConfig.textPrimary),
+          ),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
