@@ -196,15 +196,24 @@ class _NotificationsTabState extends State<_Inbox> {
   @override
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final screenTitle = isEnglish ? 'Notifications' : 'सूचनाएं';
+    final height = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
-          isEnglish ? 'Notifications' : 'सूचनाएं',
-          style: const TextStyle(
-            color: ThemeConfig.textPrimary,
-            fontWeight: FontWeight.bold,
+        toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
+        title: Tooltip(
+          message: screenTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            screenTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ThemeConfig.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         backgroundColor: Colors.white,

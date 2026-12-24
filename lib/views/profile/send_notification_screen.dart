@@ -145,13 +145,22 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
   @override
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final screenTitle = isEnglish ? 'Send notification' : 'सूचना भेजें';
+    final height = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSending,
-        title: Text(
-          isEnglish ? 'Send notification' : 'सूचना भेजें',
-          style: const TextStyle(color: ThemeConfig.textPrimary),
+        toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
+        title: Tooltip(
+          message: screenTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            screenTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: ThemeConfig.textPrimary),
+          ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
