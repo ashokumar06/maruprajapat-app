@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../models/blood_request_model.dart';
 import '../../providers/blood_request_provider.dart';
@@ -184,6 +185,10 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
               const SizedBox(height: 12),
               TextFormField(
                 controller: _cityController,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 enabled: !_submitting,
                 onChanged: _onTextChanged,
                 decoration: InputDecoration(errorMaxLines: 12, labelText: _text('City', 'शहर'), border: const OutlineInputBorder()),
@@ -193,6 +198,10 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
               const SizedBox(height: 12),
               TextFormField(
                 controller: _hospitalController,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 enabled: !_submitting,
                 onChanged: _onTextChanged,
                 decoration: InputDecoration(errorMaxLines: 12, labelText: _text('Hospital', 'अस्पताल'), border: const OutlineInputBorder()),

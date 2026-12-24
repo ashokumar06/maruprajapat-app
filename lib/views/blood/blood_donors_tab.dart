@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/blood_request_provider.dart' show bloodGroups;
@@ -729,6 +730,11 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
               ),
               TextFormField(
                 controller: _districtCtrl,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 enabled: !_saving,
                 decoration: InputDecoration(
                   errorMaxLines: 12,
@@ -745,6 +751,11 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
               ),
               TextFormField(
                 controller: _villageCtrl,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 enabled: !_saving,
                 decoration: InputDecoration(
                   errorMaxLines: 12,
