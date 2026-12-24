@@ -44,9 +44,25 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
 
   @override
   Widget buildOwnerView(BuildContext context) {
+    final title = _text('Honours - Admin', 'सम्मान रत्न (गौरव) - Admin');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_text('Honours - Admin', 'सम्मान रत्न (गौरव) - Admin'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: title,
+          excludeFromSemantics: true,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ThemeConfig.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 22,
+            ),
+          ),
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),

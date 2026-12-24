@@ -490,14 +490,25 @@ class _HonourEditorState extends State<_HonourEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final title = _isEditMode
+          ? (widget.isBhamashah ? label('भामाशाह अपडेट करें', 'Update Bhamashah') : label('प्रतिभा अपडेट करें', 'Update Pratibha'))
+          : widget.isAdminOrMember
+            ? (widget.isBhamashah ? label('नए भामाशाह जोड़ें', 'Add Bhamashah') : label('नई प्रतिभा जोड़ें', 'Add Pratibha'))
+            : (widget.isBhamashah ? label('भामाशाह आवेदन', 'Bhamashah application') : label('प्रतिभा आवेदन', 'Pratibha application'));
+    final headerHeight = MediaQuery.textScalerOf(context).scale(18) * 1.5 + 24;
     final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting,
-        title: Text(_isEditMode 
-          ? (widget.isBhamashah ? label('भामाशाह अपडेट करें', 'Update Bhamashah') : label('प्रतिभा अपडेट करें', 'Update Pratibha'))
-          : widget.isAdminOrMember 
-            ? (widget.isBhamashah ? label('नए भामाशाह जोड़ें', 'Add Bhamashah') : label('नई प्रतिभा जोड़ें', 'Add Pratibha'))
-            : (widget.isBhamashah ? label('भामाशाह आवेदन', 'Bhamashah application') : label('प्रतिभा आवेदन', 'Pratibha application'))),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: title,
+          excludeFromSemantics: true,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
