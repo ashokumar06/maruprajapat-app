@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
 
@@ -233,6 +234,10 @@ class _AddNoticeScreenState extends State<_NoticeEditor> {
             children: [
               TextFormField(
                 controller: _titleController,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 enabled: !_submitting,
                 decoration: InputDecoration(
                   errorMaxLines: 12,
