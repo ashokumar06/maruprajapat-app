@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../widgets/directory_app_bar.dart';
 import '../../providers/auth_provider.dart';
 import '../../config/theme_config.dart';
 import 'form_validation.dart';
@@ -268,11 +269,11 @@ class _FormEditorState extends State<_FormEditor> {
   Widget build(BuildContext context) {
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
+      appBar: directoryAppBar(
+        context,
+        _t('New form', 'नया फॉर्म'),
         automaticallyImplyLeading: !_isSubmitting,
-        title: Text(_t('New form', 'नया फॉर्म'), style: const TextStyle(color: ThemeConfig.textPrimary)),
         backgroundColor: Colors.transparent,
-        elevation: 0,
       ),
       body: Form(
         key: _formKey,

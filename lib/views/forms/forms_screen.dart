@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../widgets/directory_app_bar.dart';
 import '../../config/theme_config.dart';
 import '../../providers/forms_provider.dart';
 import '../../models/form_model.dart';
@@ -37,6 +38,8 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final labelHeight = MediaQuery.textScalerOf(context).scale(16) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
     final auth = context.watch<AuthProvider>();
     final role = (auth.currentUserModel?.role ?? 'guest').toLowerCase();
     final adminUid = role == 'admin' || role == 'superadmin'
@@ -63,25 +66,21 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
               child: const Icon(Icons.add),
             )
           : null,
-      appBar: AppBar(
-        title: Text(
-          _label('Forms', 'फॉर्म'),
-          style: const TextStyle(
-            color: ThemeConfig.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+      appBar: directoryAppBar(
+        context,
+        _label('Forms', 'फॉर्म'),
         backgroundColor: Colors.transparent,
-        elevation: 0,
         bottom: TabBar(
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           controller: _tabController,
           labelColor: ThemeConfig.primary,
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
           tabs: [
-            Tab(text: _label('All forms', 'सभी फॉर्म')),
-            Tab(text: _label('Active', 'सक्रिय')),
-            Tab(text: _label('Closed', 'पुराने')),
+            Tab(height: tabHeight, text: _label('All forms', 'सभी फॉर्म')),
+            Tab(height: tabHeight, text: _label('Active', 'सक्रिय')),
+            Tab(height: tabHeight, text: _label('Closed', 'पुराने')),
           ],
         ),
       ),
