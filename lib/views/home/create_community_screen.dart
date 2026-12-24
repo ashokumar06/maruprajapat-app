@@ -238,12 +238,24 @@ class _CommunityEditorState extends State<_CommunityEditor> {
     final role = (user?.role ?? 'guest').toLowerCase();
     final isAdmin = role == 'admin' || role == 'superadmin';
 
+    final editorTitle = isEnglish ? 'Create Community' : 'समुदाय बनाएं';
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final scaffold = Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text(
-          isEnglish ? 'Create Community' : 'समुदाय बनाएं',
-          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: editorTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            editorTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ThemeConfig.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
         backgroundColor: Colors.white,
         elevation: 0.5,
