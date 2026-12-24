@@ -354,26 +354,30 @@ class _ContentReportsScreenState extends State<_ReportQueue> {
     }
     final busy = _loading || _pending.isNotEmpty;
     final title = _label('Reported content', 'रिपोर्ट की गई सामग्री');
+    final scaler = MediaQuery.textScalerOf(context);
+    final headerHeight = scaler.scale(22) * 1.5 + 24;
+    final labelHeight = scaler.scale(16) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
           title: Tooltip(
             message: title,
             excludeFromSemantics: true,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(title, maxLines: 1),
-            ),
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             onTap: _selectTab,
             labelColor: ThemeConfig.primary,
             unselectedLabelColor: ThemeConfig.textSecondary,
             indicatorColor: ThemeConfig.primary,
             tabs: [
-              Tab(text: _label('Open', 'खुली')),
-              Tab(text: _label('Hidden', 'छिपी हुई')),
+              Tab(height: tabHeight, text: _label('Open', 'खुली')),
+              Tab(height: tabHeight, text: _label('Hidden', 'छिपी हुई')),
             ],
           ),
         ),
