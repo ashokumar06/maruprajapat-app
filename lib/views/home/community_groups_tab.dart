@@ -276,12 +276,28 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
 
+    final screenTitle = isEnglish ? 'Samaj Communities' : 'समाज समुदाय';
+    final scaler = MediaQuery.textScalerOf(context);
+    final toolbarHeight = scaler.scale(22) * 1.5 + 24;
+    final labelHeight = scaler.scale(14) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
+
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
-          isEnglish ? 'Samaj Communities' : 'समाज समुदाय',
-          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+        toolbarHeight: toolbarHeight < kToolbarHeight ? kToolbarHeight : toolbarHeight,
+        title: Tooltip(
+          message: screenTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            screenTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ThemeConfig.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -295,9 +311,9 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
                 indicatorColor: ThemeConfig.primary,
                 indicatorWeight: 3,
                 tabs: [
-                  Tab(text: isEnglish ? 'My Communities' : 'मेरे समुदाय'),
-                  Tab(text: isEnglish ? 'All Communities' : 'सभी समुदाय'),
-                  if (_isAdmin) Tab(text: isEnglish ? 'Requests' : 'अनुरोध'),
+                  Tab(height: tabHeight, text: isEnglish ? 'My Communities' : 'मेरे समुदाय'),
+                  Tab(height: tabHeight, text: isEnglish ? 'All Communities' : 'सभी समुदाय'),
+                  if (_isAdmin) Tab(height: tabHeight, text: isEnglish ? 'Requests' : 'अनुरोध'),
                 ],
               )
             : null,
