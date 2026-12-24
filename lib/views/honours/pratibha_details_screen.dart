@@ -106,11 +106,27 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final title = _text('Pratibha details', 'प्रतिभा विवरण');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(18) * 1.5 + 24;
     final scaffold = Scaffold(
       backgroundColor: Colors.orange.shade50,
       appBar: AppBar(
         automaticallyImplyLeading: !_isDeleting,
-        title: Text(_text('Pratibha details', 'प्रतिभा विवरण'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: title,
+          excludeFromSemantics: true,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ThemeConfig.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
+          ),
+        ),
         backgroundColor: Colors.orange.shade50,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
