@@ -97,14 +97,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final photo = _isUploadingPhoto ? null : validatedPhotoUrl(user?.profilePhotoUrl);
     final firebaseUser = authProvider.firebaseUser;
 
+    final screenTitle = isEnglish ? 'Profile' : 'प्रोफाइल';
+    final height = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
-          isEnglish ? 'Profile' : 'प्रोफाइल',
-          style: const TextStyle(
-            color: ThemeConfig.textPrimary,
-            fontWeight: FontWeight.bold,
+        toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
+        title: Tooltip(
+          message: screenTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            screenTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ThemeConfig.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         backgroundColor: Colors.transparent,
