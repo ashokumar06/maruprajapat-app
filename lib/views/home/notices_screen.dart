@@ -209,6 +209,9 @@ class _NoticesScreenState extends State<NoticesScreen> {
   Widget build(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final isAdmin = noticeAdminUid(context.watch<AuthProvider>()) != null;
+    final titleSize = Theme.of(context).appBarTheme.titleTextStyle?.fontSize ??
+        Theme.of(context).textTheme.titleLarge?.fontSize ?? 22;
+    final height = MediaQuery.textScalerOf(context).scale(titleSize) * 1.6 + 16;
     final scaffold = Scaffold(
       floatingActionButton: isAdmin
           ? FloatingActionButton(
@@ -219,6 +222,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
           : null,
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
+        toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
         actions: [
           if (!_deleting)
             SearchButton(search: FeedSearch(
@@ -244,6 +248,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
           isEnglish
               ? (widget.titleEn ?? 'Notices')
               : (widget.titleHi ?? 'समाज सूचनाएं'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
         backgroundColor: Colors.transparent,
       ),
