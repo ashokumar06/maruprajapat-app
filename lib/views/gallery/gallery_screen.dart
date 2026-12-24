@@ -464,7 +464,8 @@ class _GalleryScreenState extends State<_Gallery> {
     final uid = widget.uid;
     final url = item.mediaUrl!.trim();
     final title = _caption(item);
-    final subtitle = '${_author(item)} • ${_date(item)}';
+    final author = _author(item);
+    final date = _date(item);
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -482,23 +483,36 @@ class _GalleryScreenState extends State<_Gallery> {
               ),
             );
           }
+          final scaler = MediaQuery.textScalerOf(context);
+          const lineHeight = 1.5;
+          final headerHeight = (scaler.scale(15) + scaler.scale(11)) * lineHeight + 10;
           return Scaffold(
             backgroundColor: Colors.black,
             appBar: AppBar(
               backgroundColor: Colors.black,
+              toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
               iconTheme: const IconThemeData(color: Colors.white),
               title: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: Colors.white, fontSize: 15, height: lineHeight, fontWeight: FontWeight.bold),
                   ),
-                  Text(
-                    subtitle,
-                    style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11),
+                  DefaultTextStyle.merge(
+                    style: const TextStyle(color: Colors.white60, fontSize: 11, height: lineHeight),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      children: [
+                        Flexible(child: Text(author)),
+                        if (date.isNotEmpty)
+                          Flexible(child: Text(' • $date')),
+                      ],
+                    ),
                   ),
                 ],
               ),
