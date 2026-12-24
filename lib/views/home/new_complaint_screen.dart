@@ -345,6 +345,11 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _titleCtrl,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(
@@ -406,6 +411,11 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _locationCtrl,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(
                   hintMaxLines: 6,
