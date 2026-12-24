@@ -491,12 +491,21 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
     }
 
+    final height = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
+    final toolbarHeight = height < kToolbarHeight ? kToolbarHeight : height;
+    final title = _label('Post details', 'पोस्ट विवरण');
+    Widget header(String label, {TextStyle? style}) => Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+
     final authorId = _post?.authorId ?? _blockedAuthorId;
     if (!widget.moderation &&
         authorId != null &&
         context.select<NewsProvider, bool>((news) => news.isBlocked(authorId))) {
       return Scaffold(
-        appBar: AppBar(title: Text(_label('Post details', 'पोस्ट विवरण'))),
+        appBar: AppBar(toolbarHeight: toolbarHeight, title: header(title)),
         body: Center(
           child: Text(_label('You blocked this author.', 'आपने इस लेखक को ब्लॉक किया है।')),
         ),
@@ -505,7 +514,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     if (_post == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(_label('Error', 'त्रुटि'))),
+        appBar: AppBar(
+          toolbarHeight: toolbarHeight,
+          title: header(_label('Error', 'त्रुटि')),
+        ),
         body: Center(
           child: _postLoadFailed || _blockedAuthorId != null
               ? Column(
@@ -535,8 +547,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
-          _label('Post details', 'पोस्ट विवरण'),
+        toolbarHeight: toolbarHeight,
+        title: header(
+          title,
           style: const TextStyle(
             color: ThemeConfig.textPrimary,
             fontWeight: FontWeight.bold,
