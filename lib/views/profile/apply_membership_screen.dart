@@ -173,13 +173,22 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> with Rout
 
   @override
   Widget buildOwnerView(BuildContext context) {
+    final formTitle = _text('Apply for membership', 'सदस्यता के लिए आवेदन');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSubmitting,
-        title: Text(
-          _text('Apply for membership', 'सदस्यता के लिए आवेदन'),
-          style: TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: formTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            formTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+          ),
         ),
         backgroundColor: Colors.white,
         elevation: 0,

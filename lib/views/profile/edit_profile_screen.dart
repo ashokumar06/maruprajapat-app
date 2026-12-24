@@ -117,11 +117,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> with RouteOwner<E
 
   @override
   Widget buildOwnerView(BuildContext context) {
+    final formTitle = _label('Edit profile', 'प्रोफाइल एडिट करें');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
         automaticallyImplyLeading: !_isSaving,
-        title: Text(_label('Edit profile', 'प्रोफाइल एडिट करें'), style: const TextStyle(color: ThemeConfig.textPrimary)),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: formTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            formTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: ThemeConfig.textPrimary),
+          ),
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
