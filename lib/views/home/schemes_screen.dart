@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/scholarship_provider.dart';
+import '../widgets/directory_app_bar.dart';
 import 'add_scholarship_screen.dart';
 import 'scheme_link.dart';
 import 'scholarship_applications_screen.dart';
@@ -85,11 +86,10 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(_label('Community schemes', 'समाज योजनाएं'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+      appBar: directoryAppBar(
+        context,
+        _label('Community schemes', 'समाज योजनाएं'),
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
       body: _buildBody(provider, auth.isAuthenticated),
       floatingActionButton: isAdmin

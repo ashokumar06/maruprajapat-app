@@ -5,6 +5,7 @@ import '../../config/theme_config.dart';
 import '../../models/temple_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/temple_provider.dart';
+import '../widgets/directory_app_bar.dart';
 import '../forms/form_validation.dart' show templeDialNumber;
 import 'photo_url.dart';
 import 'add_temple_screen.dart';
@@ -32,8 +33,9 @@ class _TemplesScreenState extends State<TemplesScreen> {
     final provider = context.watch<TempleProvider>();
     final adminUid = _adminUid(context.watch<AuthProvider>());
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_english ? 'Temples and monasteries' : 'मन्दिर/मठ'),
+      appBar: directoryAppBar(
+        context,
+        _english ? 'Temples and monasteries' : 'मन्दिर/मठ',
         actions: [
           if (adminUid != null)
             IconButton(
