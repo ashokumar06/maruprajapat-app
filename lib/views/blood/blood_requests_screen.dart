@@ -226,6 +226,8 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
       appBar: AppBar(
         title: Text(_text('Blood donation', 'रक्तदान')),
         bottom: TabBar(
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           controller: _tabs,
           tabs: [
             Tab(text: _text('Requests', 'अनुरोध')),

@@ -148,10 +148,19 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
   Widget buildOwnerView(BuildContext context) {
     final neededBy = _neededBy;
     final dateLabel = _text('Needed by', 'आवश्यकता तिथि');
+    final title = _request == null
+        ? _text('Add blood donation request', 'रक्तदान अनुरोध जोड़ें')
+        : _text('Edit blood donation request', 'रक्तदान अनुरोध बदलें');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final scaffold = Scaffold(
-      appBar: AppBar(title: Text(_request == null
-          ? _text('Add blood donation request', 'रक्तदान अनुरोध जोड़ें')
-          : _text('Edit blood donation request', 'रक्तदान अनुरोध बदलें'))),
+      appBar: AppBar(
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: title,
+          excludeFromSemantics: true,
+          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
