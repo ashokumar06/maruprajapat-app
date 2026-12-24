@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
@@ -232,7 +233,7 @@ class _AddScholarshipScreenState extends State<_SchemeEditor> {
     String label, {
     String? Function(String?)? validator,
     TextInputType? keyboardType,
-    int maxLines = 1,
+    int? multilineRows,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -244,13 +245,18 @@ class _AddScholarshipScreenState extends State<_SchemeEditor> {
           labelText: label,
           border: const OutlineInputBorder(),
         ),
-        keyboardType: keyboardType,
+        keyboardType: keyboardType ??
+            (multilineRows == null ? TextInputType.text : TextInputType.multiline),
         autocorrect: keyboardType != TextInputType.url,
         smartQuotesType: keyboardType == TextInputType.url ? SmartQuotesType.disabled : null,
         smartDashesType: keyboardType == TextInputType.url ? SmartDashesType.disabled : null,
-        maxLines: maxLines,
+        minLines: multilineRows ?? 1,
+        maxLines: multilineRows ?? 6,
+        inputFormatters: multilineRows == null
+            ? [FilteringTextInputFormatter.singleLineFormatter]
+            : null,
         textInputAction:
-            maxLines == 1 ? TextInputAction.next : TextInputAction.newline,
+            multilineRows == null ? TextInputAction.next : TextInputAction.newline,
         validator: validator,
       ),
     );
@@ -309,8 +315,8 @@ class _AddScholarshipScreenState extends State<_SchemeEditor> {
                       : (value) => setState(() => _type = value ?? 'community'),
                 ),
               ),
-              _field(_descriptionController, _label('विवरण (वैकल्पिक)', 'Description (optional)'), maxLines: 4),
-              _field(_eligibilityController, _label('पात्रता (वैकल्पिक)', 'Eligibility (optional)'), maxLines: 3),
+              _field(_descriptionController, _label('विवरण (वैकल्पिक)', 'Description (optional)'), multilineRows: 4),
+              _field(_eligibilityController, _label('पात्रता (वैकल्पिक)', 'Eligibility (optional)'), multilineRows: 3),
               _field(
                 _linkController,
                 _label('आवेदन लिंक (वैकल्पिक)', 'Application link (optional)'),
