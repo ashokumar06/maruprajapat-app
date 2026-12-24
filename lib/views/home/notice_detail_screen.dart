@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_links.dart';
 import '../../config/theme_config.dart';
 import '../../models/notice_model.dart';
+import '../widgets/directory_app_bar.dart';
 import '../widgets/link_failure_dialog.dart';
 import 'notice_categories.dart';
 import '../../services/api_client.dart';
@@ -112,8 +113,9 @@ class _NoticeDetailScreenState extends State<NoticeDetailScreen> {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final notice = _notice;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isEnglish ? 'Notice' : 'सूचना'),
+      appBar: directoryAppBar(
+        context,
+        isEnglish ? 'Notice' : 'सूचना',
         actions: [
           if (notice != null)
             IconButton(

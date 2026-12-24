@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../widgets/directory_app_bar.dart';
 import '../widgets/route_owner.dart';
 import 'photo_url.dart';
 
@@ -556,14 +557,10 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
 
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(
-          isEnglish ? 'Membership Approvals' : 'सदस्यता अनुमोदन', 
-          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)
-        ),
+      appBar: directoryAppBar(
+        context,
+        isEnglish ? 'Membership Approvals' : 'सदस्यता अनुमोदन',
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
         actions: [
           IconButton(
             tooltip: isEnglish ? 'Refresh applications' : 'आवेदन रीफ़्रेश करें',
