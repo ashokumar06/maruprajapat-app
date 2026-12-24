@@ -451,6 +451,8 @@ class _EventListWidgetState extends State<EventListWidget>
     final english = Localizations.localeOf(context).languageCode == 'en';
     final title = english ? 'Community events' : 'समाज कार्यक्रम (Events)';
     final height = MediaQuery.textScalerOf(context).scale(16) * 1.6 + 32;
+    final labelHeight = MediaQuery.textScalerOf(context).scale(13) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
     return Scaffold(
       backgroundColor: widget.communityId == null ? Colors.white : Colors.transparent,
       appBar: widget.communityId == null
@@ -519,6 +521,8 @@ class _EventListWidgetState extends State<EventListWidget>
           Container(
             color: Colors.white,
             child: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.center,
               controller: _tabController,
               indicatorColor: ThemeConfig.primary,
               indicatorWeight: 3,
@@ -527,8 +531,8 @@ class _EventListWidgetState extends State<EventListWidget>
               labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
               tabs: [
-                Tab(text: (english ? 'Upcoming' : 'आगामी कार्यक्रम')),
-                Tab(text: (english ? 'Past' : 'बीते कार्यक्रम')),
+                Tab(height: tabHeight, text: (english ? 'Upcoming' : 'आगामी कार्यक्रम')),
+                Tab(height: tabHeight, text: (english ? 'Past' : 'बीते कार्यक्रम')),
               ],
             ),
           ),

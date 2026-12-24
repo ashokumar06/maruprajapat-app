@@ -420,6 +420,8 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
     }
 
     final scaler = MediaQuery.textScalerOf(context);
+    final labelHeight = scaler.scale(14) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
     double toolbarHeight(double fontSize) {
       final height = scaler.scale(fontSize) * 1.5 + 24;
       return height < kToolbarHeight ? kToolbarHeight : height;
@@ -781,9 +783,9 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                     indicatorColor: ThemeConfig.primary,
                     indicatorWeight: 2.5,
                     tabs: [
-                      Tab(text: isEnglish ? 'All Posts' : 'सभी पोस्ट'),
-                      Tab(text: isEnglish ? 'Events' : 'कार्यक्रम'),
-                      Tab(text: isEnglish ? 'Gallery' : 'गैलरी'),
+                      Tab(height: tabHeight, text: isEnglish ? 'All Posts' : 'सभी पोस्ट'),
+                      Tab(height: tabHeight, text: isEnglish ? 'Events' : 'कार्यक्रम'),
+                      Tab(height: tabHeight, text: isEnglish ? 'Gallery' : 'गैलरी'),
                     ],
                   ),
                 ),
@@ -2111,6 +2113,6 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_SliverAppBarDelegate oldDelegate) {
-    return false;
+    return oldDelegate.tabBar != tabBar;
   }
 }
