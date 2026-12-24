@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../models/temple_model.dart';
 import '../../providers/auth_provider.dart';
@@ -187,6 +188,7 @@ class _AddTempleScreenState extends State<_TempleEditor> {
     String? Function(String?) validator, {
     TextInputType? keyboardType,
     int maxLines = 1,
+    bool wrap = false,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -198,11 +200,15 @@ class _AddTempleScreenState extends State<_TempleEditor> {
           labelText: label,
           border: const OutlineInputBorder(),
         ),
-        keyboardType: keyboardType,
+        keyboardType: wrap ? TextInputType.text : keyboardType,
         autocorrect: keyboardType != TextInputType.url,
         smartQuotesType: keyboardType == TextInputType.url ? SmartQuotesType.disabled : null,
         smartDashesType: keyboardType == TextInputType.url ? SmartDashesType.disabled : null,
-        maxLines: maxLines,
+        minLines: wrap ? 1 : null,
+        maxLines: wrap ? 6 : maxLines,
+        inputFormatters: wrap
+            ? [FilteringTextInputFormatter.singleLineFormatter]
+            : null,
         textInputAction: maxLines == 1
             ? TextInputAction.next
             : TextInputAction.newline,
@@ -244,16 +250,19 @@ class _AddTempleScreenState extends State<_TempleEditor> {
                 _nameController,
                 _english ? 'Temple name' : 'मन्दिर का नाम',
                 (v) => _required(v, 200),
+                wrap: true,
               ),
               _field(
                 _cityController,
                 _english ? 'City' : 'शहर',
                 (v) => _required(v, 100),
+                wrap: true,
               ),
               _field(
                 _addressController,
                 _english ? 'Address (optional)' : 'पता (वैकल्पिक)',
                 (v) => _optional(v, 500),
+                wrap: true,
               ),
               _field(
                 _descriptionController,
