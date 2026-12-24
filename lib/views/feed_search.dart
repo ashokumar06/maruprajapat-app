@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -120,6 +121,11 @@ class _FeedSearchState extends State<FeedSearch> {
         .toList();
     return Scaffold(
       appBar: AppBar(
+        // Reserve a scaled line plus field padding and focused border.
+        toolbarHeight: math.max(
+          kToolbarHeight,
+          MediaQuery.textScalerOf(context).scale(16) * 1.6 + 32,
+        ),
         title: TextField(
           controller: _controller,
           focusNode: _searchFocus,
