@@ -208,15 +208,18 @@ class _AddNoticeScreenState extends State<_NoticeEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final editorTitle = _english
+        ? (_isEdit ? 'Edit notice' : 'Add notice')
+        : (_isEdit ? 'सूचना संपादित करें' : 'सूचना जोड़ें');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !_submitting,
-        title: Text(
-          _english
-              ? (_isEdit ? 'Edit notice' : 'Add notice')
-              : _isEdit
-              ? 'सूचना संपादित करें'
-              : 'सूचना जोड़ें',
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: editorTitle,
+          excludeFromSemantics: true,
+          child: Text(editorTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       ),
       body: Form(

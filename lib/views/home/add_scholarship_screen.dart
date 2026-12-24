@@ -259,10 +259,19 @@ class _AddScholarshipScreenState extends State<_SchemeEditor> {
   @override
   Widget build(BuildContext context) {
     final deadline = _deadline;
+    final editorTitle = widget.existing == null
+        ? _label('योजना जोड़ें', 'Add scheme')
+        : _label('योजना संपादित करें', 'Edit scheme');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     final scaffold = Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !_submitting,
-        title: Text(widget.existing == null ? _label('योजना जोड़ें', 'Add scheme') : _label('योजना संपादित करें', 'Edit scheme')),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: editorTitle,
+          excludeFromSemantics: true,
+          child: Text(editorTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
       ),
       body: Form(
         key: _formKey,
