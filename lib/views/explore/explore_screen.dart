@@ -127,6 +127,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     },
                     onSubmitted: _applySearch,
                     decoration: InputDecoration(
+                      hintMaxLines: 6,
                       hintText: _label('व्यवसाय के नाम से खोजें', 'Search by business name'),
                       hintStyle: const TextStyle(color: ThemeConfig.textHint),
                       prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
