@@ -222,17 +222,27 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<BloodRequestProvider>();
+    final title = _text('Blood donation', 'रक्तदान');
+    final scaler = MediaQuery.textScalerOf(context);
+    final headerHeight = scaler.scale(22) * 1.5 + 24;
+    final labelHeight = scaler.scale(16) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_text('Blood donation', 'रक्तदान')),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: title,
+          excludeFromSemantics: true,
+          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
         bottom: TabBar(
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           controller: _tabs,
           tabs: [
-            Tab(text: _text('Requests', 'अनुरोध')),
-            Tab(text: _text('Donors', 'रक्तदाता')),
-            Tab(text: _text('My requests', 'मेरे अनुरोध')),
+            Tab(height: tabHeight, text: _text('Requests', 'अनुरोध')),
+            Tab(height: tabHeight, text: _text('Donors', 'रक्तदाता')),
+            Tab(height: tabHeight, text: _text('My requests', 'मेरे अनुरोध')),
           ],
         ),
       ),
