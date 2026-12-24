@@ -386,16 +386,30 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
   Widget buildOwnerView(BuildContext context) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
 
+    final title = widget.isCommunityAdmin
+        ? (isEnglish ? 'Members & Requests' : 'सदस्य और अनुरोध')
+        : (isEnglish ? 'Members' : 'सदस्य सूची');
+    final headerHeight = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
+    final toolbarHeight = headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight;
+    final header = Tooltip(
+      message: title,
+      excludeFromSemantics: true,
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+      ),
+    );
+
     if (widget.isCommunityAdmin) {
       return DefaultTabController(
         length: 2,
         child: Scaffold(
           backgroundColor: Colors.white,
           appBar: AppBar(
-            title: Text(
-              isEnglish ? 'Members & Requests' : 'सदस्य और अनुरोध',
-              style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
-            ),
+            toolbarHeight: toolbarHeight,
+            title: header,
             backgroundColor: Colors.white,
             elevation: 0.5,
             leading: IconButton(
@@ -428,10 +442,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
       return Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
-          title: Text(
-            isEnglish ? 'Members' : 'सदस्य सूची',
-            style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
-          ),
+          toolbarHeight: toolbarHeight,
+          title: header,
           backgroundColor: Colors.white,
           elevation: 0.5,
           leading: IconButton(
