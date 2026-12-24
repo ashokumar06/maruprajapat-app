@@ -376,6 +376,7 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
               controller: _searchController,
               onChanged: _onSearch,
               decoration: InputDecoration(
+                hintMaxLines: 6,
                 hintText: _text('Search by name or email...', 'नाम या ईमेल खोजें...'),
                 hintStyle: const TextStyle(color: ThemeConfig.textHint),
                 prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),

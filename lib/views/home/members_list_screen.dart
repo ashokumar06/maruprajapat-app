@@ -230,6 +230,7 @@ class _MembersListScreenState extends State<_MembersList> {
               controller: _searchController,
               onChanged: _onSearch,
               decoration: InputDecoration(
+                hintMaxLines: 6,
                 hintText: isEnglish ? 'Search by name or gotra...' : 'सदस्य का नाम या गोत्र खोजें...',
                 hintStyle: const TextStyle(color: ThemeConfig.textHint),
                 prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
