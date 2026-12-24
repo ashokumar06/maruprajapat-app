@@ -4,6 +4,7 @@ import '../../models/post_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../news/post_detail_screen.dart';
+import '../widgets/directory_app_bar.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/poll_view.dart';
 import '../widgets/post_content_view.dart';
@@ -103,14 +104,10 @@ class _MyPostsScreenState extends State<MyPostsScreen>
   Widget buildOwnerView(BuildContext context) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(
-          MyPostsScreen.title(context),
-          style: const TextStyle(color: ThemeConfig.textPrimary),
-        ),
+      appBar: directoryAppBar(
+        context,
+        MyPostsScreen.title(context),
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
       body: _buildBody(),
     );

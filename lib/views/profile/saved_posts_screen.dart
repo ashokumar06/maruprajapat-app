@@ -4,6 +4,7 @@ import '../../models/post_model.dart';
 import '../../providers/news_provider.dart';
 import '../../config/theme_config.dart';
 import '../news/post_detail_screen.dart';
+import '../widgets/directory_app_bar.dart';
 
 class SavedPostsScreen extends StatefulWidget {
   const SavedPostsScreen({super.key});
@@ -45,14 +46,10 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
     final english = Localizations.localeOf(context).languageCode == 'en';
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(
-          SavedPostsScreen.title(context),
-          style: const TextStyle(color: ThemeConfig.textPrimary),
-        ),
+      appBar: directoryAppBar(
+        context,
+        SavedPostsScreen.title(context),
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
       body: FutureBuilder<bool>(
         future: _restore,
