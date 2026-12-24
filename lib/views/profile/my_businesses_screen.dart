@@ -7,6 +7,7 @@ import '../../models/business_model.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
 import '../explore/create_business_screen.dart';
+import 'business_list_app_bar.dart';
 
 /// Owner view of own business submissions: status, reject reason, edit, hide.
 class MyBusinessesScreen extends StatefulWidget {
@@ -173,14 +174,9 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
   Widget buildOwnerView(BuildContext context) {
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(
-          _english ? 'My businesses' : 'मेरे व्यवसाय',
-          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
+      appBar: businessListAppBar(
+        context,
+        _english ? 'My businesses' : 'मेरे व्यवसाय',
       ),
       body: _buildBody(context),
     );
