@@ -67,13 +67,28 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     final membershipProvider = Provider.of<MembershipProvider>(context);
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.currentUserModel;
+    final title = _label('My applications', 'मेरे आवेदन');
+    final scaler = MediaQuery.textScalerOf(context);
+    final headerHeight = scaler.scale(22) * 1.5 + 24;
+    final labelHeight = scaler.scale(16) * 1.6 + 16;
+    final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        title: Text(
-          _label('My applications', 'मेरे आवेदन'),
-          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold),
+        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        title: Tooltip(
+          message: title,
+          excludeFromSemantics: true,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ThemeConfig.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -85,10 +100,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
           unselectedLabelColor: ThemeConfig.textSecondary,
           indicatorColor: ThemeConfig.primary,
           tabs: [
-            Tab(text: _label('Membership', 'सदस्यता')),
-            Tab(text: _label('Forms', 'फ़ॉर्म')),
-            Tab(text: _label('Honours', 'सम्मान')),
-            Tab(text: _label('Scholarships', 'छात्रवृत्ति')),
+            Tab(height: tabHeight, text: _label('Membership', 'सदस्यता')),
+            Tab(height: tabHeight, text: _label('Forms', 'फ़ॉर्म')),
+            Tab(height: tabHeight, text: _label('Honours', 'सम्मान')),
+            Tab(height: tabHeight, text: _label('Scholarships', 'छात्रवृत्ति')),
           ],
         ),
       ),
