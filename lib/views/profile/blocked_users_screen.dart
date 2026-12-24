@@ -19,9 +19,22 @@ class BlockedUsersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final uid = context.select((AuthProvider auth) => auth.firebaseUser?.uid);
+    final screenTitle = title(context);
+    final height = MediaQuery.textScalerOf(context).scale(22) * 1.5 + 24;
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(title: Text(title(context))),
+      appBar: AppBar(
+        toolbarHeight: height < kToolbarHeight ? kToolbarHeight : height,
+        title: Tooltip(
+          message: screenTitle,
+          excludeFromSemantics: true,
+          child: Text(
+            screenTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
       body: uid == null
           ? const SizedBox.shrink()
           : _BlockedUsers(key: ValueKey(uid), uid: uid),
