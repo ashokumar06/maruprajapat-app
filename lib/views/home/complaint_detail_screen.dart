@@ -4,6 +4,7 @@ import '../widgets/photo_button.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
+import '../widgets/directory_app_bar.dart';
 import '../../models/complaint_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/complaint_provider.dart';
@@ -608,11 +609,10 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(_t('शिकायत विवरण', 'Complaint Detail'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+      appBar: directoryAppBar(
+        context,
+        _t('शिकायत विवरण', 'Complaint Detail'),
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
         actions: [
           if (isAdmin)
             IconButton(

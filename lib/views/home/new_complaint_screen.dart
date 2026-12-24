@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
 import '../forms/form_validation.dart';
 import '../../config/theme_config.dart';
+import '../widgets/directory_app_bar.dart';
 import '../../providers/complaint_provider.dart';
 import '../../services/api_client.dart';
 import 'photo_url.dart';
@@ -303,11 +304,10 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
     final isEn = Localizations.localeOf(context).languageCode == 'en';
     final scaffold = Scaffold(
       backgroundColor: ThemeConfig.background,
-      appBar: AppBar(
-        title: Text(_t('नई शिकायत दर्ज करें', 'New Complaint'), style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold)),
+      appBar: directoryAppBar(
+        context,
+        _t('नई शिकायत दर्ज करें', 'New Complaint'),
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: ThemeConfig.textPrimary),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
