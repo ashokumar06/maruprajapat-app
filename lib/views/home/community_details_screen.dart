@@ -419,9 +419,19 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
       );
     }
 
+    final scaler = MediaQuery.textScalerOf(context);
+    double toolbarHeight(double fontSize) {
+      final height = scaler.scale(fontSize) * 1.5 + 24;
+      return height < kToolbarHeight ? kToolbarHeight : height;
+    }
+
     if (_community == null) {
+      final title = isEnglish ? 'Community' : 'समुदाय';
       return Scaffold(
-        appBar: AppBar(title: Text(isEnglish ? 'Community' : 'समुदाय')),
+        appBar: AppBar(
+          toolbarHeight: toolbarHeight(22),
+          title: _headerLabel(title),
+        ),
         body: Center(
           child: SingleChildScrollView(
             child: Column(
@@ -479,12 +489,33 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
       age = '$count $unit';
     }
 
+    final String name = _community['name'] ?? '';
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text(
-          _community['name'] ?? '',
-          style: const TextStyle(color: ThemeConfig.textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+        toolbarHeight: toolbarHeight(16),
+        title: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              Expanded(
+                child: _headerLabel(
+                  name,
+                  style: const TextStyle(
+                    color: ThemeConfig.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              if (roleInCommunity != null) ...[
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.45),
+                  child: _buildRoleBadge(roleInCommunity, isEnglish),
+                ),
+              ],
+            ],
+          ),
         ),
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -494,8 +525,6 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          if (roleInCommunity != null)
-            _buildRoleBadge(roleInCommunity, isEnglish),
           if (roleInCommunity != null || canArchive || canUnarchive)
             PopupMenuButton<String>(
               enabled: !_isLeaving,
@@ -1740,6 +1769,19 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
     );
   }
 
+  Widget _headerLabel(String label, {TextStyle? style}) {
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Text(
+        label,
+        style: style,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+
   Widget _buildRoleBadge(String role, bool isEnglish) {
     String label = isEnglish ? 'Member' : 'सदस्य';
     Color color = Colors.grey;
@@ -1758,7 +1800,7 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: color.withOpacity(0.3)),
       ),
-      child: Text(
+      child: _headerLabel(
         label,
         style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold),
       ),
