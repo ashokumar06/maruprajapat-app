@@ -219,13 +219,7 @@ class _NotificationsTabState extends State<_Inbox> {
         backgroundColor: Colors.white,
         elevation: 0,
       ),
-      body: Column(
-        children: [
-          if (_hasError && _items.isNotEmpty)
-            _retryRow(isEnglish, refresh: true),
-          Expanded(child: _buildBody(isEnglish)),
-        ],
-      ),
+      body: _buildBody(isEnglish),
     );
   }
 
@@ -282,6 +276,8 @@ class _NotificationsTabState extends State<_Inbox> {
         ),
       );
     }
+    final headerCount = _hasError ? 1 : 0;
+    final footerCount = _isLoadingMore || _moreFailed ? 1 : 0;
     return RefreshIndicator(
       onRefresh: _refresh,
       child: NotificationListener<ScrollNotification>(
@@ -293,9 +289,11 @@ class _NotificationsTabState extends State<_Inbox> {
         },
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: _items.length + (_isLoadingMore || _moreFailed ? 1 : 0),
+          itemCount: headerCount + _items.length + footerCount,
           separatorBuilder: (_, _) => const Divider(height: 1),
-          itemBuilder: (context, index) {
+          itemBuilder: (context, position) {
+            if (position < headerCount) return _retryRow(isEnglish, refresh: true);
+            final index = position - headerCount;
             if (index >= _items.length) {
               if (_moreFailed) return _retryRow(isEnglish, refresh: false);
               return const Padding(
