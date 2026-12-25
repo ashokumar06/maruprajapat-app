@@ -48,7 +48,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   int? _blockedAuthorId;
   List<dynamic> _comments = [];
   bool _isLoading = false;
-  bool _postLoadFailed = false;
+  String? _postLoadError;
   bool _isLoadingComments = false;
   String? _commentsLoadError;
   int _commentsRequestId = 0;
@@ -94,7 +94,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final voteRevision = _voteRevision;
     setState(() {
       _isLoading = true;
-      _postLoadFailed = false;
+      _postLoadError = null;
       _blockedAuthorId = null;
     });
     try {
@@ -132,16 +132,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     } catch (e) {
       if (!mounted || _commentUid != FirebaseAuth.instance.currentUser?.uid) return;
       final missing = e is DioException && e.response?.statusCode == 404;
-      if (missing || _post == null) {
+      final message = missing ? null : apiFailureText(context, e) ??
+          _label('Could not load post details', 'पोस्ट विवरण लोड करने में विफल');
+      if (message == null || _post == null) {
         setState(() {
           _post = null;
-          _postLoadFailed = !missing;
+          _postLoadError = message;
         });
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_label('Could not load post details', 'पोस्ट विवरण लोड करने में विफल')),
+          content: Text(message),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -535,11 +537,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           title: header(_label('Error', 'त्रुटि')),
         ),
         body: Center(
-          child: _postLoadFailed || _blockedAuthorId != null
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
+          child: _postLoadError != null || _blockedAuthorId != null
+              ? ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.all(16),
                   children: [
-                    Text(_label('Could not load post details', 'पोस्ट विवरण लोड करने में विफल')),
+                    Text(
+                      _postLoadError ?? _label('Could not load post details', 'पोस्ट विवरण लोड करने में विफल'),
+                      textAlign: TextAlign.center,
+                    ),
                     TextButton(
                       onPressed: _fetchPostDetails,
                       child: Text(_label('Try again', 'फिर कोशिश करें')),
