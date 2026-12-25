@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/membership_provider.dart';
 import '../../providers/scholarship_provider.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../forms/form_responses_screen.dart';
 import '../widgets/route_owner.dart';
 import 'apply_membership_screen.dart';
@@ -23,16 +24,16 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   late TabController _tabController;
   List<Map<String, dynamic>> _forms = [];
   bool _formsLoading = true;
-  bool _formsError = false;
+  Object? _formsError;
   bool _formsLoadingMore = false;
-  bool _formsLoadMoreError = false;
+  Object? _formsLoadMoreError;
   int _formsPage = 1;
   int _formsTotalPages = 1;
   int _formsRequest = 0;
   static const int _formsPerPage = 20;
   List<Map<String, dynamic>> _honours = [];
   bool _honoursLoading = true;
-  bool _honoursError = false;
+  Object? _honoursError;
   int _honoursRequest = 0;
   bool _membershipRefreshing = false;
 
@@ -316,8 +317,8 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     setState(() {
       _formsLoading = true;
       _formsLoadingMore = false;
-      _formsError = false;
-      _formsLoadMoreError = false;
+      _formsError = null;
+      _formsLoadMoreError = null;
     });
     try {
       final r = await ApiClient().dio.get('/api/v1/forms/responses/my',
@@ -331,13 +332,24 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         _formsTotalPages = (r.data['total_pages'] as num?)?.toInt() ?? 1;
         _formsLoading = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (!isOwner || request != _formsRequest) return;
       setState(() {
-        _formsError = true;
+        _formsError = error;
         _formsLoading = false;
       });
     }
+  }
+
+  String? _failureText(Object? error) =>
+      error == null ? null : apiFailureText(context, error);
+
+  String _moreFormsLabel() {
+    if (_formsLoadMoreError == null) return _label('Load more', 'और देखें');
+    final reason = _failureText(_formsLoadMoreError) ??
+        _label('Could not load more forms.', 'और फ़ॉर्म लोड नहीं हो सके।');
+    final retry = _label('Try again', 'फिर से कोशिश करें');
+    return '$reason\n$retry';
   }
 
   Future<void> _loadMoreForms() async {
@@ -346,7 +358,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     final request = _formsRequest;
     setState(() {
       _formsLoadingMore = true;
-      _formsLoadMoreError = false;
+      _formsLoadMoreError = null;
     });
     try {
       final r = await ApiClient().dio.get('/api/v1/forms/responses/my',
@@ -361,11 +373,11 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         _formsTotalPages = (r.data['total_pages'] as num?)?.toInt() ?? _formsTotalPages;
         _formsLoadingMore = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted || !isOwner || request != _formsRequest) return;
       setState(() {
         _formsLoadingMore = false;
-        _formsLoadMoreError = true;
+        _formsLoadMoreError = error;
       });
     }
   }
@@ -375,7 +387,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     final request = ++_honoursRequest;
     setState(() {
       _honoursLoading = true;
-      _honoursError = false;
+      _honoursError = null;
     });
     try {
       final r = await ApiClient().dio.get('/api/v1/honours/my',
@@ -386,10 +398,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
         _honours = items;
         _honoursLoading = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (!isOwner || request != _honoursRequest) return;
       setState(() {
-        _honoursError = true;
+        _honoursError = error;
         _honoursLoading = false;
       });
     }
@@ -487,16 +499,17 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Widget _buildFormsTab(bool loggedIn) {
-    final loadError = _label('Could not load form submissions.', 'फ़ॉर्म आवेदन लोड नहीं हो सके।');
+    final loadError = _failureText(_formsError) ??
+        _label('Could not load form submissions.', 'फ़ॉर्म आवेदन लोड नहीं हो सके।');
     if (_forms.isEmpty) {
       if (_formsLoading) return const Center(child: CircularProgressIndicator());
-      if (_formsError) return _buildRetry(loadError, _loadForms);
+      if (_formsError != null) return _buildRetry(loadError, _loadForms);
       return _buildEmpty(
         _label('No form submissions yet.', 'आपने अभी तक कोई फ़ॉर्म जमा नहीं किया है।'),
         onRefresh: loggedIn ? _loadForms : null,
       );
     }
-    final errorRows = _formsError ? 1 : 0;
+    final errorRows = _formsError != null ? 1 : 0;
     return RefreshIndicator(
       onRefresh: _loadForms,
       child: ListView.builder(
@@ -516,9 +529,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                   : TextButton(
                       onPressed: _formsLoading ? null : _loadMoreForms,
                       child: Text(
-                        _formsLoadMoreError
-                            ? _label('Could not load more forms. Try again', 'और फ़ॉर्म लोड नहीं हो सके। फिर से कोशिश करें')
-                            : _label('Load more', 'और देखें'),
+                        _moreFormsLabel(),
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -544,16 +555,17 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   }
 
   Widget _buildHonoursTab(bool loggedIn) {
-    final loadError = _label('Could not load honour applications.', 'सम्मान आवेदन लोड नहीं हो सके।');
+    final loadError = _failureText(_honoursError) ??
+        _label('Could not load honour applications.', 'सम्मान आवेदन लोड नहीं हो सके।');
     if (_honours.isEmpty) {
       if (_honoursLoading) return const Center(child: CircularProgressIndicator());
-      if (_honoursError) return _buildRetry(loadError, _loadHonours);
+      if (_honoursError != null) return _buildRetry(loadError, _loadHonours);
       return _buildEmpty(
         _label('No honour applications yet.', 'आपका कोई सम्मान आवेदन नहीं है।'),
         onRefresh: loggedIn ? _loadHonours : null,
       );
     }
-    final errorRows = _honoursError ? 1 : 0;
+    final errorRows = _honoursError != null ? 1 : 0;
     return RefreshIndicator(
       onRefresh: _loadHonours,
       child: ListView.builder(
