@@ -90,6 +90,7 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
   Future<void> _removeSavedPost(NewsProvider provider, PostModel post) async {
     if (_removingPostIds.contains(post.id)) return;
     final english = Localizations.localeOf(context).languageCode == 'en';
+    final author = post.authorName?.trim() ?? '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -97,10 +98,16 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
         title: Text(
           english ? 'Remove from saved posts?' : 'सेव की गई पोस्ट से हटाएँ?',
         ),
-        content: Text(
-          _postTitle(post, english),
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (author.isNotEmpty) ...[
+              Text(author, style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+            ],
+            Text(_postTitle(post, english)),
+          ],
         ),
         actions: [
           TextButton(
