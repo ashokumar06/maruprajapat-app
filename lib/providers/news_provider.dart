@@ -528,6 +528,7 @@ class NewsProvider extends ChangeNotifier {
     int postId,
     int optionIndex, {
     required String expectedUid,
+    void Function(Object)? onError,
   }) async {
     if (FirebaseAuth.instance.currentUser?.uid != expectedUid) return null;
     final key = _trendingKey;
@@ -567,7 +568,7 @@ class NewsProvider extends ChangeNotifier {
         return updatedPost;
       }
     } catch (e) {
-      print('Error voting on poll: $e');
+      onError?.call(e);
     }
     return null;
   }

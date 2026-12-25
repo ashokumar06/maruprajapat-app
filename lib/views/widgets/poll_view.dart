@@ -5,6 +5,7 @@ import '../../models/post_model.dart';
 import '../../providers/news_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/api_error.dart';
 
 
 class PollView extends StatefulWidget {
@@ -176,10 +177,12 @@ class _PollViewState extends State<PollView> {
                           final homeProvider = context.read<HomeProvider>();
                           
                           final onVoted = widget.onVoted;
+                          Object? voteError;
                           final updatedPost = await newsProvider.votePoll(
                             post.id,
                             index,
                             expectedUid: uid,
+                            onError: (error) => voteError = error,
                           );
                           if (mounted) setState(() => _isVoting = false);
                           if (auth.firebaseUser?.uid != uid) return;
@@ -204,7 +207,8 @@ class _PollViewState extends State<PollView> {
                             messenger.showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  isEnglish ? 'Could not record your vote.' : 'मत दर्ज करने में त्रुटि।',
+                                  (voteError == null ? null : apiFailureText(this.context, voteError!)) ??
+                                      (isEnglish ? 'Could not record your vote.' : 'मत दर्ज करने में त्रुटि।'),
                                 ),
                                 backgroundColor: ThemeConfig.error,
                               ),
