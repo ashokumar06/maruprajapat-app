@@ -61,7 +61,7 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
   int _draftPage = 0;
   bool _moreDrafts = false;
   bool _loadingMoreDrafts = false;
-  bool? _failedDraftAppend;
+  ({bool append, String? reason})? _draftFailure;
   final Set<int> _pendingBookmarks = {};
   final Set<int> _pendingPostMenuUpdates = {};
 
@@ -101,7 +101,7 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
     setState(() {
       _isLoadingDrafts = !append;
       _loadingMoreDrafts = append;
-      _failedDraftAppend = null;
+      _draftFailure = null;
     });
     try {
       final response = await ApiClient().dio.get(
@@ -125,9 +125,10 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
         _draftPage = page;
         _moreDrafts = page < pages;
       });
-    } catch (_) {
-      if (!isCurrent()) return;
-      setState(() => _failedDraftAppend = append);
+    } catch (error) {
+      if (!mounted || !isCurrent()) return;
+      final reason = apiFailureText(context, error);
+      setState(() => _draftFailure = (append: append, reason: reason));
     } finally {
       if (mounted && request == _draftRequest) {
         setState(() {
@@ -389,7 +390,7 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
         .where((post) => !news.isDeleted(post.id) &&
             !news.publishedSince(post.id, _draftsVersion))
         .toList();
-    if (drafts.isEmpty && !_moreDrafts && _failedDraftAppend == null) {
+    if (drafts.isEmpty && !_moreDrafts && _draftFailure == null) {
       return RefreshIndicator(
         onRefresh: _fetchDrafts,
         child: ListView(
@@ -408,25 +409,26 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
       );
     }
 
-    final failedAppend = _failedDraftAppend;
-    final refreshFailed = failedAppend == false;
+    final failure = _draftFailure;
+    final refreshFailed = failure?.append == false;
     return RefreshIndicator(
       onRefresh: _fetchDrafts,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 80),
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: drafts.length + (_moreDrafts || failedAppend != null ? 1 : 0),
+        itemCount: drafts.length + (_moreDrafts || failure != null ? 1 : 0),
         itemBuilder: (context, index) {
-          if (failedAppend != null &&
+          if (failure != null &&
               index == (refreshFailed ? 0 : drafts.length)) {
             return Column(
               children: [
                 Text(
-                  _t(context, 'ड्राफ्ट लोड नहीं हो सके।', 'Could not load drafts.'),
+                  failure.reason ??
+                      _t(context, 'ड्राफ्ट लोड नहीं हो सके।', 'Could not load drafts.'),
                   textAlign: TextAlign.center,
                 ),
                 TextButton(
-                  onPressed: () => _fetchDrafts(append: failedAppend),
+                  onPressed: () => _fetchDrafts(append: failure.append),
                   child: Text(_t(context, 'फिर से कोशिश करें', 'Retry')),
                 ),
               ],
