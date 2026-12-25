@@ -263,23 +263,24 @@ class AdminHonoursProvider with ChangeNotifier {
   Future<String?> setHonourStatus(
     bool isBhamashah,
     int id,
-    String status,
-  ) async {
+    String status, {
+    required bool isEnglish,
+  }) async {
     final key = (isBhamashah, id);
     if (_pendingLoading || _hasPendingError) {
-      return 'आवेदन सूची अपडेट होने के बाद फिर प्रयास करें।';
+      return isEnglish ? 'Try again after the application list refreshes.' : 'आवेदन सूची अपडेट होने के बाद फिर प्रयास करें।';
     }
     final pending = isBhamashah
         ? pendingBhamashahPages.items.any((item) => item.id == id)
         : pendingPratibhaPages.items.any((item) => item.id == id);
-    if (!pending) return 'आवेदन अब इस सूची में नहीं है।';
-    if (!_decisions.add(key)) return 'इस आवेदन पर कार्रवाई जारी है।';
+    if (!pending) return isEnglish ? 'This application is no longer on the list.' : 'आवेदन अब इस सूची में नहीं है।';
+    if (!_decisions.add(key)) return isEnglish ? 'This application is already being processed.' : 'इस आवेदन पर कार्रवाई जारी है।';
 
     try {
       notifyListeners();
       final error = isBhamashah
-          ? await honours.updateBhamashah(id, {'status': status}, expectedUid: uid)
-          : await honours.updatePratibha(id, {'status': status}, expectedUid: uid);
+          ? await honours.updateBhamashah(id, {'status': status}, expectedUid: uid, isEnglish: isEnglish)
+          : await honours.updatePratibha(id, {'status': status}, expectedUid: uid, isEnglish: isEnglish);
       if (!_disposed && error == null) {
         await Future.wait([fetchPending(), fetchAdminDashboard()]);
       }
@@ -392,6 +393,7 @@ class HonoursProvider with ChangeNotifier {
 
   Future<String?> applyBhamashah(Map<String, dynamic> data, {
     required String expectedUid,
+    required bool isEnglish,
   }) async {
     try {
       final client = ApiClient().dio;
@@ -405,13 +407,14 @@ class HonoursProvider with ChangeNotifier {
         return null;
       }
     } catch (e) {
-      return apiErrorText(e);
+      return apiErrorText(e, isEnglish: isEnglish);
     }
-    return 'विफल रहा। पुनः प्रयास करें।';
+    return isEnglish ? 'Could not save changes. Please try again.' : 'विफल रहा। पुनः प्रयास करें।';
   }
 
   Future<String?> applyPratibha(Map<String, dynamic> data, {
     required String expectedUid,
+    required bool isEnglish,
   }) async {
     try {
       final client = ApiClient().dio;
@@ -425,13 +428,14 @@ class HonoursProvider with ChangeNotifier {
         return null;
       }
     } catch (e) {
-      return apiErrorText(e);
+      return apiErrorText(e, isEnglish: isEnglish);
     }
-    return 'विफल रहा। पुनः प्रयास करें।';
+    return isEnglish ? 'Could not save changes. Please try again.' : 'विफल रहा। पुनः प्रयास करें।';
   }
 
   Future<String?> updateBhamashah(int id, Map<String, dynamic> data, {
     String? expectedUid,
+    required bool isEnglish,
   }) async {
     try {
       final client = ApiClient().dio;
@@ -445,9 +449,9 @@ class HonoursProvider with ChangeNotifier {
         return null;
       }
     } catch (e) {
-      return apiErrorText(e);
+      return apiErrorText(e, isEnglish: isEnglish);
     }
-    return 'विफल रहा। पुनः प्रयास करें।';
+    return isEnglish ? 'Could not save changes. Please try again.' : 'विफल रहा। पुनः प्रयास करें।';
   }
 
   Future<String?> deleteBhamashah(int id, {required String expectedUid}) async {
@@ -469,6 +473,7 @@ class HonoursProvider with ChangeNotifier {
 
   Future<String?> updatePratibha(int id, Map<String, dynamic> data, {
     String? expectedUid,
+    required bool isEnglish,
   }) async {
     try {
       final client = ApiClient().dio;
@@ -482,9 +487,9 @@ class HonoursProvider with ChangeNotifier {
         return null;
       }
     } catch (e) {
-      return apiErrorText(e);
+      return apiErrorText(e, isEnglish: isEnglish);
     }
-    return 'विफल रहा। पुनः प्रयास करें।';
+    return isEnglish ? 'Could not save changes. Please try again.' : 'विफल रहा। पुनः प्रयास करें।';
   }
 
   Future<String?> deletePratibha(int id, {required String expectedUid}) async {

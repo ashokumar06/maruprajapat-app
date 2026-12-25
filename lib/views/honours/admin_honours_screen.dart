@@ -353,8 +353,13 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
         },
       ),
     );
-    if (status == null || !isOwner) return;
-    final error = await _queue.setHonourStatus(isBhamashah, id, status);
+    if (status == null || !mounted || !isOwner) return;
+    final error = await _queue.setHonourStatus(
+      isBhamashah,
+      id,
+      status,
+      isEnglish: Localizations.localeOf(context).languageCode == 'en',
+    );
     if (!mounted || !isOwner) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

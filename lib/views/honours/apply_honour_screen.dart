@@ -322,6 +322,7 @@ class _HonourEditorState extends State<_HonourEditor> {
     
     setState(() => _isSubmitting = true);
     final provider = context.read<HonoursProvider>();
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     String? saveError;
     final mobile = normalizeDevanagariDigits(_mobileCtrl.text.trim());
     
@@ -341,7 +342,7 @@ class _HonourEditorState extends State<_HonourEditor> {
         'photo_url': _photoUrl,
         'donation_amount': amount,
         'details': _detailsCtrl.text,
-      }, expectedUid: widget.uid);
+      }, expectedUid: widget.uid, isEnglish: isEnglish);
       } else {
         saveError = await provider.applyBhamashah({
           'name': _nameCtrl.text,
@@ -354,7 +355,7 @@ class _HonourEditorState extends State<_HonourEditor> {
           'photo_url': _photoUrl,
           'donation_amount': amount,
           'details': _detailsCtrl.text,
-        }, expectedUid: widget.uid);
+        }, expectedUid: widget.uid, isEnglish: isEnglish);
       }
     } else {
       if (_isEditMode) {
@@ -374,7 +375,7 @@ class _HonourEditorState extends State<_HonourEditor> {
           'rank_place': _rankCtrl.text,
           'location': _locationCtrl.text,
           'details': _detailsCtrl.text,
-        }, expectedUid: widget.uid);
+        }, expectedUid: widget.uid, isEnglish: isEnglish);
       } else {
         saveError = await provider.applyPratibha({
           'name': _nameCtrl.text,
@@ -392,7 +393,7 @@ class _HonourEditorState extends State<_HonourEditor> {
           'rank_place': _rankCtrl.text,
           'location': _locationCtrl.text,
           'details': _detailsCtrl.text,
-        }, expectedUid: widget.uid);
+        }, expectedUid: widget.uid, isEnglish: isEnglish);
       }
     }
 
