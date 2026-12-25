@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/news_provider.dart';
@@ -178,7 +179,7 @@ class _GalleryScreenState extends State<_Gallery> {
   @override
   Widget build(BuildContext context) {
     final title = _isEnglish ? 'Community Gallery' : 'समाज गैलरी (Gallery)';
-    final headerHeight = MediaQuery.textScalerOf(context).scale(16) * 1.5 + 24;
+    final headerHeight = MediaQuery.textScalerOf(context).scale(16) * 1.5 * (_isSearching ? 2 : 1) + 24;
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
       appBar: AppBar(
@@ -186,13 +187,18 @@ class _GalleryScreenState extends State<_Gallery> {
         title: _isSearching
             ? TextField(
                 controller: _searchController,
+                minLines: 1,
+                maxLines: 2,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.search,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: _isEnglish ? 'Search gallery...' : 'गैलरी में खोजें...',
                   border: InputBorder.none,
                   hintStyle: const TextStyle(color: ThemeConfig.textHint),
                 ),
-                style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 16),
+                style: const TextStyle(color: ThemeConfig.textPrimary, fontSize: 16, height: 1.5),
                 onChanged: (val) => setState(() => _searchQuery = val),
               )
             : Tooltip(
