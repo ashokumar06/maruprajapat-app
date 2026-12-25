@@ -11,6 +11,7 @@ import '../../config/theme_config.dart';
 import '../widgets/directory_app_bar.dart';
 import '../../providers/complaint_provider.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import 'photo_url.dart';
 
 enum ComplaintDestination { list, home }
@@ -198,10 +199,10 @@ class _ComplaintEditorState extends State<_ComplaintEditor> {
       final List<String> imageUrls;
       try {
         imageUrls = await _uploadImages();
-      } catch (_) {
+      } catch (error) {
         if (!mounted || !_sameUser) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(_t(
+          content: Text(apiFailureText(context, error) ?? _t(
             'फ़ोटो अपलोड नहीं हुई। फिर से कोशिश करें।',
             'Could not upload the photo. Try again.',
           )),
