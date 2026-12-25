@@ -848,7 +848,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
 
   int _page = 0;
   bool _hasMore = false;
-  bool _searchFailed = false;
+  String? _searchError;
   String _query = '';
   CancelToken? _activeSearch;
 
@@ -884,7 +884,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
       }
       _query = query;
       _isLoading = true;
-      _searchFailed = false;
+      _searchError = null;
     });
     if (debounce && query.isNotEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -910,10 +910,13 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
         _hasMore = page < totalPages;
         _isLoading = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted || !isOwner || token.isCancelled) return;
       setState(() {
-        _searchFailed = true;
+        _searchError = apiFailureReason(error, widget.isEnglish) ??
+            (widget.isEnglish
+                ? 'Could not load users.'
+                : 'उपयोगकर्ताओं को लोड नहीं किया जा सका।');
         _isLoading = false;
       });
     }
@@ -923,9 +926,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(widget.isEnglish
-            ? 'Could not load users.'
-            : 'उपयोगकर्ताओं को लोड नहीं किया जा सका।'),
+        Text(_searchError!),
         TextButton(
           onPressed: () => _search(_query, page: _page + 1),
           child: Text(widget.isEnglish ? 'Retry' : 'फिर कोशिश करें'),
@@ -1013,7 +1014,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
                   : _users.isEmpty
                       ? Center(
                           child: SingleChildScrollView(
-                            child: _searchFailed
+                            child: _searchError != null
                                 ? _buildSearchError()
                                 : Text(widget.isEnglish
                                     ? 'No users found.'
@@ -1024,7 +1025,7 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
                           itemCount: _users.length + (_hasMore ? 1 : 0),
                           itemBuilder: (context, index) {
                             if (index == _users.length) {
-                              if (_searchFailed) return _buildSearchError();
+                              if (_searchError != null) return _buildSearchError();
                               if (_isLoading) return const LinearProgressIndicator();
                               return TextButton(
                                 onPressed: () => _search(_query, page: _page + 1),
