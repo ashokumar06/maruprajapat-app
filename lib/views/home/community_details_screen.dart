@@ -1942,6 +1942,11 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                 children: [
                   TextFormField(
                     controller: nameController,
+                    minLines: 1,
+                    maxLines: 6,
+                    keyboardType: TextInputType.text,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                     readOnly: isSaving,
                     decoration: InputDecoration(
                       labelText: isEnglish ? 'Community Name' : 'समुदाय का नाम',
@@ -1985,6 +1990,11 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: locController,
+                    minLines: 1,
+                    maxLines: 6,
+                    keyboardType: TextInputType.text,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                     readOnly: isSaving,
                     decoration: InputDecoration(
                       labelText: isEnglish ? 'Location' : 'स्थान (Location)',
