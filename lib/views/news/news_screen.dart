@@ -127,12 +127,6 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
     } catch (_) {
       if (!isCurrent()) return;
       setState(() => _failedDraftAppend = append);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_t(context, 'ड्राफ्ट लोड नहीं हो सके।', 'Could not load drafts.')),
-          backgroundColor: ThemeConfig.error,
-        ),
-      );
     } finally {
       if (mounted && request == _draftRequest) {
         setState(() {
@@ -407,23 +401,39 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
       );
     }
 
+    final failedAppend = _failedDraftAppend;
+    final refreshFailed = failedAppend == false;
     return RefreshIndicator(
       onRefresh: _fetchDrafts,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 80),
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: drafts.length + (_moreDrafts || _failedDraftAppend != null ? 1 : 0),
+        itemCount: drafts.length + (_moreDrafts || failedAppend != null ? 1 : 0),
         itemBuilder: (context, index) {
+          if (failedAppend != null &&
+              index == (refreshFailed ? 0 : drafts.length)) {
+            return Column(
+              children: [
+                Text(
+                  _t(context, 'ड्राफ्ट लोड नहीं हो सके।', 'Could not load drafts.'),
+                  textAlign: TextAlign.center,
+                ),
+                TextButton(
+                  onPressed: () => _fetchDrafts(append: failedAppend),
+                  child: Text(_t(context, 'फिर से कोशिश करें', 'Retry')),
+                ),
+              ],
+            );
+          }
+          if (refreshFailed) index -= 1;
           if (index == drafts.length) {
             if (_loadingMoreDrafts) {
               return const Center(child: CircularProgressIndicator());
             }
             return Center(
               child: TextButton(
-                onPressed: () => _fetchDrafts(append: _failedDraftAppend ?? true),
-                child: Text(_failedDraftAppend != null
-                    ? _t(context, 'फिर से कोशिश करें', 'Retry')
-                    : _t(context, 'और ड्राफ्ट देखें', 'Load more drafts')),
+                onPressed: () => _fetchDrafts(append: true),
+                child: Text(_t(context, 'और ड्राफ्ट देखें', 'Load more drafts')),
               ),
             );
           }
