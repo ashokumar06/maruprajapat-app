@@ -1471,6 +1471,11 @@ class _PostEditorState extends State<_PostEditor> {
                 ),
                 child: TextField(
                   controller: _titleController,
+                  minLines: 1,
+                  maxLines: 6,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                   maxLength: PostModel.titleLimit,
                   onChanged: (val) => _saveLocalDraft(),
                   decoration: InputDecoration(
@@ -1943,6 +1948,11 @@ class _PostEditorState extends State<_PostEditor> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: TextField(
                 controller: _photoDescController,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 maxLength: 200,
                 onChanged: (val) => _saveLocalDraft(),
                 decoration: InputDecoration(
