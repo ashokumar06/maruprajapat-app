@@ -645,12 +645,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: ThemeConfig.textPrimary,
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: ThemeConfig.textPrimary,
+              ),
             ),
           ),
         ],
@@ -673,8 +675,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
           label,
           style: const TextStyle(fontSize: 10, color: ThemeConfig.textSecondary),
           textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
