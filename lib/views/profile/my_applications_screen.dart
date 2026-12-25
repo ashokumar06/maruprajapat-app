@@ -25,6 +25,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
   bool _formsLoading = true;
   bool _formsError = false;
   bool _formsLoadingMore = false;
+  bool _formsLoadMoreError = false;
   int _formsPage = 1;
   int _formsTotalPages = 1;
   int _formsRequest = 0;
@@ -316,6 +317,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       _formsLoading = true;
       _formsLoadingMore = false;
       _formsError = false;
+      _formsLoadMoreError = false;
     });
     try {
       final r = await ApiClient().dio.get('/api/v1/forms/responses/my',
@@ -342,7 +344,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     if (!isOwner) return;
     if (_formsLoading || _formsLoadingMore || _formsPage >= _formsTotalPages) return;
     final request = _formsRequest;
-    setState(() => _formsLoadingMore = true);
+    setState(() {
+      _formsLoadingMore = true;
+      _formsLoadMoreError = false;
+    });
     try {
       final r = await ApiClient().dio.get('/api/v1/forms/responses/my',
           options: ApiClient.forUser(ownerUid!),
@@ -358,10 +363,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       });
     } catch (_) {
       if (!mounted || !isOwner || request != _formsRequest) return;
-      setState(() => _formsLoadingMore = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_label('Could not load more forms.', 'और फ़ॉर्म लोड नहीं हो सके।'))),
-      );
+      setState(() {
+        _formsLoadingMore = false;
+        _formsLoadMoreError = true;
+      });
     }
   }
 
@@ -510,7 +515,12 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                     )
                   : TextButton(
                       onPressed: _formsLoading ? null : _loadMoreForms,
-                      child: Text(_label('Load more', 'और देखें')),
+                      child: Text(
+                        _formsLoadMoreError
+                            ? _label('Could not load more forms. Try again', 'और फ़ॉर्म लोड नहीं हो सके। फिर से कोशिश करें')
+                            : _label('Load more', 'और देखें'),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
             );
           }
