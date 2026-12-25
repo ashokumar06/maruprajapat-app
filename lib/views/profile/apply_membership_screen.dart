@@ -322,7 +322,7 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> with Rout
       readOnly: _isSubmitting,
       keyboardType: type,
       minLines: 1,
-      maxLines: type == TextInputType.phone ? 1 : 6,
+      maxLines: type == TextInputType.phone ? null : 6,
       textInputAction: TextInputAction.done,
       inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
       decoration: InputDecoration(

@@ -189,16 +189,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> with RouteOwner<E
   }
 
   Widget _buildTextField(String label, TextEditingController controller, IconData icon, bool isRequired, [TextInputType type = TextInputType.text]) {
-    final wrap = type == TextInputType.text;
     return TextFormField(
       autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       enabled: !_isSaving,
       controller: controller,
       keyboardType: type,
       minLines: 1,
-      maxLines: wrap ? null : 1,
+      maxLines: null,
       textInputAction: TextInputAction.done,
-      inputFormatters: wrap ? [FilteringTextInputFormatter.singleLineFormatter] : null,
+      inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
       decoration: InputDecoration(
         errorMaxLines: 12,
         labelText: label,
