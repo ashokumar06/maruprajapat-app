@@ -1,5 +1,6 @@
 import 'auth_error_text.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../config/theme_config.dart';
 import '../forms/form_validation.dart';
@@ -50,6 +51,9 @@ class _LoginScreenState extends State<LoginScreen> {
             initialValue: address,
             autofocus: true,
             keyboardType: TextInputType.emailAddress,
+            minLines: 1,
+            maxLines: 6,
+            inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
             autocorrect: false,
             smartQuotesType: SmartQuotesType.disabled,
             smartDashesType: SmartDashesType.disabled,

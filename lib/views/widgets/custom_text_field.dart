@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../config/theme_config.dart';
 
 class CustomTextField extends StatelessWidget {
@@ -35,6 +36,11 @@ class CustomTextField extends StatelessWidget {
         controller: controller,
         obscureText: isPassword,
         keyboardType: keyboardType,
+        minLines: 1,
+        maxLines: isEmail && !isPassword ? 6 : 1,
+        inputFormatters: isEmail
+            ? [FilteringTextInputFormatter.singleLineFormatter]
+            : null,
         autocorrect: !isEmail && !isPassword,
         enableSuggestions: !isPassword,
         smartQuotesType: isEmail ? SmartQuotesType.disabled : null,
