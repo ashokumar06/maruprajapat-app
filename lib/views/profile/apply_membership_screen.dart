@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
@@ -320,6 +321,10 @@ class _ApplyMembershipScreenState extends State<ApplyMembershipScreen> with Rout
       controller: controller,
       readOnly: _isSubmitting,
       keyboardType: type,
+      minLines: 1,
+      maxLines: type == TextInputType.phone ? 1 : 6,
+      textInputAction: TextInputAction.done,
+      inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
       decoration: InputDecoration(
         errorMaxLines: 12,
         labelText: label,
