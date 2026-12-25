@@ -568,8 +568,6 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
                             Text(
                               c['description'] ?? '',
                               style: const TextStyle(fontSize: 13, color: ThemeConfig.textSecondary, height: 1.4),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 16),
                             Align(
