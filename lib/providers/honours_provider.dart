@@ -118,13 +118,15 @@ class HonourPages<T> {
   int _page = 0;
   int _totalPages = 0;
   bool _isLoading = false;
-  bool _hasLoadError = false;
+  Object? _loadError;
   int _request = 0;
   bool get isLoading => _isLoading;
-  bool get hasLoadError => _hasLoadError;
+  bool get hasLoadError => _loadError != null;
+  String? loadFailureReason(bool english) =>
+      _loadError == null ? null : apiFailureReason(_loadError!, english);
 
   bool _loadingMore = false;
-  bool _hasMoreError = false;
+  Object? _moreError;
 
   /// Optional status filter (honoured by the backend for admins only).
   final String? _status;
@@ -141,7 +143,9 @@ class HonourPages<T> {
   List<T> get items => _items;
   bool get hasMore => _page < _totalPages;
   bool get loadingMore => _loadingMore;
-  bool get hasMoreError => _hasMoreError;
+  bool get hasMoreError => _moreError != null;
+  String? moreFailureReason(bool english) =>
+      _moreError == null ? null : apiFailureReason(_moreError!, english);
 
   Future<({List<T> items, int totalPages})> _fetch(
     int page, {
@@ -220,12 +224,12 @@ class AdminHonoursProvider with ChangeNotifier {
         .._items = b.items
         .._page = 1
         .._totalPages = b.totalPages
-        .._hasMoreError = false;
+        .._moreError = null;
       pendingPratibhaPages
         .._items = p.items
         .._page = 1
         .._totalPages = p.totalPages
-        .._hasMoreError = false;
+        .._moreError = null;
     } catch (_) {
       if (request == _pendingRequest) _hasPendingError = true;
     } finally {
@@ -242,7 +246,7 @@ class AdminHonoursProvider with ChangeNotifier {
     final nextPage = pages._page + 1;
     pages
       .._loadingMore = true
-      .._hasMoreError = false;
+      .._moreError = null;
     notifyListeners();
     try {
       final result = await pages._fetch(nextPage, expectedUid: uid);
@@ -251,8 +255,8 @@ class AdminHonoursProvider with ChangeNotifier {
         .._items = pages._mergePage(result.items)
         .._page = nextPage
         .._totalPages = result.totalPages;
-    } catch (_) {
-      if (request == _pendingRequest) pages._hasMoreError = true;
+    } catch (error) {
+      if (request == _pendingRequest) pages._moreError = error;
     } finally {
       pages._loadingMore = false;
       if (request == _pendingRequest) notifyListeners();
@@ -337,9 +341,9 @@ class HonoursProvider with ChangeNotifier {
     final request = ++pages._request;
     pages
       .._isLoading = true
-      .._hasLoadError = false
+      .._loadError = null
       .._loadingMore = false
-      .._hasMoreError = false;
+      .._moreError = null;
     notifyListeners();
 
     try {
@@ -349,8 +353,8 @@ class HonoursProvider with ChangeNotifier {
         .._items = result.items
         .._page = 1
         .._totalPages = result.totalPages;
-    } catch (_) {
-      if (request == pages._request) pages._hasLoadError = true;
+    } catch (error) {
+      if (request == pages._request) pages._loadError = error;
     } finally {
       if (request == pages._request) {
         pages._isLoading = false;
@@ -371,7 +375,7 @@ class HonoursProvider with ChangeNotifier {
     final request = pages._request;
     final nextPage = pages._page + 1;
     pages._loadingMore = true;
-    pages._hasMoreError = false;
+    pages._moreError = null;
     notifyListeners();
 
     try {
@@ -381,8 +385,8 @@ class HonoursProvider with ChangeNotifier {
         .._items = pages._mergePage(result.items)
         .._page = nextPage
         .._totalPages = result.totalPages;
-    } catch (_) {
-      if (request == pages._request) pages._hasMoreError = true;
+    } catch (error) {
+      if (request == pages._request) pages._moreError = error;
     } finally {
       if (request == pages._request) {
         pages._loadingMore = false;

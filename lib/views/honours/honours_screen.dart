@@ -299,9 +299,10 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
               textAlign: TextAlign.center,
             ),
           if (pages.hasMoreError)
-            Text(isEnglish
-                ? 'Could not load more honours.'
-                : 'अगले सम्मान लोड नहीं हो सके।'),
+            Text(pages.moreFailureReason(isEnglish) ??
+                (isEnglish
+                    ? 'Could not load more honours.'
+                    : 'अगले सम्मान लोड नहीं हो सके।')),
           TextButton(
             onPressed: loadMore,
             child: Text(pages.hasMoreError
@@ -329,7 +330,8 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(isEnglish ? 'Could not load honours.' : 'सम्मान सूची लोड नहीं हो सकी।'),
+            Text(pages.loadFailureReason(isEnglish) ??
+                (isEnglish ? 'Could not load honours.' : 'सम्मान सूची लोड नहीं हो सकी।')),
             TextButton(
               onPressed: retry,
               child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
