@@ -1514,15 +1514,25 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
         }
         if (key != _cacheKey || key != _postsOwnerKey) return;
         final homeProvider = context.read<HomeProvider>();
+        Object? failure;
+        void captureError(Object error) => failure = error;
         final success = isPublish
-            ? await newsProvider.publishDraft(post.id)
-            : await newsProvider.deletePost(post.id, communityId: widget.communityId);
+            ? await newsProvider.publishDraft(post.id, onError: captureError)
+            : await newsProvider.deletePost(
+                post.id,
+                communityId: widget.communityId,
+                onError: captureError,
+              );
         if (key != NewsProvider.communityPostsKey(communityId)) return;
         if (success && !isPublish) homeProvider.removePostLocally(post.id);
         if (!mounted || key != _cacheKey || key != _postsOwnerKey) return;
 
+        final error = failure;
+        final reason = error == null ? null : apiFailureText(context, error);
         final String message;
-        if (isPublish) {
+        if (!success && reason != null) {
+          message = reason;
+        } else if (isPublish) {
           message = draftPublicationMessage(context, success: success);
         } else {
           message = postDeletionMessage(

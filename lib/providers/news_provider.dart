@@ -290,6 +290,7 @@ class NewsProvider extends ChangeNotifier {
 
   Future<bool> updatePost(int postId, {
     required String expectedUid,
+    void Function(Object)? onError,
     String? text,
     String? mediaUrl,
     bool? isDraft,
@@ -380,15 +381,15 @@ class NewsProvider extends ChangeNotifier {
         return true;
       }
     } catch (e) {
-      print('Error updating post: $e');
+      onError?.call(e);
     }
     return false;
   }
 
-  Future<bool> publishDraft(int postId) async {
+  Future<bool> publishDraft(int postId, {void Function(Object)? onError}) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return false;
-    return updatePost(postId, expectedUid: uid, isDraft: false);
+    return updatePost(postId, expectedUid: uid, isDraft: false, onError: onError);
   }
 
   /// Hides posts by [authorId] after the user blocks them.
@@ -431,7 +432,10 @@ class NewsProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> deletePost(int postId, {int? communityId}) async {
+  Future<bool> deletePost(int postId, {
+    int? communityId,
+    void Function(Object)? onError,
+  }) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return false;
     try {
@@ -460,7 +464,7 @@ class NewsProvider extends ChangeNotifier {
         return true;
       }
     } catch (e) {
-      print('Error deleting post: $e');
+      onError?.call(e);
     }
     return false;
   }

@@ -978,15 +978,25 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
         }
         if (uid != FirebaseAuth.instance.currentUser?.uid) return;
         final homeProvider = context.read<HomeProvider>();
+        Object? failure;
+        void captureError(Object error) => failure = error;
         final success = isPublish
-            ? await newsProvider.publishDraft(post.id)
-            : await newsProvider.deletePost(post.id, communityId: post.communityId);
+            ? await newsProvider.publishDraft(post.id, onError: captureError)
+            : await newsProvider.deletePost(
+                post.id,
+                communityId: post.communityId,
+                onError: captureError,
+              );
         if (uid != FirebaseAuth.instance.currentUser?.uid) return;
         if (success && !isPublish) homeProvider.removePostLocally(post.id);
         if (!mounted) return;
 
+        final error = failure;
+        final reason = error == null ? null : apiFailureText(context, error);
         final String message;
-        if (isPublish) {
+        if (!success && reason != null) {
+          message = reason;
+        } else if (isPublish) {
           message = draftPublicationMessage(context, success: success);
         } else {
           message = postDeletionMessage(
