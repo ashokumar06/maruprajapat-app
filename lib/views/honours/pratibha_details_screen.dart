@@ -82,7 +82,11 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
     setState(() => _isDeleting = true);
 
     final error = await context.read<HonoursProvider>()
-        .deletePratibha(widget.pratibha.id, expectedUid: uid);
+        .deletePratibha(
+          widget.pratibha.id,
+          expectedUid: uid,
+          isEnglish: Localizations.localeOf(context).languageCode == 'en',
+        );
     if (!mounted) return;
     if (FirebaseAuth.instance.currentUser?.uid != uid) {
       setState(() => _isDeleting = false);
@@ -92,7 +96,7 @@ class _PratibhaDetailsScreenState extends State<PratibhaDetailsScreen> {
     if (error != null) {
       setState(() => _isDeleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_text('Could not delete this entry. Please try again.', error))),
+        SnackBar(content: Text(error)),
       );
       return;
     }

@@ -454,7 +454,10 @@ class HonoursProvider with ChangeNotifier {
     return isEnglish ? 'Could not save changes. Please try again.' : 'विफल रहा। पुनः प्रयास करें।';
   }
 
-  Future<String?> deleteBhamashah(int id, {required String expectedUid}) async {
+  Future<String?> deleteBhamashah(int id, {
+    required String expectedUid,
+    required bool isEnglish,
+  }) async {
     try {
       final client = ApiClient().dio;
       final res = await client.delete(
@@ -466,9 +469,11 @@ class HonoursProvider with ChangeNotifier {
         return null;
       }
     } catch (e) {
-      return apiErrorText(e);
+      return apiErrorText(e, isEnglish: isEnglish);
     }
-    return 'भामाशाह को हटा नहीं सके। फिर कोशिश करें।';
+    return isEnglish
+        ? 'Could not delete this entry. Please try again.'
+        : 'भामाशाह को हटा नहीं सके। फिर कोशिश करें।';
   }
 
   Future<String?> updatePratibha(int id, Map<String, dynamic> data, {
@@ -492,7 +497,10 @@ class HonoursProvider with ChangeNotifier {
     return isEnglish ? 'Could not save changes. Please try again.' : 'विफल रहा। पुनः प्रयास करें।';
   }
 
-  Future<String?> deletePratibha(int id, {required String expectedUid}) async {
+  Future<String?> deletePratibha(int id, {
+    required String expectedUid,
+    required bool isEnglish,
+  }) async {
     try {
       final client = ApiClient().dio;
       final res = await client.delete(
@@ -504,8 +512,10 @@ class HonoursProvider with ChangeNotifier {
         return null;
       }
     } catch (e) {
-      return apiErrorText(e);
+      return apiErrorText(e, isEnglish: isEnglish);
     }
-    return 'प्रतिभा को हटा नहीं सके। फिर कोशिश करें।';
+    return isEnglish
+        ? 'Could not delete this entry. Please try again.'
+        : 'प्रतिभा को हटा नहीं सके। फिर कोशिश करें।';
   }
 }
