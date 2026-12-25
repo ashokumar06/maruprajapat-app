@@ -75,6 +75,7 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
   bool _isLoadingPosts = true;
   int _eventsReloadKey = 0;
   bool _postsLoadFailed = false;
+  String? _postsFailureReason;
   int _postsRequestId = 0;
   bool _isJoining = false;
   bool _isLeaving = false;
@@ -162,6 +163,7 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
     setState(() {
       _isLoadingPosts = true;
       _postsLoadFailed = false;
+      _postsFailureReason = null;
     });
     try {
       final version = context.read<NewsProvider>().publicationVersion;
@@ -193,9 +195,12 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
       } catch (e) {
         debugPrint('Error caching community posts: $e');
       }
-    } catch (_) {
-      if (mounted && requestId == _postsRequestId) {
-        setState(() => _postsLoadFailed = true);
+    } catch (error) {
+      if (mounted && _currentViewer && key == _cacheKey && requestId == _postsRequestId) {
+        setState(() {
+          _postsLoadFailed = true;
+          _postsFailureReason = apiFailureText(context, error);
+        });
       }
     } finally {
       if (mounted && requestId == _postsRequestId) {
@@ -920,9 +925,9 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(isEnglish
+        Text(_postsFailureReason ?? (isEnglish
             ? 'Could not load community posts.'
-            : 'समुदाय की पोस्ट लोड नहीं हो सकीं।'),
+            : 'समुदाय की पोस्ट लोड नहीं हो सकीं।')),
         TextButton(
           onPressed: _fetchPosts,
           child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
@@ -1658,9 +1663,9 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(isEnglish
+        Text(_postsFailureReason ?? (isEnglish
             ? 'Could not load community gallery.'
-            : 'समुदाय गैलरी लोड नहीं हो सकी।'),
+            : 'समुदाय गैलरी लोड नहीं हो सकी।')),
         TextButton(
           onPressed: _fetchPosts,
           child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
