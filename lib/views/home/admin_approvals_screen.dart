@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../widgets/directory_app_bar.dart';
 import '../widgets/route_owner.dart';
 import 'photo_url.dart';
@@ -26,9 +27,9 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
   final Set<int> _loadedRequestIds = {};
   bool _isLoading = false;
   bool _isReviewing = false;
-  bool _loadFailed = false;
+  Object? _loadError;
   bool _isLoadingMore = false;
-  bool _loadMoreFailed = false;
+  Object? _loadMoreError;
   int _page = 0;
   int _totalPages = 0;
 
@@ -52,8 +53,8 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
     setState(() {
       if (isFirstPage) {
         _isLoading = true;
-        _loadFailed = false;
-        _loadMoreFailed = false;
+        _loadError = null;
+        _loadMoreError = null;
         _page = 0;
         _totalPages = 0;
         _loadedRequestIds.clear();
@@ -63,7 +64,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
         _rejectedList.clear();
       } else {
         _isLoadingMore = true;
-        _loadMoreFailed = false;
+        _loadMoreError = null;
       }
     });
 
@@ -101,10 +102,10 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       }
       _page = page;
       _totalPages = totalPages;
-    } catch (_) {
+    } catch (error) {
       if (!mounted || !isOwner) return;
-      _loadFailed = isFirstPage;
-      _loadMoreFailed = !isFirstPage;
+      _loadError = isFirstPage ? error : null;
+      _loadMoreError = isFirstPage ? null : error;
     } finally {
       if (isOwner) {
         setState(() {
@@ -148,7 +149,8 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       final alreadyReviewed = e is DioException && e.response?.statusCode == 409;
       final message = alreadyReviewed
           ? (isEnglish ? 'This application has already been reviewed' : 'इस आवेदन की समीक्षा पहले ही हो चुकी है')
-          : (isEnglish ? 'Failed to update application' : 'आवेदन अपडेट करने में विफल');
+          : apiFailureReason(e, isEnglish) ??
+              (isEnglish ? 'Failed to update application' : 'आवेदन अपडेट करने में विफल');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(message),
@@ -594,7 +596,7 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
       return const Center(child: CircularProgressIndicator(color: ThemeConfig.primary));
     }
 
-    if (_loadFailed) {
+    if (_loadError != null) {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -602,7 +604,8 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                isEnglish ? 'Failed to load approval list' : 'अनुमोदन सूची लोड करने में विफल',
+                apiFailureReason(_loadError!, isEnglish) ??
+                    (isEnglish ? 'Failed to load approval list' : 'अनुमोदन सूची लोड करने में विफल'),
                 textAlign: TextAlign.center,
               ),
               TextButton(
@@ -633,17 +636,23 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> with Single
             top: false,
             child: Column(
               children: [
-                if (_loadMoreFailed)
-                  Text(isEnglish
-                      ? 'Failed to load more applications'
-                      : 'और आवेदन लोड करने में विफल'),
+                if (_loadMoreError != null)
+                  Text(
+                    apiFailureReason(_loadMoreError!, isEnglish) ??
+                        (isEnglish
+                            ? 'Failed to load more applications'
+                            : 'और आवेदन लोड करने में विफल'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
                 TextButton(
                   onPressed: _isLoadingMore
                       ? null
                       : () => _fetchRequests(page: _page + 1),
                   child: Text(_isLoadingMore
                       ? (isEnglish ? 'Loading…' : 'लोड हो रहा है…')
-                      : _loadMoreFailed
+                      : _loadMoreError != null
                           ? (isEnglish ? 'Retry' : 'फिर से कोशिश करें')
                           : (isEnglish ? 'Load more' : 'और लोड करें')),
                 ),
