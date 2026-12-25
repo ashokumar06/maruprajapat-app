@@ -164,6 +164,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
   }
 
   Widget _buildFormCard(FormModel form, {required String? adminUid}) {
+    final canOpenDetails = form.isActive || adminUid != null;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
@@ -195,8 +196,8 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
                 Text(
                   form.description ?? '',
                   style: const TextStyle(color: ThemeConfig.textSecondary, fontSize: 13),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: canOpenDetails ? 2 : null,
+                  overflow: canOpenDetails ? TextOverflow.ellipsis : TextOverflow.clip,
                 ),
                 const SizedBox(height: 4),
               ],
@@ -227,7 +228,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
                 onPressed: () => _toggleForm(form, adminUid),
               ),
         onTap: () {
-          if (!form.isActive && adminUid == null) {
+          if (!canOpenDetails) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(_label('This form is no longer active.', 'यह फॉर्म अब सक्रिय नहीं है।'))),
             );
