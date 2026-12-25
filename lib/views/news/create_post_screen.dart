@@ -15,6 +15,7 @@ import '../../models/user_model.dart';
 import '../../models/post_model.dart';
 import 'poll_validation.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../home/photo_url.dart';
 import '../widgets/inline_youtube_player.dart';
 import '../widgets/post_author_avatar.dart';
@@ -682,8 +683,6 @@ class _PostEditorState extends State<_PostEditor> {
           return url.trim();
         }
       }
-    } catch (e) {
-      print('Error uploading image: $e');
     } finally {
       if (mounted) {
         setState(() => _isUploadingImage = false);
@@ -1191,12 +1190,21 @@ class _PostEditorState extends State<_PostEditor> {
 
       String? uploadedUrl = _existingImageUrl;
       if (_selectedImage != null) {
-        uploadedUrl = validatedPhotoUrl(await _uploadImage(_selectedImage!));
+        Object? uploadError;
+        try {
+          uploadedUrl = validatedPhotoUrl(await _uploadImage(_selectedImage!));
+        } catch (error) {
+          uploadedUrl = null;
+          uploadError = error;
+        }
         if (uploadedUrl == null) {
           if (mounted && _sameAccount) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(_t(context, 'फोटो अपलोड नहीं हो सका। कृपया फिर से कोशिश करें।', 'Photo upload failed. Please try again.')),
+                content: Text(
+                  (uploadError == null ? null : apiFailureText(context, uploadError)) ??
+                      _t(context, 'फोटो अपलोड नहीं हो सका। कृपया फिर से कोशिश करें।', 'Photo upload failed. Please try again.'),
+                ),
                 backgroundColor: ThemeConfig.error,
               ),
             );
