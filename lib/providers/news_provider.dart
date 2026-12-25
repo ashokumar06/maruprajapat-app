@@ -45,9 +45,31 @@ class NewsProvider extends ChangeNotifier {
 
   String? _feedOwner;
 
+  // A pending page may contain a snapshot from before a confirmed action.
+  final _pageLikes = <int, ({bool liked, int count})>{};
+  final _pageVotes = <int, PostModel>{};
+
+  void _clearPageActions() {
+    _pageLikes.clear();
+    _pageVotes.clear();
+  }
+
+  PostModel _mergePageActions(PostModel post) {
+    final like = _pageLikes[post.id];
+    if (like != null) {
+      post.isLiked = like.liked;
+      post.likesCount = like.count;
+    }
+    final vote = _pageVotes[post.id];
+    return vote != null && post.postType == 'poll'
+        ? post.withPollResults(vote)
+        : post;
+  }
+
   String? _prepareFeed() {
     final key = _trendingKey;
     if (_feedOwner != key) {
+      _clearPageActions();
       _feedOwner = key;
       _feedRequestId++;
       _trendingPosts = [];
@@ -149,6 +171,7 @@ class NewsProvider extends ChangeNotifier {
     final requestId = _feedRequestId;
     final key = _feedOwner;
     final nextPage = _page + 1;
+    _clearPageActions();
     _isLoadingMore = true;
     _hasLoadMoreError = false;
     notifyListeners();
@@ -159,7 +182,9 @@ class NewsProvider extends ChangeNotifier {
       final seenIds = _trendingPosts.map((post) => post.id).toSet();
       _trendingPosts = [
         ..._trendingPosts,
-        ...result.posts.where((post) => seenIds.add(post.id)),
+        ...result.posts
+            .where((post) => seenIds.add(post.id))
+            .map(_mergePageActions),
       ];
       _page = nextPage;
       _totalPages = result.totalPages;
@@ -170,6 +195,7 @@ class NewsProvider extends ChangeNotifier {
       }
     } finally {
       if (requestId == _feedRequestId) {
+        _clearPageActions();
         _isLoadingMore = false;
         notifyListeners();
       }
@@ -179,6 +205,7 @@ class NewsProvider extends ChangeNotifier {
   Future<void> fetchNewsFeed() async {
     final key = _prepareFeed();
     final requestId = ++_feedRequestId;
+    _clearPageActions();
     _isLoading = true;
     _isLoadingMore = false;
     _hasLoadMoreError = false;
@@ -188,7 +215,7 @@ class NewsProvider extends ChangeNotifier {
     try {
       final result = await _fetchPage(1);
       if (key != _trendingKey || requestId != _feedRequestId) return;
-      _trendingPosts = result.posts;
+      _trendingPosts = result.posts.map(_mergePageActions).toList();
       _page = 1;
       _totalPages = result.totalPages;
 
@@ -200,6 +227,7 @@ class NewsProvider extends ChangeNotifier {
       }
     } finally {
       if (requestId == _feedRequestId) {
+        _clearPageActions();
         _isLoading = false;
         notifyListeners();
       }
@@ -512,6 +540,9 @@ class NewsProvider extends ChangeNotifier {
           await _patchCachedPost(communityKey, updatedPost, pollFields);
           if (key != _trendingKey) return null;
         }
+        if (_feedOwner == key && (_isLoading || _isLoadingMore)) {
+          _pageVotes[postId] = updatedPost;
+        }
         final index = trendingPosts.indexWhere((p) => p.id == postId);
         if (index != -1) {
           final requestId = _feedRequestId;
@@ -706,6 +737,9 @@ class NewsProvider extends ChangeNotifier {
       if (_feedOwner == key && _trendingPosts.any((p) => p.id == post.id)) {
         toggleLikeLocally(post.id, isLiked: isLiked, likesCount: likesCount);
       } else {
+        if (_feedOwner == key && (_isLoading || _isLoadingMore)) {
+          _pageLikes[post.id] = (liked: isLiked, count: likesCount);
+        }
         _patchCachedPost(key, post, {
           'is_liked': isLiked,
           'likes_count': likesCount,
@@ -717,6 +751,9 @@ class NewsProvider extends ChangeNotifier {
   void toggleLikeLocally(int postId, {required bool isLiked, required int likesCount}) async {
     final key = _feedOwner;
     if (key != _trendingKey) return;
+    if (_isLoading || _isLoadingMore) {
+      _pageLikes[postId] = (liked: isLiked, count: likesCount);
+    }
     final requestId = _feedRequestId;
     final index = _trendingPosts.indexWhere((p) => p.id == postId);
     if (index != -1) {
