@@ -3,6 +3,7 @@ import 'dart:io';
 import '../home/photo_url.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'pratibha_category.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:image_picker/image_picker.dart';
@@ -713,12 +714,22 @@ class _HonourEditorState extends State<_HonourEditor> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _nameCtrl,
+          minLines: 1,
+          maxLines: 6,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
           decoration: InputDecoration(errorMaxLines: 12, labelText: label('पूर्ण नाम *', 'Full name *'), border: const OutlineInputBorder()),
           validator: (v) => _validateText(v, 100, requiredError: label('नाम आवश्यक है', 'Name is required')),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _fatherNameCtrl,
+          minLines: 1,
+          maxLines: 6,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
           decoration: InputDecoration(errorMaxLines: 12, labelText: label('पिता / पति का नाम *', 'Father’s or husband’s name *'), border: const OutlineInputBorder()),
           validator: (v) => _validateText(v, 100, requiredError: label('यह जानकारी आवश्यक है', 'This field is required')),
         ),
@@ -768,6 +779,11 @@ class _HonourEditorState extends State<_HonourEditor> {
             Expanded(
               child: TextFormField(
                 controller: _districtCtrl,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 decoration: InputDecoration(errorMaxLines: 12, labelText: label('ज़िला *', 'District *'), border: const OutlineInputBorder()),
                 validator: (v) => _validateText(v, 100, requiredError: label('ज़िला आवश्यक है', 'District is required')),
               ),
@@ -792,6 +808,10 @@ class _HonourEditorState extends State<_HonourEditor> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _emailCtrl,
+          minLines: 1,
+          maxLines: 6,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
           validator: (value) {
             final email = value?.trim() ?? '';
             final error = _validateText(email, 100);
@@ -822,6 +842,11 @@ class _HonourEditorState extends State<_HonourEditor> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _achievementCtrl,
+          minLines: 1,
+          maxLines: 6,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
           decoration: InputDecoration(errorMaxLines: 12, hintMaxLines: 6, labelText: label('परीक्षा / पद / उपलब्धि का नाम *', 'Exam, position or achievement *'), hintText: label('जैसे - RAS, REET, राज्य टॉपर आदि', 'e.g. RAS, REET, state topper'), border: const OutlineInputBorder()),
           validator: (v) => _validateText(v, 200, requiredError: label('उपलब्धि आवश्यक है', 'Achievement is required')),
         ),
@@ -865,18 +890,33 @@ class _HonourEditorState extends State<_HonourEditor> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _instituteCtrl,
+          minLines: 1,
+          maxLines: 6,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
           validator: (v) => _validateText(v, 150),
           decoration: InputDecoration(errorMaxLines: 12, hintMaxLines: 6, labelText: label('संस्थान / विभाग', 'Institution / department'), hintText: label('संस्थान / विभाग का नाम', 'Name of institution or department'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _rankCtrl,
+          minLines: 1,
+          maxLines: 6,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
           validator: (v) => _validateText(v, 100),
           decoration: InputDecoration(errorMaxLines: 12, hintMaxLines: 6, labelText: label('प्राप्त स्थान / रैंक (यदि लागू हो)', 'Rank (if applicable)'), hintText: label('जैसे - AIR 145, राज्य में प्रथम आदि', 'e.g. AIR 145, first in the state'), border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 16),
         TextFormField(
           controller: _locationCtrl,
+          minLines: 1,
+          maxLines: 6,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
           validator: (v) => _validateText(v, 100),
           decoration: InputDecoration(errorMaxLines: 12, hintMaxLines: 6, labelText: label('स्थल / ज़िला', 'Location / district'), hintText: label('चुनें', 'Enter location'), border: const OutlineInputBorder()),
         ),
