@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../services/api_client.dart';
+import '../services/api_error.dart';
 
 class ScholarshipModel {
   final int id;
@@ -243,8 +244,7 @@ class ScholarshipProvider with ChangeNotifier {
       );
     } on DioException catch (e) {
       final code = e.response?.statusCode;
-      final data = e.response?.data;
-      final detail = data is Map && data['detail'] is String ? data['detail'] as String : null;
+      final detail = apiFailureReason(e, isEnglish);
       if (code == 409) {
         if (sessionGeneration == _sessionGeneration) {
           _appliedIds.add(id);
@@ -258,7 +258,10 @@ class ScholarshipProvider with ChangeNotifier {
       if (code == 404) {
         return ScholarshipApplyResult(false, isEnglish ? 'Scholarship unavailable.' : detail ?? 'छात्रवृत्ति उपलब्ध नहीं है');
       }
-      return ScholarshipApplyResult(false, isEnglish ? 'Could not submit application. Try again.' : 'आवेदन जमा नहीं हो सका। फिर से कोशिश करें।');
+      return ScholarshipApplyResult(
+        false,
+        detail ?? (isEnglish ? 'Could not submit application. Try again.' : 'आवेदन जमा नहीं हो सका। फिर से कोशिश करें।'),
+      );
     } catch (_) {
       return ScholarshipApplyResult(false, isEnglish ? 'Could not submit application. Try again.' : 'आवेदन जमा नहीं हो सका। फिर से कोशिश करें।');
     }
@@ -289,10 +292,7 @@ class ScholarshipProvider with ChangeNotifier {
       });
       return res.statusCode == 201 ? null : failed;
     } on DioException catch (e) {
-      if (isEnglish) return failed;
-      final data = e.response?.data;
-      if (data is Map && data['detail'] is String) return data['detail'] as String;
-      return failed;
+      return apiFailureReason(e, isEnglish) ?? failed;
     } catch (_) {
       return failed;
     }
@@ -307,15 +307,10 @@ class ScholarshipProvider with ChangeNotifier {
       return res.statusCode == 200 ? null : failed;
     } on DioException catch (e) {
       if (isEnglish) {
-        return switch (e.response?.statusCode) {
-          404 => "Scheme not found.",
-          400 => "The deadline has passed.",
-          _ => failed,
-        };
+        if (e.response?.statusCode == 404) return 'Scheme not found.';
+        if (e.response?.statusCode == 400) return 'The deadline has passed.';
       }
-      final data = e.response?.data;
-      if (data is Map && data['detail'] is String) return data['detail'] as String;
-      return failed;
+      return apiFailureReason(e, isEnglish) ?? failed;
     } catch (_) {
       return failed;
     }
