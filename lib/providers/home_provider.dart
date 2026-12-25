@@ -12,6 +12,7 @@ class HomeProvider extends ChangeNotifier {
   // Confirmed actions can arrive after the feed snapshot was taken.
   final _likesDuringRefresh = <int, ({bool liked, int count})>{};
   final _votesDuringRefresh = <int, PostModel>{};
+  final _commentsDuringRefresh = <int, int>{};
   int _fetchVersion = 0;
   bool _isLoading = false;
   String? _error;
@@ -31,6 +32,7 @@ class HomeProvider extends ChangeNotifier {
     final version = ++_fetchVersion;
     _likesDuringRefresh.clear();
     _votesDuringRefresh.clear();
+    _commentsDuringRefresh.clear();
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -61,6 +63,8 @@ class HomeProvider extends ChangeNotifier {
               .map((e) => PostModel.fromJson(e))
               .where((post) => !_deletedPostIds.contains(post.id))
               .map((post) {
+                final count = _commentsDuringRefresh[post.id];
+                if (count != null) post = post.withCommentCount(count);
                 final like = _likesDuringRefresh[post.id];
                 if (like != null) {
                   post.isLiked = like.liked;
@@ -78,6 +82,7 @@ class HomeProvider extends ChangeNotifier {
       if (version == _fetchVersion) {
         _likesDuringRefresh.clear();
         _votesDuringRefresh.clear();
+        _commentsDuringRefresh.clear();
         _isLoading = false;
         notifyListeners();
       }
@@ -114,24 +119,19 @@ class HomeProvider extends ChangeNotifier {
     }
   }
 
-  void incrementCommentCountLocally(int postId) {
-    final index = _posts.indexWhere((p) => p.id == postId);
-    if (index != -1) {
-      var jsonMap = _posts[index].toJson();
-      jsonMap['comments_count'] = (jsonMap['comments_count'] ?? 0) + 1;
-      _posts[index] = PostModel.fromJson(jsonMap);
-      notifyListeners();
-    }
-  }
+  void incrementCommentCountLocally(int postId) =>
+      _changeCommentCount(postId, 1);
 
-  void decrementCommentCountLocally(int postId, int removedCount) {
+  void decrementCommentCountLocally(int postId, int removedCount) =>
+      _changeCommentCount(postId, -removedCount);
+
+  void _changeCommentCount(int postId, int delta) {
     final index = _posts.indexWhere((p) => p.id == postId);
-    if (index != -1) {
-      final jsonMap = _posts[index].toJson();
-      final current = (jsonMap['comments_count'] as int?) ?? 0;
-      jsonMap['comments_count'] = current > removedCount ? current - removedCount : 0;
-      _posts[index] = PostModel.fromJson(jsonMap);
-      notifyListeners();
-    }
+    if (index == -1) return;
+    final post = _posts[index];
+    final updated = post.withCommentCount(post.commentsCount + delta);
+    _posts[index] = updated;
+    if (_isLoading) _commentsDuringRefresh[postId] = updated.commentsCount;
+    notifyListeners();
   }
 }

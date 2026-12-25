@@ -48,13 +48,17 @@ class NewsProvider extends ChangeNotifier {
   // A pending page may contain a snapshot from before a confirmed action.
   final _pageLikes = <int, ({bool liked, int count})>{};
   final _pageVotes = <int, PostModel>{};
+  final _pageCommentCounts = <int, int>{};
 
   void _clearPageActions() {
     _pageLikes.clear();
     _pageVotes.clear();
+    _pageCommentCounts.clear();
   }
 
   PostModel _mergePageActions(PostModel post) {
+    final count = _pageCommentCounts[post.id];
+    if (count != null) post = post.withCommentCount(count);
     final like = _pageLikes[post.id];
     if (like != null) {
       post.isLiked = like.liked;
@@ -719,11 +723,9 @@ class NewsProvider extends ChangeNotifier {
 
       final requestId = _feedRequestId;
       final post = _trendingPosts[index];
-      final count = post.commentsCount + delta;
-      _trendingPosts[index] = PostModel.fromJson({
-        ...post.toJson(),
-        'comments_count': count < 0 ? 0 : count,
-      });
+      final updated = post.withCommentCount(post.commentsCount + delta);
+      _trendingPosts[index] = updated;
+      if (_isLoading) _pageCommentCounts[post.id] = updated.commentsCount;
       notifyListeners();
       _cacheTrendingFeed(key, requestId);
     };

@@ -108,6 +108,11 @@ class PostModel {
     );
   }
 
+  PostModel withCommentCount(int count) => PostModel.fromJson({
+    ...toJson(),
+    'comments_count': count < 0 ? 0 : count,
+  });
+
   PostModel withPollResults(PostModel result) => PostModel.fromJson({
     ...toJson(),
     'poll_options': result.pollOptions,
