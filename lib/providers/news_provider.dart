@@ -241,6 +241,7 @@ class NewsProvider extends ChangeNotifier {
 
   Future<bool> createPost({
     String? expectedUid,
+    void Function(Object)? onError,
     required String text,
     String? mediaUrl,
     bool isDraft = false,
@@ -275,7 +276,7 @@ class NewsProvider extends ChangeNotifier {
         return true;
       }
     } catch (e) {
-      print('Error creating post: $e');
+      onError?.call(e);
     }
     return false;
   }

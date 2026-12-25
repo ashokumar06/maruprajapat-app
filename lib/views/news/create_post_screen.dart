@@ -1226,10 +1226,12 @@ class _PostEditorState extends State<_PostEditor> {
       final resolvedYoutubeUrl = ytUrl.isNotEmpty ? ytUrl : null;
 
       if (mounted && _sameAccount) {
+        Object? submitError;
         final success = widget.postToEdit != null
             ? await newsProvider.updatePost(
                 widget.postToEdit!.id,
                 expectedUid: widget.uid,
+                onError: (error) => submitError = error,
                 text: effectiveText,
                 // PUT ignores null. Clear only attachments present before editing.
                 mediaUrl: resolvedMediaUrl ?? (widget.postToEdit!.mediaUrl != null ? '' : null),
@@ -1247,6 +1249,7 @@ class _PostEditorState extends State<_PostEditor> {
               )
             : await newsProvider.createPost(
                 expectedUid: widget.uid,
+                onError: (error) => submitError = error,
                 text: effectiveText,
                 mediaUrl: resolvedMediaUrl,
                 isDraft: isDraft,
@@ -1288,7 +1291,10 @@ class _PostEditorState extends State<_PostEditor> {
           if (mounted && _sameAccount) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(_t(context, 'पोस्ट सहेजने/प्रकाशित करने में विफल।', 'Could not save or publish post.')),
+                content: Text(
+                  (submitError == null ? null : apiFailureText(context, submitError!)) ??
+                      _t(context, 'पोस्ट सहेजने/प्रकाशित करने में विफल।', 'Could not save or publish post.'),
+                ),
                 backgroundColor: ThemeConfig.error,
               ),
             );
