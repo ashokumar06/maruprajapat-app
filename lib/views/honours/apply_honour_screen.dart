@@ -734,36 +734,42 @@ class _HonourEditorState extends State<_HonourEditor> {
           validator: (v) => _validateText(v, 100, requiredError: label('यह जानकारी आवश्यक है', 'This field is required')),
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          controller: _dobCtrl,
-          readOnly: true,
-          onTap: () async {
-            final today = DateTime.now();
-            final first = DateTime(1900);
-            final format = DateFormat('dd/MM/yyyy', 'en');
-            final saved = format.tryParseStrict(_dobCtrl.text);
-            final date = await showDatePicker(
-              context: context,
-              initialDate: saved == null || saved.isBefore(first) || saved.isAfter(today)
-                  ? today
-                  : saved,
-              firstDate: first,
-              lastDate: today,
-            );
-            if (mounted && _sameAccount && date != null) {
-              setState(() => _dobCtrl.text = format.format(date));
-            }
-          },
-          decoration: InputDecoration(
-            labelText: label('जन्म तिथि (DD/MM/YYYY)', 'Date of birth (DD/MM/YYYY)'),
-            border: const OutlineInputBorder(),
-            suffixIcon: _dobCtrl.text.isEmpty
-                ? const Icon(Icons.calendar_today)
-                : IconButton(
-                    tooltip: label('जन्म तिथि हटाएँ', 'Clear date of birth'),
-                    icon: const Icon(Icons.clear),
-                    onPressed: () => setState(_dobCtrl.clear),
-                  ),
+        ExcludeSemantics(child: Text(label('जन्म तिथि (DD/MM/YYYY)', 'Date of birth (DD/MM/YYYY)'))),
+        const SizedBox(height: 8),
+        Semantics(
+          label: label('जन्म तिथि (DD/MM/YYYY)', 'Date of birth (DD/MM/YYYY)'),
+          child: TextFormField(
+            controller: _dobCtrl,
+            minLines: 1,
+            maxLines: null,
+            readOnly: true,
+            onTap: () async {
+              final today = DateTime.now();
+              final first = DateTime(1900);
+              final format = DateFormat('dd/MM/yyyy', 'en');
+              final saved = format.tryParseStrict(_dobCtrl.text);
+              final date = await showDatePicker(
+                context: context,
+                initialDate: saved == null || saved.isBefore(first) || saved.isAfter(today)
+                    ? today
+                    : saved,
+                firstDate: first,
+                lastDate: today,
+              );
+              if (mounted && _sameAccount && date != null) {
+                setState(() => _dobCtrl.text = format.format(date));
+              }
+            },
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              suffixIcon: _dobCtrl.text.isEmpty
+                  ? const Icon(Icons.calendar_today)
+                  : IconButton(
+                      tooltip: label('जन्म तिथि हटाएँ', 'Clear date of birth'),
+                      icon: const Icon(Icons.clear),
+                      onPressed: () => setState(_dobCtrl.clear),
+                    ),
+            ),
           ),
         ),
         const SizedBox(height: 16),
