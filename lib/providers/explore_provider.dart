@@ -11,8 +11,8 @@ class ExploreProvider extends ChangeNotifier {
   List<BusinessModel> _businesses = [];
   bool _isLoading = false;
   bool _isLoadingMore = false;
-  String? _error;
-  bool _hasLoadMoreError = false;
+  ({String hi, String en})? _error;
+  ({String hi, String en})? _loadMoreError;
   int _page = 0;
   int _totalPages = 1;
   int _requestId = 0;
@@ -22,9 +22,12 @@ class ExploreProvider extends ChangeNotifier {
   List<BusinessModel> get businesses => _businesses;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
-  bool get hasLoadMoreError => _hasLoadMoreError;
+  bool get hasLoadMoreError => _loadMoreError != null;
   bool get hasMore => _page < _totalPages;
-  String? get error => _error;
+  bool get hasError => _error != null;
+  String? errorFor(bool english) => english ? _error?.en : _error?.hi;
+  String? loadMoreErrorFor(bool english) =>
+      english ? _loadMoreError?.en : _loadMoreError?.hi;
   String? get search => _search;
   String? get category => _category;
 
@@ -45,7 +48,7 @@ class ExploreProvider extends ChangeNotifier {
     _isLoading = true;
     _isLoadingMore = false;
     _error = null;
-    _hasLoadMoreError = false;
+    _loadMoreError = null;
     notifyListeners();
 
     try {
@@ -54,9 +57,12 @@ class ExploreProvider extends ChangeNotifier {
       _businesses = _parseItems(data);
       _page = 1;
       _totalPages = (data['total_pages'] as num?)?.toInt() ?? 1;
-    } catch (_) {
+    } catch (e) {
       if (requestId != _requestId) return;
-      _error = 'व्यवसाय लोड नहीं हो सके।';
+      _error = (
+        hi: apiFailureReason(e, false) ?? 'व्यवसाय लोड नहीं हो सके।',
+        en: apiFailureReason(e, true) ?? 'Could not load businesses.',
+      );
     } finally {
       if (requestId == _requestId) {
         _isLoading = false;
@@ -70,7 +76,7 @@ class ExploreProvider extends ChangeNotifier {
     if (_isLoading || _isLoadingMore || !hasMore || _page == 0) return;
     final requestId = _requestId;
     _isLoadingMore = true;
-    _hasLoadMoreError = false;
+    _loadMoreError = null;
     notifyListeners();
 
     try {
@@ -84,9 +90,12 @@ class ExploreProvider extends ChangeNotifier {
       ];
       _page += 1;
       _totalPages = totalPages;
-    } catch (_) {
+    } catch (e) {
       if (requestId != _requestId) return;
-      _hasLoadMoreError = true;
+      _loadMoreError = (
+        hi: apiFailureReason(e, false) ?? 'और व्यवसाय लोड नहीं हो सके।',
+        en: apiFailureReason(e, true) ?? 'Could not load more businesses.',
+      );
     } finally {
       if (requestId == _requestId) {
         _isLoadingMore = false;

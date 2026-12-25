@@ -62,7 +62,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final term = value.trim();
     if (provider.category == null &&
         (provider.search ?? '') == term &&
-        provider.error == null &&
+        !provider.hasError &&
         (provider.isLoading || provider.businesses.isNotEmpty)) {
       return;
     }
@@ -102,7 +102,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ),
       body: Consumer<ExploreProvider>(
         builder: (context, provider, child) {
-          final error = provider.error;
+          final error = provider.errorFor(_english);
+          final loadMoreError = provider.loadMoreErrorFor(_english);
           final search = provider.search;
 
           final directory = CustomScrollView(
@@ -263,13 +264,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     child: Center(child: CircularProgressIndicator()),
                   ),
                 ),
-              if (provider.hasLoadMoreError)
+              if (loadMoreError != null)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        Text(_label('और व्यवसाय लोड नहीं हो सके।', 'Could not load more businesses.')),
+                        Text(loadMoreError, textAlign: TextAlign.center),
                         TextButton(
                           onPressed: provider.loadMore,
                           child: Text(_label('फिर से कोशिश करें', 'Try again')),
