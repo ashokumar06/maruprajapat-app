@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import '../widgets/photo_button.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -789,6 +790,11 @@ class _EventEditorState extends State<_EventEditor> {
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _titleController,
+                            minLines: 1,
+                            maxLines: 6,
+                            keyboardType: TextInputType.text,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                             autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                             validator: (v) => _validateEventField(v, _t('नाम', 'name')),
                             decoration: InputDecoration(
@@ -944,6 +950,11 @@ class _EventEditorState extends State<_EventEditor> {
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _locController,
+                            minLines: 1,
+                            maxLines: 6,
+                            keyboardType: TextInputType.text,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                             autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                             validator: (v) => _validateEventField(v, _t('स्थान', 'location')),
                             decoration: InputDecoration(

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'community_category.dart';
 import 'community_validation.dart';
 import 'package:provider/provider.dart';
@@ -314,6 +315,11 @@ class _CommunityEditorState extends State<_CommunityEditor> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nameController,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   errorMaxLines: 12,
@@ -489,6 +495,11 @@ class _CommunityEditorState extends State<_CommunityEditor> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _locationController,
+                minLines: 1,
+                maxLines: 6,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintMaxLines: 6,
