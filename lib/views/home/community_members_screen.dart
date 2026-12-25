@@ -1012,11 +1012,13 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
                   ? const Center(child: CircularProgressIndicator())
                   : _users.isEmpty
                       ? Center(
-                          child: _searchFailed
-                              ? _buildSearchError()
-                              : Text(widget.isEnglish
-                                  ? 'No users found.'
-                                  : 'कोई उपयोगकर्ता नहीं मिला।'),
+                          child: SingleChildScrollView(
+                            child: _searchFailed
+                                ? _buildSearchError()
+                                : Text(widget.isEnglish
+                                    ? 'No users found.'
+                                    : 'कोई उपयोगकर्ता नहीं मिला।'),
+                          ),
                         )
                       : ListView.builder(
                           itemCount: _users.length + (_hasMore ? 1 : 0),
