@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'pratibha_category.dart';
 import '../home/photo_url.dart';
 import 'package:provider/provider.dart';
@@ -94,16 +95,24 @@ class _HonoursScreenState extends State<HonoursScreen> with SingleTickerProvider
     final scaler = MediaQuery.textScalerOf(context);
     const lineHeight = 1.5;
     final headerHeight = (scaler.scale(18) + scaler.scale(12)) * lineHeight + 10;
+    final searchHeight = scaler.scale(16) * 3.2 + 32;
     final labelHeight = scaler.scale(16) * 1.6 + 16;
     final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
 
     return Scaffold(
       backgroundColor: ThemeConfig.background,
       appBar: AppBar(
-        toolbarHeight: headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight,
+        toolbarHeight: _isSearching
+            ? (searchHeight < kToolbarHeight ? kToolbarHeight : searchHeight)
+            : (headerHeight < kToolbarHeight ? kToolbarHeight : headerHeight),
         title: _isSearching
             ? TextField(
                 controller: _searchCtrl,
+                minLines: 1,
+                maxLines: 2,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: isEnglish ? 'Search name...' : 'नाम से खोजें...',
