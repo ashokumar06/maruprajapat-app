@@ -16,8 +16,10 @@ class FormsScreen extends StatefulWidget {
 }
 
 class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStateMixin {
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+
   String _label(String en, String hi) =>
-      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+      _isEnglish ? en : hi;
 
   late TabController _tabController;
 
@@ -137,7 +139,7 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
             return const Center(child: CircularProgressIndicator());
           }
 
-          final error = provider.error;
+          final error = provider.errorText(_isEnglish);
           return Column(
             children: [
               if (error != null) Text(error, textAlign: TextAlign.center),
@@ -156,7 +158,12 @@ class _FormsScreenState extends State<FormsScreen> with SingleTickerProviderStat
     if (context.read<AuthProvider>().firebaseUser?.uid != uid) return;
     final provider = context.read<FormsProvider>();
     final messenger = ScaffoldMessenger.of(context);
-    final error = await provider.setFormActive(form.id, !form.isActive, uid: uid);
+    final error = await provider.setFormActive(
+      form.id,
+      !form.isActive,
+      uid: uid,
+      isEnglish: _isEnglish,
+    );
     if (!mounted || context.read<AuthProvider>().firebaseUser?.uid != uid) return;
     messenger.showSnackBar(SnackBar(
       content: Text(error ?? (form.isActive ? _label('Form closed.', 'फॉर्म बंद किया गया।') : _label('Form reopened.', 'फॉर्म फिर से खोला गया।'))),

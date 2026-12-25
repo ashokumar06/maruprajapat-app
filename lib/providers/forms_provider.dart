@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
-import 'package:dio/dio.dart';
+import '../services/api_error.dart';
 import 'package:flutter/foundation.dart';
 import '../services/api_client.dart';
 import '../models/form_model.dart';
@@ -7,33 +7,31 @@ import '../models/form_model.dart';
 class FormsProvider extends ChangeNotifier {
   List<FormModel> _forms = [];
   bool _isLoading = false;
-  String? _error;
+  ({String en, String hi})? _error;
   int? _nextPage;
   int? _failedPage;
   int _requestGeneration = 0;
 
   List<FormModel> get forms => _forms;
   bool get isLoading => _isLoading;
-  String? get error => _error;
+  String? get error => _error?.hi;
+  String? errorText(bool isEnglish) => isEnglish ? _error?.en : _error?.hi;
   bool get hasMore => _nextPage != null;
 
   Future<void> fetchForms() => _fetchPage(1);
 
   /// Admin only (PATCH /forms/{id}): close or reopen a form.
   /// Returns null on success, else an error message.
-  Future<String?> setFormActive(int id, bool isActive, {required String uid}) async {
+  Future<String?> setFormActive(int id, bool isActive, {required String uid, bool isEnglish = false}) async {
     try {
       await ApiClient().dio.patch(
         '/api/v1/forms/$id',
         options: ApiClient.forUser(uid),
         data: {'is_active': isActive},
       );
-    } on DioException catch (e) {
-      final data = e.response?.data;
-      if (data is Map && data['detail'] is String) return data['detail'] as String;
-      return 'फॉर्म अपडेट नहीं हो सका।';
-    } catch (_) {
-      return 'फॉर्म अपडेट नहीं हो सका।';
+    } catch (error) {
+      return apiFailureReason(error, isEnglish) ??
+          (isEnglish ? 'Could not update form.' : 'फॉर्म अपडेट नहीं हो सका।');
     }
     if (FirebaseAuth.instance.currentUser?.uid == uid) await fetchForms();
     return null;
@@ -75,9 +73,12 @@ class FormsProvider extends ChangeNotifier {
       }.values.toList();
       _nextPage = page < totalPages ? page + 1 : null;
       _failedPage = null;
-    } catch (_) {
+    } catch (error) {
       if (generation == _requestGeneration) {
-        _error = 'फॉर्म लोड नहीं हो सके।';
+        _error = (
+          en: apiFailureReason(error, true) ?? 'Could not load forms.',
+          hi: apiFailureReason(error, false) ?? 'फॉर्म लोड नहीं हो सके।',
+        );
         _failedPage = page;
       }
     } finally {
