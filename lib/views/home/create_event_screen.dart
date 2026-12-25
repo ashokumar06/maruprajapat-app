@@ -77,8 +77,10 @@ class _EventEditorState extends State<_EventEditor> {
 
   static const _maxCoverSizeMb = 5;
 
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+
   String _t(String hi, String en) =>
-      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+      _isEnglish ? en : hi;
 
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -478,7 +480,7 @@ class _EventEditorState extends State<_EventEditor> {
       if (mounted && _sameAccount) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(apiErrorText(error)),
+            content: Text(apiErrorText(error, isEnglish: _isEnglish)),
             backgroundColor: ThemeConfig.error,
           ),
         );

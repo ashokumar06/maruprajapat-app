@@ -52,8 +52,10 @@ class _Responses extends StatefulWidget {
 }
 
 class _ResponsesState extends State<_Responses> {
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+
   String _label(String en, String hi) =>
-      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+      _isEnglish ? en : hi;
 
   static const int _perPage = 20;
 
@@ -150,7 +152,7 @@ class _ResponsesState extends State<_Responses> {
     } catch (e) {
       if (!mounted || request != _request) return;
       setState(() {
-        _error = apiErrorText(e);
+        _error = apiErrorText(e, isEnglish: _isEnglish);
         _isLoading = false;
       });
     }
@@ -178,7 +180,7 @@ class _ResponsesState extends State<_Responses> {
       if (!mounted || request != _request) return;
       setState(() {
         _isLoadingMore = false;
-        _loadMoreError = apiErrorText(e);
+        _loadMoreError = apiErrorText(e, isEnglish: _isEnglish);
       });
     }
   }

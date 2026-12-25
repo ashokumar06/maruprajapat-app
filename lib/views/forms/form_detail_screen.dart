@@ -61,8 +61,10 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
   bool get _sameUser => _ownerUid != null &&
       context.read<AuthProvider>().firebaseUser?.uid == _ownerUid;
 
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+
   String _text(String en, String hi) =>
-      Localizations.localeOf(context).languageCode == 'en' ? en : hi;
+      _isEnglish ? en : hi;
 
   final _formKey = GlobalKey<FormState>();
   final Map<int, TextEditingController> _controllers = {};
@@ -122,7 +124,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     } catch (e) {
       if (!mounted || !_sameUser) return;
       setState(() {
-        _loadError = apiErrorText(e);
+        _loadError = apiErrorText(e, isEnglish: _isEnglish);
         _isLoading = false;
       });
     }
@@ -293,7 +295,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     } catch (e) {
       if (!mounted || !_sameUser) return;
       messenger.showSnackBar(SnackBar(
-        content: Text('${_text('Upload failed', 'अपलोड विफल')}: ${apiErrorText(e)}'),
+        content: Text('${_text('Upload failed', 'अपलोड विफल')}: ${apiErrorText(e, isEnglish: _isEnglish)}'),
         backgroundColor: ThemeConfig.error,
         action: SnackBarAction(
           label: _text('Retry', 'फिर से'),
@@ -434,7 +436,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
     } catch (e) {
       if (!mounted || !_sameUser) return;
       setState(() {
-        _submitError = apiErrorText(e);
+        _submitError = apiErrorText(e, isEnglish: _isEnglish);
         _isSubmitting = false;
       });
     }
