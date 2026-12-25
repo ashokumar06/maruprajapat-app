@@ -774,36 +774,32 @@ class _HonourEditorState extends State<_HonourEditor> {
           validator: (v) => _validateText(v, 200, requiredError: label('पता आवश्यक है', 'Address is required')),
         ),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _districtCtrl,
-                minLines: 1,
-                maxLines: 6,
-                keyboardType: TextInputType.text,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
-                decoration: InputDecoration(errorMaxLines: 12, labelText: label('ज़िला *', 'District *'), border: const OutlineInputBorder()),
-                validator: (v) => _validateText(v, 100, requiredError: label('ज़िला आवश्यक है', 'District is required')),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextFormField(
-                controller: _mobileCtrl,
-                validator: (v) {
-                  final error = _validateText(v, 20);
-                  final phone = v?.trim() ?? '';
-                  if (error != null || phone.isEmpty) return error;
-                  if (hasPhoneFormat(phone)) return null;
-                  return label('मान्य फ़ोन नंबर दर्ज करें', 'Enter a valid phone number');
-                },
-                decoration: InputDecoration(errorMaxLines: 12, labelText: label('मोबाइल नंबर', 'Mobile number'), border: const OutlineInputBorder()),
-                keyboardType: TextInputType.phone,
-              ),
-            ),
-          ],
+        TextFormField(
+          controller: _districtCtrl,
+          minLines: 1,
+          maxLines: 6,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('ज़िला *', 'District *'), border: const OutlineInputBorder()),
+          validator: (v) => _validateText(v, 100, requiredError: label('ज़िला आवश्यक है', 'District is required')),
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _mobileCtrl,
+          minLines: 1,
+          maxLines: 6,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+          validator: (v) {
+            final error = _validateText(v, 20);
+            final phone = v?.trim() ?? '';
+            if (error != null || phone.isEmpty) return error;
+            if (hasPhoneFormat(phone)) return null;
+            return label('मान्य फ़ोन नंबर दर्ज करें', 'Enter a valid phone number');
+          },
+          decoration: InputDecoration(errorMaxLines: 12, labelText: label('मोबाइल नंबर', 'Mobile number'), border: const OutlineInputBorder()),
+          keyboardType: TextInputType.phone,
         ),
         const SizedBox(height: 16),
         TextFormField(
