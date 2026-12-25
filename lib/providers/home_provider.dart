@@ -30,38 +30,34 @@ class HomeProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    try {
-      final client = ApiClient().dio;
-      
-      // Fetch both in parallel
-      final results = await Future.wait([
-        client.get('/api/v1/notices/important'),
-        client.get('/api/v1/posts/feed?page=1&per_page=10'),
-      ]);
-
-      if (version != _fetchVersion) return;
-      final noticeResponse = results[0];
-      final postResponse = results[1];
-
-      if (noticeResponse.statusCode == 200) {
-        _notices = (noticeResponse.data as List)
-            .map((e) => NoticeModel.fromJson(e))
-            .toList();
+    Future<void> load(String path, void Function(dynamic) apply) async {
+      try {
+        final response = await ApiClient().dio.get(path);
+        if (version != _fetchVersion) return;
+        if (response.statusCode != 200) {
+          throw const FormatException('Unexpected Home response');
+        }
+        apply(response.data);
+      } catch (e) {
+        if (version == _fetchVersion) _error ??= apiErrorText(e);
       }
+    }
 
-      if (postResponse.statusCode == 200) {
-        final data = postResponse.data;
-        if (data is Map && data['success'] == true) {
+    try {
+      await Future.wait([
+        load('/api/v1/notices/important', (data) {
+          _notices = (data as List).map((e) => NoticeModel.fromJson(e)).toList();
+        }),
+        load('/api/v1/posts/feed?page=1&per_page=10', (data) {
+          if (data is! Map || data['success'] != true) {
+            throw const FormatException('Invalid Home feed');
+          }
           _posts = (data['items'] as List)
               .map((e) => PostModel.fromJson(e))
               .where((post) => !_deletedPostIds.contains(post.id))
               .toList();
-        }
-      }
-    } catch (e) {
-      if (version != _fetchVersion) return;
-      _error = apiErrorText(e);
-      print(e);
+        }),
+      ]);
     } finally {
       if (version == _fetchVersion) {
         _isLoading = false;
