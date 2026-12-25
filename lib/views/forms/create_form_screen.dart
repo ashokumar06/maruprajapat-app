@@ -204,6 +204,17 @@ class _FormEditorState extends State<_FormEditor> {
     }
   }
 
+  Widget _labeledInput(String label, Widget input) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(child: Text(label)),
+        const SizedBox(height: 8),
+        Semantics(label: label, child: input),
+      ],
+    );
+  }
+
   Widget _buildField(int index) {
     final f = _fields[index];
     return Card(
@@ -216,18 +227,21 @@ class _FormEditorState extends State<_FormEditor> {
             Row(
               children: [
                 Expanded(
-                  child: TextFormField(
-                    controller: f.label,
-                    minLines: 1,
-                    maxLines: null,
-                    keyboardType: TextInputType.text,
-                    textInputAction: TextInputAction.done,
-                    inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
-                    onChanged: (_) => setState(() {}),
-                    enabled: !_isSubmitting,
-                    decoration: InputDecoration(errorMaxLines: 12, labelText: _t('Field ${index + 1} label', 'फ़ील्ड ${index + 1} लेबल')),
-                    autovalidateMode: AutovalidateMode.onUserInteractionIfError,
-                    validator: (v) => _validateFormText(v, _t('Label', 'लेबल')),
+                  child: _labeledInput(
+                    _t('Field ${index + 1} label', 'फ़ील्ड ${index + 1} लेबल'),
+                    TextFormField(
+                      controller: f.label,
+                      minLines: 1,
+                      maxLines: null,
+                      keyboardType: TextInputType.text,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+                      onChanged: (_) => setState(() {}),
+                      enabled: !_isSubmitting,
+                      decoration: const InputDecoration(errorMaxLines: 12),
+                      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+                      validator: (v) => _validateFormText(v, _t('Label', 'लेबल')),
+                    ),
                   ),
                 ),
                 IconButton(
@@ -251,18 +265,21 @@ class _FormEditorState extends State<_FormEditor> {
               onChanged: _isSubmitting ? null : (v) => setState(() => f.type = v ?? 'text'),
             ),
             if (f.hasOptions)
-              TextFormField(
-                controller: f.options,
-                minLines: 1,
-                maxLines: null,
-                keyboardType: TextInputType.text,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
-                onChanged: (_) => setState(() {}),
-                enabled: !_isSubmitting,
-                decoration: InputDecoration(errorMaxLines: 12, labelText: _t('Options (comma-separated)', 'विकल्प (कॉमा से अलग)')),
-                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
-                validator: (v) => _parseOptions(v ?? '').isEmpty ? _t('Enter at least one option', 'कम से कम एक विकल्प दें') : null,
+              _labeledInput(
+                _t('Options (comma-separated)', 'विकल्प (कॉमा से अलग)'),
+                TextFormField(
+                  controller: f.options,
+                  minLines: 1,
+                  maxLines: null,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+                  onChanged: (_) => setState(() {}),
+                  enabled: !_isSubmitting,
+                  decoration: const InputDecoration(errorMaxLines: 12),
+                  autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+                  validator: (v) => _parseOptions(v ?? '').isEmpty ? _t('Enter at least one option', 'कम से कम एक विकल्प दें') : null,
+                ),
               ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -307,13 +324,16 @@ class _FormEditorState extends State<_FormEditor> {
                 validator: (v) => _validateFormText(v, _t('Title', 'शीर्षक')),
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _descController,
-                onChanged: (_) => setState(() {}),
-                enabled: !_isSubmitting,
-                minLines: 2,
-                maxLines: 4,
-                decoration: InputDecoration(labelText: _t('Description (optional)', 'विवरण (वैकल्पिक)')),
+              _labeledInput(
+                _t('Description (optional)', 'विवरण (वैकल्पिक)'),
+                TextFormField(
+                  controller: _descController,
+                  onChanged: (_) => setState(() {}),
+                  enabled: !_isSubmitting,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(),
+                ),
               ),
               const SizedBox(height: 16),
               for (var i = 0; i < _fields.length; i++) _buildField(i),
