@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
 import '../../models/event_model.dart';
@@ -450,7 +451,7 @@ class _EventListWidgetState extends State<EventListWidget>
   Widget build(BuildContext context) {
     final english = Localizations.localeOf(context).languageCode == 'en';
     final title = english ? 'Community events' : 'समाज कार्यक्रम (Events)';
-    final height = MediaQuery.textScalerOf(context).scale(16) * 1.6 + 32;
+    final height = MediaQuery.textScalerOf(context).scale(16) * (_isSearching ? 3.2 : 1.6) + 32;
     final labelHeight = MediaQuery.textScalerOf(context).scale(13) * 1.6 + 16;
     final tabHeight = labelHeight < 48 ? 48.0 : labelHeight;
     return Scaffold(
@@ -461,6 +462,11 @@ class _EventListWidgetState extends State<EventListWidget>
               title: _isSearching
                   ? TextField(
                       controller: _searchController,
+                      minLines: 1,
+                      maxLines: 2,
+                      keyboardType: TextInputType.text,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                       autofocus: true,
                       decoration: InputDecoration(
                         hintText: (english ? 'Search events...' : 'कार्यक्रम खोजें...'),
