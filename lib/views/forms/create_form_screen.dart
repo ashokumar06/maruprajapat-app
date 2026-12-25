@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../widgets/directory_app_bar.dart';
 import '../../providers/auth_provider.dart';
@@ -217,6 +218,11 @@ class _FormEditorState extends State<_FormEditor> {
                 Expanded(
                   child: TextFormField(
                     controller: f.label,
+                    minLines: 1,
+                    maxLines: null,
+                    keyboardType: TextInputType.text,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                     onChanged: (_) => setState(() {}),
                     enabled: !_isSubmitting,
                     decoration: InputDecoration(errorMaxLines: 12, labelText: _t('Field ${index + 1} label', 'फ़ील्ड ${index + 1} लेबल')),
@@ -247,6 +253,11 @@ class _FormEditorState extends State<_FormEditor> {
             if (f.hasOptions)
               TextFormField(
                 controller: f.options,
+                minLines: 1,
+                maxLines: null,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 onChanged: (_) => setState(() {}),
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(errorMaxLines: 12, labelText: _t('Options (comma-separated)', 'विकल्प (कॉमा से अलग)')),
@@ -284,6 +295,11 @@ class _FormEditorState extends State<_FormEditor> {
             children: [
               TextFormField(
                 controller: _titleController,
+                minLines: 1,
+                maxLines: null,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 onChanged: (_) => setState(() {}),
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(errorMaxLines: 12, labelText: _t('Title', 'शीर्षक')),
