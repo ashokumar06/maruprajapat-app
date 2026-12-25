@@ -5,6 +5,7 @@ import 'pratibha_category.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/honours_provider.dart';
+import '../../services/api_error.dart';
 import 'apply_honour_screen.dart';
 
 class AdminHonoursScreen extends StatefulWidget {
@@ -99,13 +100,15 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
         builder: (context, child) {
           final provider = _queue;
           final dash = provider.adminDashboard;
-          final retry = provider.hasAdminDashboardError
+          final error = provider.adminDashboardError;
+          final retry = error != null
               ? SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_text('Could not load honour statistics.', 'सम्मान के आँकड़े लोड नहीं हो सके।')),
+                      Text(apiFailureText(context, error) ??
+                          _text('Could not load honour statistics.', 'सम्मान के आँकड़े लोड नहीं हो सके।')),
                       TextButton(
                         onPressed: provider.fetchAdminDashboard,
                         child: Text(_text('Retry', 'फिर से कोशिश करें')),

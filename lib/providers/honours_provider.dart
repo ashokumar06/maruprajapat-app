@@ -202,10 +202,10 @@ class AdminHonoursProvider with ChangeNotifier {
   bool _hasPendingError = false;
   int _pendingRequest = 0;
   Map<String, dynamic>? _adminDashboard;
-  bool _hasAdminDashboardError = false;
+  Object? _adminDashboardError;
   int _adminDashboardRequest = 0;
   Map<String, dynamic>? get adminDashboard => _adminDashboard;
-  bool get hasAdminDashboardError => _hasAdminDashboardError;
+  Object? get adminDashboardError => _adminDashboardError;
   bool get pendingLoading => _pendingLoading;
   bool get hasPendingError => _hasPendingError;
 
@@ -297,7 +297,7 @@ class AdminHonoursProvider with ChangeNotifier {
 
   Future<void> fetchAdminDashboard() async {
     final request = ++_adminDashboardRequest;
-    _hasAdminDashboardError = false;
+    _adminDashboardError = null;
     notifyListeners();
     try {
       final client = ApiClient().dio;
@@ -307,10 +307,10 @@ class AdminHonoursProvider with ChangeNotifier {
       if (res.statusCode == 200 && res.data['success'] == true) {
         _adminDashboard = res.data;
       } else {
-        _hasAdminDashboardError = true;
+        _adminDashboardError = StateError('Honours dashboard request failed');
       }
-    } catch (_) {
-      if (request == _adminDashboardRequest) _hasAdminDashboardError = true;
+    } catch (error) {
+      if (request == _adminDashboardRequest) _adminDashboardError = error;
     } finally {
       if (request == _adminDashboardRequest) notifyListeners();
     }
