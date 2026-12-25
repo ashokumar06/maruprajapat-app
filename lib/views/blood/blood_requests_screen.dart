@@ -154,7 +154,19 @@ class _BloodRequestsScreenState extends State<_BloodRequests>
         builder: (dialog) => _accountDialog(dialog, (ctx) => AlertDialog(
           scrollable: true,
           title: Text(_text('Close request?', 'अनुरोध बंद करें?')),
-          content: Text(_text('Other members will no longer see this request.', 'अन्य सदस्यों को यह अनुरोध नहीं दिखेगा।')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${req.bloodGroup} · ${req.hospital}'),
+              Text(req.city),
+              Text(req.contactPhone),
+              if (req.neededBy != null)
+                Text(_text('Needed by: ${_date(req.neededBy!)}', 'आवश्यकता तिथि: ${_date(req.neededBy!)}')),
+              const SizedBox(height: 12),
+              Text(_text('Other members will no longer see this request.', 'अन्य सदस्यों को यह अनुरोध नहीं दिखेगा।')),
+            ],
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_text('Cancel', 'रद्द करें'))),
             TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_text('Close', 'बंद करें'))),
