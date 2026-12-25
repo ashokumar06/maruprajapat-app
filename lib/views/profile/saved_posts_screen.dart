@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/post_model.dart';
 import '../../providers/news_provider.dart';
+import '../../services/api_error.dart';
 import '../../config/theme_config.dart';
 import '../news/post_detail_screen.dart';
 import '../widgets/directory_app_bar.dart';
@@ -58,14 +60,17 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.data != true) {
+            final error = snapshot.error;
             return _centeredMessage(
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    english
-                        ? 'Could not load saved posts.'
-                        : 'सेव की गई पोस्ट लोड नहीं हो सकीं।',
+                    error is DioException
+                        ? apiErrorText(error, isEnglish: english)
+                        : english
+                            ? 'Could not load saved posts.'
+                            : 'सेव की गई पोस्ट लोड नहीं हो सकीं।',
                   ),
                   TextButton(
                     onPressed: () {

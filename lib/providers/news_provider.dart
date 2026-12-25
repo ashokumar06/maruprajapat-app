@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart' show Response;
+import 'package:dio/dio.dart' show DioException, Response;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
@@ -611,8 +611,9 @@ class NewsProvider extends ChangeNotifier {
       final data = response.data;
       if (data['success'] != true) throw const FormatException();
       ids = (data['items'] as List).map((item) => item['id'] as int).toSet();
-    } catch (_) {
+    } catch (error) {
       final cached = prefs.getStringList(key);
+      if (cached == null && error is DioException) rethrow;
       if (cached == null) return false;
       ids = cached.map(int.parse).toSet();
     }
