@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth, User;
 import '../widgets/route_owner.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme_config.dart';
@@ -515,8 +516,14 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen>
                   children: [
                     Expanded(
                       child: TextField(
+                        minLines: 1,
+                        maxLines: 2,
+                        keyboardType: TextInputType.text,
+                        inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+                        textInputAction: TextInputAction.done,
                         controller: _searchController,
                         decoration: InputDecoration(
+                          hintMaxLines: 2,
                           hintText: isEnglish ? 'Search member...' : 'सदस्य खोजें...',
                           prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
                           filled: true,
@@ -984,7 +991,13 @@ class _AddMemberDialogState extends State<AddMemberDialog> {
         child: Column(
           children: [
             TextField(
+              minLines: 1,
+              maxLines: 2,
+              keyboardType: TextInputType.text,
+              inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+              textInputAction: TextInputAction.done,
               decoration: InputDecoration(
+                hintMaxLines: 2,
                 hintText: widget.isEnglish ? 'Search user...' : 'उपयोगकर्ता खोजें...',
                 prefixIcon: const Icon(Icons.search),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
