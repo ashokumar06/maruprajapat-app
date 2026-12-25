@@ -87,9 +87,9 @@ class ScholarshipProvider with ChangeNotifier {
 
   List<ScholarshipApplicationModel> _applications = [];
   bool _applicationsLoading = false;
-  bool _applicationsError = false;
+  Object? _applicationsError;
   bool _applicationsLoadingMore = false;
-  bool _applicationsLoadMoreError = false;
+  Object? _applicationsLoadMoreError;
   int _applicationsPage = 1;
   int _applicationsTotalPages = 1;
   int _appsRequest = 0;
@@ -107,9 +107,9 @@ class ScholarshipProvider with ChangeNotifier {
   bool get hasMore => _page < _totalPages;
   List<ScholarshipApplicationModel> get applications => _applications;
   bool get applicationsLoading => _applicationsLoading;
-  bool get applicationsError => _applicationsError;
+  Object? get applicationsError => _applicationsError;
   bool get applicationsLoadingMore => _applicationsLoadingMore;
-  bool get applicationsLoadMoreError => _applicationsLoadMoreError;
+  Object? get applicationsLoadMoreError => _applicationsLoadMoreError;
   bool get hasMoreApplications => _applicationsPage < _applicationsTotalPages;
   bool isApplied(int id) => _appliedIds.contains(id);
 
@@ -135,9 +135,9 @@ class ScholarshipProvider with ChangeNotifier {
     _totalPages = 1;
     _applications = [];
     _applicationsLoading = false;
-    _applicationsError = false;
+    _applicationsError = null;
     _applicationsLoadingMore = false;
-    _applicationsLoadMoreError = false;
+    _applicationsLoadMoreError = null;
     _applicationsPage = 1;
     _applicationsTotalPages = 1;
     _appliedIds.clear();
@@ -326,7 +326,7 @@ class ScholarshipProvider with ChangeNotifier {
   Future<void> loadMoreApplications() async {
     if (_applicationsLoading ||
         _applicationsLoadingMore ||
-        _applicationsError ||
+        _applicationsError != null ||
         !hasMoreApplications) {
       return;
     }
@@ -340,8 +340,8 @@ class ScholarshipProvider with ChangeNotifier {
     final request = firstPage ? ++_appsRequest : _appsRequest;
     _applicationsLoading = firstPage;
     _applicationsLoadingMore = !firstPage;
-    _applicationsError = false;
-    _applicationsLoadMoreError = false;
+    _applicationsError = null;
+    _applicationsLoadMoreError = null;
     notifyListeners();
     try {
       final res = await ApiClient().dio.get(
@@ -366,10 +366,13 @@ class ScholarshipProvider with ChangeNotifier {
       _applicationsPage = page;
       _applicationsTotalPages = totalPages;
       _appliedIds.addAll(items.map((item) => item.scholarshipId));
-    } catch (_) {
+    } catch (error) {
       if (request == _appsRequest) {
-        _applicationsError = firstPage;
-        _applicationsLoadMoreError = !firstPage;
+        if (firstPage) {
+          _applicationsError = error;
+        } else {
+          _applicationsLoadMoreError = error;
+        }
       }
     } finally {
       if (request == _appsRequest) {

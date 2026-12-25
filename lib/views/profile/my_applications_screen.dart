@@ -600,10 +600,12 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
     if (loggedIn && provider.applicationsLoading && provider.applications.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    final loadError =
+    final applicationError = provider.applicationsError;
+    final moreError = provider.applicationsLoadMoreError;
+    final loadError = _failureText(applicationError) ??
         _label('Could not load scholarship applications.', 'छात्रवृत्ति आवेदन लोड नहीं हो सके।');
     if (!loggedIn || provider.applications.isEmpty) {
-      if (loggedIn && provider.applicationsError) {
+      if (loggedIn && applicationError != null) {
         return _buildRetry(loadError, provider.fetchMyApplications);
       }
       return _buildEmpty(
@@ -612,8 +614,8 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
       );
     }
     final apps = provider.applications;
-    final errorRows = provider.applicationsError ? 1 : 0;
-    final showLoadMore = provider.hasMoreApplications && !provider.applicationsError;
+    final errorRows = applicationError != null ? 1 : 0;
+    final showLoadMore = provider.hasMoreApplications && applicationError == null;
     return RefreshIndicator(
       onRefresh: provider.fetchMyApplications,
       child: ListView.builder(
@@ -634,16 +636,19 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> with Single
                 ),
               );
             }
+            if (moreError != null) {
+              return _retryContent(
+                _failureText(moreError) ??
+                    _label('Could not load more applications.', 'और आवेदन लोड नहीं हो सके।'),
+                provider.loadMoreApplications,
+              );
+            }
             return Center(
               child: TextButton(
                 onPressed: provider.applicationsLoading
                     ? null
                     : provider.loadMoreApplications,
-                child: Text(
-                  provider.applicationsLoadMoreError
-                      ? _label('Could not load more applications. Try again', 'और आवेदन लोड नहीं हो सके। फिर से कोशिश करें')
-                      : _label('Load more', 'और देखें'),
-                ),
+                child: Text(_label('Load more', 'और देखें')),
               ),
             );
           }

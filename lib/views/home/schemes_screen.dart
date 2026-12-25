@@ -167,8 +167,8 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
 
     final items = provider.scholarships;
     final refreshError = provider.loadError;
-    final applicationsFailed = isAuthenticated && provider.applicationsError;
-    final headerCount = (refreshError != null ? 1 : 0) + (applicationsFailed ? 1 : 0);
+    final applicationError = isAuthenticated ? provider.applicationsError : null;
+    final headerCount = (refreshError != null ? 1 : 0) + (applicationError != null ? 1 : 0);
     return RefreshIndicator(
       onRefresh: _refreshSchemes,
       child: ListView.builder(
@@ -183,9 +183,10 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
               _refreshSchemes,
             );
           }
-          if (applicationsFailed && index < headerCount) {
+          if (applicationError != null && index < headerCount) {
             return _buildRetry(
-              _label('Could not load application status.', 'आवेदन की स्थिति लोड नहीं हो सकी।'),
+              apiFailureText(context, applicationError) ??
+                  _label('Could not load application status.', 'आवेदन की स्थिति लोड नहीं हो सकी।'),
               provider.fetchMyApplications,
             );
           }
