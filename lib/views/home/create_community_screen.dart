@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../forms/form_validation.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../../providers/auth_provider.dart';
 
 class CreateCommunityScreen extends StatefulWidget {
@@ -71,7 +72,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
   bool _isLoadingUsers = false;
   int _usersPage = 0;
   int _usersTotalPages = 0;
-  bool _hasUsersError = false;
+  Object? _usersError;
   int? _selectedAdminId;
   int? _initialAdminId;
 
@@ -117,7 +118,7 @@ class _CommunityEditorState extends State<_CommunityEditor> {
     final page = _usersPage + 1;
     setState(() {
       _isLoadingUsers = true;
-      _hasUsersError = false;
+      _usersError = null;
     });
     try {
       final response = await ApiClient().dio.get(
@@ -149,8 +150,8 @@ class _CommunityEditorState extends State<_CommunityEditor> {
         _usersPage = page;
         _usersTotalPages = totalPages;
       });
-    } catch (_) {
-      if (mounted && _active) setState(() => _hasUsersError = true);
+    } catch (error) {
+      if (mounted && _active) setState(() => _usersError = error);
     } finally {
       if (mounted && _active) setState(() => _isLoadingUsers = false);
     }
@@ -221,9 +222,10 @@ class _CommunityEditorState extends State<_CommunityEditor> {
           ? (isEnglish
               ? 'A community with this name already exists. Choose a different name.'
               : 'इस नाम का समुदाय पहले से मौजूद है। कोई दूसरा नाम चुनें।')
-          : (isEnglish
-              ? 'Could not submit your community. Please try again.'
-              : 'समुदाय का अनुरोध नहीं भेजा जा सका। कृपया फिर से प्रयास करें।');
+          : apiFailureReason(e, isEnglish) ??
+              (isEnglish
+                  ? 'Could not submit your community. Please try again.'
+                  : 'समुदाय का अनुरोध नहीं भेजा जा सका। कृपया फिर से प्रयास करें।');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -381,13 +383,14 @@ class _CommunityEditorState extends State<_CommunityEditor> {
               const SizedBox(height: 8),
               _usersPage == 0 && _isLoadingUsers
                   ? const Center(child: Padding(padding: EdgeInsets.all(8.0), child: CircularProgressIndicator()))
-                  : _usersPage == 0 && _hasUsersError
+                  : _usersPage == 0 && _usersError != null
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(isEnglish
-                            ? 'Could not load users.'
-                            : 'उपयोगकर्ताओं की सूची लोड नहीं हो सकी।'),
+                        Text(apiFailureReason(_usersError!, isEnglish) ??
+                            (isEnglish
+                                ? 'Could not load users.'
+                                : 'उपयोगकर्ताओं की सूची लोड नहीं हो सकी।')),
                         TextButton(
                           onPressed: _fetchUsers,
                           child: Text(isEnglish ? 'Retry' : 'फिर कोशिश करें'),
@@ -436,15 +439,16 @@ class _CommunityEditorState extends State<_CommunityEditor> {
                       },
                     ),
               if (_usersPage > 0 && _usersPage < _usersTotalPages) ...[
-                if (_hasUsersError)
-                  Text(isEnglish
-                      ? 'Could not load more users.'
-                      : 'और उपयोगकर्ताओं को लोड नहीं किया जा सका।'),
+                if (_usersError != null)
+                  Text(apiFailureReason(_usersError!, isEnglish) ??
+                      (isEnglish
+                          ? 'Could not load more users.'
+                          : 'और उपयोगकर्ताओं को लोड नहीं किया जा सका।')),
                 TextButton(
                   onPressed: _isLoadingUsers || _isSubmitting ? null : _fetchUsers,
                   child: Text(_isLoadingUsers
                       ? (isEnglish ? 'Loading users…' : 'उपयोगकर्ता लोड हो रहे हैं…')
-                      : _hasUsersError
+                      : _usersError != null
                           ? (isEnglish ? 'Retry' : 'फिर कोशिश करें')
                           : (isEnglish ? 'Load more users' : 'और उपयोगकर्ता लोड करें')),
                 ),
