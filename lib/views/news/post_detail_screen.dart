@@ -50,7 +50,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   bool _isLoading = false;
   bool _postLoadFailed = false;
   bool _isLoadingComments = false;
-  bool _commentsLoadFailed = false;
+  String? _commentsLoadError;
   int _commentsRequestId = 0;
   bool _commentPending = false;
   dynamic _replyTo;
@@ -159,7 +159,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         _commentUid == FirebaseAuth.instance.currentUser?.uid;
     setState(() {
       _isLoadingComments = true;
-      _commentsLoadFailed = false;
+      _commentsLoadError = null;
     });
     try {
       final comments = await fetchCommentPages(
@@ -176,9 +176,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           _loseReplyTarget();
         }
       });
-    } catch (_) {
+    } catch (error) {
       if (isCurrent()) {
-        setState(() => _commentsLoadFailed = true);
+        setState(() {
+          _commentsLoadError = apiFailureText(context, error) ??
+              _label('Could not load comments.', 'टिप्पणियाँ लोड नहीं हो सकीं।');
+        });
       }
     } finally {
       if (mounted && requestId == _commentsRequestId) {
@@ -301,7 +304,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(apiServerErrorText(e) ?? _label('Could not add comment', 'टिप्पणी जोड़ने में विफल')),
+          content: Text(apiFailureText(context, e) ?? _label('Could not add comment', 'टिप्पणी जोड़ने में विफल')),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -391,7 +394,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text(apiServerErrorText(e) ?? _label('Could not delete comment', 'टिप्पणी हटाने में त्रुटि')),
+          content: Text(apiFailureText(context, e) ?? _label('Could not delete comment', 'टिप्पणी हटाने में त्रुटि')),
           backgroundColor: ThemeConfig.error,
         ),
       );
@@ -828,10 +831,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     const SizedBox(height: 12),
 
                     // Comments List
-                    if (_commentsLoadFailed)
+                    if (_commentsLoadError != null)
                       Column(
                         children: [
-                          Text(_label('Could not load comments.', 'टिप्पणियाँ लोड नहीं हो सकीं।')),
+                          Text(_commentsLoadError!),
                           TextButton(
                             onPressed: _fetchComments,
                             child: Text(_label('Try again', 'फिर से कोशिश करें')),
@@ -844,7 +847,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           color: ThemeConfig.primary,
                         ),
                       )
-                    else if (_comments.isEmpty && !_commentsLoadFailed)
+                    else if (_comments.isEmpty && _commentsLoadError == null)
                       Card(
                         elevation: 0,
                         child: Padding(

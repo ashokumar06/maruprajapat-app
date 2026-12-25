@@ -28,6 +28,17 @@ String? apiServerErrorText(Object error) {
 /// connection/timeout failures, server `detail`/`message` when present,
 /// otherwise a generic retry text.
 String apiErrorText(Object error, {bool isEnglish = false}) {
+  return _failureText(error, isEnglish) ??
+      (isEnglish
+          ? 'Something went wrong. Please try again.'
+          : 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।');
+}
+
+/// Network or server message, leaving action-specific fallback to the caller.
+String? apiFailureText(BuildContext context, Object error) =>
+    _failureText(error, Localizations.localeOf(context).languageCode == 'en');
+
+String? _failureText(Object error, bool isEnglish) {
   if (error is DioException) {
     switch (error.type) {
       case DioExceptionType.connectionError:
@@ -41,8 +52,5 @@ String apiErrorText(Object error, {bool isEnglish = false}) {
         break;
     }
   }
-  return apiServerErrorText(error) ??
-      (isEnglish
-          ? 'Something went wrong. Please try again.'
-          : 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।');
+  return apiServerErrorText(error);
 }

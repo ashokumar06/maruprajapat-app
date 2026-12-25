@@ -1234,7 +1234,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     } catch (error) {
       if (!isCurrent()) return;
       setState(() {
-        _error = apiServerErrorText(error) ??
+        _error = apiFailureText(context, error) ??
             _t(context, 'टिप्पणियाँ लोड नहीं हो सकीं।', 'Could not load comments.');
       });
     } finally {
@@ -1292,7 +1292,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
     } catch (e) {
       if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       setState(() {
-        _actionError = apiServerErrorText(e) ??
+        _actionError = apiFailureText(context, e) ??
             _t(context, 'टिप्पणी जोड़ने में त्रुटि', 'Could not add comment');
       });
       // A reply target may have disappeared or the thread may be full.
@@ -1381,7 +1381,7 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       if (_isLoading) _fetchComments();
     } catch (e) {
       if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
-      setState(() => _actionError = apiServerErrorText(e) ?? failText);
+      setState(() => _actionError = apiFailureText(context, e) ?? failText);
       if (e is DioException && e.response?.statusCode == 404) {
         await _fetchComments();
       }
