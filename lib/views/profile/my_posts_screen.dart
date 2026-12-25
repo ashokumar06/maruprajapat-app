@@ -32,6 +32,7 @@ class _MyPostsScreenState extends State<MyPostsScreen>
   int _totalPages = 1;
   bool _isLoading = false;
   String? _refreshError;
+  String? _pageError;
 
   bool get _hasMore => _page < _totalPages;
 
@@ -49,6 +50,7 @@ class _MyPostsScreenState extends State<MyPostsScreen>
     final nextPage = reset ? 1 : _page + 1;
     setState(() {
       _isLoading = true;
+      _pageError = null;
       if (reset) _refreshError = null;
     });
     try {
@@ -88,12 +90,7 @@ class _MyPostsScreenState extends State<MyPostsScreen>
       if (reset) {
         setState(() => _refreshError = message);
       } else if (_posts.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: ThemeConfig.error,
-          ),
-        );
+        setState(() => _pageError = message);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -184,9 +181,17 @@ class _MyPostsScreenState extends State<MyPostsScreen>
               child: Center(
                 child: _isLoading
                     ? const CircularProgressIndicator()
-                    : TextButton(
-                        onPressed: () => _load(),
-                        child: Text(isEnglish ? 'Load more' : 'और देखें'),
+                    : Column(
+                        children: [
+                          if (_pageError != null)
+                            Text(_pageError!, textAlign: TextAlign.center),
+                          TextButton(
+                            onPressed: () => _load(),
+                            child: Text(_pageError != null
+                                ? retry
+                                : (isEnglish ? 'Load more' : 'और देखें')),
+                          ),
+                        ],
                       ),
               ),
             );
