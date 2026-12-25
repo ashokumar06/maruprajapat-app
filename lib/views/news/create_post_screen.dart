@@ -789,6 +789,11 @@ class _PostEditorState extends State<_PostEditor> {
               children: [
                 TextFormField(
                   initialValue: selectedText,
+                  minLines: 1,
+                  maxLines: 6,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                   onChanged: (value) => label = value.trim(),
                   validator: (_) {
                     if (label.isEmpty) {
@@ -812,6 +817,10 @@ class _PostEditorState extends State<_PostEditor> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
+                  minLines: 1,
+                  maxLines: 6,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                   onChanged: (value) => url = value.trim(),
                   validator: (_) {
                     if (url.isEmpty) {
@@ -2006,6 +2015,10 @@ class _PostEditorState extends State<_PostEditor> {
             const SizedBox(height: 8),
             TextField(
               controller: _youtubeController,
+              minLines: 1,
+              maxLines: 6,
+              textInputAction: TextInputAction.done,
+              inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
               keyboardType: TextInputType.url,
               autocorrect: false,
               smartQuotesType: SmartQuotesType.disabled,
@@ -2038,6 +2051,11 @@ class _PostEditorState extends State<_PostEditor> {
 
             TextField(
               controller: _ytTitleController,
+              minLines: 1,
+              maxLines: 6,
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.done,
+              inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
               onChanged: (val) => _saveLocalDraft(),
               decoration: InputDecoration(
                 labelText: _t(context, 'वीडियो शीर्षक', 'Video title'),
