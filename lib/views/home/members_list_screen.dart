@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../widgets/directory_app_bar.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../widgets/directory_avatar.dart';
@@ -67,7 +68,7 @@ class _MembersList extends StatefulWidget {
 class _MembersListScreenState extends State<_MembersList> {
   final List<UserModel> _members = [];
   bool _isLoading = false;
-  bool _loadFailed = false;
+  String? _loadError;
   int _page = 1;
   int _requestId = 0;
   CancelToken? _activeRead;
@@ -88,7 +89,7 @@ class _MembersListScreenState extends State<_MembersList> {
     _fetchMembers();
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
-        if (!_isLoading && !_loadFailed && _hasMore) {
+        if (!_isLoading && _loadError == null && _hasMore) {
           _fetchMembers();
         }
       }
@@ -114,10 +115,10 @@ class _MembersListScreenState extends State<_MembersList> {
     _activeRead = null;
     final page = refresh ? 1 : _page;
     final search = _searchQuery.trim();
-    final previouslyFailed = _loadFailed;
+    final previousError = _loadError;
     setState(() {
       _isLoading = true;
-      _loadFailed = false;
+      _loadError = null;
     });
 
     try {
@@ -159,22 +160,25 @@ class _MembersListScreenState extends State<_MembersList> {
         _page = page + 1;
         _hasMore = _page <= totalPages;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted || requestId != _requestId) return;
+      final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+      final reason = apiFailureReason(error, isEnglish);
       if (refresh && _members.isNotEmpty) {
-        setState(() => _loadFailed = previouslyFailed);
-        final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+        setState(() => _loadError = previousError);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(isEnglish
+            content: Text(reason ?? (isEnglish
                 ? 'Could not refresh members.'
-                : 'सदस्य सूची रीफ़्रेश नहीं हो सकी।'),
+                : 'सदस्य सूची रीफ़्रेश नहीं हो सकी।')),
           ),
         );
       } else {
         setState(() {
           _page = page;
-          _loadFailed = true;
+          _loadError = reason ?? (isEnglish
+              ? 'Could not load members.'
+              : 'सदस्य सूची लोड करने में विफल।');
         });
       }
     } finally {
@@ -201,9 +205,7 @@ class _MembersListScreenState extends State<_MembersList> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          isEnglish
-              ? 'Could not load members.'
-              : 'सदस्य सूची लोड करने में विफल।',
+          _loadError!,
           textAlign: TextAlign.center,
         ),
         TextButton(
@@ -282,7 +284,7 @@ class _MembersListScreenState extends State<_MembersList> {
                       padding: const EdgeInsets.all(16),
                       children: [
                         Center(
-                          child: _loadFailed
+                          child: _loadError != null
                               ? _buildRetry(context)
                               : Text(isEnglish ? 'No members found.' : 'कोई सदस्य नहीं मिला।', style: const TextStyle(color: ThemeConfig.textSecondary)),
                         ),
@@ -295,7 +297,7 @@ class _MembersListScreenState extends State<_MembersList> {
                       itemCount: _members.length + (_hasMore || _isLoading ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index == _members.length) {
-                          if (_loadFailed) return _buildRetry(context);
+                          if (_loadError != null) return _buildRetry(context);
                           if (!_isLoading) {
                             return Center(
                               child: TextButton(
