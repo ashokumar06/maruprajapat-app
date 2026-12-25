@@ -545,6 +545,8 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       return TextFormField(
         controller: controller,
         readOnly: true,
+        minLines: 1,
+        maxLines: null,
         decoration: InputDecoration(
           errorMaxLines: 12,
           border: const OutlineInputBorder(),
