@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
+import '../services/api_error.dart';
 
 // Keep a little context before late matches without splitting Hindi clusters.
 String searchPreview(String text, String query) {
@@ -56,7 +57,8 @@ class _FeedSearchState extends State<FeedSearch> {
   bool get _tooLong => _query.runes.length > 100;
   int _generation = 0;
   int _page = 0;
-  bool _busy = false, _failed = false, _more = false;
+  bool _busy = false, _more = false;
+  ({String en, String hi})? _error;
 
   @override
   void dispose() {
@@ -73,7 +75,8 @@ class _FeedSearchState extends State<FeedSearch> {
       _query = value.trim();
       _items.clear();
       _page = 0;
-      _failed = _more = false;
+      _error = null;
+      _more = false;
       _busy = _query.isNotEmpty && !_tooLong;
     });
     if (_busy) _timer = Timer(const Duration(milliseconds: 350), _load);
@@ -103,12 +106,13 @@ class _FeedSearchState extends State<FeedSearch> {
         }
         _page = page;
         _more = more;
-        _failed = _busy = false;
+        _error = null;
+        _busy = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted || generation != _generation) return;
       setState(() {
-        _failed = true;
+        _error = (en: apiErrorText(e, isEnglish: true), hi: apiErrorText(e));
         _busy = false;
       });
     }
@@ -166,16 +170,24 @@ class _FeedSearchState extends State<FeedSearch> {
             );
           }
           if (_busy) return const LinearProgressIndicator();
-          if (_failed || _more) {
-            return Center(
-              child: TextButton(
-                onPressed: _load,
-                child: Text(
-                  _failed
-                      ? (en ? 'Retry' : 'फिर कोशिश करें')
-                      : (en ? 'Load more' : 'और देखें'),
+          final error = _error;
+          if (error != null || _more) {
+            return Column(
+              children: [
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(en ? error.en : error.hi, textAlign: TextAlign.center),
+                  ),
+                TextButton(
+                  onPressed: _load,
+                  child: Text(
+                    error != null
+                        ? (en ? 'Retry' : 'फिर कोशिश करें')
+                        : (en ? 'Load more' : 'और देखें'),
+                  ),
                 ),
-              ),
+              ],
             );
           }
           if (rows.isEmpty && _query.isNotEmpty) {
