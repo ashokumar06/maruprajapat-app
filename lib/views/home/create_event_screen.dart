@@ -431,7 +431,7 @@ class _EventEditorState extends State<_EventEditor> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  apiServerErrorText(error) ??
+                  apiFailureReason(error, _isEnglish) ??
                       _t('कवर फ़ोटो अपलोड नहीं हो सकी। फिर कोशिश करें।', 'Could not upload cover photo. Try again.'),
                 ),
                 backgroundColor: ThemeConfig.error,
