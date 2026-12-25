@@ -1599,6 +1599,12 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
               Expanded(
                 child: TextField(
                   controller: _commentController,
+                  minLines: 1,
+                  maxLines: 3,
+                  keyboardType: TextInputType.text,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.singleLineFormatter,
+                  ],
                   enabled: !_commentPending &&
                       (!hasHitLimit || _commentController.text.isNotEmpty),
                   readOnly: hasHitLimit,
