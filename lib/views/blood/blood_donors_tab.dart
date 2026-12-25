@@ -461,6 +461,10 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
           const SizedBox(height: 8),
           TextField(
             controller: _filterDistrictCtrl,
+            minLines: 1,
+            maxLines: 6,
+            keyboardType: TextInputType.text,
+            inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _searchDistrict(),
             decoration: InputDecoration(

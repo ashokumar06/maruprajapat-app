@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../widgets/directory_app_bar.dart';
 import '../../config/theme_config.dart';
@@ -114,6 +115,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                   child: TextField(
                     controller: _searchController,
+                    minLines: 1,
+                    maxLines: 6,
+                    keyboardType: TextInputType.text,
+                    inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                     textInputAction: TextInputAction.search,
                     onChanged: (value) {
                       if (value.trim().isEmpty && provider.search != null) {
