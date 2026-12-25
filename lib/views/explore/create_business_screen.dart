@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../widgets/route_owner.dart';
 import '../../config/theme_config.dart';
@@ -216,6 +217,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> with RouteO
     TextInputType? keyboardType,
     String? Function(String?)? validator,
   }) {
+    final wrap = maxLines == 1 && keyboardType != TextInputType.phone;
     final preserveInput = keyboardType == TextInputType.emailAddress ||
         keyboardType == TextInputType.url;
     return Padding(
@@ -224,8 +226,12 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> with RouteO
         controller: controller,
         enabled: !_isSubmitting,
         maxLength: maxLength,
-        maxLines: maxLines,
-        keyboardType: keyboardType,
+        minLines: wrap ? 1 : null,
+        maxLines: wrap ? null : maxLines,
+        inputFormatters: wrap
+            ? [FilteringTextInputFormatter.singleLineFormatter]
+            : null,
+        keyboardType: keyboardType ?? (wrap ? TextInputType.text : null),
         autocorrect: !preserveInput,
         smartQuotesType: preserveInput ? SmartQuotesType.disabled : null,
         smartDashesType: preserveInput ? SmartDashesType.disabled : null,
