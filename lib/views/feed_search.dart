@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
@@ -121,15 +122,20 @@ class _FeedSearchState extends State<FeedSearch> {
         .toList();
     return Scaffold(
       appBar: AppBar(
-        // Reserve a scaled line plus field padding and focused border.
+        // Reserve two scaled lines plus field padding and focused border.
         toolbarHeight: math.max(
           kToolbarHeight,
-          MediaQuery.textScalerOf(context).scale(16) * 1.6 + 32,
+          MediaQuery.textScalerOf(context).scale(16) * 3.2 + 32,
         ),
         title: TextField(
           controller: _controller,
           focusNode: _searchFocus,
           autofocus: true,
+          minLines: 1,
+          maxLines: 2,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
           onChanged: _change,
           decoration: InputDecoration(
             hintText: widget.hint,
