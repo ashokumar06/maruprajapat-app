@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/material.dart';
 import 'post_deletion.dart';
+import 'post_pin.dart';
 import 'poll_validation.dart';
 import '../../services/share_text.dart';
 import 'package:flutter/services.dart';
@@ -1009,30 +1010,14 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
     } else if (option == 'pin') {
       setState(() => _pendingPostMenuUpdates.add(post.id));
       try {
-        bool success;
-        try {
-          final response = await ApiClient().dio.put(
-            '/api/v1/posts/${post.id}',
-            options: ApiClient.forUser(uid),
-            data: {'is_pinned': !post.isPinned},
-          );
-          success = response.statusCode == 200;
-        } catch (_) {
-          success = false;
-        }
-        if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
-        final message = switch ((success, post.isPinned)) {
-          (true, true) => _t(context, 'पोस्ट को अनपिन कर दिया गया है।', 'Post unpinned.'),
-          (true, false) => _t(context, 'पोस्ट को पिन कर दिया गया है।', 'Post pinned.'),
-          (false, true) => _t(context, 'पोस्ट अनपिन नहीं हो सकी।', 'Could not unpin post.'),
-          (false, false) => _t(context, 'पोस्ट पिन नहीं हो सकी।', 'Could not pin post.'),
-        };
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: success ? ThemeConfig.success : ThemeConfig.error,
-          ),
+        final success = await togglePostPin(
+          context,
+          postId: post.id,
+          wasPinned: post.isPinned,
+          uid: uid,
+          isCurrent: () => uid == FirebaseAuth.instance.currentUser?.uid,
         );
+        if (!mounted || !(uid == FirebaseAuth.instance.currentUser?.uid)) return;
         if (success) await _onTabChanged(_showDrafts);
       } finally {
         if (mounted) setState(() => _pendingPostMenuUpdates.remove(post.id));

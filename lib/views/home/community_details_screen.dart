@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'community_category.dart';
 import '../news/post_deletion.dart';
+import '../news/post_pin.dart';
 import '../news/poll_validation.dart';
 import 'community_validation.dart';
 import 'event_list_widget.dart';
@@ -1543,31 +1544,19 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
         if (mounted) setState(() => _pendingPostMenuUpdates.remove(post.id));
       }
     } else if (option == 'pin') {
+      setState(() => _pendingPostMenuUpdates.add(post.id));
       try {
-        final dio = ApiClient().dio;
-        final response = await dio.put(
-          '/api/v1/posts/${post.id}',
-          options: ApiClient.forUser(uid),
-          data: {'is_pinned': !post.isPinned},
+        final success = await togglePostPin(
+          context,
+          postId: post.id,
+          wasPinned: post.isPinned,
+          uid: uid,
+          isCurrent: () => key == _cacheKey && key == _postsOwnerKey,
         );
-        if (response.statusCode == 200 && mounted &&
-            key == _cacheKey && key == _postsOwnerKey) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                Localizations.localeOf(context).languageCode == 'en'
-                    ? (post.isPinned ? 'Post unpinned.' : 'Post pinned.')
-                    : (post.isPinned
-                            ? 'पोस्ट को अनपिन कर दिया गया है।'
-                            : 'पोस्ट को पिन कर दिया गया है।'),
-              ),
-              backgroundColor: ThemeConfig.success,
-            ),
-          );
-          _fetchPosts();
-        }
-      } catch (e) {
-        debugPrint('Error toggling pin status: $e');
+        if (!mounted || !(key == _cacheKey && key == _postsOwnerKey)) return;
+        if (success) _fetchPosts();
+      } finally {
+        if (mounted) setState(() => _pendingPostMenuUpdates.remove(post.id));
       }
     } else if (option == 'edit') {
       Navigator.push(
