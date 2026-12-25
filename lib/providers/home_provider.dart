@@ -15,12 +15,13 @@ class HomeProvider extends ChangeNotifier {
   final _commentsDuringRefresh = <int, int>{};
   int _fetchVersion = 0;
   bool _isLoading = false;
-  String? _error;
+  ({String en, String hi})? _error;
 
   List<NoticeModel> get notices => _notices;
   List<PostModel> get posts => _posts;
   bool get isLoading => _isLoading;
-  String? get error => _error;
+  String? get error => _error?.hi;
+  String? errorFor(bool isEnglish) => isEnglish ? _error?.en : _error?.hi;
 
   Future<void> refreshAfterEdit(int postId) {
     // Hide stale content even if reload fails. Drafts can be republished.
@@ -46,7 +47,9 @@ class HomeProvider extends ChangeNotifier {
         }
         apply(response.data);
       } catch (e) {
-        if (version == _fetchVersion) _error ??= apiErrorText(e);
+        if (version == _fetchVersion) {
+          _error ??= (en: apiErrorText(e, isEnglish: true), hi: apiErrorText(e));
+        }
       }
     }
 

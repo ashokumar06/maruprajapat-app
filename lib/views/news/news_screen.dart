@@ -278,7 +278,9 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
     return Consumer<NewsProvider>(
       builder: (context, newsProvider, child) {
         final posts = newsProvider.trendingPosts;
-        final hasError = newsProvider.error != null;
+        final error = newsProvider.errorFor(
+          Localizations.localeOf(context).languageCode == 'en',
+        );
         if (newsProvider.isLoading && posts.isEmpty) {
           return const Center(
             child: CircularProgressIndicator(color: ThemeConfig.primary),
@@ -293,8 +295,8 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
               padding: const EdgeInsets.all(24),
               children: [
                 const SizedBox(height: 160),
-                if (hasError)
-                  _buildFeedError(context, newsProvider)
+                if (error != null)
+                  _buildFeedError(context, newsProvider, error)
                 else
                   Center(
                     child: Text(
@@ -313,11 +315,11 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
             padding: const EdgeInsets.fromLTRB(0, 8, 0, 80),
             physics: const AlwaysScrollableScrollPhysics(),
             itemCount: posts.length +
-                (hasError ? 1 : 0) +
+                (error != null ? 1 : 0) +
                 (newsProvider.hasMore ? 1 : 0),
             itemBuilder: (context, index) {
-              if (hasError) {
-                if (index == 0) return _buildFeedError(context, newsProvider);
+              if (error != null) {
+                if (index == 0) return _buildFeedError(context, newsProvider, error);
                 index -= 1;
               }
               if (index == posts.length) {
@@ -355,11 +357,15 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
     );
   }
 
-  Widget _buildFeedError(BuildContext context, NewsProvider newsProvider) {
+  Widget _buildFeedError(
+    BuildContext context,
+    NewsProvider newsProvider,
+    String message,
+  ) {
     return Column(
       children: [
         Text(
-          _t(context, 'पोस्ट लोड नहीं हो सकीं।', 'Could not load posts.'),
+          message,
           textAlign: TextAlign.center,
         ),
         TextButton(

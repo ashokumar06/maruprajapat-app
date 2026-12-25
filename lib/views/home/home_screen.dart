@@ -310,16 +310,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     ),
 
-                  if (homeProvider.error != null)
+                  if (homeProvider.errorFor(isEnglish) case final message?)
                     SliverToBoxAdapter(
                       child: Center(
                         child: TextButton.icon(
                           onPressed: homeProvider.fetchHomeData,
                           icon: const Icon(Icons.refresh),
                           label: Text(
-                            isEnglish
-                                ? 'Some content failed to load. Retry'
-                                : 'कुछ सामग्री लोड नहीं हुई। फिर से प्रयास करें',
+                            isEnglish ? '$message\nRetry' : '$message\nफिर से प्रयास करें',
                             textAlign: TextAlign.center,
                           ),
                         ),

@@ -106,7 +106,7 @@ class NewsProvider extends ChangeNotifier {
   List<PostModel> _trendingPosts = [];
   bool _isLoading = false;
   int _feedRequestId = 0;
-  String? _error;
+  ({String en, String hi})? _error;
   bool _isLoadingMore = false;
   bool _hasLoadMoreError = false;
   int _page = 0;
@@ -114,7 +114,8 @@ class NewsProvider extends ChangeNotifier {
 
   List<PostModel> get trendingPosts => _feedOwner == _trendingKey ? _trendingPosts : const [];
   bool get isLoading => _isLoading;
-  String? get error => _error;
+  String? get error => _error?.hi;
+  String? errorFor(bool isEnglish) => isEnglish ? _error?.en : _error?.hi;
 
   bool get isLoadingMore => _isLoadingMore;
   bool get hasLoadMoreError => _hasLoadMoreError;
@@ -226,7 +227,7 @@ class NewsProvider extends ChangeNotifier {
       await _cacheTrendingFeed(key, requestId);
     } catch (e) {
       if (requestId == _feedRequestId) {
-        _error = apiErrorText(e);
+        _error = (en: apiErrorText(e, isEnglish: true), hi: apiErrorText(e));
         debugPrint('Error loading news feed: $e');
       }
     } finally {
