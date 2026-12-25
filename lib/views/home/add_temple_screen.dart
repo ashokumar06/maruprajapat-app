@@ -200,7 +200,7 @@ class _AddTempleScreenState extends State<_TempleEditor> {
           labelText: label,
           border: const OutlineInputBorder(),
         ),
-        keyboardType: wrap ? TextInputType.text : keyboardType,
+        keyboardType: keyboardType ?? (wrap ? TextInputType.text : null),
         autocorrect: keyboardType != TextInputType.url,
         smartQuotesType: keyboardType == TextInputType.url ? SmartQuotesType.disabled : null,
         smartDashesType: keyboardType == TextInputType.url ? SmartDashesType.disabled : null,
@@ -292,6 +292,7 @@ class _AddTempleScreenState extends State<_TempleEditor> {
                       : 'मान्य फ़ोन नंबर दर्ज करें';
                 },
                 keyboardType: TextInputType.phone,
+                wrap: true,
               ),
               const SizedBox(height: 8),
               ElevatedButton(

@@ -217,7 +217,7 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> with RouteO
     TextInputType? keyboardType,
     String? Function(String?)? validator,
   }) {
-    final wrap = maxLines == 1 && keyboardType != TextInputType.phone;
+    final wrap = maxLines == 1;
     final preserveInput = keyboardType == TextInputType.emailAddress ||
         keyboardType == TextInputType.url;
     return Padding(
