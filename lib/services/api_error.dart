@@ -1,13 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 
-/// Returns a user-facing message for [error]: the server `detail`/`message`
-/// when the API sent one, otherwise a generic localized retry text.
+/// Prefer server messages, then localized network or generic retry text.
 String apiErrorMessage(BuildContext context, Object error) {
   return apiServerErrorText(error) ??
-      (Localizations.localeOf(context).languageCode == 'en'
-          ? 'Something went wrong. Please try again.'
-          : 'कुछ गलत हो गया। कृपया पुनः प्रयास करें।');
+      apiErrorText(
+        error,
+        isEnglish: Localizations.localeOf(context).languageCode == 'en',
+      );
 }
 
 /// Returns the first nonblank server error string, if present.
