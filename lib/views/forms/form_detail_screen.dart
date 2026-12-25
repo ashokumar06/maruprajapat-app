@@ -345,7 +345,7 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
                   else
                     const Icon(Icons.insert_drive_file, size: 32),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(name ?? url, maxLines: 2, overflow: TextOverflow.ellipsis)),
+                  Expanded(child: Text(name ?? url)),
                   IconButton(
                     tooltip: _text('Remove', 'हटाएं'),
                     icon: const Icon(Icons.close),
