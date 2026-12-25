@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
 import '../../services/api_error.dart';
@@ -175,6 +176,11 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
               TextFormField(
                 autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 controller: _titleController,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                minLines: 1,
+                maxLines: 6,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 enabled: !_isSending,
                 decoration: InputDecoration(
                   errorMaxLines: 12,
