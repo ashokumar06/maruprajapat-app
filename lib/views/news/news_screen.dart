@@ -1314,11 +1314,23 @@ class _CommentsSheetContentState extends State<CommentsSheetContent> {
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
         title: Text(_t(dialogContext, 'टिप्पणी हटाएँ?', 'Delete comment?')),
-        content: Text(_t(
-          dialogContext,
-          'यह टिप्पणी और इसके सभी जवाब हटा दिए जाएँगे।',
-          'This comment and all replies to it will be deleted.',
-        )),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_t(
+              dialogContext,
+              'यह टिप्पणी और इसके सभी जवाब हटा दिए जाएँगे।',
+              'This comment and all replies to it will be deleted.',
+            )),
+            const Divider(height: 24),
+            Text(
+              item['author_name'] ?? _t(dialogContext, 'अज्ञात', 'Unknown'),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Text(item['content'] ?? ''),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),

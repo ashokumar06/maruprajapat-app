@@ -324,10 +324,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
         title: Text(_label('Delete comment?', 'टिप्पणी हटाएँ?')),
-        content: Text(_label(
-          'This comment and all replies to it will be deleted.',
-          'यह टिप्पणी और इसके सभी जवाब हटा दिए जाएँगे।',
-        )),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_label(
+              'This comment and all replies to it will be deleted.',
+              'यह टिप्पणी और इसके सभी जवाब हटा दिए जाएँगे।',
+            )),
+            const Divider(height: 24),
+            Text(
+              item['author_name'] ?? _label('Unknown', 'अज्ञात'),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Text(item['content'] ?? ''),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
