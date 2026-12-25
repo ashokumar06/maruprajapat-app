@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
@@ -188,11 +189,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> with RouteOwner<E
   }
 
   Widget _buildTextField(String label, TextEditingController controller, IconData icon, bool isRequired, [TextInputType type = TextInputType.text]) {
+    final wrap = type == TextInputType.text;
     return TextFormField(
       autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       enabled: !_isSaving,
       controller: controller,
       keyboardType: type,
+      minLines: 1,
+      maxLines: wrap ? null : 1,
+      textInputAction: TextInputAction.done,
+      inputFormatters: wrap ? [FilteringTextInputFormatter.singleLineFormatter] : null,
       decoration: InputDecoration(
         errorMaxLines: 12,
         labelText: label,
