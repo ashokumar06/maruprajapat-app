@@ -234,12 +234,14 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
         ),
       ];
     }
-    if (provider.hasPendingError) {
+    final error = provider.pendingError;
+    if (error != null) {
       return [
         Center(
           child: Column(
             children: [
-              Text(_text('Could not load applications.', 'आवेदन लोड नहीं हो सके।')),
+              Text(apiFailureText(context, error) ??
+                  _text('Could not load applications.', 'आवेदन लोड नहीं हो सके।')),
               TextButton(
                 onPressed: provider.fetchPending,
                 child: Text(_text('Retry', 'फिर से कोशिश करें')),
@@ -266,13 +268,16 @@ class _AdminHonoursScreenState extends State<AdminHonoursScreen> with SingleTick
           padding: EdgeInsets.all(16),
           child: Center(child: CircularProgressIndicator(color: ThemeConfig.primary)),
         ),
-      if (pages.hasMoreError)
+      if (pages.hasMoreError) ...[
+        Text(pages.moreFailureReason(Localizations.localeOf(context).languageCode == 'en') ??
+            _text('Could not load more applications.', 'और आवेदन लोड नहीं हो सके।')),
         TextButton(
           onPressed: () => isBhamashah
               ? provider.loadMorePending(provider.pendingBhamashahPages)
               : provider.loadMorePending(provider.pendingPratibhaPages),
-          child: Text(_text('Load more', 'और लोड करें')),
+          child: Text(_text('Retry', 'फिर से कोशिश करें')),
         ),
+      ],
     ];
   }
 

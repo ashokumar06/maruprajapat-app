@@ -199,7 +199,7 @@ class AdminHonoursProvider with ChangeNotifier {
       _decisions.contains((isBhamashah, id));
 
   bool _pendingLoading = false;
-  bool _hasPendingError = false;
+  Object? _pendingError;
   int _pendingRequest = 0;
   Map<String, dynamic>? _adminDashboard;
   Object? _adminDashboardError;
@@ -207,13 +207,13 @@ class AdminHonoursProvider with ChangeNotifier {
   Map<String, dynamic>? get adminDashboard => _adminDashboard;
   Object? get adminDashboardError => _adminDashboardError;
   bool get pendingLoading => _pendingLoading;
-  bool get hasPendingError => _hasPendingError;
+  Object? get pendingError => _pendingError;
 
   /// Loads page 1 of pending Bhamashah + Pratibha applications (admin review).
   Future<void> fetchPending() async {
     final request = ++_pendingRequest;
     _pendingLoading = true;
-    _hasPendingError = false;
+    _pendingError = null;
     notifyListeners();
     try {
       final b = await pendingBhamashahPages._fetch(1, expectedUid: uid);
@@ -230,8 +230,8 @@ class AdminHonoursProvider with ChangeNotifier {
         .._page = 1
         .._totalPages = p.totalPages
         .._moreError = null;
-    } catch (_) {
-      if (request == _pendingRequest) _hasPendingError = true;
+    } catch (error) {
+      if (request == _pendingRequest) _pendingError = error;
     } finally {
       if (request == _pendingRequest) {
         _pendingLoading = false;
@@ -271,7 +271,7 @@ class AdminHonoursProvider with ChangeNotifier {
     required bool isEnglish,
   }) async {
     final key = (isBhamashah, id);
-    if (_pendingLoading || _hasPendingError) {
+    if (_pendingLoading || _pendingError != null) {
       return isEnglish ? 'Try again after the application list refreshes.' : 'आवेदन सूची अपडेट होने के बाद फिर प्रयास करें।';
     }
     final pending = isBhamashah
