@@ -276,11 +276,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   border: Border.all(color: ThemeConfig.border),
                                 ),
                                 child: TextField(
+                                  minLines: 1,
+                                  maxLines: 2,
+                                  keyboardType: TextInputType.text,
+                                  inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                                   controller: _searchController,
                                   textInputAction: TextInputAction.search,
                                   onSubmitted: (_) => _searchMembers(),
                                   autofocus: true,
                                   decoration: InputDecoration(
+                                    hintMaxLines: 2,
                                     hintText: isEnglish ? 'Search members...' : 'सदस्य खोजें...',
                                     hintStyle: const TextStyle(
                                       color: ThemeConfig.textHint,

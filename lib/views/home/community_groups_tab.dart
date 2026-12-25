@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'community_category.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
@@ -384,8 +385,14 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
               children: [
                 Expanded(
                   child: TextField(
+                    minLines: 1,
+                    maxLines: 2,
+                    keyboardType: TextInputType.text,
+                    inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+                    textInputAction: TextInputAction.done,
                     controller: _searchController,
                     decoration: InputDecoration(
+                      hintMaxLines: 2,
                       hintText: isEnglish ? 'Search community...' : 'समुदाय खोजें...',
                       prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
                       filled: true,
