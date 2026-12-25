@@ -45,6 +45,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
   bool _isLoading = false;
   bool _isLoadingMore = false;
   Object? _error;
+  Object? _pageError;
 
   @override
   void initState() {
@@ -74,6 +75,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
     setState(() {
       _isLoading = true;
       _error = null;
+      _pageError = null;
     });
     try {
       final items = await _fetch(1);
@@ -101,7 +103,10 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
 
   Future<void> _loadMore() async {
     if (!mounted || !_isCurrent || _isLoading || _isLoadingMore || _approving.isNotEmpty || _page >= _totalPages) return;
-    setState(() => _isLoadingMore = true);
+    setState(() {
+      _pageError = null;
+      _isLoadingMore = true;
+    });
     try {
       // New submissions can push seen rows onto the next server page.
       // Deduplicated list length then understates the offset.
@@ -116,9 +121,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
       });
     } catch (e) {
       if (mounted && _isCurrent) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorMessage(context, e))),
-        );
+        setState(() => _pageError = e);
       }
     } finally {
       if (mounted) setState(() => _isLoadingMore = false);
@@ -343,7 +346,20 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
                       onPressed: _isLoading || _approving.isNotEmpty
                           ? null
                           : _loadMore,
-                      child: Text(_english ? 'Show more' : 'और देखें'),
+                      child: _pageError == null
+                          ? Text(_english ? 'Show more' : 'और देखें')
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  apiErrorMessage(context, _pageError!),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: ThemeConfig.textSecondary),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(_english ? 'Retry' : 'पुनः प्रयास करें'),
+                              ],
+                            ),
                     ),
             );
           }

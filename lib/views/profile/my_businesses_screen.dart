@@ -29,6 +29,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
   bool _isLoading = false;
   bool _isLoadingMore = false;
   Object? _error;
+  Object? _pageError;
 
   bool get _canReload => !_isLoading && !_isLoadingMore && _busy.isEmpty;
 
@@ -48,10 +49,11 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
     if (response.statusCode != 200 || data is! Map || data['success'] != true) {
       throw const FormatException('Invalid my businesses response');
     }
-    _totalPages = (data['total_pages'] as num?)?.toInt() ?? 1;
-    return (data['items'] as List)
+    final items = (data['items'] as List)
         .map((item) => BusinessModel.fromJson(Map<String, dynamic>.from(item as Map)))
         .toList();
+    _totalPages = (data['total_pages'] as num?)?.toInt() ?? 1;
+    return items;
   }
 
   Future<void> _load() async {
@@ -59,6 +61,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
     setState(() {
       _isLoading = true;
       _error = null;
+      _pageError = null;
     });
     try {
       final items = await _fetch(1);
@@ -85,7 +88,10 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
 
   Future<void> _loadMore() async {
     if (!isOwner || _isLoading || _isLoadingMore || _page >= _totalPages) return;
-    setState(() => _isLoadingMore = true);
+    setState(() {
+      _pageError = null;
+      _isLoadingMore = true;
+    });
     try {
       final items = await _fetch(_page + 1);
       if (!mounted || !isOwner) return;
@@ -96,9 +102,7 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
       });
     } catch (e) {
       if (mounted && isOwner) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorMessage(context, e))),
-        );
+        setState(() => _pageError = e);
       }
     } finally {
       if (mounted) setState(() => _isLoadingMore = false);
@@ -239,7 +243,20 @@ class _MyBusinessesScreenState extends State<MyBusinessesScreen> with RouteOwner
                     )
                   : TextButton(
                       onPressed: _isLoading ? null : _loadMore,
-                      child: Text(_english ? 'Show more' : 'और देखें'),
+                      child: _pageError == null
+                          ? Text(_english ? 'Show more' : 'और देखें')
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  apiErrorMessage(context, _pageError!),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: ThemeConfig.textSecondary),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(_english ? 'Retry' : 'पुनः प्रयास करें'),
+                              ],
+                            ),
                     ),
             );
           }
