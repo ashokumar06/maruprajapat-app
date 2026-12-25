@@ -1417,13 +1417,14 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
         post.likesCount = newLikesCount;
         post.isLiked = isLiked;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted || key != _cacheKey || key != _postsOwnerKey) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(Localizations.localeOf(context).languageCode == 'en'
-              ? 'Could not update like. Try again.'
-              : 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
+          content: Text(apiFailureText(context, error) ??
+              (Localizations.localeOf(context).languageCode == 'en'
+                  ? 'Could not update like. Try again.'
+                  : 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।')),
           backgroundColor: ThemeConfig.error,
         ),
       );

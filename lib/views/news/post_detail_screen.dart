@@ -233,11 +233,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         _post!.isLiked = isLiked;
         _post!.likesCount = likesCount;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_label('Could not update your like. Please try again.', 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।')),
+          content: Text(apiFailureText(context, error) ??
+              _label('Could not update your like. Please try again.', 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।')),
           backgroundColor: ThemeConfig.error,
         ),
       );

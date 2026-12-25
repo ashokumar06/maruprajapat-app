@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import 'photo_url.dart';
 import '../news/news_screen.dart';
 import 'package:provider/provider.dart';
@@ -1295,11 +1296,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         likesCount: newLikesCount,
       );
       updateNewsLike(action == 'liked', newLikesCount);
-    } catch (_) {
+    } catch (error) {
       if (!mounted || uid != FirebaseAuth.instance.currentUser?.uid) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_english ? 'Could not update like. Try again.' : 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।'),
+          content: Text(apiFailureText(context, error) ??
+              (_english ? 'Could not update like. Try again.' : 'पोस्ट की पसंद बदलने में विफल। फिर से कोशिश करें।')),
           backgroundColor: ThemeConfig.error,
         ),
       );
