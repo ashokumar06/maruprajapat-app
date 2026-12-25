@@ -159,6 +159,8 @@ class _EventEditorState extends State<_EventEditor> {
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
   
+  static final _lineBreak = RegExp(r'<br\s*/?>', caseSensitive: false);
+
   final _locController = TextEditingController();
   
   String _eventType = 'meeting';
@@ -183,7 +185,7 @@ class _EventEditorState extends State<_EventEditor> {
     if (widget.existingEvent != null) {
       final ev = widget.existingEvent!;
       _titleController.text = ev.title;
-      _descController.text = ev.description?.replaceAll('<br>', '\n') ?? '';
+      _descController.text = ev.description?.replaceAll(_lineBreak, '\n') ?? '';
       _locController.text = ev.location ?? '';
       _eventType = ev.eventType;
       if (!_types.any((type) => type['value'] == ev.eventType)) {
@@ -491,7 +493,7 @@ class _EventEditorState extends State<_EventEditor> {
   // PostContentView supports Markdown links and bold, but no italics.
   String _announcementText(String html) {
     final text = html
-        .replaceAll('<br>', '\n')
+        .replaceAll(_lineBreak, '\n')
         .replaceAll(RegExp(r'</?i>'), '')
         .replaceAll(RegExp(r'</?b>'), '**');
     return text.replaceAllMapped(
@@ -606,7 +608,7 @@ class _EventEditorState extends State<_EventEditor> {
 
   bool get _hasDraft {
     final event = widget.existingEvent;
-    final description = event?.description?.replaceAll('<br>', '\n') ?? '';
+    final description = event?.description?.replaceAll(_lineBreak, '\n') ?? '';
     return _titleController.text.trim() != (event?.title ?? '').trim() ||
         _descController.text.trim() != description.trim() ||
         _locController.text.trim() != (event?.location ?? '').trim() ||
