@@ -9,6 +9,9 @@ class HomeProvider extends ChangeNotifier {
   List<PostModel> _posts = [];
   // A feed request started before deletion can still return the old post.
   final Set<int> _deletedPostIds = {};
+  // Confirmed actions can arrive after the feed snapshot was taken.
+  final _likesDuringRefresh = <int, ({bool liked, int count})>{};
+  final _votesDuringRefresh = <int, PostModel>{};
   int _fetchVersion = 0;
   bool _isLoading = false;
   String? _error;
@@ -26,6 +29,8 @@ class HomeProvider extends ChangeNotifier {
 
   Future<void> fetchHomeData() async {
     final version = ++_fetchVersion;
+    _likesDuringRefresh.clear();
+    _votesDuringRefresh.clear();
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -55,11 +60,24 @@ class HomeProvider extends ChangeNotifier {
           _posts = (data['items'] as List)
               .map((e) => PostModel.fromJson(e))
               .where((post) => !_deletedPostIds.contains(post.id))
+              .map((post) {
+                final like = _likesDuringRefresh[post.id];
+                if (like != null) {
+                  post.isLiked = like.liked;
+                  post.likesCount = like.count;
+                }
+                final vote = _votesDuringRefresh[post.id];
+                return vote != null && post.postType == 'poll'
+                    ? post.withPollResults(vote)
+                    : post;
+              })
               .toList();
         }),
       ]);
     } finally {
       if (version == _fetchVersion) {
+        _likesDuringRefresh.clear();
+        _votesDuringRefresh.clear();
         _isLoading = false;
         notifyListeners();
       }
@@ -74,6 +92,7 @@ class HomeProvider extends ChangeNotifier {
   }
 
   void updatePollLocally(PostModel updatedPost) {
+    if (_isLoading) _votesDuringRefresh[updatedPost.id] = updatedPost;
     final index = _posts.indexWhere((p) => p.id == updatedPost.id);
     if (index != -1) {
       _posts[index] = _posts[index].withPollResults(updatedPost);
@@ -82,6 +101,9 @@ class HomeProvider extends ChangeNotifier {
   }
   
   void toggleLikeLocally(int postId, {required bool isLiked, required int likesCount}) {
+    if (_isLoading) {
+      _likesDuringRefresh[postId] = (liked: isLiked, count: likesCount);
+    }
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index != -1) {
       var jsonMap = _posts[index].toJson();
