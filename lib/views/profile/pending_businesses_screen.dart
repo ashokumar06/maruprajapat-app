@@ -93,7 +93,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
         setState(() => _error = e);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(apiErrorMessage(context, e))),
+          SnackBar(content: Text(apiErrorText(e, isEnglish: _english))),
         );
       }
     } finally {
@@ -158,7 +158,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
       }
     } catch (e) {
       if (mounted && _isCurrent) {
-        messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
+        messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e, isEnglish: _english))));
       }
     } finally {
       if (mounted) setState(() => _approving.remove(business.id));
@@ -268,7 +268,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
       }
     } catch (e) {
       if (mounted && _isCurrent) {
-        messenger.showSnackBar(SnackBar(content: Text(apiErrorMessage(context, e))));
+        messenger.showSnackBar(SnackBar(content: Text(apiErrorText(e, isEnglish: _english))));
       }
     } finally {
       if (mounted) setState(() => _approving.remove(business.id));
@@ -299,7 +299,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                apiErrorMessage(context, _error!),
+                apiErrorText(_error!, isEnglish: _english),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: ThemeConfig.textSecondary),
               ),
@@ -352,7 +352,7 @@ class _PendingBusinessesScreenState extends State<_PendingQueue> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  apiErrorMessage(context, _pageError!),
+                                  apiErrorText(_pageError!, isEnglish: _english),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(color: ThemeConfig.textSecondary),
                                 ),
