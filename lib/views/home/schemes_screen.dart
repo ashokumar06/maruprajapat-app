@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/scholarship_provider.dart';
+import '../../services/api_error.dart';
 import '../widgets/directory_app_bar.dart';
 import 'add_scholarship_screen.dart';
 import 'scheme_link.dart';
@@ -54,10 +55,11 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
         item = provider.scholarships.where((e) => e.id == focusId).firstOrNull;
       }
       item ??= await provider.fetchScholarship(focusId);
-    } catch (_) {
+    } catch (error) {
       if (!mounted || !canOpen()) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_label('Could not load scheme.', 'योजना लोड नहीं हो सकी।')),
+        content: Text(apiFailureText(context, error) ??
+            _label('Could not load scheme.', 'योजना लोड नहीं हो सकी।')),
         action: SnackBarAction(
           label: _label('Retry', 'फिर से कोशिश करें'),
           onPressed: () {
@@ -136,7 +138,8 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_label('Could not load schemes.', 'योजनाएं लोड नहीं हो सकीं।'), textAlign: TextAlign.center),
+              Text(apiFailureText(context, provider.loadError!) ??
+                    _label('Could not load schemes.', 'योजनाएं लोड नहीं हो सकीं।'), textAlign: TextAlign.center),
               TextButton(onPressed: _refreshSchemes, child: Text(_label('Retry', 'फिर से कोशिश करें'))),
             ],
           ),
@@ -163,9 +166,9 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
     }
 
     final items = provider.scholarships;
-    final refreshFailed = provider.hasLoadError;
+    final refreshError = provider.loadError;
     final applicationsFailed = isAuthenticated && provider.applicationsError;
-    final headerCount = (refreshFailed ? 1 : 0) + (applicationsFailed ? 1 : 0);
+    final headerCount = (refreshError != null ? 1 : 0) + (applicationsFailed ? 1 : 0);
     return RefreshIndicator(
       onRefresh: _refreshSchemes,
       child: ListView.builder(
@@ -173,9 +176,10 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
         padding: const EdgeInsets.all(16),
         itemCount: headerCount + items.length + (provider.hasMore ? 1 : 0),
         itemBuilder: (context, index) {
-          if (refreshFailed && index == 0) {
+          if (refreshError != null && index == 0) {
             return _buildRetry(
-              _label('Could not refresh schemes.', 'योजनाएं रीफ़्रेश नहीं हो सकीं।'),
+              apiFailureText(context, refreshError) ??
+                  _label('Could not refresh schemes.', 'योजनाएं रीफ़्रेश नहीं हो सकीं।'),
               _refreshSchemes,
             );
           }
@@ -189,7 +193,8 @@ class _SchemesScreenState extends State<SchemesScreen> with _SchemeLabels<Scheme
           if (itemIndex >= items.length) {
             if (provider.hasLoadMoreError) {
               return _buildRetry(
-                _label('Could not load more schemes.', 'और योजनाएं लोड नहीं हो सकीं।'),
+                apiFailureText(context, provider.loadMoreError!) ??
+                    _label('Could not load more schemes.', 'और योजनाएं लोड नहीं हो सकीं।'),
                 provider.loadMore,
               );
             }

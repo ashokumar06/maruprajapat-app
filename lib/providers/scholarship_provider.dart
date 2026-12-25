@@ -78,8 +78,8 @@ class ScholarshipProvider with ChangeNotifier {
   List<ScholarshipModel> _scholarships = [];
   bool _isLoading = false;
   bool _isLoadingMore = false;
-  bool _hasLoadError = false;
-  bool _hasLoadMoreError = false;
+  Object? _loadError;
+  Object? _loadMoreError;
   int _page = 1;
   int _totalPages = 1;
   int _listRequest = 0;
@@ -100,8 +100,10 @@ class ScholarshipProvider with ChangeNotifier {
   List<ScholarshipModel> get scholarships => _scholarships;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
-  bool get hasLoadError => _hasLoadError;
-  bool get hasLoadMoreError => _hasLoadMoreError;
+  bool get hasLoadError => _loadError != null;
+  Object? get loadError => _loadError;
+  bool get hasLoadMoreError => _loadMoreError != null;
+  Object? get loadMoreError => _loadMoreError;
   bool get hasMore => _page < _totalPages;
   List<ScholarshipApplicationModel> get applications => _applications;
   bool get applicationsLoading => _applicationsLoading;
@@ -127,8 +129,8 @@ class ScholarshipProvider with ChangeNotifier {
     _scholarships = [];
     _isLoading = false;
     _isLoadingMore = false;
-    _hasLoadError = false;
-    _hasLoadMoreError = false;
+    _loadError = null;
+    _loadMoreError = null;
     _page = 1;
     _totalPages = 1;
     _applications = [];
@@ -158,8 +160,8 @@ class ScholarshipProvider with ChangeNotifier {
     final request = ++_listRequest;
     _isLoading = true;
     _isLoadingMore = false;
-    _hasLoadError = false;
-    _hasLoadMoreError = false;
+    _loadError = null;
+    _loadMoreError = null;
     notifyListeners();
     try {
       final res = await ApiClient().dio.get(
@@ -173,8 +175,8 @@ class ScholarshipProvider with ChangeNotifier {
           .toList();
       _page = 1;
       _totalPages = totalPages;
-    } catch (_) {
-      if (request == _listRequest) _hasLoadError = true;
+    } catch (error) {
+      if (request == _listRequest) _loadError = error;
     } finally {
       if (request == _listRequest) {
         _isLoading = false;
@@ -187,7 +189,7 @@ class ScholarshipProvider with ChangeNotifier {
     if (_isLoading || _isLoadingMore || !hasMore) return;
     final request = _listRequest;
     _isLoadingMore = true;
-    _hasLoadMoreError = false;
+    _loadMoreError = null;
     notifyListeners();
     try {
       final res = await ApiClient().dio.get(
@@ -209,8 +211,8 @@ class ScholarshipProvider with ChangeNotifier {
       ];
       _page += 1;
       _totalPages = totalPages;
-    } catch (_) {
-      if (request == _listRequest) _hasLoadMoreError = true;
+    } catch (error) {
+      if (request == _listRequest) _loadMoreError = error;
     } finally {
       if (request == _listRequest) {
         _isLoadingMore = false;
