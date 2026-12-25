@@ -977,20 +977,19 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Flexible(
-                            child: Text(
-                              post.authorName ?? (isEnglish ? 'Unknown' : 'अज्ञात'),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                          Text(
+                            post.authorName ?? (isEnglish ? 'Unknown' : 'अज्ञात'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
                             ),
                           ),
-                          if (post.communityName != null && post.communityName!.isNotEmpty) ...[
-                            const SizedBox(width: 6),
+                          if (post.communityName != null && post.communityName!.isNotEmpty)
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
@@ -1006,7 +1005,6 @@ class _CommunityDetailsScreenState extends State<_CommunityDetails> with SingleT
                                 ),
                               ),
                             ),
-                          ],
                         ],
                       ),
                       Text(
