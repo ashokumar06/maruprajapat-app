@@ -215,6 +215,10 @@ class _CreateBloodRequestScreenState extends State<CreateBloodRequestScreen> wit
                 onChanged: _onTextChanged,
                 decoration: InputDecoration(errorMaxLines: 12, labelText: _text('Contact number', 'संपर्क नंबर'), border: const OutlineInputBorder()),
                 keyboardType: TextInputType.phone,
+                minLines: 1,
+                maxLines: 6,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 validator: (v) => isValidBloodPhone(v)
                     ? null
                     : _text('Enter a valid phone number', 'मान्य मोबाइल नंबर लिखें'),

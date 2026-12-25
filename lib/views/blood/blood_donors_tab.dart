@@ -774,6 +774,10 @@ class _BloodDonorsTabState extends State<BloodDonorsTab>
                 controller: _mobileCtrl,
                 enabled: !_saving,
                 keyboardType: TextInputType.phone,
+                minLines: 1,
+                maxLines: 6,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
                 decoration: InputDecoration(
                   errorMaxLines: 12,
                   labelText: _text('Mobile number', 'मोबाइल'),
