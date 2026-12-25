@@ -146,6 +146,7 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
     setState(() {
       list.isLoading = true;
       list.failedPage = null;
+      list.loadError = null;
       if (clearItems) {
         list.items = [];
         list.nextPage = null;
@@ -173,6 +174,7 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
       if (!_isCurrent || request != list.request) return;
       setState(() {
         list.failedPage = page;
+        list.loadError = e;
         list.isLoading = false;
       });
     }
@@ -195,14 +197,16 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
     );
   }
 
-  Widget _buildLoadError(bool isEnglish, VoidCallback retry) {
+  Widget _buildLoadError(_CommunityList list, bool isEnglish, VoidCallback retry) {
+    final error = list.loadError;
+    final reason = error == null ? null : apiFailureReason(error, isEnglish);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         children: [
-          Text(isEnglish
+          Text(reason ?? (isEnglish
               ? 'Could not load this list.'
-              : 'यह सूची लोड नहीं हो सकी।'),
+              : 'यह सूची लोड नहीं हो सकी।')),
           TextButton(
             onPressed: retry,
             child: Text(isEnglish ? 'Retry' : 'फिर से कोशिश करें'),
@@ -356,6 +360,7 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
           ),
           if (_myCommunities.hasError)
             _buildLoadError(
+              _myCommunities,
               isEnglish,
               () => _fetchMyCommunities(page: _myCommunities.failedPage ?? 1),
             ),
@@ -447,6 +452,7 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
           ),
           if (_allCommunities.hasError)
             _buildLoadError(
+              _allCommunities,
               isEnglish,
               () => _fetchAllCommunities(page: _allCommunities.failedPage ?? 1),
             ),
@@ -498,6 +504,7 @@ class _CommunityGroupsTabState extends State<_GroupsView> with SingleTickerProvi
         children: [
           if (_pendingRequests.hasError)
             _buildLoadError(
+              _pendingRequests,
               isEnglish,
               () => _fetchPendingRequests(page: _pendingRequests.failedPage ?? 1),
             ),
@@ -891,6 +898,7 @@ class _CommunityList {
   List<dynamic> items = [];
   bool isLoading = false;
   int? failedPage;
+  Object? loadError;
   bool get hasError => failedPage != null;
   int request = 0;
   int total = 0;
