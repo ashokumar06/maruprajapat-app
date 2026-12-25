@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme_config.dart';
@@ -594,7 +595,10 @@ class _FormDetailScreenState extends State<FormDetailScreen> {
       autocorrect: keyboard != TextInputType.emailAddress,
       smartQuotesType: keyboard == TextInputType.emailAddress ? SmartQuotesType.disabled : null,
       smartDashesType: keyboard == TextInputType.emailAddress ? SmartDashesType.disabled : null,
-      maxLines: isTextarea ? 4 : 1,
+      minLines: isTextarea ? 4 : 1,
+      maxLines: isTextarea ? 4 : 6,
+      textInputAction: isTextarea ? TextInputAction.newline : TextInputAction.done,
+      inputFormatters: isTextarea ? null : [FilteringTextInputFormatter.deny(RegExp(r'[\r\n]'))],
       decoration: const InputDecoration(errorMaxLines: 12, border: OutlineInputBorder()),
       validator: (v) {
         final text = v?.trim() ?? '';
