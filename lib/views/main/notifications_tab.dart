@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme_config.dart';
 import '../../services/api_client.dart';
+import '../../services/api_error.dart';
 import '../../services/push_routes.dart';
 
 class NotificationItem {
@@ -88,8 +89,10 @@ class _NotificationsTabState extends State<_Inbox> {
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
-  bool _hasError = false;
-  bool _moreFailed = false;
+  ({String? en, String? hi})? _loadError;
+  bool get _hasError => _loadError != null;
+  ({String? en, String? hi})? _moreError;
+  bool get _moreFailed => _moreError != null;
   int _generation = 0;
 
   @override
@@ -116,7 +119,7 @@ class _NotificationsTabState extends State<_Inbox> {
     final gen = ++_generation;
     setState(() {
       _isLoading = true;
-      _hasError = false;
+      _loadError = null;
       _isLoadingMore = false;
     });
     try {
@@ -126,7 +129,7 @@ class _NotificationsTabState extends State<_Inbox> {
         _items
           ..clear()
           ..addAll(page);
-        _moreFailed = false;
+        _moreError = null;
         _nextSkip = page.length;
         _hasMore = page.length == _pageSize;
         _isLoading = false;
@@ -136,7 +139,7 @@ class _NotificationsTabState extends State<_Inbox> {
       debugPrint('Notifications load error: $e');
       if (!_isCurrent || gen != _generation) return;
       setState(() {
-        _hasError = true;
+        _loadError = (en: apiFailureReason(e, true), hi: apiFailureReason(e, false));
         _isLoading = false;
       });
     }
@@ -163,7 +166,7 @@ class _NotificationsTabState extends State<_Inbox> {
     if (_isLoadingMore || !_hasMore || _isLoading) return;
     final gen = _generation;
     setState(() {
-      _moreFailed = false;
+      _moreError = null;
       _isLoadingMore = true;
     });
     try {
@@ -181,7 +184,7 @@ class _NotificationsTabState extends State<_Inbox> {
       debugPrint('Notifications load more error: $e');
       if (!_isCurrent || gen != _generation) return;
       setState(() {
-        _moreFailed = true;
+        _moreError = (en: apiFailureReason(e, true), hi: apiFailureReason(e, false));
         _isLoadingMore = false;
       });
     }
@@ -224,14 +227,15 @@ class _NotificationsTabState extends State<_Inbox> {
   }
 
   Widget _retryRow(bool isEnglish, {required bool refresh}) {
-    final message = refresh
+    final error = refresh ? _loadError : _moreError;
+    final message = (isEnglish ? error?.en : error?.hi) ?? (refresh
         ? (isEnglish ? 'Could not refresh notifications' : 'सूचनाएं अपडेट नहीं हो सकीं')
-        : (isEnglish ? 'Could not load more notifications' : 'और सूचनाएं लोड नहीं हो सकीं');
+        : (isEnglish ? 'Could not load more notifications' : 'और सूचनाएं लोड नहीं हो सकीं'));
     return Center(
       child: TextButton.icon(
         onPressed: refresh ? _refresh : _loadMore,
         icon: const Icon(Icons.refresh),
-        label: Text("$message. ${isEnglish ? 'Retry' : 'पुनः प्रयास करें'}"),
+        label: Text("$message\n${isEnglish ? 'Retry' : 'पुनः प्रयास करें'}"),
       ),
     );
   }
@@ -245,9 +249,10 @@ class _NotificationsTabState extends State<_Inbox> {
         child: SingleChildScrollView(
           child: _buildMessage(
             icon: Icons.error_outline,
-            text: isEnglish
-                ? 'Could not load notifications'
-                : 'सूचनाएं लोड नहीं हो सकीं',
+            text: (isEnglish ? _loadError?.en : _loadError?.hi) ??
+                (isEnglish
+                    ? 'Could not load notifications'
+                    : 'सूचनाएं लोड नहीं हो सकीं'),
             action: TextButton.icon(
               onPressed: _refresh,
               icon: const Icon(Icons.refresh),
