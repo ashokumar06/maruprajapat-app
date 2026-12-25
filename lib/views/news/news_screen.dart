@@ -346,16 +346,19 @@ class _NewsScreenState extends State<_AccountNewsScreen> {
       );
     }
 
-    return Center(
-      child: TextButton(
-        onPressed: provider.isLoading ? null : provider.loadMore,
-        child: Text(
-          provider.hasLoadMoreError
-              ? _t(context, 'और पोस्ट लोड नहीं हुईं। फिर कोशिश करें',
-                  'Could not load more posts. Retry')
-              : _t(context, 'और पोस्ट देखें', 'Load more posts'),
+    final error = provider.loadMoreErrorFor(
+      Localizations.localeOf(context).languageCode == 'en',
+    );
+    return Column(
+      children: [
+        if (error != null) Text(error, textAlign: TextAlign.center),
+        TextButton(
+          onPressed: provider.isLoading ? null : provider.loadMore,
+          child: Text(error != null
+              ? _t(context, 'फिर कोशिश करें', 'Retry')
+              : _t(context, 'और पोस्ट देखें', 'Load more posts')),
         ),
-      ),
+      ],
     );
   }
 

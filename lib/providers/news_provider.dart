@@ -78,7 +78,8 @@ class NewsProvider extends ChangeNotifier {
       _feedRequestId++;
       _trendingPosts = [];
       _page = _totalPages = 0;
-      _isLoading = _isLoadingMore = _hasLoadMoreError = false;
+      _isLoading = _isLoadingMore = false;
+      _loadMoreError = null;
       _error = null;
     }
     return key;
@@ -108,7 +109,7 @@ class NewsProvider extends ChangeNotifier {
   int _feedRequestId = 0;
   ({String en, String hi})? _error;
   bool _isLoadingMore = false;
-  bool _hasLoadMoreError = false;
+  ({String en, String hi})? _loadMoreError;
   int _page = 0;
   int _totalPages = 0;
 
@@ -118,7 +119,8 @@ class NewsProvider extends ChangeNotifier {
   String? errorFor(bool isEnglish) => isEnglish ? _error?.en : _error?.hi;
 
   bool get isLoadingMore => _isLoadingMore;
-  bool get hasLoadMoreError => _hasLoadMoreError;
+  String? loadMoreErrorFor(bool isEnglish) =>
+      isEnglish ? _loadMoreError?.en : _loadMoreError?.hi;
   bool get hasMore => _feedOwner == _trendingKey && _error == null && _page > 0 && _page < _totalPages;
 
   final Set<int> _blockedAuthorIds = {};
@@ -178,7 +180,7 @@ class NewsProvider extends ChangeNotifier {
     final nextPage = _page + 1;
     _clearPageActions();
     _isLoadingMore = true;
-    _hasLoadMoreError = false;
+    _loadMoreError = null;
     notifyListeners();
 
     try {
@@ -195,8 +197,10 @@ class NewsProvider extends ChangeNotifier {
       _totalPages = result.totalPages;
     } catch (e) {
       if (requestId == _feedRequestId) {
-        _hasLoadMoreError = true;
-        debugPrint('Error loading more news posts: $e');
+        _loadMoreError = (
+          en: apiErrorText(e, isEnglish: true),
+          hi: apiErrorText(e),
+        );
       }
     } finally {
       if (requestId == _feedRequestId) {
@@ -213,7 +217,7 @@ class NewsProvider extends ChangeNotifier {
     _clearPageActions();
     _isLoading = true;
     _isLoadingMore = false;
-    _hasLoadMoreError = false;
+    _loadMoreError = null;
     _error = null;
     notifyListeners();
 
