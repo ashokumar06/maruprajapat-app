@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../config/theme_config.dart';
@@ -154,9 +155,15 @@ class _ComplaintsScreenState extends State<_ComplaintList> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         child: TextField(
+                          minLines: 1,
+                          maxLines: 2,
+                          keyboardType: TextInputType.text,
+                          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+                          textInputAction: TextInputAction.done,
                           controller: _searchCtrl,
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
+                            hintMaxLines: 2,
                             hintText: _t('शिकायत खोजें...', 'Search complaints...'),
                             prefixIcon: const Icon(Icons.search, color: ThemeConfig.textHint),
                             filled: true,

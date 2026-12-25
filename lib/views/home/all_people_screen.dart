@@ -375,6 +375,11 @@ class _PeopleDirectoryState extends State<_PeopleDirectory> {
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
+              minLines: 1,
+              maxLines: 2,
+              keyboardType: TextInputType.text,
+              inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+              textInputAction: TextInputAction.done,
               controller: _searchController,
               focusNode: _searchFocus,
               onChanged: _onSearch,
